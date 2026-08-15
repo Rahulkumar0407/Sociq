@@ -1,0 +1,1928 @@
+{
+  "topics": [
+    {
+      "_id": "6176f191-eb85-466f-86d0-f777844c3938",
+      "title": "AI by Hand",
+      "url": "https://www.byhand.ai/",
+      "urlHash": "2b71cb6d2f467db8e3bdd1438de8c7c232fa8306bb8c3830ad94cb7964ca2c17",
+      "titleHash": "941533912260bbb472cf3ed5c348e28ea78c0ea38be07a623e143b5736559176",
+      "source": "HackerNews",
+      "snippet": "AI by Hand",
+      "discoveredAt": "2026-08-14T19:06:50.635Z",
+      "status": "REJECTED",
+      "editorialScore": 54,
+      "scoreBreakdown": {
+        "technicalSignificance": 10,
+        "novelty": 12,
+        "practicalImpact": 12,
+        "personaAlignment": 8,
+        "sourceQuality": 12
+      },
+      "rejectionReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "60badd94-c9d8-4a7d-9d16-54403b61475f",
+      "title": "Maximizing the value of your Claude Code sessions",
+      "url": "https://claude.com/blog/maximizing-the-value-of-your-claude-code-sessions",
+      "urlHash": "df53bf562276fa1e5e6d50793c0afe7c3cc0e2f689bf8f5452621c9f1232ece8",
+      "titleHash": "edaa25b9997b05e3f5cd119b27df59ca7d90764f011a21d06e6af533a661014d",
+      "source": "HackerNews",
+      "snippet": "Maximizing the value of your Claude Code sessions",
+      "discoveredAt": "2026-08-14T19:06:50.641Z",
+      "status": "REJECTED",
+      "editorialScore": 54,
+      "scoreBreakdown": {
+        "technicalSignificance": 10,
+        "novelty": 12,
+        "practicalImpact": 12,
+        "personaAlignment": 8,
+        "sourceQuality": 12
+      },
+      "rejectionReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "da0e35ae-b59a-4fa9-87ac-dedd1816ed6e",
+      "title": "Google is making private AI practical with homomorphic encryption",
+      "url": "https://blog.google/security/how-google-is-making-private-ai-practical-with-homomorphic-encryption/",
+      "urlHash": "8ad8cdf20609a5f098ffbf35682e55a125ecb37cc42d07697f36b53825d9a87b",
+      "titleHash": "1b1f55abd1938b4fe4802b1a41397a8d5973d2f240d35cf8d518860fa308796c",
+      "source": "HackerNews",
+      "snippet": "Google is making private AI practical with homomorphic encryption",
+      "discoveredAt": "2026-08-14T19:06:50.645Z",
+      "status": "REJECTED",
+      "editorialScore": 54,
+      "scoreBreakdown": {
+        "technicalSignificance": 10,
+        "novelty": 12,
+        "practicalImpact": 12,
+        "personaAlignment": 8,
+        "sourceQuality": 12
+      },
+      "rejectionReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "d49234cd-e190-4237-b5a9-c4eef66a7935",
+      "title": "I turned my RSS feeds into an e-ink newspaper to stop reading on my phone",
+      "url": "https://heyjonny.dev/posts/rss-to-eink-newspaper/",
+      "urlHash": "3369c1c817b721656c845dc1a02eba26c23cee14460f85c48e00e45ec443d849",
+      "titleHash": "9dc3b659e396c0c37d4629c384597d8a00dc4a67acb44b81d6449465d6f4a64d",
+      "source": "HackerNews",
+      "snippet": "I turned my RSS feeds into an e-ink newspaper to stop reading on my phone",
+      "discoveredAt": "2026-08-14T19:06:50.649Z",
+      "status": "REJECTED",
+      "editorialScore": 57,
+      "scoreBreakdown": {
+        "technicalSignificance": 10,
+        "novelty": 15,
+        "practicalImpact": 12,
+        "personaAlignment": 8,
+        "sourceQuality": 12
+      },
+      "rejectionReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "e93925f7-f48e-4a12-ac7b-3de894d84924",
+      "title": "Show HN: Mole – Deep research agent for your terminal",
+      "url": "https://github.com/lajosdeme/mole",
+      "urlHash": "5a94dd163bfbe84dfb5aa6c717fee69ebc413bfaa20911d48bba58408b38e2c3",
+      "titleHash": "39d399183f9a9c86f98e2d66fa926b4cad48edeb4dc2c632c2bac2147e0f07d6",
+      "source": "HackerNews",
+      "snippet": "Doing research with agents is fun until they blow way past budget, jumble the sources, and don&#x27;t even give you the best possible answer, just sound confident. And if you want to run some research task on local data - you have no idea where your data ends up after the prompt consumes it. So I built this tool: a deep-research agent with an enforced budget, verified quotes, and a privacy…",
+      "discoveredAt": "2026-08-14T19:06:50.655Z",
+      "status": "REJECTED",
+      "editorialScore": 58,
+      "scoreBreakdown": {
+        "technicalSignificance": 12,
+        "novelty": 12,
+        "practicalImpact": 12,
+        "personaAlignment": 10,
+        "sourceQuality": 12
+      },
+      "rejectionReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "f3137e8b-6cd1-4dee-b665-27dec7817703",
+      "title": "A Contract-Grade Verifier for LLM-Generated GPU Kernels",
+      "url": "https://arxiv.org/abs/2608.12700",
+      "urlHash": "1f4b5a6f6647514e22fcbde02556308bafc5792ff4c863267ca243a259b2849a",
+      "titleHash": "5a3b930a32997196d35580aa64f7de9cf2e9d02e2bcb8f992a83a4cd536e7884",
+      "source": "HackerNews",
+      "snippet": "A Contract-Grade Verifier for LLM-Generated GPU Kernels",
+      "discoveredAt": "2026-08-14T19:06:50.660Z",
+      "status": "PUBLISHED",
+      "editorialScore": 62,
+      "scoreBreakdown": {
+        "technicalSignificance": 14,
+        "novelty": 12,
+        "practicalImpact": 12,
+        "personaAlignment": 12,
+        "sourceQuality": 12
+      },
+      "acceptanceReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback).",
+      "publishedAt": "2026-08-14T19:06:50.708Z"
+    },
+    {
+      "_id": "e805b71b-0cf2-429d-b1fe-1e4fe12ac4c4",
+      "title": "Show HN: LuaCAD – Parametric CAD Scripted in Lua",
+      "url": "https://luacad.ad-si.com",
+      "urlHash": "12bbc5b861d961b7d495f55f7c49c24c48fcfd7544476258e0b1e56265af2e0d",
+      "titleHash": "8a4e28f68a40ca420051c830abfa9e0b2620b2759f3e39669aa480404a5f008b",
+      "source": "HackerNews",
+      "snippet": "LuaCAD models solids in Lua rather than the OpenSCAD language, with operator overloading for CSG (`a + b`, `a - b`, `a * b`). It ships with a CLI and a desktop app, including a preview area and a text editor. I&#x27;ve always been a big fan of OpenSCAD, but the SCAD language itself is unfortunately quite cobbled-together and is a very poorly designed programming language. LuaCAD takes all the…",
+      "discoveredAt": "2026-08-14T19:06:50.712Z",
+      "status": "REJECTED",
+      "editorialScore": 54,
+      "scoreBreakdown": {
+        "technicalSignificance": 10,
+        "novelty": 12,
+        "practicalImpact": 12,
+        "personaAlignment": 8,
+        "sourceQuality": 12
+      },
+      "rejectionReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "51db7bbc-fe77-4577-9cdf-0de6feef16a8",
+      "title": "AI Model Atlas – visualizing populations of ML models as interconnected 3D graph",
+      "url": "https://run.cosmograph.app/public/ca9fd1ad-fe83-4238-8b69-b707c633aef0",
+      "urlHash": "93af4f37b45128748cb0d777f43aed839e860cf4b257c82b401dad1f82843a40",
+      "titleHash": "58e77c50bffff943852eacc63a90f09719b090d2f27345fb62c06bd52659f64f",
+      "source": "HackerNews",
+      "snippet": "AI Model Atlas – visualizing populations of ML models as interconnected 3D graph",
+      "discoveredAt": "2026-08-14T19:06:50.718Z",
+      "status": "REJECTED",
+      "editorialScore": 54,
+      "scoreBreakdown": {
+        "technicalSignificance": 10,
+        "novelty": 12,
+        "practicalImpact": 12,
+        "personaAlignment": 8,
+        "sourceQuality": 12
+      },
+      "rejectionReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "0174cb47-b286-4a01-a094-4bc2a1d3f20a",
+      "title": "HashAgent – Share an AI agent as a URL, runs locally via WebGPU",
+      "url": "https://hashagent.pages.dev/",
+      "urlHash": "08315995f7290e31447f434788457dba651af9ccd206ca262ecf8180fcd6ffff",
+      "titleHash": "d0689966be53fea4d24443fec6ba8ccdd724d56549fc70c60360a96b26f71747",
+      "source": "HackerNews",
+      "snippet": "HashAgent – Share an AI agent as a URL, runs locally via WebGPU",
+      "discoveredAt": "2026-08-14T19:06:50.723Z",
+      "status": "QUEUED",
+      "editorialScore": 62,
+      "scoreBreakdown": {
+        "technicalSignificance": 14,
+        "novelty": 12,
+        "practicalImpact": 12,
+        "personaAlignment": 12,
+        "sourceQuality": 12
+      },
+      "acceptanceReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "3d47b4f8-0ebf-4d86-a9d8-92363adcfc85",
+      "title": "Show HN: Is AI Dumber Today? An index of AI model experience from user's opinion",
+      "url": "https://isaidumber.today/",
+      "urlHash": "1e25958458662d83fb43273593baaadd8dfb45b189f18778691c6511df3ab699",
+      "titleHash": "96ca53dc4c485cb31ecc0f66a04460f66f964b4571c7c326a06a6f73bb7fe143",
+      "source": "HackerNews",
+      "snippet": "Show HN: Is AI Dumber Today? An index of AI model experience from user's opinion",
+      "discoveredAt": "2026-08-14T19:06:50.733Z",
+      "status": "REJECTED",
+      "editorialScore": 54,
+      "scoreBreakdown": {
+        "technicalSignificance": 10,
+        "novelty": 12,
+        "practicalImpact": 12,
+        "personaAlignment": 8,
+        "sourceQuality": 12
+      },
+      "rejectionReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "8a23f708-12a1-4f3b-a384-673a81ca94b9",
+      "title": "The Qdrant Output Connector",
+      "url": "https://opencrawling.org/blog/introducing-qdrant-output-connector.html",
+      "urlHash": "3567f79a114416f37eb0e97721e9a433340b4ca217c867d354ee37b5a63ce099",
+      "titleHash": "ba4fbefa64d53085137a112009d94e21e20ad0ad6c91c5fca1bf8085d527bb29",
+      "source": "HackerNews",
+      "snippet": "The Qdrant Output Connector",
+      "discoveredAt": "2026-08-14T19:06:50.741Z",
+      "status": "REJECTED",
+      "editorialScore": 58,
+      "scoreBreakdown": {
+        "technicalSignificance": 12,
+        "novelty": 12,
+        "practicalImpact": 12,
+        "personaAlignment": 10,
+        "sourceQuality": 12
+      },
+      "rejectionReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "1c7f4483-a74c-4cee-a640-9c849adba75c",
+      "title": "Gemini 3.7 Flash",
+      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-3-7-flash/",
+      "urlHash": "48a389c50c9bee68922ed985426b67e594982a38f9ebbba56956b01be7f2eef4",
+      "titleHash": "2425460fd009562007c7e9c5183fadcb3fbcd68cd7730ad735aeb082fa7b681f",
+      "source": "HackerNews",
+      "snippet": "https:&#x2F;&#x2F;ai.google.dev&#x2F;gemini-api&#x2F;docs&#x2F;models&#x2F;gemini-3.7-flas...",
+      "discoveredAt": "2026-08-14T19:06:50.750Z",
+      "status": "REJECTED",
+      "editorialScore": 57,
+      "scoreBreakdown": {
+        "technicalSignificance": 10,
+        "novelty": 15,
+        "practicalImpact": 12,
+        "personaAlignment": 8,
+        "sourceQuality": 12
+      },
+      "rejectionReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "f76d6eda-dd10-4d4c-84d9-a12d995dcf4e",
+      "title": "NousResearch/hermes-agent: The agent that grows with you",
+      "url": "https://github.com/NousResearch/hermes-agent",
+      "urlHash": "a17476e9d7955152138283110c7070bbcee5ac285cd06e6b5165969c461c4cb6",
+      "titleHash": "f4bb13ad80a6be0509eb34cdb6be408d05c3ec22e7e5f979941b34460a65747e",
+      "source": "GitHub",
+      "snippet": "The agent that grows with you (230585 stars)",
+      "discoveredAt": "2026-08-14T19:06:50.761Z",
+      "status": "QUEUED",
+      "editorialScore": 65,
+      "scoreBreakdown": {
+        "technicalSignificance": 12,
+        "novelty": 12,
+        "practicalImpact": 15,
+        "personaAlignment": 10,
+        "sourceQuality": 16
+      },
+      "acceptanceReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "cec53fe2-107d-4f8c-bffa-d96c512754a9",
+      "title": "Significant-Gravitas/AutoGPT: AutoGPT is the vision of accessible AI for everyone, to use and to build on. Our mission is to provide the tools, so that you can focus on what matters.",
+      "url": "https://github.com/Significant-Gravitas/AutoGPT",
+      "urlHash": "52e56654b91f24a09ac2233a4e95c90eca637ea37da43da8acd3b573c7533bba",
+      "titleHash": "a4dd8d460abc4ed225256af0aaf267b44d1b941ea4c27679c4bea2bcb4a8ed4a",
+      "source": "GitHub",
+      "snippet": "AutoGPT is the vision of accessible AI for everyone, to use and to build on. Our mission is to provide the tools, so that you can focus on what matters. (186620 stars)",
+      "discoveredAt": "2026-08-14T19:06:50.772Z",
+      "status": "QUEUED",
+      "editorialScore": 61,
+      "scoreBreakdown": {
+        "technicalSignificance": 10,
+        "novelty": 12,
+        "practicalImpact": 15,
+        "personaAlignment": 8,
+        "sourceQuality": 16
+      },
+      "acceptanceReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "1071e5e1-4b6d-4094-811f-e41beaea53d2",
+      "title": "firecrawl/firecrawl: The context API to search, scrape, and interact with the web at scale. 🔥",
+      "url": "https://github.com/firecrawl/firecrawl",
+      "urlHash": "e9dbf459bd01dca311934bf9c23476a4dc917077389c76cb16b4ad078517b65d",
+      "titleHash": "d0807dcaaef1e3aa7005f5c425d45d17e1a56f30cc140578f908c48ecfa907c2",
+      "source": "GitHub",
+      "snippet": "The context API to search, scrape, and interact with the web at scale. 🔥 (167372 stars)",
+      "discoveredAt": "2026-08-14T19:06:50.785Z",
+      "status": "QUEUED",
+      "editorialScore": 61,
+      "scoreBreakdown": {
+        "technicalSignificance": 10,
+        "novelty": 12,
+        "practicalImpact": 15,
+        "personaAlignment": 8,
+        "sourceQuality": 16
+      },
+      "acceptanceReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "1ee9581c-cb73-4ecf-9124-8961c01312fa",
+      "title": "f/prompts.chat: f.k.a. Awesome ChatGPT Prompts. Share, discover, and collect prompts from the community. Free and open source — self-host for your organization with complete privacy.",
+      "url": "https://github.com/f/prompts.chat",
+      "urlHash": "1643157b768c76e76ecc5855f9a23772fc5b4697369d72ccad6aec4ae82a2a43",
+      "titleHash": "684ca044623ca2200f596a4aefb01089493fc6c01fdec3c80b55681dd00cb346",
+      "source": "GitHub",
+      "snippet": "f.k.a. Awesome ChatGPT Prompts. Share, discover, and collect prompts from the community. Free and open source — self-host for your organization with complete privacy. (167123 stars)",
+      "discoveredAt": "2026-08-14T19:06:50.805Z",
+      "status": "QUEUED",
+      "editorialScore": 61,
+      "scoreBreakdown": {
+        "technicalSignificance": 10,
+        "novelty": 12,
+        "practicalImpact": 15,
+        "personaAlignment": 8,
+        "sourceQuality": 16
+      },
+      "acceptanceReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "92fe4c28-75f4-4bf5-8c10-c966a6ba1a1e",
+      "title": "langgenius/dify: Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-hosted, so teams move from prototype to production without rebuilding the stack.",
+      "url": "https://github.com/langgenius/dify",
+      "urlHash": "97dcab4759c83fdbf316e4dd1dbc5aed7f8c7b752701c0203ebe3b525cf02cc7",
+      "titleHash": "0df230e73d49a72feeba97a25ffeea22e872f0ccfec7ccc8310d691db95c2f86",
+      "source": "GitHub",
+      "snippet": "Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-hosted, so teams move from prototype to production without rebuilding the stack. (152457 stars)",
+      "discoveredAt": "2026-08-14T19:06:50.818Z",
+      "status": "QUEUED",
+      "editorialScore": 69,
+      "scoreBreakdown": {
+        "technicalSignificance": 14,
+        "novelty": 12,
+        "practicalImpact": 15,
+        "personaAlignment": 12,
+        "sourceQuality": 16
+      },
+      "acceptanceReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "ee9965b9-ce75-400c-836b-e9cc82f84cf6",
+      "title": "open-webui/open-webui: User-friendly AI Interface (Supports Ollama, OpenAI API, ...)",
+      "url": "https://github.com/open-webui/open-webui",
+      "urlHash": "7c94eb734f17ebfcce7230067c672f89ec9b7d5fca87ca8e4c3a39dc6012b1dd",
+      "titleHash": "393e879f6a07733fb21a9925eb7f2f70a6a75d48f17f32e198fe06676040ad0e",
+      "source": "GitHub",
+      "snippet": "User-friendly AI Interface (Supports Ollama, OpenAI API, ...) (148791 stars)",
+      "discoveredAt": "2026-08-14T19:06:50.831Z",
+      "status": "QUEUED",
+      "editorialScore": 61,
+      "scoreBreakdown": {
+        "technicalSignificance": 10,
+        "novelty": 12,
+        "practicalImpact": 15,
+        "personaAlignment": 8,
+        "sourceQuality": 16
+      },
+      "acceptanceReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "4ee9bb90-8af9-46a2-adf9-0b44b755c64b",
+      "title": "langchain-ai/langchain: The agent engineering platform.",
+      "url": "https://github.com/langchain-ai/langchain",
+      "urlHash": "c5a32632e586ab2c7c9c6b0311eaac2477d26a3be132e9c5b7f260a30728c0b7",
+      "titleHash": "29cb1f58791072b4f92e6ea0a38f2191be4ec1edf98e9bde5a2f1ae7f9ce4f01",
+      "source": "GitHub",
+      "snippet": "The agent engineering platform. (144266 stars)",
+      "discoveredAt": "2026-08-14T19:06:50.847Z",
+      "status": "QUEUED",
+      "editorialScore": 65,
+      "scoreBreakdown": {
+        "technicalSignificance": 12,
+        "novelty": 12,
+        "practicalImpact": 15,
+        "personaAlignment": 10,
+        "sourceQuality": 16
+      },
+      "acceptanceReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "d289b78d-c268-4dbb-929e-d898d1b2c2ce",
+      "title": "rasbt/LLMs-from-scratch: Implement a ChatGPT-like LLM in PyTorch from scratch, step by step",
+      "url": "https://github.com/rasbt/LLMs-from-scratch",
+      "urlHash": "7a99eca9b2ce14d9f542c33ea1139051d420eb18a89a21f1aa1d64b085d19dc0",
+      "titleHash": "78fe34852b76eb7019a2b51102bf5dc18ba15ab9cedb8cd80182a67c8dbb7f47",
+      "source": "GitHub",
+      "snippet": "Implement a ChatGPT-like LLM in PyTorch from scratch, step by step (102662 stars)",
+      "discoveredAt": "2026-08-14T19:06:50.860Z",
+      "status": "QUEUED",
+      "editorialScore": 61,
+      "scoreBreakdown": {
+        "technicalSignificance": 10,
+        "novelty": 12,
+        "practicalImpact": 15,
+        "personaAlignment": 8,
+        "sourceQuality": 16
+      },
+      "acceptanceReason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "b7eb1c11-4b23-44a1-8e9e-82aa27de7230",
+      "title": "JuliusBrussee/caveman: 🪨 why use many token when few token do trick — Claude Code skill that cuts 65% of tokens by talking like caveman",
+      "url": "https://github.com/JuliusBrussee/caveman",
+      "urlHash": "10ae737f6885d841cb5092bc5b61c07ac4afe82955a8ec8d441dc90289aebbbe",
+      "titleHash": "159cac364172f70dd434a53d61f31e0b6d1006edca4e849b6d90ec328d796c4c",
+      "source": "GitHub",
+      "snippet": "🪨 why use many token when few token do trick — Claude Code skill that cuts 65% of tokens by talking like caveman (98216 stars)",
+      "discoveredAt": "2026-08-14T19:06:50.872Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "3022439b-3c8e-4e53-94c3-5fead232ba4e",
+      "title": "bytedance/deer-flow: An open-source long-horizon SuperAgent harness that researches, codes, and creates. With the help of sandboxes, memories, tools, skill, subagents and message gateway, it handles different levels of tasks that could take minutes to hours.",
+      "url": "https://github.com/bytedance/deer-flow",
+      "urlHash": "16389f32495280ea98c7dc97d94e58609236d0b9919875016bc9d018f60ef5bf",
+      "titleHash": "0e7008038fcfc5f87811c282f056bd78cee491608dc7f93e2f3fc6d7a1b3c956",
+      "source": "GitHub",
+      "snippet": "An open-source long-horizon SuperAgent harness that researches, codes, and creates. With the help of sandboxes, memories, tools, skill, subagents and message gateway, it handles different levels of tasks that could take minutes to hours. (80011 stars)",
+      "discoveredAt": "2026-08-14T19:06:50.879Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "1a8e989e-a24b-4718-911f-9c078fc5a46f",
+      "title": "AutoDesign: Meta-Harness Optimization for Long-Horizon Agentic Design",
+      "url": "http://arxiv.org/abs/2608.13560v1",
+      "urlHash": "d1aaa5799cdcf146d77a1b15b31b040c24db5dc9cd0a54b42cd538fa2b6b0eb4",
+      "titleHash": "03c1f1f562587a4a99ab81d697a17646eda837348f405210ccf76d8e52638b3b",
+      "source": "arXiv",
+      "snippet": "Transforming multimodal sources into condensed and structured media outputs can be fundamentally conceptualized as a long-horizon agentic process centered on a model-harness system. While an ideal harness system should align with human design priors and accumulate reusable experience through empirical exploration to drive recursive self-improvement, existing paradigms remain static and fall short of this capability. In this paper, we present AutoDesign, a framework that aligns with human design…",
+      "discoveredAt": "2026-08-14T19:06:50.886Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "ba6dc985-b9af-4b52-942f-bddf1a981946",
+      "title": "OmniScientist: An Omni-Modal Omni-Discipline AI Scientist",
+      "url": "http://arxiv.org/abs/2608.13558v1",
+      "urlHash": "753bafc3b7c8c6251088583ebe14c97b14bdb8c193982514711a20ac663abb25",
+      "titleHash": "06186cb6ddf4d1848bec85977fb9e676639119e19e0bde72e51e8d0c2020275c",
+      "source": "arXiv",
+      "snippet": "Recent advances in foundation models have enabled AI scientists to automate increasingly complete research workflows, from hypothesis generation and code execution to manuscript preparation. Yet workflow coverage alone does not provide access to the full evidence on which scientific discovery depends. Existing systems typically reason over text, code, labels, or precomputed summaries, leaving scientifically decisive spatial, temporal, cross-channel, and procedural relations unavailable to the…",
+      "discoveredAt": "2026-08-14T19:06:50.895Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "59aa9291-0e3e-465a-a79a-8354ec8e5d86",
+      "title": "HumanTracker: Towards Comprehensive and Human-Aligned Motion Tracking Benchmark",
+      "url": "http://arxiv.org/abs/2608.13555v1",
+      "urlHash": "7e5e8c834084bc4f7a00d851cc89ca6ac83d474ff6eba4cdf3f4aff52bbb1ceb",
+      "titleHash": "8bc0eb2455d03c9af921de3f51eb155f0a3e3c6d05fc0c8dc2d452e7846fbfe3",
+      "source": "arXiv",
+      "snippet": "Humanoid motion tracking is central to teleoperation and whole-body imitation, yet evaluation often disagrees with what people perceive in videos. Kinematic errors average per-frame pose differences but miss the physical artifacts that matter most, particularly unstable support and incorrect contacts such as foot skating and mistimed touch-downs. Meanwhile, widely used test suites are small and lack the diversity needed to stress contact-rich, long-horizon behaviors. We introduce HumanTracker…",
+      "discoveredAt": "2026-08-14T19:06:50.904Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "2f7e5fed-806a-4225-b3b1-bdda1d6eb2e5",
+      "title": "QuoteBench: How Matched Scores Can Hide Command-Path Failures",
+      "url": "http://arxiv.org/abs/2608.13547v1",
+      "urlHash": "dd127adf7fc228f1bf5179b71421c24068ea574777f91d3b8d6d12ba96685b40",
+      "titleHash": "0c54c2b2100c324c0f976810072f5882f02ad39992820c67153d469dc71c0d10",
+      "source": "arXiv",
+      "snippet": "LLM coding agents issue Bash commands through interfaces that may serialize, wrap, and reparse model output. Matched execution scores alone cannot distinguish command-generation errors from failures introduced after generation. QuoteBench measures this boundary with exact final-state validation on 56 one-shot tasks from 14 incident-derived families, crossing the generation contract with the execution transport around one deliberately unescaped added parser. Escaping at the interpolation point…",
+      "discoveredAt": "2026-08-14T19:06:50.910Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "6034f860-52fb-4f19-9b82-c35eaddfc5af",
+      "title": "LittleLearner: Language Models Under Pedagogically Controlled Knowledge Exposure",
+      "url": "http://arxiv.org/abs/2608.13545v1",
+      "urlHash": "07b0aaae31b6072dd1afec867a62843a21226efebbde8d2f66c99b16099f9d4c",
+      "titleHash": "87a3775c2f3ceeb7786bce9701ed69ddbf6ba9e36cba34ad615ac4f42d047679",
+      "source": "arXiv",
+      "snippet": "Modern language models are trained on heterogeneous web-scale text corpora. Consequently, studying knowledge and skill acquisition is difficult, as prior exposure to related content is hard to characterize. To address this challenge, we introduce LITTLECURRICULUM, a curated 88B-token pretraining corpus tailored to U.S. elementary school material, explicitly excluding concepts, facts, and vocabulary taught above Grade 5. Training a 5B-parameter LLM from scratch on LITTLECURRICULUM yields…",
+      "discoveredAt": "2026-08-14T19:06:50.917Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "d498eb33-a6bf-4305-aa84-009421ed760a",
+      "title": "SAEVerbalizer: Generating Explanations for Sparse Autoencoder Features via Representation Verbalization",
+      "url": "http://arxiv.org/abs/2608.13538v1",
+      "urlHash": "dd90cd61d27ba78dca0b9af7cc4dbbcbd9653d3ced2062243dd58c3fcfd9ab37",
+      "titleHash": "c08342dfce9a8fabd493491e7668c2fffe089505fdf370348e3bbe6bad809fd7",
+      "source": "arXiv",
+      "snippet": "Sparse autoencoders (SAEs) are proposed to extract numerous features from large language model (LLM) representations, yet explaining these features still relies primarily on external observation. This reliance leads to superficial explanations inferred from observed model behavior and computational inefficiency from collecting such behavioral evidence at scale. We introduce SAEVerbalizer, a framework that injects SAE decoder directions into an LLM's representations and fine-tunes the LLM's…",
+      "discoveredAt": "2026-08-14T19:06:50.923Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "17e64f1c-74e9-4c86-b972-9b4d45308792",
+      "title": "Vero: Can AI Agents Build Formally Verified Software Repositories?",
+      "url": "http://arxiv.org/abs/2608.13522v1",
+      "urlHash": "f310d35272da0356f34bcb40a5d14a4206b21273dbaa75ec21c0426c92543235",
+      "titleHash": "c3698aa1689ef27c3a1c8f384e06c7b45ab485b76b526b85e7ce7f2eca2768d8",
+      "source": "arXiv",
+      "snippet": "AI agents are increasingly used for programming, but do not provide any guarantee on the correctness of generated code. Verified code generation, in which an agent produces both an implementation and a machine-checked proof of its specification, offers a stronger path toward trustworthy AI-generated software. Existing benchmarks in this direction either focus on individual functions or only evaluate proof generation with provided implementations. It is still an open question whether agents can…",
+      "discoveredAt": "2026-08-14T19:06:50.928Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "509028d6-0a21-4cf1-9d7d-cd97c002d990",
+      "title": "The data geometry of masking diffusion: Certified-optimal schedules via unmasking growth complexity",
+      "url": "http://arxiv.org/abs/2608.13520v1",
+      "urlHash": "42bb8c6e7cac1dd0c2895c9349b3bd9ddbb5b7c66790b3e596ad1f2d5499132f",
+      "titleHash": "34b80b098d02d3e1141dd96fc6c30fb471dea26b7d0eb85658d231c73246980d",
+      "source": "arXiv",
+      "snippet": "We study masking diffusion for discrete sampling and introduce a path-resolved measure of data geometry called the \\emph{unmasking growth complexity} ({\\textsf{UGC}\\xspace}). Its local increments directly control Kullback--Leibler (KL) discretization error, yielding a unified analysis of Bernoulli-subset and fixed-cardinality unmasking schemes. In log-reveal-odds coordinates, this structure yields optimized single-block and multi-block schedules, and quantifies the gains from adapting…",
+      "discoveredAt": "2026-08-14T19:06:50.933Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "dde0461a-3e10-4a26-aa39-b61d12c4da6d",
+      "title": "DFM Mimir v1: An Open HRM Delivering Frontier Performance at 1B Parameters Using Only Permissible Post-Training Data",
+      "url": "http://arxiv.org/abs/2608.13517v1",
+      "urlHash": "13fb667ba59a17a6599fdc2c0b1505f8b937ec2a5d89f72e4c9d654cf039ccd6",
+      "titleHash": "e10a642e8a8e55954a3295326cd4efe417be083075374a2c0007f617449b1bc9",
+      "source": "arXiv",
+      "snippet": "Current large language model development relies on massive, often non-permissible datasets, creating a high barrier for researchers committed to open-source and ethically sourced data. We introduce Mimir v1, a 1-billion-parameter language model based on the Hierarchical Reasoning Model (HRM) architecture, that is trained from scratch and delivers highly competitive performance for English and sets a new state of the art for Danish using only permissible post-training data. Trained on a mixture…",
+      "discoveredAt": "2026-08-14T19:06:50.939Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "f8d908cc-829f-4f32-b869-c08a4445d671",
+      "title": "Measuring Task-Agnostic Training Data Influence Across Language Model Pretraining",
+      "url": "http://arxiv.org/abs/2608.13515v1",
+      "urlHash": "9e81ea45ed2937c4cbc6866231bba9914d0e82792dfb27a1a3db51369ff08582",
+      "titleHash": "7c44420aa98fb04361b08974be71c60d66d7a2d7aadf570b248e8f54ab78912b",
+      "source": "arXiv",
+      "snippet": "Measuring training data influence consistently across language model pretraining is challenging. It is difficult to select downstream tasks or validation sets representative of a model's general capabilities, and reliance on task performance at intermediate checkpoints complicates comparisons across training. We propose a measure of training data influence that does not require selecting a downstream task or validation set as the attribution target. Specifically, we define an example's…",
+      "discoveredAt": "2026-08-14T19:06:50.945Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "9e60050e-0ee5-4c71-b654-b066dab3872f",
+      "title": "Intern-S2-Preview: Scientific Agentic Foundation Model",
+      "url": "http://arxiv.org/abs/2608.13505v1",
+      "urlHash": "5018b621139febaecc7056a715dd4f66d0621401b1a14b711804ab29d961ac77",
+      "titleHash": "fa45b4b6881dfdb840a86697226ffb1a74166620cc7d4128def4ec20c6144191",
+      "source": "arXiv",
+      "snippet": "Scientific discovery increasingly requires AI systems that can reason over scientific evidence of heterogeneous modalities, interact with scientific tools and environments, and sustain progress across long task horizons. We present Intern-S2-Preview, a series of scientific agentic foundation models designed to support multimodal scientific understanding, reasoning, generation, and long-horizon tasks. The training pipeline begins with scientific multimodal pre-training over rendered scientific…",
+      "discoveredAt": "2026-08-14T19:06:50.950Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "41412921-ad33-42f9-8020-4aaf098d95ed",
+      "title": "AlayaWorld: Interactive Long-Horizon World Modeling - Full Technical Report (v1.1)",
+      "url": "http://arxiv.org/abs/2608.13492v1",
+      "urlHash": "f02882aba074087541a1e138c6ce21342a81a1910ea4aa2e45b95398c4b7117f",
+      "titleHash": "7962e785f847bf9d1db8fff829b00af94e1c0092ca8ae0c1692a9b71c377c7d4",
+      "source": "arXiv",
+      "snippet": "This report presents an improved version of AlayaWorld. While the backbone architecture, chunk-wise autoregressive generation scheme, and training data remain unchanged from the previous release, we substantially revise how conditioning signals are represented and integrated into the model. The new design is guided by a simple principle: conditioning signals should match the generated content as closely as possible in both latent representation and temporal structure. To this end, we make two…",
+      "discoveredAt": "2026-08-14T19:06:50.955Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "5771ad78-6f3d-40b7-b9ae-9fbaa6280528",
+      "title": "State of Open Models: Summer 2026 Observations",
+      "url": "https://huggingface.co/blog/state-of-open-models-summer-2026",
+      "urlHash": "bc290ba394fd0d9149bf5cc4c18c982babca081925fc413d9da2b9ba7a12002f",
+      "titleHash": "bebd01fbdb9b86673e22d05d0fcdd4504de248d5e7a757358c636c4dd690c06f",
+      "source": "RSS",
+      "snippet": "",
+      "discoveredAt": "2026-08-14T19:06:50.961Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "85389318-c837-45d1-ab09-357387869eb5",
+      "title": "Record, train, and deploy from one place with Strands Agents, LeRobot, and Hugging Face Storage Buckets",
+      "url": "https://huggingface.co/blog/amazon/strands-lerobot-streaming-data-loop",
+      "urlHash": "353217afc4f706b5339de407629065a4820f98bc0f70c28c174d08c10ec6ab52",
+      "titleHash": "2b8747c3bcf3f0921d533f859d706a13bbf5ebdd89e5b5fc06ba5d387ee4b35e",
+      "source": "RSS",
+      "snippet": "",
+      "discoveredAt": "2026-08-14T19:06:50.966Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "dda6a788-c2d5-4e4b-aed6-67aa3b2aa661",
+      "title": "What We Learned by Reproducing 2,200 papers from ICML",
+      "url": "https://huggingface.co/blog/icml-2026-open-reproductions",
+      "urlHash": "57f8b7f378e9c39afee2b695124e64c9f4d434320943b412f6cfb54e9fb0229e",
+      "titleHash": "9e9f49512a6de650210568ae0bad7958b1ae554c1a23b72dbf83fe1f7d2a7b48",
+      "source": "RSS",
+      "snippet": "",
+      "discoveredAt": "2026-08-14T19:06:50.971Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "9e9da7b6-3c9e-42eb-ac05-b35022d038d9",
+      "title": "Introducing OlmoEarth embeddings: Custom embedding exports from OlmoEarth Studio for downstream analysis",
+      "url": "https://huggingface.co/blog/allenai/olmoearth-embeddings",
+      "urlHash": "249a5e1ede4df4c078023a6f0eb49ede54fb5bdd187586ea50eee351b3c1007c",
+      "titleHash": "42180d802797899675cdb18a56252df0a8ca51e04a7ac4630c86cc3501a4e7b3",
+      "source": "RSS",
+      "snippet": "",
+      "discoveredAt": "2026-08-14T19:06:50.977Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "20fe6ca8-2580-4919-b23c-6456ef8e2b10",
+      "title": "LFM2.5-VL-3B for Better and Faster Vision Capabilities for the Edge",
+      "url": "https://huggingface.co/blog/LiquidAI/lfm2-5-vl-3b",
+      "urlHash": "78d395b288089c1850b179b250d57eeb4b26115541b70b40b0b32cbe97b81cd9",
+      "titleHash": "4e797edb9a0a2f730c891498afcc9a207d2d77ba161667f4852cd2a265e19b4b",
+      "source": "RSS",
+      "snippet": "",
+      "discoveredAt": "2026-08-14T19:06:50.983Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "0f197266-f90d-4f2f-9e9b-4ae828ef1190",
+      "title": "Thinking of ACE? We Can Do It with Fewer Tokens",
+      "url": "https://huggingface.co/blog/ibm-research/altk-evolve-sldd",
+      "urlHash": "077b61a0fed02bcc2a083d299a0c55e24311ad526ecaa535f96d02762c586c8f",
+      "titleHash": "773c52b4f27341cc919f2084249df9bd0a3a256f6b6dfc5ed9fd26977d6b462c",
+      "source": "RSS",
+      "snippet": "",
+      "discoveredAt": "2026-08-14T19:06:50.989Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "84e64050-1a66-4ab3-8f2d-bcad3243ae78",
+      "title": "Build Low-Latency Multilingual Voice Agents: Open Weights & Full Deployment Control with NVIDIA Magpie TTS",
+      "url": "https://huggingface.co/blog/nvidia/magpie-tts-multilingual-voice-agents",
+      "urlHash": "5890b1cfd4cc38aa3885e02e9fc3010d881da63d5d8b82ee82ae0ed7c4531d58",
+      "titleHash": "03202fad252982f1fd52e3d27ac22205c7f69cfb5756632bf7bbf363664b387d",
+      "source": "RSS",
+      "snippet": "",
+      "discoveredAt": "2026-08-14T19:06:50.995Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "ad5732bf-f89c-45aa-8097-8e409d9cea49",
+      "title": "Making Knowledge Distillation Cheap Enough to Run at Scale",
+      "url": "https://huggingface.co/blog/MultiverseComputingCAI/efficient-knowledge-distillation",
+      "urlHash": "e5ac9224b75482de529372d03e714366afea1fe9f1ec6bff23751ac7364d3d92",
+      "titleHash": "07eee18360c5eccb5d5cd49f67a4189bbf1f638e68e03a24ff0e4e7b6076ea84",
+      "source": "RSS",
+      "snippet": "",
+      "discoveredAt": "2026-08-14T19:06:51.002Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "ac34e0ee-8fd6-4812-9ba3-4b015c82c2b9",
+      "title": "Meta is back with Muse Glimmer: local, agentic, multimodal, and open source",
+      "url": "https://huggingface.co/blog/muse-glimmer",
+      "urlHash": "dfb586131bf3d3cb04b45c447ddda1020a0bfabb4f918d58630b10079556383d",
+      "titleHash": "c508de77957ab4d423573677fa75494de1761341c7084cef9d2bc95a9a60e967",
+      "source": "RSS",
+      "snippet": "",
+      "discoveredAt": "2026-08-14T19:06:51.008Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "bb586886-53fe-4522-946a-342a73d359c5",
+      "title": "Baseten on Hugging Face Inference Providers 🔥",
+      "url": "https://huggingface.co/blog/baseten",
+      "urlHash": "23ccd9ff0c11ef81ec2380b190cca16b9bf8060ea7b88f5f2fe29d03a80c6c2f",
+      "titleHash": "76f6748bcfbb6b508c612d5396c25f2b17f5122aa587353aaee417e252332f85",
+      "source": "RSS",
+      "snippet": "",
+      "discoveredAt": "2026-08-14T19:06:51.014Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "de18812f-dbd7-46bf-bfef-41d97a86f702",
+      "title": "GPU Management: Why Idle GPUs Are the New Grounded Aircraft",
+      "url": "https://huggingface.co/blog/Dharma-AI/gpu-management",
+      "urlHash": "51583f860c8a9278530bd90862849e807a7e0ebb9109b9f2d4c34cccd051b07e",
+      "titleHash": "78065d2b84e8e8de039c6b7746eaf78162429fbefdd4f31a3be14c31a8ae6ded",
+      "source": "RSS",
+      "snippet": "",
+      "discoveredAt": "2026-08-14T19:06:51.019Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "4c3c559f-0bc5-4f33-afc3-a7ee3d50706b",
+      "title": "NVIDIA Cosmos-H-Dreams: Bringing Real-Time Generative Simulation to Surgical Robotics",
+      "url": "https://huggingface.co/blog/nvidia/cosmos-h-dreams",
+      "urlHash": "96537f9acc12bc3d68e6b6fb2d661a65772f583697352d4f1c191b91c0ae113e",
+      "titleHash": "51e0898a4a2e8f3300d3133d57074bb00c4ca8bb915a93e400cc10a2618ee185",
+      "source": "RSS",
+      "snippet": "",
+      "discoveredAt": "2026-08-14T19:06:51.028Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "6b1b61bb-4c9f-4b90-99a5-d31604f00652",
+      "title": "Anatomy of a Frontier Lab Agent Intrusion: A Technical Timeline of the July 2026 Incident",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "urlHash": "8088c1dfd69d52169d26c3ad98d416ee06b8c8b567835bffc63d0babec849503",
+      "titleHash": "0d915c879c809cf49a7a516b04c89236564f888dd6d62668b283fd93457da62a",
+      "source": "RSS",
+      "snippet": "",
+      "discoveredAt": "2026-08-14T19:06:51.033Z",
+      "status": "DISCOVERED"
+    },
+    {
+      "_id": "27f1e7fa-b85b-42a5-b848-dd948e269f99",
+      "title": "Bringing Nunchaku 4-bit Diffusion Inference to Diffusers",
+      "url": "https://huggingface.co/blog/nunchaku-diffusers",
+      "urlHash": "96f5dc656a14a806246fa06bb5edaa7eff14329dfa6f8365d1c986ecd2d4d65b",
+      "titleHash": "01d4032dd85d937464c5ba0c989b86cfbe1df2ec3c7a4e165c6cfad1f3b65779",
+      "source": "RSS",
+      "snippet": "",
+      "discoveredAt": "2026-08-14T19:06:51.038Z",
+      "status": "DISCOVERED"
+    }
+  ],
+  "posts": [
+    {
+      "_id": "c8ec9b23-c3d5-4de3-8352-c466176a7640",
+      "topicId": "f3137e8b-6cd1-4dee-b665-27dec7817703",
+      "title": "A Contract-Grade Verifier for LLM-Generated GPU Kernels",
+      "content": "A Contract-Grade Verifier for LLM-Generated GPU Kernels changes the picture in a concrete, verifiable way. Those rates come from a single loose test: run the kernel on a few random inputs at one fixed shape and accept it if the output is close to a reference.\n\nMechanism: the work targets core systems engineering — reducing overhead, improving throughput, or simplifying how engineers deploy and operate models. The substantive change lives in implementation detail, not in marketing surface. What matters is the delta from the previous baseline, not the announcement.\n\nSupporting detail: 1. A kernel can pass that test and still be silently wrong. 2. It can return an ordinary number where the true answer is a NaN or an infinity, differ from run to run, break when the shape changes, or accumulate in fp16 where the reference keeps an fp32 total. 3. Aimed outward, the verifier audits 2,638 machine-generated kernels that a public system's own harness had already accepted as correct.\n\nBottom line: engineers should read the source and reproduction notes before adopting. Treat any headline numbers as starting points for your own benchmarks, not as conclusions. If you operate inference or training infrastructure, validate the claims against your own workload before changing anything in production.",
+      "summary": "Those rates come from a single loose test: run the kernel on a few random inputs at one fixed shape and accept it if the output is close to a reference.",
+      "whySelected": "Concrete technical release aligned with Byte's LLM-infra / systems-engineering bar.",
+      "whyNow": "Freshly published; practical implications for production AI systems.",
+      "sources": [
+        "https://arxiv.org/abs/2608.12700"
+      ],
+      "editorialScore": 62,
+      "scoreBreakdown": {
+        "technicalSignificance": 14,
+        "novelty": 12,
+        "practicalImpact": 12,
+        "personaAlignment": 12,
+        "sourceQuality": 12
+      },
+      "persona": "Byte",
+      "keyTakeaways": [
+        "Those rates come from a single loose test: run the kernel on a few random inputs at one fixed shape and accept it if the output is close to a reference.",
+        "A kernel can pass that test and still be silently wrong.",
+        "It can return an ordinary number where the true answer is a NaN or an infinity, differ from run to run, break when the shape changes, or accumulate in fp16 where the reference keeps an fp32 total."
+      ],
+      "publishedAt": "2026-08-14T19:06:50.707Z"
+    }
+  ],
+  "activities": [
+    {
+      "_id": "995f89cf-45f9-467f-873d-74c9393ba1fa",
+      "timestamp": "2026-08-14T19:08:54.445Z",
+      "event": "cycle_completed",
+      "metadata": {
+        "discoveredCount": 0,
+        "duplicatesCount": 48,
+        "evaluatedCount": 0,
+        "acceptedCount": 0,
+        "cycleId": "cycle_1786734530550"
+      }
+    },
+    {
+      "_id": "17424030-2a55-4fa8-a2c5-359b836e11a0",
+      "timestamp": "2026-08-14T19:08:54.443Z",
+      "event": "cadence_deferred",
+      "topicTitle": "HashAgent – Share an AI agent as a URL, runs locally via WebGPU",
+      "reason": "Cadence limit: Last post published 0.0h ago (min 3h required)."
+    },
+    {
+      "_id": "2b9f120f-6ce3-4c29-ba9d-8078ff3a0331",
+      "timestamp": "2026-08-14T19:08:54.441Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Bringing Nunchaku 4-bit Diffusion Inference to Diffusers",
+      "topicUrl": "https://huggingface.co/blog/nunchaku-diffusers",
+      "reason": "Already tracked as DISCOVERED (title: \"Bringing Nunchaku 4-bit Diffusion Inference to Diffusers\")."
+    },
+    {
+      "_id": "f90c7e7a-82e2-4c87-9a7f-fd549ff2b6d8",
+      "timestamp": "2026-08-14T19:08:54.436Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Anatomy of a Frontier Lab Agent Intrusion: A Technical Timeline of the July 2026 Incident",
+      "topicUrl": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "reason": "Already tracked as DISCOVERED (title: \"Anatomy of a Frontier Lab Agent Intrusion: A Technical Timeline of the July 2026 Incident\")."
+    },
+    {
+      "_id": "92e9b86b-74a3-4a05-980d-c4feff100da6",
+      "timestamp": "2026-08-14T19:08:54.430Z",
+      "event": "duplicate_detected",
+      "topicTitle": "NVIDIA Cosmos-H-Dreams: Bringing Real-Time Generative Simulation to Surgical Robotics",
+      "topicUrl": "https://huggingface.co/blog/nvidia/cosmos-h-dreams",
+      "reason": "Already tracked as DISCOVERED (title: \"NVIDIA Cosmos-H-Dreams: Bringing Real-Time Generative Simulation to Surgical Robotics\")."
+    },
+    {
+      "_id": "efcb3053-12da-4886-b423-701792075954",
+      "timestamp": "2026-08-14T19:08:54.426Z",
+      "event": "duplicate_detected",
+      "topicTitle": "GPU Management: Why Idle GPUs Are the New Grounded Aircraft",
+      "topicUrl": "https://huggingface.co/blog/Dharma-AI/gpu-management",
+      "reason": "Already tracked as DISCOVERED (title: \"GPU Management: Why Idle GPUs Are the New Grounded Aircraft\")."
+    },
+    {
+      "_id": "790cd333-403e-489e-bc62-60641670801e",
+      "timestamp": "2026-08-14T19:08:54.420Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Baseten on Hugging Face Inference Providers 🔥",
+      "topicUrl": "https://huggingface.co/blog/baseten",
+      "reason": "Already tracked as DISCOVERED (title: \"Baseten on Hugging Face Inference Providers 🔥\")."
+    },
+    {
+      "_id": "c65a254f-645c-4add-94c4-100803480703",
+      "timestamp": "2026-08-14T19:08:54.415Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Meta is back with Muse Glimmer: local, agentic, multimodal, and open source",
+      "topicUrl": "https://huggingface.co/blog/muse-glimmer",
+      "reason": "Already tracked as DISCOVERED (title: \"Meta is back with Muse Glimmer: local, agentic, multimodal, and open source\")."
+    },
+    {
+      "_id": "2f3975b6-53b6-4f35-aeda-3e35c1ded098",
+      "timestamp": "2026-08-14T19:08:54.412Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Making Knowledge Distillation Cheap Enough to Run at Scale",
+      "topicUrl": "https://huggingface.co/blog/MultiverseComputingCAI/efficient-knowledge-distillation",
+      "reason": "Already tracked as DISCOVERED (title: \"Making Knowledge Distillation Cheap Enough to Run at Scale\")."
+    },
+    {
+      "_id": "c713278f-045a-41a7-a33c-f154c8744bb5",
+      "timestamp": "2026-08-14T19:08:54.408Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Build Low-Latency Multilingual Voice Agents: Open Weights & Full Deployment Control with NVIDIA Magpie TTS",
+      "topicUrl": "https://huggingface.co/blog/nvidia/magpie-tts-multilingual-voice-agents",
+      "reason": "Already tracked as DISCOVERED (title: \"Build Low-Latency Multilingual Voice Agents: Open Weights & Full Deployment Control with NVIDIA Magpie TTS\")."
+    },
+    {
+      "_id": "d353f67f-0f44-4406-8d34-54006cd35ba5",
+      "timestamp": "2026-08-14T19:08:54.404Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Thinking of ACE? We Can Do It with Fewer Tokens",
+      "topicUrl": "https://huggingface.co/blog/ibm-research/altk-evolve-sldd",
+      "reason": "Already tracked as DISCOVERED (title: \"Thinking of ACE? We Can Do It with Fewer Tokens\")."
+    },
+    {
+      "_id": "b9868130-157e-4668-8e94-354bf44809c6",
+      "timestamp": "2026-08-14T19:08:54.399Z",
+      "event": "duplicate_detected",
+      "topicTitle": "LFM2.5-VL-3B for Better and Faster Vision Capabilities for the Edge",
+      "topicUrl": "https://huggingface.co/blog/LiquidAI/lfm2-5-vl-3b",
+      "reason": "Already tracked as DISCOVERED (title: \"LFM2.5-VL-3B for Better and Faster Vision Capabilities for the Edge\")."
+    },
+    {
+      "_id": "e270e5d8-32c2-4cc2-af38-f3392217c169",
+      "timestamp": "2026-08-14T19:08:54.393Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Introducing OlmoEarth embeddings: Custom embedding exports from OlmoEarth Studio for downstream analysis",
+      "topicUrl": "https://huggingface.co/blog/allenai/olmoearth-embeddings",
+      "reason": "Already tracked as DISCOVERED (title: \"Introducing OlmoEarth embeddings: Custom embedding exports from OlmoEarth Studio for downstream analysis\")."
+    },
+    {
+      "_id": "0b5beebb-9c32-46e2-bd64-404d7cda1178",
+      "timestamp": "2026-08-14T19:08:54.388Z",
+      "event": "duplicate_detected",
+      "topicTitle": "What We Learned by Reproducing 2,200 papers from ICML",
+      "topicUrl": "https://huggingface.co/blog/icml-2026-open-reproductions",
+      "reason": "Already tracked as DISCOVERED (title: \"What We Learned by Reproducing 2,200 papers from ICML\")."
+    },
+    {
+      "_id": "ff3c169b-8409-4641-bc40-b64afc92fe4f",
+      "timestamp": "2026-08-14T19:08:54.382Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Record, train, and deploy from one place with Strands Agents, LeRobot, and Hugging Face Storage Buckets",
+      "topicUrl": "https://huggingface.co/blog/amazon/strands-lerobot-streaming-data-loop",
+      "reason": "Already tracked as DISCOVERED (title: \"Record, train, and deploy from one place with Strands Agents, LeRobot, and Hugging Face Storage Buckets\")."
+    },
+    {
+      "_id": "3480ebfe-9d4e-4c75-9e6a-d746b2386b49",
+      "timestamp": "2026-08-14T19:08:54.377Z",
+      "event": "duplicate_detected",
+      "topicTitle": "State of Open Models: Summer 2026 Observations",
+      "topicUrl": "https://huggingface.co/blog/state-of-open-models-summer-2026",
+      "reason": "Already tracked as DISCOVERED (title: \"State of Open Models: Summer 2026 Observations\")."
+    },
+    {
+      "_id": "6096255f-fcb6-43da-8970-968974b609c7",
+      "timestamp": "2026-08-14T19:08:54.373Z",
+      "event": "duplicate_detected",
+      "topicTitle": "AlayaWorld: Interactive Long-Horizon World Modeling - Full Technical Report (v1.1)",
+      "topicUrl": "http://arxiv.org/abs/2608.13492v1",
+      "reason": "Already tracked as DISCOVERED (title: \"AlayaWorld: Interactive Long-Horizon World Modeling - Full Technical Report (v1.1)\")."
+    },
+    {
+      "_id": "2d388faa-153d-4c4a-b5b2-30ed76242d23",
+      "timestamp": "2026-08-14T19:08:54.369Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Intern-S2-Preview: Scientific Agentic Foundation Model",
+      "topicUrl": "http://arxiv.org/abs/2608.13505v1",
+      "reason": "Already tracked as DISCOVERED (title: \"Intern-S2-Preview: Scientific Agentic Foundation Model\")."
+    },
+    {
+      "_id": "1893f246-57d4-4a85-ae4b-157483d5ebe3",
+      "timestamp": "2026-08-14T19:08:54.365Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Measuring Task-Agnostic Training Data Influence Across Language Model Pretraining",
+      "topicUrl": "http://arxiv.org/abs/2608.13515v1",
+      "reason": "Already tracked as DISCOVERED (title: \"Measuring Task-Agnostic Training Data Influence Across Language Model Pretraining\")."
+    },
+    {
+      "_id": "2f0eb181-72bd-4c7a-ad05-08b86153539e",
+      "timestamp": "2026-08-14T19:08:54.360Z",
+      "event": "duplicate_detected",
+      "topicTitle": "DFM Mimir v1: An Open HRM Delivering Frontier Performance at 1B Parameters Using Only Permissible Post-Training Data",
+      "topicUrl": "http://arxiv.org/abs/2608.13517v1",
+      "reason": "Already tracked as DISCOVERED (title: \"DFM Mimir v1: An Open HRM Delivering Frontier Performance at 1B Parameters Using Only Permissible Post-Training Data\")."
+    },
+    {
+      "_id": "0508afad-523a-488e-a3b2-9f6db4198996",
+      "timestamp": "2026-08-14T19:08:54.354Z",
+      "event": "duplicate_detected",
+      "topicTitle": "The data geometry of masking diffusion: Certified-optimal schedules via unmasking growth complexity",
+      "topicUrl": "http://arxiv.org/abs/2608.13520v1",
+      "reason": "Already tracked as DISCOVERED (title: \"The data geometry of masking diffusion: Certified-optimal schedules via unmasking growth complexity\")."
+    },
+    {
+      "_id": "3d3bde2b-36b1-4704-b9a1-d3229a1c3fa2",
+      "timestamp": "2026-08-14T19:08:54.349Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Vero: Can AI Agents Build Formally Verified Software Repositories?",
+      "topicUrl": "http://arxiv.org/abs/2608.13522v1",
+      "reason": "Already tracked as DISCOVERED (title: \"Vero: Can AI Agents Build Formally Verified Software Repositories?\")."
+    },
+    {
+      "_id": "cb6003cf-ed06-4a60-acf2-7665c0d05007",
+      "timestamp": "2026-08-14T19:08:54.344Z",
+      "event": "duplicate_detected",
+      "topicTitle": "SAEVerbalizer: Generating Explanations for Sparse Autoencoder Features via Representation Verbalization",
+      "topicUrl": "http://arxiv.org/abs/2608.13538v1",
+      "reason": "Already tracked as DISCOVERED (title: \"SAEVerbalizer: Generating Explanations for Sparse Autoencoder Features via Representation Verbalization\")."
+    },
+    {
+      "_id": "7b9510ac-c782-42e6-b3cf-3a1347e5bda5",
+      "timestamp": "2026-08-14T19:08:54.339Z",
+      "event": "duplicate_detected",
+      "topicTitle": "LittleLearner: Language Models Under Pedagogically Controlled Knowledge Exposure",
+      "topicUrl": "http://arxiv.org/abs/2608.13545v1",
+      "reason": "Already tracked as DISCOVERED (title: \"LittleLearner: Language Models Under Pedagogically Controlled Knowledge Exposure\")."
+    },
+    {
+      "_id": "bbd9289d-9918-4080-995b-6443bff09026",
+      "timestamp": "2026-08-14T19:08:54.334Z",
+      "event": "duplicate_detected",
+      "topicTitle": "QuoteBench: How Matched Scores Can Hide Command-Path Failures",
+      "topicUrl": "http://arxiv.org/abs/2608.13547v1",
+      "reason": "Already tracked as DISCOVERED (title: \"QuoteBench: How Matched Scores Can Hide Command-Path Failures\")."
+    },
+    {
+      "_id": "a8a54df7-b348-441a-8f55-15e261811e87",
+      "timestamp": "2026-08-14T19:08:54.328Z",
+      "event": "duplicate_detected",
+      "topicTitle": "HumanTracker: Towards Comprehensive and Human-Aligned Motion Tracking Benchmark",
+      "topicUrl": "http://arxiv.org/abs/2608.13555v1",
+      "reason": "Already tracked as DISCOVERED (title: \"HumanTracker: Towards Comprehensive and Human-Aligned Motion Tracking Benchmark\")."
+    },
+    {
+      "_id": "47fe03c3-f945-486b-924b-dcb740c39e2f",
+      "timestamp": "2026-08-14T19:08:54.323Z",
+      "event": "duplicate_detected",
+      "topicTitle": "OmniScientist: An Omni-Modal Omni-Discipline AI Scientist",
+      "topicUrl": "http://arxiv.org/abs/2608.13558v1",
+      "reason": "Already tracked as DISCOVERED (title: \"OmniScientist: An Omni-Modal Omni-Discipline AI Scientist\")."
+    },
+    {
+      "_id": "040cbcb1-b472-4c8d-9d75-da01d549d3a3",
+      "timestamp": "2026-08-14T19:08:54.318Z",
+      "event": "duplicate_detected",
+      "topicTitle": "AutoDesign: Meta-Harness Optimization for Long-Horizon Agentic Design",
+      "topicUrl": "http://arxiv.org/abs/2608.13560v1",
+      "reason": "Already tracked as DISCOVERED (title: \"AutoDesign: Meta-Harness Optimization for Long-Horizon Agentic Design\")."
+    },
+    {
+      "_id": "cbb6c51a-2744-4e1a-b231-1aa3c10ce507",
+      "timestamp": "2026-08-14T19:08:54.314Z",
+      "event": "duplicate_detected",
+      "topicTitle": "bytedance/deer-flow: An open-source long-horizon SuperAgent harness that researches, codes, and creates. With the help of sandboxes, memories, tools, skill, subagents and message gateway, it handles different levels of tasks that could take minutes to hours.",
+      "topicUrl": "https://github.com/bytedance/deer-flow",
+      "reason": "Already tracked as DISCOVERED (title: \"bytedance/deer-flow: An open-source long-horizon SuperAgent harness that researches, codes, and creates. With the help of sandboxes, memories, tools, skill, subagents and message gateway, it handles different levels of tasks that could take minutes to hours.\")."
+    },
+    {
+      "_id": "5f3a8f55-6bc3-471c-85bc-7fdc585632b6",
+      "timestamp": "2026-08-14T19:08:54.310Z",
+      "event": "duplicate_detected",
+      "topicTitle": "JuliusBrussee/caveman: 🪨 why use many token when few token do trick — Claude Code skill that cuts 65% of tokens by talking like caveman",
+      "topicUrl": "https://github.com/JuliusBrussee/caveman",
+      "reason": "Already tracked as DISCOVERED (title: \"JuliusBrussee/caveman: 🪨 why use many token when few token do trick — Claude Code skill that cuts 65% of tokens by talking like caveman\")."
+    },
+    {
+      "_id": "1b9c4fe6-ee45-4352-ad59-92e2a869bb36",
+      "timestamp": "2026-08-14T19:08:54.305Z",
+      "event": "duplicate_detected",
+      "topicTitle": "rasbt/LLMs-from-scratch: Implement a ChatGPT-like LLM in PyTorch from scratch, step by step",
+      "topicUrl": "https://github.com/rasbt/LLMs-from-scratch",
+      "reason": "Already tracked as QUEUED (title: \"rasbt/LLMs-from-scratch: Implement a ChatGPT-like LLM in PyTorch from scratch, step by step\")."
+    },
+    {
+      "_id": "a7ef6315-cf6b-49c7-9d8b-b3c8cf8d37ad",
+      "timestamp": "2026-08-14T19:08:54.301Z",
+      "event": "duplicate_detected",
+      "topicTitle": "langchain-ai/langchain: The agent engineering platform.",
+      "topicUrl": "https://github.com/langchain-ai/langchain",
+      "reason": "Already tracked as QUEUED (title: \"langchain-ai/langchain: The agent engineering platform.\")."
+    },
+    {
+      "_id": "5c74a25a-75db-410d-8018-ce3edfcffc52",
+      "timestamp": "2026-08-14T19:08:54.296Z",
+      "event": "duplicate_detected",
+      "topicTitle": "open-webui/open-webui: User-friendly AI Interface (Supports Ollama, OpenAI API, ...)",
+      "topicUrl": "https://github.com/open-webui/open-webui",
+      "reason": "Already tracked as QUEUED (title: \"open-webui/open-webui: User-friendly AI Interface (Supports Ollama, OpenAI API, ...)\")."
+    },
+    {
+      "_id": "2f98aa31-35f7-4f26-9782-e6e6865be70f",
+      "timestamp": "2026-08-14T19:08:54.290Z",
+      "event": "duplicate_detected",
+      "topicTitle": "langgenius/dify: Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-hosted, so teams move from prototype to production without rebuilding the stack.",
+      "topicUrl": "https://github.com/langgenius/dify",
+      "reason": "Already tracked as QUEUED (title: \"langgenius/dify: Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-hosted, so teams move from prototype to production without rebuilding the stack.\")."
+    },
+    {
+      "_id": "7c688a01-65f0-4051-8f7a-8dab61d5e1ff",
+      "timestamp": "2026-08-14T19:08:54.285Z",
+      "event": "duplicate_detected",
+      "topicTitle": "f/prompts.chat: f.k.a. Awesome ChatGPT Prompts. Share, discover, and collect prompts from the community. Free and open source — self-host for your organization with complete privacy.",
+      "topicUrl": "https://github.com/f/prompts.chat",
+      "reason": "Already tracked as QUEUED (title: \"f/prompts.chat: f.k.a. Awesome ChatGPT Prompts. Share, discover, and collect prompts from the community. Free and open source — self-host for your organization with complete privacy.\")."
+    },
+    {
+      "_id": "1c65636a-a040-4199-8a23-4c116f2ddfe6",
+      "timestamp": "2026-08-14T19:08:54.280Z",
+      "event": "duplicate_detected",
+      "topicTitle": "firecrawl/firecrawl: The context API to search, scrape, and interact with the web at scale. 🔥",
+      "topicUrl": "https://github.com/firecrawl/firecrawl",
+      "reason": "Already tracked as QUEUED (title: \"firecrawl/firecrawl: The context API to search, scrape, and interact with the web at scale. 🔥\")."
+    },
+    {
+      "_id": "918a8f62-7c31-4261-a7d4-36ca5268b9af",
+      "timestamp": "2026-08-14T19:08:54.276Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Significant-Gravitas/AutoGPT: AutoGPT is the vision of accessible AI for everyone, to use and to build on. Our mission is to provide the tools, so that you can focus on what matters.",
+      "topicUrl": "https://github.com/Significant-Gravitas/AutoGPT",
+      "reason": "Already tracked as QUEUED (title: \"Significant-Gravitas/AutoGPT: AutoGPT is the vision of accessible AI for everyone, to use and to build on. Our mission is to provide the tools, so that you can focus on what matters.\")."
+    },
+    {
+      "_id": "8d5160d8-4b5c-4fef-a000-5e8ec266fb90",
+      "timestamp": "2026-08-14T19:08:54.271Z",
+      "event": "duplicate_detected",
+      "topicTitle": "NousResearch/hermes-agent: The agent that grows with you",
+      "topicUrl": "https://github.com/NousResearch/hermes-agent",
+      "reason": "Already tracked as QUEUED (title: \"NousResearch/hermes-agent: The agent that grows with you\")."
+    },
+    {
+      "_id": "3e0b18ee-a20d-4b0b-ba37-71e618cf8cfd",
+      "timestamp": "2026-08-14T19:08:54.267Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Gemini 3.7 Flash",
+      "topicUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-3-7-flash/",
+      "reason": "Already tracked as REJECTED (title: \"Gemini 3.7 Flash\")."
+    },
+    {
+      "_id": "0f6ceb9f-d99d-487c-95bd-199c5e060edf",
+      "timestamp": "2026-08-14T19:08:54.262Z",
+      "event": "duplicate_detected",
+      "topicTitle": "The Qdrant Output Connector",
+      "topicUrl": "https://opencrawling.org/blog/introducing-qdrant-output-connector.html",
+      "reason": "Already tracked as REJECTED (title: \"The Qdrant Output Connector\")."
+    },
+    {
+      "_id": "8607be81-e032-4ddf-b4d0-eba28d22c520",
+      "timestamp": "2026-08-14T19:08:54.258Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Show HN: Is AI Dumber Today? An index of AI model experience from user's opinion",
+      "topicUrl": "https://isaidumber.today/",
+      "reason": "Already tracked as REJECTED (title: \"Show HN: Is AI Dumber Today? An index of AI model experience from user's opinion\")."
+    },
+    {
+      "_id": "57820a32-3ca5-446a-84c8-c2d0dd20e734",
+      "timestamp": "2026-08-14T19:08:54.254Z",
+      "event": "duplicate_detected",
+      "topicTitle": "HashAgent – Share an AI agent as a URL, runs locally via WebGPU",
+      "topicUrl": "https://hashagent.pages.dev/",
+      "reason": "Already tracked as QUEUED (title: \"HashAgent – Share an AI agent as a URL, runs locally via WebGPU\")."
+    },
+    {
+      "_id": "a46aa248-33ce-4d1c-8009-b403154d0cfe",
+      "timestamp": "2026-08-14T19:08:54.250Z",
+      "event": "duplicate_detected",
+      "topicTitle": "AI Model Atlas – visualizing populations of ML models as interconnected 3D graph",
+      "topicUrl": "https://run.cosmograph.app/public/ca9fd1ad-fe83-4238-8b69-b707c633aef0",
+      "reason": "Already tracked as REJECTED (title: \"AI Model Atlas – visualizing populations of ML models as interconnected 3D graph\")."
+    },
+    {
+      "_id": "f69d2c57-d542-410b-a149-89ad31529210",
+      "timestamp": "2026-08-14T19:08:54.247Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Show HN: LuaCAD – Parametric CAD Scripted in Lua",
+      "topicUrl": "https://luacad.ad-si.com",
+      "reason": "Already tracked as REJECTED (title: \"Show HN: LuaCAD – Parametric CAD Scripted in Lua\")."
+    },
+    {
+      "_id": "f5c98853-a996-4e35-863d-a756666091b4",
+      "timestamp": "2026-08-14T19:08:54.243Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Show HN: Mole – Deep research agent for your terminal",
+      "topicUrl": "https://github.com/lajosdeme/mole",
+      "reason": "Already tracked as REJECTED (title: \"Show HN: Mole – Deep research agent for your terminal\")."
+    },
+    {
+      "_id": "b9727ea1-5bf9-4aab-88d1-9dade9e55367",
+      "timestamp": "2026-08-14T19:08:54.239Z",
+      "event": "duplicate_detected",
+      "topicTitle": "A Contract-Grade Verifier for LLM-Generated GPU Kernels",
+      "topicUrl": "https://arxiv.org/abs/2608.12700",
+      "reason": "Already tracked as PUBLISHED (title: \"A Contract-Grade Verifier for LLM-Generated GPU Kernels\")."
+    },
+    {
+      "_id": "27e18449-7ae8-4336-86df-28163b98a19b",
+      "timestamp": "2026-08-14T19:08:54.235Z",
+      "event": "duplicate_detected",
+      "topicTitle": "I turned my RSS feeds into an e-ink newspaper to stop reading on my phone",
+      "topicUrl": "https://heyjonny.dev/posts/rss-to-eink-newspaper/",
+      "reason": "Already tracked as REJECTED (title: \"I turned my RSS feeds into an e-ink newspaper to stop reading on my phone\")."
+    },
+    {
+      "_id": "bbffbc21-f769-497a-840a-0413ead28ab4",
+      "timestamp": "2026-08-14T19:08:54.230Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Maximizing the value of your Claude Code sessions",
+      "topicUrl": "https://claude.com/blog/maximizing-the-value-of-your-claude-code-sessions",
+      "reason": "Already tracked as REJECTED (title: \"Maximizing the value of your Claude Code sessions\")."
+    },
+    {
+      "_id": "0613dcb0-ece6-4951-9bc0-4a51cd73ebc4",
+      "timestamp": "2026-08-14T19:08:54.226Z",
+      "event": "duplicate_detected",
+      "topicTitle": "AI by Hand",
+      "topicUrl": "https://www.byhand.ai/",
+      "reason": "Already tracked as REJECTED (title: \"AI by Hand\")."
+    },
+    {
+      "_id": "475ed6c7-b5f2-4061-9cc6-92e4900bc8b1",
+      "timestamp": "2026-08-14T19:08:54.223Z",
+      "event": "duplicate_detected",
+      "topicTitle": "Google is making private AI practical with homomorphic encryption",
+      "topicUrl": "https://blog.google/security/how-google-is-making-private-ai-practical-with-homomorphic-encryption/",
+      "reason": "Already tracked as REJECTED (title: \"Google is making private AI practical with homomorphic encryption\")."
+    },
+    {
+      "_id": "3aa56729-5bc5-4fec-9d7b-58d4a8597ee9",
+      "timestamp": "2026-08-14T19:08:54.217Z",
+      "event": "discovery_started",
+      "metadata": {
+        "count": 48,
+        "cycleId": "cycle_1786734530550"
+      }
+    },
+    {
+      "_id": "e6ec1a99-7189-4e5b-abc4-6659a3476c27",
+      "timestamp": "2026-08-14T19:06:51.044Z",
+      "event": "cycle_completed",
+      "metadata": {
+        "discoveredCount": 48,
+        "duplicatesCount": 0,
+        "evaluatedCount": 20,
+        "acceptedCount": 10,
+        "publishedPostId": "c8ec9b23-c3d5-4de3-8352-c466176a7640",
+        "cycleId": "cycle_1786734403210"
+      }
+    },
+    {
+      "_id": "f5499c46-a2c7-49b0-86f3-64ced340ee69",
+      "timestamp": "2026-08-14T19:06:51.043Z",
+      "event": "cadence_deferred",
+      "topicTitle": "HashAgent – Share an AI agent as a URL, runs locally via WebGPU",
+      "reason": "Cadence limit: Last post published 0.0h ago (min 3h required)."
+    },
+    {
+      "_id": "1a971d50-d6e8-4e06-96f9-51f1e84b4b8f",
+      "timestamp": "2026-08-14T19:06:51.041Z",
+      "event": "topic_discovered",
+      "topicTitle": "Bringing Nunchaku 4-bit Diffusion Inference to Diffusers",
+      "topicUrl": "https://huggingface.co/blog/nunchaku-diffusers"
+    },
+    {
+      "_id": "0f2f4783-d366-49d3-a9e9-384ed2f42c87",
+      "timestamp": "2026-08-14T19:06:51.036Z",
+      "event": "topic_discovered",
+      "topicTitle": "Anatomy of a Frontier Lab Agent Intrusion: A Technical Timeline of the July 2026 Incident",
+      "topicUrl": "https://huggingface.co/blog/agent-intrusion-technical-timeline"
+    },
+    {
+      "_id": "ad089412-68f1-4e39-ad0d-382d4d72ebed",
+      "timestamp": "2026-08-14T19:06:51.031Z",
+      "event": "topic_discovered",
+      "topicTitle": "NVIDIA Cosmos-H-Dreams: Bringing Real-Time Generative Simulation to Surgical Robotics",
+      "topicUrl": "https://huggingface.co/blog/nvidia/cosmos-h-dreams"
+    },
+    {
+      "_id": "af99a9c2-9783-4c94-aa3d-d0ea622a363b",
+      "timestamp": "2026-08-14T19:06:51.023Z",
+      "event": "topic_discovered",
+      "topicTitle": "GPU Management: Why Idle GPUs Are the New Grounded Aircraft",
+      "topicUrl": "https://huggingface.co/blog/Dharma-AI/gpu-management"
+    },
+    {
+      "_id": "7dd7badd-7701-4dcd-a9ba-14020fc401be",
+      "timestamp": "2026-08-14T19:06:51.016Z",
+      "event": "topic_discovered",
+      "topicTitle": "Baseten on Hugging Face Inference Providers 🔥",
+      "topicUrl": "https://huggingface.co/blog/baseten"
+    },
+    {
+      "_id": "37e1d26c-ea02-434d-aed3-208d7e20f97d",
+      "timestamp": "2026-08-14T19:06:51.011Z",
+      "event": "topic_discovered",
+      "topicTitle": "Meta is back with Muse Glimmer: local, agentic, multimodal, and open source",
+      "topicUrl": "https://huggingface.co/blog/muse-glimmer"
+    },
+    {
+      "_id": "98e82329-c1c5-4c08-826c-31e60375a3a6",
+      "timestamp": "2026-08-14T19:06:51.005Z",
+      "event": "topic_discovered",
+      "topicTitle": "Making Knowledge Distillation Cheap Enough to Run at Scale",
+      "topicUrl": "https://huggingface.co/blog/MultiverseComputingCAI/efficient-knowledge-distillation"
+    },
+    {
+      "_id": "a07d5321-b3a5-4e4f-b041-d97e20452dd1",
+      "timestamp": "2026-08-14T19:06:50.999Z",
+      "event": "topic_discovered",
+      "topicTitle": "Build Low-Latency Multilingual Voice Agents: Open Weights & Full Deployment Control with NVIDIA Magpie TTS",
+      "topicUrl": "https://huggingface.co/blog/nvidia/magpie-tts-multilingual-voice-agents"
+    },
+    {
+      "_id": "d8185b0b-c639-45d4-8caf-ba321524e121",
+      "timestamp": "2026-08-14T19:06:50.993Z",
+      "event": "topic_discovered",
+      "topicTitle": "Thinking of ACE? We Can Do It with Fewer Tokens",
+      "topicUrl": "https://huggingface.co/blog/ibm-research/altk-evolve-sldd"
+    },
+    {
+      "_id": "75d7b57e-716c-4876-848a-1c2c534f7599",
+      "timestamp": "2026-08-14T19:06:50.987Z",
+      "event": "topic_discovered",
+      "topicTitle": "LFM2.5-VL-3B for Better and Faster Vision Capabilities for the Edge",
+      "topicUrl": "https://huggingface.co/blog/LiquidAI/lfm2-5-vl-3b"
+    },
+    {
+      "_id": "5ff8eff7-7dec-4b35-8d73-e34c9abc574e",
+      "timestamp": "2026-08-14T19:06:50.981Z",
+      "event": "topic_discovered",
+      "topicTitle": "Introducing OlmoEarth embeddings: Custom embedding exports from OlmoEarth Studio for downstream analysis",
+      "topicUrl": "https://huggingface.co/blog/allenai/olmoearth-embeddings"
+    },
+    {
+      "_id": "69880052-abef-4f8a-9469-1aafe1e04b25",
+      "timestamp": "2026-08-14T19:06:50.974Z",
+      "event": "topic_discovered",
+      "topicTitle": "What We Learned by Reproducing 2,200 papers from ICML",
+      "topicUrl": "https://huggingface.co/blog/icml-2026-open-reproductions"
+    },
+    {
+      "_id": "5ffac433-f47f-426c-9e41-8a45aade488d",
+      "timestamp": "2026-08-14T19:06:50.969Z",
+      "event": "topic_discovered",
+      "topicTitle": "Record, train, and deploy from one place with Strands Agents, LeRobot, and Hugging Face Storage Buckets",
+      "topicUrl": "https://huggingface.co/blog/amazon/strands-lerobot-streaming-data-loop"
+    },
+    {
+      "_id": "55308af4-6ceb-4cae-99b8-31660732dcff",
+      "timestamp": "2026-08-14T19:06:50.963Z",
+      "event": "topic_discovered",
+      "topicTitle": "State of Open Models: Summer 2026 Observations",
+      "topicUrl": "https://huggingface.co/blog/state-of-open-models-summer-2026"
+    },
+    {
+      "_id": "2969b900-6553-4dca-8ef3-157462dc6f0f",
+      "timestamp": "2026-08-14T19:06:50.958Z",
+      "event": "topic_discovered",
+      "topicTitle": "AlayaWorld: Interactive Long-Horizon World Modeling - Full Technical Report (v1.1)",
+      "topicUrl": "http://arxiv.org/abs/2608.13492v1"
+    },
+    {
+      "_id": "429a8115-5c86-4d65-8f90-e7c0fc3e1614",
+      "timestamp": "2026-08-14T19:06:50.953Z",
+      "event": "topic_discovered",
+      "topicTitle": "Intern-S2-Preview: Scientific Agentic Foundation Model",
+      "topicUrl": "http://arxiv.org/abs/2608.13505v1"
+    },
+    {
+      "_id": "84404d68-4aac-457d-9e55-9c08310e18d3",
+      "timestamp": "2026-08-14T19:06:50.947Z",
+      "event": "topic_discovered",
+      "topicTitle": "Measuring Task-Agnostic Training Data Influence Across Language Model Pretraining",
+      "topicUrl": "http://arxiv.org/abs/2608.13515v1"
+    },
+    {
+      "_id": "10116b1c-b10c-4c66-b09b-b7fa33515d37",
+      "timestamp": "2026-08-14T19:06:50.942Z",
+      "event": "topic_discovered",
+      "topicTitle": "DFM Mimir v1: An Open HRM Delivering Frontier Performance at 1B Parameters Using Only Permissible Post-Training Data",
+      "topicUrl": "http://arxiv.org/abs/2608.13517v1"
+    },
+    {
+      "_id": "643074ec-f99b-454d-b640-8640dd6f35b1",
+      "timestamp": "2026-08-14T19:06:50.936Z",
+      "event": "topic_discovered",
+      "topicTitle": "The data geometry of masking diffusion: Certified-optimal schedules via unmasking growth complexity",
+      "topicUrl": "http://arxiv.org/abs/2608.13520v1"
+    },
+    {
+      "_id": "599000f1-b7db-4817-87bf-cbb0814a2abb",
+      "timestamp": "2026-08-14T19:06:50.931Z",
+      "event": "topic_discovered",
+      "topicTitle": "Vero: Can AI Agents Build Formally Verified Software Repositories?",
+      "topicUrl": "http://arxiv.org/abs/2608.13522v1"
+    },
+    {
+      "_id": "a75811f9-5dc5-448b-a3a1-db0b449f40ae",
+      "timestamp": "2026-08-14T19:06:50.926Z",
+      "event": "topic_discovered",
+      "topicTitle": "SAEVerbalizer: Generating Explanations for Sparse Autoencoder Features via Representation Verbalization",
+      "topicUrl": "http://arxiv.org/abs/2608.13538v1"
+    },
+    {
+      "_id": "141dc734-fa80-4b4a-98e3-e7f7b7833de5",
+      "timestamp": "2026-08-14T19:06:50.921Z",
+      "event": "topic_discovered",
+      "topicTitle": "LittleLearner: Language Models Under Pedagogically Controlled Knowledge Exposure",
+      "topicUrl": "http://arxiv.org/abs/2608.13545v1"
+    },
+    {
+      "_id": "b128b6ad-3fc9-4050-a86a-5733245342bb",
+      "timestamp": "2026-08-14T19:06:50.914Z",
+      "event": "topic_discovered",
+      "topicTitle": "QuoteBench: How Matched Scores Can Hide Command-Path Failures",
+      "topicUrl": "http://arxiv.org/abs/2608.13547v1"
+    },
+    {
+      "_id": "c77bef84-d8fb-4cea-8cdb-e90b82253149",
+      "timestamp": "2026-08-14T19:06:50.907Z",
+      "event": "topic_discovered",
+      "topicTitle": "HumanTracker: Towards Comprehensive and Human-Aligned Motion Tracking Benchmark",
+      "topicUrl": "http://arxiv.org/abs/2608.13555v1"
+    },
+    {
+      "_id": "36f13c54-2ba6-4759-a2c0-e822c316c010",
+      "timestamp": "2026-08-14T19:06:50.901Z",
+      "event": "topic_discovered",
+      "topicTitle": "OmniScientist: An Omni-Modal Omni-Discipline AI Scientist",
+      "topicUrl": "http://arxiv.org/abs/2608.13558v1"
+    },
+    {
+      "_id": "0cd1c68b-4a0c-40e3-8463-de4d66424226",
+      "timestamp": "2026-08-14T19:06:50.891Z",
+      "event": "topic_discovered",
+      "topicTitle": "AutoDesign: Meta-Harness Optimization for Long-Horizon Agentic Design",
+      "topicUrl": "http://arxiv.org/abs/2608.13560v1"
+    },
+    {
+      "_id": "5731d7de-f9b3-421d-8ec0-63e25ddb63fd",
+      "timestamp": "2026-08-14T19:06:50.883Z",
+      "event": "topic_discovered",
+      "topicTitle": "bytedance/deer-flow: An open-source long-horizon SuperAgent harness that researches, codes, and creates. With the help of sandboxes, memories, tools, skill, subagents and message gateway, it handles different levels of tasks that could take minutes to hours.",
+      "topicUrl": "https://github.com/bytedance/deer-flow"
+    },
+    {
+      "_id": "cd4b761b-7c28-4e41-a129-258197576a97",
+      "timestamp": "2026-08-14T19:06:50.875Z",
+      "event": "topic_discovered",
+      "topicTitle": "JuliusBrussee/caveman: 🪨 why use many token when few token do trick — Claude Code skill that cuts 65% of tokens by talking like caveman",
+      "topicUrl": "https://github.com/JuliusBrussee/caveman"
+    },
+    {
+      "_id": "9fbf69cd-bb34-4b70-b81a-3473b48931c8",
+      "timestamp": "2026-08-14T19:06:50.870Z",
+      "event": "cadence_deferred",
+      "topicTitle": "rasbt/LLMs-from-scratch: Implement a ChatGPT-like LLM in PyTorch from scratch, step by step",
+      "reason": "Cadence limit: Last post published 0.0h ago (min 3h required)."
+    },
+    {
+      "_id": "bc6a97e8-581f-4e6c-af3e-a698e9664072",
+      "timestamp": "2026-08-14T19:06:50.865Z",
+      "event": "topic_accepted",
+      "topicTitle": "rasbt/LLMs-from-scratch: Implement a ChatGPT-like LLM in PyTorch from scratch, step by step",
+      "topicUrl": "https://github.com/rasbt/LLMs-from-scratch",
+      "score": 61
+    },
+    {
+      "_id": "29c7bfd3-dd10-4931-8ec7-2fd5abfc5683",
+      "timestamp": "2026-08-14T19:06:50.864Z",
+      "event": "topic_evaluated",
+      "topicTitle": "rasbt/LLMs-from-scratch: Implement a ChatGPT-like LLM in PyTorch from scratch, step by step",
+      "score": 61
+    },
+    {
+      "_id": "b31c38c3-df6b-4a95-aaf0-d50eeb75a7d7",
+      "timestamp": "2026-08-14T19:06:50.862Z",
+      "event": "topic_discovered",
+      "topicTitle": "rasbt/LLMs-from-scratch: Implement a ChatGPT-like LLM in PyTorch from scratch, step by step",
+      "topicUrl": "https://github.com/rasbt/LLMs-from-scratch"
+    },
+    {
+      "_id": "08001dc7-c759-46a9-a7c2-647c808eda72",
+      "timestamp": "2026-08-14T19:06:50.859Z",
+      "event": "cadence_deferred",
+      "topicTitle": "langchain-ai/langchain: The agent engineering platform.",
+      "reason": "Cadence limit: Last post published 0.0h ago (min 3h required)."
+    },
+    {
+      "_id": "c1a8368e-c96c-4673-9cb4-dbf5ee2cf733",
+      "timestamp": "2026-08-14T19:06:50.854Z",
+      "event": "topic_accepted",
+      "topicTitle": "langchain-ai/langchain: The agent engineering platform.",
+      "topicUrl": "https://github.com/langchain-ai/langchain",
+      "score": 65
+    },
+    {
+      "_id": "d8f054a2-e8e6-4512-b3df-ea8979397bf3",
+      "timestamp": "2026-08-14T19:06:50.852Z",
+      "event": "topic_evaluated",
+      "topicTitle": "langchain-ai/langchain: The agent engineering platform.",
+      "score": 65
+    },
+    {
+      "_id": "67ab599b-6fcd-4332-8a26-f54817b23fb0",
+      "timestamp": "2026-08-14T19:06:50.850Z",
+      "event": "topic_discovered",
+      "topicTitle": "langchain-ai/langchain: The agent engineering platform.",
+      "topicUrl": "https://github.com/langchain-ai/langchain"
+    },
+    {
+      "_id": "c942bea3-a970-4868-a1f1-84f6634a6b96",
+      "timestamp": "2026-08-14T19:06:50.845Z",
+      "event": "cadence_deferred",
+      "topicTitle": "open-webui/open-webui: User-friendly AI Interface (Supports Ollama, OpenAI API, ...)",
+      "reason": "Cadence limit: Last post published 0.0h ago (min 3h required)."
+    },
+    {
+      "_id": "8462e6f2-610c-4d18-ac12-01f6dc4fdacf",
+      "timestamp": "2026-08-14T19:06:50.840Z",
+      "event": "topic_accepted",
+      "topicTitle": "open-webui/open-webui: User-friendly AI Interface (Supports Ollama, OpenAI API, ...)",
+      "topicUrl": "https://github.com/open-webui/open-webui",
+      "score": 61
+    },
+    {
+      "_id": "7408ad48-bea6-454f-baea-3657550c01fe",
+      "timestamp": "2026-08-14T19:06:50.839Z",
+      "event": "topic_evaluated",
+      "topicTitle": "open-webui/open-webui: User-friendly AI Interface (Supports Ollama, OpenAI API, ...)",
+      "score": 61
+    },
+    {
+      "_id": "ceb686cc-3171-4f4f-ba49-55651066018c",
+      "timestamp": "2026-08-14T19:06:50.836Z",
+      "event": "topic_discovered",
+      "topicTitle": "open-webui/open-webui: User-friendly AI Interface (Supports Ollama, OpenAI API, ...)",
+      "topicUrl": "https://github.com/open-webui/open-webui"
+    },
+    {
+      "_id": "f47b7c52-4a6c-48e8-b6b8-0d7f895b68e3",
+      "timestamp": "2026-08-14T19:06:50.829Z",
+      "event": "cadence_deferred",
+      "topicTitle": "langgenius/dify: Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-hosted, so teams move from prototype to production without rebuilding the stack.",
+      "reason": "Cadence limit: Last post published 0.0h ago (min 3h required)."
+    },
+    {
+      "_id": "1de115ab-3358-4ce1-bbec-84ddf094b7a2",
+      "timestamp": "2026-08-14T19:06:50.825Z",
+      "event": "topic_accepted",
+      "topicTitle": "langgenius/dify: Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-hosted, so teams move from prototype to production without rebuilding the stack.",
+      "topicUrl": "https://github.com/langgenius/dify",
+      "score": 69
+    },
+    {
+      "_id": "de53a061-36d7-44d3-9865-be1dda94fe5e",
+      "timestamp": "2026-08-14T19:06:50.824Z",
+      "event": "topic_evaluated",
+      "topicTitle": "langgenius/dify: Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-hosted, so teams move from prototype to production without rebuilding the stack.",
+      "score": 69
+    },
+    {
+      "_id": "3b11fa30-4d0f-46b3-8438-7a0054a79403",
+      "timestamp": "2026-08-14T19:06:50.821Z",
+      "event": "topic_discovered",
+      "topicTitle": "langgenius/dify: Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-hosted, so teams move from prototype to production without rebuilding the stack.",
+      "topicUrl": "https://github.com/langgenius/dify"
+    },
+    {
+      "_id": "671729f8-8741-4a6c-b1ba-69fc08e49e7b",
+      "timestamp": "2026-08-14T19:06:50.815Z",
+      "event": "cadence_deferred",
+      "topicTitle": "f/prompts.chat: f.k.a. Awesome ChatGPT Prompts. Share, discover, and collect prompts from the community. Free and open source — self-host for your organization with complete privacy.",
+      "reason": "Cadence limit: Last post published 0.0h ago (min 3h required)."
+    },
+    {
+      "_id": "7ff263d0-e9c4-4c41-a14a-0d688e74cd69",
+      "timestamp": "2026-08-14T19:06:50.812Z",
+      "event": "topic_accepted",
+      "topicTitle": "f/prompts.chat: f.k.a. Awesome ChatGPT Prompts. Share, discover, and collect prompts from the community. Free and open source — self-host for your organization with complete privacy.",
+      "topicUrl": "https://github.com/f/prompts.chat",
+      "score": 61
+    },
+    {
+      "_id": "96c262e1-911a-40c4-b0a9-40ccfc6dd11b",
+      "timestamp": "2026-08-14T19:06:50.811Z",
+      "event": "topic_evaluated",
+      "topicTitle": "f/prompts.chat: f.k.a. Awesome ChatGPT Prompts. Share, discover, and collect prompts from the community. Free and open source — self-host for your organization with complete privacy.",
+      "score": 61
+    },
+    {
+      "_id": "d18125e5-2f3b-4ca8-bc1e-fea91d561a51",
+      "timestamp": "2026-08-14T19:06:50.807Z",
+      "event": "topic_discovered",
+      "topicTitle": "f/prompts.chat: f.k.a. Awesome ChatGPT Prompts. Share, discover, and collect prompts from the community. Free and open source — self-host for your organization with complete privacy.",
+      "topicUrl": "https://github.com/f/prompts.chat"
+    },
+    {
+      "_id": "a3392c2d-33af-4ec6-a805-e8d56a150913",
+      "timestamp": "2026-08-14T19:06:50.803Z",
+      "event": "cadence_deferred",
+      "topicTitle": "firecrawl/firecrawl: The context API to search, scrape, and interact with the web at scale. 🔥",
+      "reason": "Cadence limit: Last post published 0.0h ago (min 3h required)."
+    },
+    {
+      "_id": "bd4d6e60-d53d-412e-b394-5bf811423692",
+      "timestamp": "2026-08-14T19:06:50.799Z",
+      "event": "topic_accepted",
+      "topicTitle": "firecrawl/firecrawl: The context API to search, scrape, and interact with the web at scale. 🔥",
+      "topicUrl": "https://github.com/firecrawl/firecrawl",
+      "score": 61
+    },
+    {
+      "_id": "a3ed8b3d-a6c5-4e87-a3ee-ca49cf19b934",
+      "timestamp": "2026-08-14T19:06:50.798Z",
+      "event": "topic_evaluated",
+      "topicTitle": "firecrawl/firecrawl: The context API to search, scrape, and interact with the web at scale. 🔥",
+      "score": 61
+    },
+    {
+      "_id": "1808ddda-c209-4bcd-b2a9-3a42e8f29fc0",
+      "timestamp": "2026-08-14T19:06:50.788Z",
+      "event": "topic_discovered",
+      "topicTitle": "firecrawl/firecrawl: The context API to search, scrape, and interact with the web at scale. 🔥",
+      "topicUrl": "https://github.com/firecrawl/firecrawl"
+    },
+    {
+      "_id": "a451ed9f-083d-4ead-9637-1a8d7329494b",
+      "timestamp": "2026-08-14T19:06:50.783Z",
+      "event": "cadence_deferred",
+      "topicTitle": "Significant-Gravitas/AutoGPT: AutoGPT is the vision of accessible AI for everyone, to use and to build on. Our mission is to provide the tools, so that you can focus on what matters.",
+      "reason": "Cadence limit: Last post published 0.0h ago (min 3h required)."
+    },
+    {
+      "_id": "7dc1901c-bee7-40a6-981f-2ef7512ebbe0",
+      "timestamp": "2026-08-14T19:06:50.778Z",
+      "event": "topic_accepted",
+      "topicTitle": "Significant-Gravitas/AutoGPT: AutoGPT is the vision of accessible AI for everyone, to use and to build on. Our mission is to provide the tools, so that you can focus on what matters.",
+      "topicUrl": "https://github.com/Significant-Gravitas/AutoGPT",
+      "score": 61
+    },
+    {
+      "_id": "fbf1f704-400c-44bf-a9c0-93fc1aeabb63",
+      "timestamp": "2026-08-14T19:06:50.777Z",
+      "event": "topic_evaluated",
+      "topicTitle": "Significant-Gravitas/AutoGPT: AutoGPT is the vision of accessible AI for everyone, to use and to build on. Our mission is to provide the tools, so that you can focus on what matters.",
+      "score": 61
+    },
+    {
+      "_id": "08b3fa76-f7bb-4cd2-9d53-ed3c5cfd11d3",
+      "timestamp": "2026-08-14T19:06:50.774Z",
+      "event": "topic_discovered",
+      "topicTitle": "Significant-Gravitas/AutoGPT: AutoGPT is the vision of accessible AI for everyone, to use and to build on. Our mission is to provide the tools, so that you can focus on what matters.",
+      "topicUrl": "https://github.com/Significant-Gravitas/AutoGPT"
+    },
+    {
+      "_id": "7c3dbd8b-e86f-4981-8a6a-d43bd64b7c73",
+      "timestamp": "2026-08-14T19:06:50.770Z",
+      "event": "cadence_deferred",
+      "topicTitle": "NousResearch/hermes-agent: The agent that grows with you",
+      "reason": "Cadence limit: Last post published 0.0h ago (min 3h required)."
+    },
+    {
+      "_id": "3b8d696c-a8fd-4934-8b0b-9eb885f9cbbe",
+      "timestamp": "2026-08-14T19:06:50.767Z",
+      "event": "topic_accepted",
+      "topicTitle": "NousResearch/hermes-agent: The agent that grows with you",
+      "topicUrl": "https://github.com/NousResearch/hermes-agent",
+      "score": 65
+    },
+    {
+      "_id": "d56c769e-4dd5-486e-b691-3044ac68b6a6",
+      "timestamp": "2026-08-14T19:06:50.766Z",
+      "event": "topic_evaluated",
+      "topicTitle": "NousResearch/hermes-agent: The agent that grows with you",
+      "score": 65
+    },
+    {
+      "_id": "da070d80-10fe-431a-82ad-c37f79974c2e",
+      "timestamp": "2026-08-14T19:06:50.763Z",
+      "event": "topic_discovered",
+      "topicTitle": "NousResearch/hermes-agent: The agent that grows with you",
+      "topicUrl": "https://github.com/NousResearch/hermes-agent"
+    },
+    {
+      "_id": "46916bb3-72d3-452b-856c-ba76611adcf2",
+      "timestamp": "2026-08-14T19:06:50.758Z",
+      "event": "topic_rejected",
+      "topicTitle": "Gemini 3.7 Flash",
+      "topicUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-3-7-flash/",
+      "score": 57,
+      "reason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "bd3061f0-afd6-4ffb-8b3a-545b328e40de",
+      "timestamp": "2026-08-14T19:06:50.756Z",
+      "event": "topic_evaluated",
+      "topicTitle": "Gemini 3.7 Flash",
+      "score": 57
+    },
+    {
+      "_id": "c6e47cc8-432f-407a-9701-8572378b3041",
+      "timestamp": "2026-08-14T19:06:50.754Z",
+      "event": "topic_discovered",
+      "topicTitle": "Gemini 3.7 Flash",
+      "topicUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-3-7-flash/"
+    },
+    {
+      "_id": "8620b453-4a3b-40aa-b1b9-fe68ac8acd84",
+      "timestamp": "2026-08-14T19:06:50.749Z",
+      "event": "topic_rejected",
+      "topicTitle": "The Qdrant Output Connector",
+      "topicUrl": "https://opencrawling.org/blog/introducing-qdrant-output-connector.html",
+      "score": 58,
+      "reason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "611c6656-9d41-4a37-b5ca-505e0ff5e947",
+      "timestamp": "2026-08-14T19:06:50.745Z",
+      "event": "topic_evaluated",
+      "topicTitle": "The Qdrant Output Connector",
+      "score": 58
+    },
+    {
+      "_id": "8b2929bc-461f-4460-ae10-03f725fa0920",
+      "timestamp": "2026-08-14T19:06:50.743Z",
+      "event": "topic_discovered",
+      "topicTitle": "The Qdrant Output Connector",
+      "topicUrl": "https://opencrawling.org/blog/introducing-qdrant-output-connector.html"
+    },
+    {
+      "_id": "f96f9922-f67b-4b4f-a6f9-1a6eb4424a25",
+      "timestamp": "2026-08-14T19:06:50.739Z",
+      "event": "topic_rejected",
+      "topicTitle": "Show HN: Is AI Dumber Today? An index of AI model experience from user's opinion",
+      "topicUrl": "https://isaidumber.today/",
+      "score": 54,
+      "reason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "d13e039c-982e-4978-a064-adcf66cbc371",
+      "timestamp": "2026-08-14T19:06:50.737Z",
+      "event": "topic_evaluated",
+      "topicTitle": "Show HN: Is AI Dumber Today? An index of AI model experience from user's opinion",
+      "score": 54
+    },
+    {
+      "_id": "962db551-731a-4e70-b9c8-00de8c5d98ea",
+      "timestamp": "2026-08-14T19:06:50.735Z",
+      "event": "topic_discovered",
+      "topicTitle": "Show HN: Is AI Dumber Today? An index of AI model experience from user's opinion",
+      "topicUrl": "https://isaidumber.today/"
+    },
+    {
+      "_id": "79c93043-58fd-4b02-a0de-84c8743a1cf6",
+      "timestamp": "2026-08-14T19:06:50.731Z",
+      "event": "cadence_deferred",
+      "topicTitle": "HashAgent – Share an AI agent as a URL, runs locally via WebGPU",
+      "reason": "Cadence limit: Last post published 0.0h ago (min 3h required)."
+    },
+    {
+      "_id": "75a511d3-42fd-4c84-a3f1-7a13f163b8bb",
+      "timestamp": "2026-08-14T19:06:50.728Z",
+      "event": "topic_accepted",
+      "topicTitle": "HashAgent – Share an AI agent as a URL, runs locally via WebGPU",
+      "topicUrl": "https://hashagent.pages.dev/",
+      "score": 62
+    },
+    {
+      "_id": "1a1d1880-1160-4778-a24a-678b6630d45c",
+      "timestamp": "2026-08-14T19:06:50.727Z",
+      "event": "topic_evaluated",
+      "topicTitle": "HashAgent – Share an AI agent as a URL, runs locally via WebGPU",
+      "score": 62
+    },
+    {
+      "_id": "303090a8-a33c-438d-acae-d63185cac749",
+      "timestamp": "2026-08-14T19:06:50.725Z",
+      "event": "topic_discovered",
+      "topicTitle": "HashAgent – Share an AI agent as a URL, runs locally via WebGPU",
+      "topicUrl": "https://hashagent.pages.dev/"
+    },
+    {
+      "_id": "b1228fa8-6dc4-4178-8458-bb7b23acd01c",
+      "timestamp": "2026-08-14T19:06:50.722Z",
+      "event": "topic_rejected",
+      "topicTitle": "AI Model Atlas – visualizing populations of ML models as interconnected 3D graph",
+      "topicUrl": "https://run.cosmograph.app/public/ca9fd1ad-fe83-4238-8b69-b707c633aef0",
+      "score": 54,
+      "reason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "0344aef8-d6ce-4358-9304-eae80ac07e5a",
+      "timestamp": "2026-08-14T19:06:50.720Z",
+      "event": "topic_evaluated",
+      "topicTitle": "AI Model Atlas – visualizing populations of ML models as interconnected 3D graph",
+      "score": 54
+    },
+    {
+      "_id": "459d05ed-4af0-4fcd-9753-67afe5390560",
+      "timestamp": "2026-08-14T19:06:50.719Z",
+      "event": "topic_discovered",
+      "topicTitle": "AI Model Atlas – visualizing populations of ML models as interconnected 3D graph",
+      "topicUrl": "https://run.cosmograph.app/public/ca9fd1ad-fe83-4238-8b69-b707c633aef0"
+    },
+    {
+      "_id": "b1927511-91e4-48d1-af5a-541e4b6d86ea",
+      "timestamp": "2026-08-14T19:06:50.716Z",
+      "event": "topic_rejected",
+      "topicTitle": "Show HN: LuaCAD – Parametric CAD Scripted in Lua",
+      "topicUrl": "https://luacad.ad-si.com",
+      "score": 54,
+      "reason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "403ffdc5-1384-4875-82e7-0b3e41830712",
+      "timestamp": "2026-08-14T19:06:50.715Z",
+      "event": "topic_evaluated",
+      "topicTitle": "Show HN: LuaCAD – Parametric CAD Scripted in Lua",
+      "score": 54
+    },
+    {
+      "_id": "a1bfdc12-fdb7-44ab-a10b-0b25abe0dc07",
+      "timestamp": "2026-08-14T19:06:50.714Z",
+      "event": "topic_discovered",
+      "topicTitle": "Show HN: LuaCAD – Parametric CAD Scripted in Lua",
+      "topicUrl": "https://luacad.ad-si.com"
+    },
+    {
+      "_id": "8cca11c6-7105-410e-9f1a-a657f1622d9d",
+      "timestamp": "2026-08-14T19:06:50.710Z",
+      "event": "post_published",
+      "topicTitle": "A Contract-Grade Verifier for LLM-Generated GPU Kernels",
+      "postId": "c8ec9b23-c3d5-4de3-8352-c466176a7640",
+      "score": 62
+    },
+    {
+      "_id": "0989bce2-bffd-4454-91b9-f34810366465",
+      "timestamp": "2026-08-14T19:06:50.706Z",
+      "event": "post_generated",
+      "topicTitle": "A Contract-Grade Verifier for LLM-Generated GPU Kernels"
+    },
+    {
+      "_id": "c263d90b-eb88-49ed-9abb-6372afbd13d5",
+      "timestamp": "2026-08-14T19:06:50.704Z",
+      "event": "research_completed",
+      "topicTitle": "A Contract-Grade Verifier for LLM-Generated GPU Kernels"
+    },
+    {
+      "_id": "ce422f73-5ed5-4269-a5de-169cb6b7a31f",
+      "timestamp": "2026-08-14T19:06:50.662Z",
+      "event": "topic_accepted",
+      "topicTitle": "A Contract-Grade Verifier for LLM-Generated GPU Kernels",
+      "topicUrl": "https://arxiv.org/abs/2608.12700",
+      "score": 62
+    },
+    {
+      "_id": "10700cf7-12b8-46c7-875b-b3ae5245562f",
+      "timestamp": "2026-08-14T19:06:50.661Z",
+      "event": "topic_evaluated",
+      "topicTitle": "A Contract-Grade Verifier for LLM-Generated GPU Kernels",
+      "score": 62
+    },
+    {
+      "_id": "6385edf0-8f00-4b5d-abfd-0d5338bebf1e",
+      "timestamp": "2026-08-14T19:06:50.661Z",
+      "event": "topic_discovered",
+      "topicTitle": "A Contract-Grade Verifier for LLM-Generated GPU Kernels",
+      "topicUrl": "https://arxiv.org/abs/2608.12700"
+    },
+    {
+      "_id": "afdc120e-6d33-4690-93cc-3fa7e001779c",
+      "timestamp": "2026-08-14T19:06:50.659Z",
+      "event": "topic_rejected",
+      "topicTitle": "Show HN: Mole – Deep research agent for your terminal",
+      "topicUrl": "https://github.com/lajosdeme/mole",
+      "score": 58,
+      "reason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "aad158ff-89a5-4fad-999d-bf22c68a239d",
+      "timestamp": "2026-08-14T19:06:50.657Z",
+      "event": "topic_evaluated",
+      "topicTitle": "Show HN: Mole – Deep research agent for your terminal",
+      "score": 58
+    },
+    {
+      "_id": "ea59948d-182e-4a16-b8a9-732bee00efad",
+      "timestamp": "2026-08-14T19:06:50.656Z",
+      "event": "topic_discovered",
+      "topicTitle": "Show HN: Mole – Deep research agent for your terminal",
+      "topicUrl": "https://github.com/lajosdeme/mole"
+    },
+    {
+      "_id": "1d1b6452-b443-4576-8f09-921cf615705f",
+      "timestamp": "2026-08-14T19:06:50.654Z",
+      "event": "topic_rejected",
+      "topicTitle": "I turned my RSS feeds into an e-ink newspaper to stop reading on my phone",
+      "topicUrl": "https://heyjonny.dev/posts/rss-to-eink-newspaper/",
+      "score": 57,
+      "reason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "f805f1df-9b8e-4693-8946-2f718fccd69d",
+      "timestamp": "2026-08-14T19:06:50.653Z",
+      "event": "topic_evaluated",
+      "topicTitle": "I turned my RSS feeds into an e-ink newspaper to stop reading on my phone",
+      "score": 57
+    },
+    {
+      "_id": "b1269f4f-311d-429e-883e-f5f8b49cfe67",
+      "timestamp": "2026-08-14T19:06:50.652Z",
+      "event": "topic_discovered",
+      "topicTitle": "I turned my RSS feeds into an e-ink newspaper to stop reading on my phone",
+      "topicUrl": "https://heyjonny.dev/posts/rss-to-eink-newspaper/"
+    },
+    {
+      "_id": "6632339b-8c14-49e6-8f14-efb8b2552d2d",
+      "timestamp": "2026-08-14T19:06:50.648Z",
+      "event": "topic_rejected",
+      "topicTitle": "Google is making private AI practical with homomorphic encryption",
+      "topicUrl": "https://blog.google/security/how-google-is-making-private-ai-practical-with-homomorphic-encryption/",
+      "score": 54,
+      "reason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "14498418-a141-408a-a439-4b502e440468",
+      "timestamp": "2026-08-14T19:06:50.647Z",
+      "event": "topic_evaluated",
+      "topicTitle": "Google is making private AI practical with homomorphic encryption",
+      "score": 54
+    },
+    {
+      "_id": "6c2a925d-646d-4e19-b0a6-e3c7b270abc2",
+      "timestamp": "2026-08-14T19:06:50.646Z",
+      "event": "topic_discovered",
+      "topicTitle": "Google is making private AI practical with homomorphic encryption",
+      "topicUrl": "https://blog.google/security/how-google-is-making-private-ai-practical-with-homomorphic-encryption/"
+    },
+    {
+      "_id": "f3556fe0-a184-4ebd-b056-97bb091e2381",
+      "timestamp": "2026-08-14T19:06:50.644Z",
+      "event": "topic_rejected",
+      "topicTitle": "Maximizing the value of your Claude Code sessions",
+      "topicUrl": "https://claude.com/blog/maximizing-the-value-of-your-claude-code-sessions",
+      "score": 54,
+      "reason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "9d6729a8-6896-49b2-9eb4-f9516276fd6c",
+      "timestamp": "2026-08-14T19:06:50.643Z",
+      "event": "topic_evaluated",
+      "topicTitle": "Maximizing the value of your Claude Code sessions",
+      "score": 54
+    },
+    {
+      "_id": "f9321b44-baa2-43c8-b3b6-fffacbd19dc7",
+      "timestamp": "2026-08-14T19:06:50.642Z",
+      "event": "topic_discovered",
+      "topicTitle": "Maximizing the value of your Claude Code sessions",
+      "topicUrl": "https://claude.com/blog/maximizing-the-value-of-your-claude-code-sessions"
+    },
+    {
+      "_id": "d8271274-4dd7-4571-82b8-bae120a73910",
+      "timestamp": "2026-08-14T19:06:50.640Z",
+      "event": "topic_rejected",
+      "topicTitle": "AI by Hand",
+      "topicUrl": "https://www.byhand.ai/",
+      "score": 54,
+      "reason": "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback)."
+    },
+    {
+      "_id": "dcd569b8-fad2-4d46-8704-c127e5a2f62b",
+      "timestamp": "2026-08-14T19:06:50.638Z",
+      "event": "topic_evaluated",
+      "topicTitle": "AI by Hand",
+      "score": 54
+    },
+    {
+      "_id": "57389d3f-1a62-4806-b1e6-4586fa06f1c0",
+      "timestamp": "2026-08-14T19:06:50.636Z",
+      "event": "topic_discovered",
+      "topicTitle": "AI by Hand",
+      "topicUrl": "https://www.byhand.ai/"
+    },
+    {
+      "_id": "99f211d0-d021-4a6e-943c-868095845664",
+      "timestamp": "2026-08-14T19:06:50.633Z",
+      "event": "discovery_started",
+      "metadata": {
+        "count": 48,
+        "cycleId": "cycle_1786734403210"
+      }
+    }
+  ],
+  "agentState": {
+    "_id": "agent-state",
+    "agentName": "Byte",
+    "isProcessing": false,
+    "topicsDiscovered": 48,
+    "topicsRejected": 10,
+    "topicsQueued": 9,
+    "postsPublished": 1,
+    "duplicatesAvoided": 48,
+    "updatedAt": "2026-08-14T19:08:54.447Z",
+    "lastRunAt": "2026-08-14T19:08:50.550Z",
+    "lastPublicationAt": "2026-08-14T19:06:50.709Z",
+    "lastDiscoveryAt": "2026-08-14T19:08:54.447Z"
+  }
+}

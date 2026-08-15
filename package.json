@@ -1,0 +1,46 @@
+{
+  "name": "autonomous-creator",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test:auth": "npx tsx scripts/test-auth-provisioning.ts",
+    "test:tenancy": "npx tsx scripts/test-tenancy.ts",
+    "test:storage": "npx tsx scripts/test-storage.ts",
+    "test:rls": "npx tsx scripts/test-rls.ts",
+    "test": "npm run test:auth && npm run test:tenancy && npm run test:storage",
+    "db:verify": "npx tsx scripts/verify-supabase.ts",
+    "db:migrate-data": "npx tsx scripts/migrate-mongo-to-supabase.ts",
+    "worker": "npx tsx scripts/worker.ts",
+    "agent:run": "npx tsx scripts/trigger.ts"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.4",
+    "@supabase/supabase-js": "^2.112.3",
+    "@types/three": "^0.185.4",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.31.0",
+    "motion": "^13.1.0",
+    "next": "16.3.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "rss-parser": "^3.13.0",
+    "tailwind-merge": "^3.6.0",
+    "three": "^0.185.1",
+    "tsx": "^4.23.12"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "babel-plugin-react-compiler": "1.0.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.1",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
