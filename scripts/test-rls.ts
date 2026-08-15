@@ -341,15 +341,79 @@ async function main(): Promise<void> {
       .single();
     assert(!pubErr && !!pubData, "Editor B creates publications in Workspace A");
 
-    // Cross-tenant write block on contents
-    const bCrossContentInsert = await clientB.from("contents").insert({
-      workspace_id: wsB,
-      idea_id: ideaData.id, // Trying to attach to A's idea or insert into B with A's details
-      title: "Intruder Content",
+    // 6a. Editor B updates content in Workspace A (Allowed for editor)
+    const editorContentUpdate = await bEditorClient
+      .from("contents")
+      .update({ status: "ready" })
+      .eq("id", contentData.id)
+      .eq("workspace_id", wsA);
+    assert(!editorContentUpdate.error, "Editor B can update content in Workspace A");
+    const contentCheckAfterEditor = await service.from("contents").select("status").eq("id", contentData.id).single();
+    assert(contentCheckAfterEditor.data?.status === "ready", "Editor B updated content status in Workspace A");
+
+    // 6b. Editor B attempts to delete content in Workspace A (Blocked: admin/owner only)
+    const editorDeleteContent = await bEditorClient
+      .from("contents")
+      .delete()
+      .eq("id", contentData.id)
+      .eq("workspace_id", wsA);
+    assert(!editorDeleteContent.error, "Editor delete query executes");
+    const contentCheckAfterEditorDelete = await service.from("contents").select("id").eq("id", contentData.id).single();
+    assert(!!contentCheckAfterEditorDelete.data?.id, "Editor cannot delete content in Workspace A (admin/owner only)");
+
+    // 6c. Demote B to viewer in Workspace A
+    await service
+      .from("workspace_members")
+      .update({ role: "viewer" })
+      .eq("workspace_id", wsA)
+      .eq("user_id", bUser.user.id);
+    const bViewerAgainClient = await signedInClient(emailB, password);
+
+    const viewerContentInsert = await bViewerAgainClient.from("contents").insert({
+      workspace_id: wsA,
+      title: "Viewer Content Attempt",
       status: "draft",
     });
-    // In Workspace B with idea_id from Workspace A: foreign key constraint will block cross-workspace reference if foreign key or isolation checks
-    assert(!bCrossContentInsert.error, "User B can create content within own Workspace B");
+    assert(!!viewerContentInsert.error, "Viewer cannot create content in Workspace A (RLS blocked)");
+
+    const viewerContentUpdate = await bViewerAgainClient
+      .from("contents")
+      .update({ title: "Viewer Updated Title" })
+      .eq("id", contentData.id)
+      .eq("workspace_id", wsA);
+    assert(!viewerContentUpdate.error, "Viewer update query executes");
+    const contentCheckAfterViewer = await service.from("contents").select("title").eq("id", contentData.id).single();
+    assert(contentCheckAfterViewer.data?.title === "RLS Canonical Content", "Viewer cannot update content in Workspace A (RLS protected)");
+
+    // 6d. Remove B from Workspace A entirely (making B a pure non-member of Workspace A)
+    await service
+      .from("workspace_members")
+      .delete()
+      .eq("workspace_id", wsA)
+      .eq("user_id", bUser.user.id);
+    const bNonMemberClient = await signedInClient(emailB, password);
+
+    const nonMemberRead = await bNonMemberClient.from("contents").select("id").eq("workspace_id", wsA);
+    assert(!nonMemberRead.error && (nonMemberRead.data?.length ?? 0) === 0, "Non-member B cannot read Workspace A content");
+
+    const nonMemberUpdate = await bNonMemberClient
+      .from("contents")
+      .update({ title: "Hacked Content" })
+      .eq("id", contentData.id)
+      .eq("workspace_id", wsA);
+    assert(!nonMemberUpdate.error, "Non-member update query executes");
+    const contentCheckAfterNonMember = await service.from("contents").select("title").eq("id", contentData.id).single();
+    assert(contentCheckAfterNonMember.data?.title === "RLS Canonical Content", "Non-member B cannot update Workspace A content (RLS protected)");
+
+    // 6e. Owner A can delete content
+    const ownerDeleteContent = await clientA
+      .from("contents")
+      .delete()
+      .eq("id", contentData.id)
+      .eq("workspace_id", wsA);
+    assert(!ownerDeleteContent.error, "Owner A can delete content in Workspace A");
+    const contentCheckAfterOwnerDelete = await service.from("contents").select("id").eq("id", contentData.id).maybeSingle();
+    assert(!contentCheckAfterOwnerDelete.data, "Content deleted by Owner A");
 
     // ------------------------------------------------------------------------
     // Test Section 7: Activities & AgentState RLS
