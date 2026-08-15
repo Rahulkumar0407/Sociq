@@ -51,9 +51,9 @@ export default function AgentHeader({ status }: { status: StatusView | null }) {
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
               <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2">
-                Byte
+                Sociq
                 <span className="text-sky-700 text-xs font-mono font-medium px-2.5 py-0.5 rounded-full bg-sky-100 border border-sky-200">
-                  v2.0 Autonomous OS
+                  v2.0 Autopilot Engine
                 </span>
               </h1>
               <div

@@ -91,7 +91,7 @@ export default function SelectivityGauge({
           </span>
         </div>
         <p className="text-xs text-slate-600 leading-snug">
-          Byte filters out 90%+ of AI marketing fluff and wrapper announcements.
+          Sociq filters out 90%+ of AI marketing fluff and wrapper announcements.
         </p>
         <div className="flex items-center gap-3 text-xs text-slate-500 font-mono pt-1">
           <div className="flex items-center gap-1.5">

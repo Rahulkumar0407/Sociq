@@ -21,6 +21,9 @@ export type ActivityEvent =
   | "post_published"
   | "cadence_deferred"
   | "cycle_completed"
+  | "content_generation_started"
+  | "content_generation_completed"
+  | "content_generation_failed"
   | "error";
 
 /**
@@ -297,3 +300,39 @@ export interface CycleSummary {
 export interface CycleResult extends CycleSummary {
   success: boolean;
 }
+
+/* ==========================================================================
+   AI CONTENT GENERATION ENGINE TYPES (P1-2)
+   ========================================================================== */
+
+export interface IGenerationConfig {
+  tone?: string;
+  audience?: string;
+  style?: string;
+  language?: string;
+  instructions?: string;
+}
+
+export interface ISourceContext {
+  url?: string;
+  title?: string;
+  text?: string;
+}
+
+export interface IGenerateContentRequest {
+  idea: string;
+  title?: string;
+  description?: string;
+  sourceType?: ContentSourceType;
+  sourceTopicId?: string;
+  sourceContext?: ISourceContext;
+  platforms?: SocialPlatform[];
+  generationConfig?: IGenerationConfig;
+}
+
+export interface IGeneratedContentResponse {
+  idea: IContentIdea;
+  content: IContent;
+  variants: IContentVariant[];
+}
+

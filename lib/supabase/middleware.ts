@@ -43,6 +43,8 @@ export async function updateSession(
   const { pathname } = request.nextUrl;
   const isAuthRoute = pathname === "/login" || pathname.startsWith("/auth");
   const isApiRoute = pathname.startsWith("/api");
+  const isPublicLandingRoute = pathname === "/";
+  const isPublicRoute = isPublicLandingRoute || isAuthRoute;
 
   // API routes enforce their own auth and must return JSON (e.g. 401), never a
   // redirect — so we only refresh their session here and let them through.
@@ -50,17 +52,18 @@ export async function updateSession(
     return response;
   }
 
-  // Unauthenticated visitors to the app shell are sent to /login.
-  if (!user && !isAuthRoute) {
+  // Unauthenticated visitors to protected routes (e.g. /dashboard) are sent to /login.
+  // The public landing page at "/" is accessible to all unauthenticated visitors.
+  if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
   }
 
-  // Authenticated visitors never need the login page.
-  if (user && pathname === "/login") {
+  // Authenticated visitors visiting /login or /auth/login are redirected directly to /dashboard.
+  if (user && (pathname === "/login" || pathname === "/auth/login")) {
     const url = request.nextUrl.clone();
-    url.pathname = "/";
+    url.pathname = "/dashboard";
     return NextResponse.redirect(url);
   }
 

@@ -116,7 +116,7 @@ export default function SourceIntelligenceCard() {
               </span>
             </h3>
             <p className="text-xs text-slate-500 font-normal">
-              Byte verifies provenance, benchmarks, and reproducibility across raw sources.
+              Sociq verifies provenance, benchmarks, and reproducibility across raw sources.
             </p>
           </div>
         </div>

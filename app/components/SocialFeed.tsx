@@ -136,7 +136,7 @@ function PostCard({ post }: { post: FeedPost }) {
             <div className="flex flex-col gap-3">
               <div>
                 <span className="text-[0.68rem] uppercase tracking-wider text-sky-700 font-mono font-bold">
-                  Why Byte Selected This
+                  Why Sociq Selected This
                 </span>
                 <p className="mt-1 text-xs text-slate-700 leading-snug">
                   {post.whySelected}
@@ -187,7 +187,7 @@ export default function SocialFeed({ posts }: { posts: FeedPost[] }) {
             <Sparkles className="w-5 h-5 animate-pulse" />
           </div>
           <p className="text-sm">
-            The ecosystem is quiet. Byte is scanning live sources. Run an autonomous cycle or wait for the next pass.
+            The ecosystem is quiet. Sociq is scanning live sources. Run an autonomous cycle or wait for the next pass.
           </p>
         </div>
       ) : (

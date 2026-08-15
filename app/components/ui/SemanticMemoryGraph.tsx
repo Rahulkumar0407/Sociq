@@ -101,7 +101,7 @@ export default function SemanticMemoryGraph() {
               </span>
             </h3>
             <p className="text-xs text-slate-500 font-normal">
-              Byte’s persistent knowledge graph used for topic continuity and deduplication.
+              Sociq’s persistent knowledge graph used for topic continuity and deduplication.
             </p>
           </div>
         </div>
