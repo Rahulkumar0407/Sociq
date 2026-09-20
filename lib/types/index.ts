@@ -5,6 +5,7 @@ export type TopicStatus =
   | "EVALUATED"
   | "ACCEPTED"
   | "REJECTED"
+  | "DISMISSED"
   | "QUEUED"
   | "PUBLISHED";
 
@@ -24,6 +25,20 @@ export type ActivityEvent =
   | "content_generation_started"
   | "content_generation_completed"
   | "content_generation_failed"
+  | "publication_created"
+  | "publication_scheduled"
+  | "publication_ready"
+  | "publication_opened"
+  | "publication_publish_started"
+  | "publication_api_published"
+  | "publication_publish_failed"
+  | "publication_retry_scheduled"
+  | "notification_sent"
+  | "user_published"
+  | "publication_confirmed"
+  | "publication_cancelled"
+  | "publication_rescheduled"
+  | "social_account_attention_required"
   | "error";
 
 /**
@@ -104,6 +119,8 @@ export interface IActivity {
   metadata?: Record<string, unknown>;
 }
 
+export type AutomationMode = "autonomous" | "manual";
+
 export interface IAgentState {
   _id?: string;
   // Agent state is workspace-owned: each workspace has its own autonomous
@@ -111,9 +128,12 @@ export interface IAgentState {
   workspaceId: string;
   agentName: string;
   isProcessing: boolean;
+  automationMode?: AutomationMode;
+  automationIntervalMinutes?: number;
   lastRunAt?: Date;
   lastDiscoveryAt?: Date;
   lastPublicationAt?: Date;
+  nextAutomationRunAt?: Date;
   topicsDiscovered: number;
   topicsRejected: number;
   topicsQueued: number;
@@ -190,14 +210,6 @@ export type MediaProvider =
   | "cloudinary"
   | "external";
 
-export type PublicationStatus =
-  | "queued"
-  | "scheduled"
-  | "publishing"
-  | "published"
-  | "failed"
-  | "cancelled";
-
 /**
  * ContentIdea — Genesis of a communication intent (from user input or autonomous topic discovery).
  */
@@ -266,18 +278,42 @@ export interface IMediaAsset {
   updatedAt?: Date;
 }
 
+export type PublicationStatus =
+  | "draft"
+  | "approved"
+  | "scheduled"
+  | "ready_to_publish"
+  | "user_published"
+  | "api_published"
+  | "missed"
+  | "cancelled"
+  | "queued"
+  | "publishing"
+  | "published"
+  | "failed";
+
+export type DeliveryMode = "assisted" | "api";
+
 /**
  * Publication — Specific publication schedule / attempt for a content variant.
  */
 export interface IPublication {
   _id?: string;
   workspaceId: string;
+  contentId?: string;
   contentVariantId: string;
-  socialAccountId?: string;
+  platform?: SocialPlatform;
   status: PublicationStatus;
+  deliveryMode?: DeliveryMode;
   scheduledAt?: Date;
+  reminderAt?: Date;
+  readyAt?: Date;
   publishedAt?: Date;
+  userPublishedAt?: Date;
+  cancelledAt?: Date;
+  socialAccountId?: string;
   externalPostId?: string;
+  externalUrl?: string;
   errorMessage?: string;
   attemptCount?: number;
   metadata?: Record<string, unknown>;
@@ -336,3 +372,124 @@ export interface IGeneratedContentResponse {
   variants: IContentVariant[];
 }
 
+/* ==========================================================================
+   PERSONA & WORKSPACE INTEREST TYPES (Phase 1)
+   ========================================================================== */
+
+export interface IPersona {
+  _id?: string;
+  workspaceId: string;
+  name: string;
+  bio?: string;
+  expertise: string[];
+  targetAudience?: string;
+  tone: string;
+  writingStyle: string;
+  systemPrompt?: string;
+  rules: string[];
+  linkedinProfileUrl?: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export interface IWorkspaceInterest {
+  _id?: string;
+  workspaceId: string;
+  keyword: string;
+  sourceType?: string;
+  createdAt?: Date;
+}
+
+/* ==========================================================================
+   SUPABASE-NATIVE AUTOMATION ENGINE TYPES (Phase 3)
+   ========================================================================== */
+
+export type JobType = "reminder" | "autonomous_cycle" | "notification" | "publish";
+
+export type JobStatus = "queued" | "processing" | "completed" | "failed" | "dead_letter";
+
+export interface IAutomationJob {
+  _id?: string;
+  workspaceId: string;
+  jobType: JobType;
+  status: JobStatus;
+  publicationId?: string;
+  runAt: Date;
+  attempts: number;
+  maxAttempts?: number;
+  lockedAt?: Date;
+  lockedBy?: string;
+  startedAt?: Date;
+  completedAt?: Date;
+  failedAt?: Date;
+  lastError?: string;
+  payload?: Record<string, unknown>;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export interface IAutomationStats {
+  activeMode: AutomationMode;
+  lastRunAt?: Date;
+  nextRunAt?: Date;
+  queuedJobs: number;
+  processingJobs: number;
+  completedJobs: number;
+  failedJobs: number;
+  deadLetterJobs: number;
+}
+
+/* ==========================================================================
+   SOCIAL ACCOUNTS & CHANNEL TARGETS
+   ========================================================================== */
+
+export type SocialAccountStatus =
+  | "connected"
+  | "disconnected"
+  | "expired"
+  | "error"
+  | "attention_required"
+  | "assisted_profile";
+
+export interface ISocialAccount {
+  _id?: string;
+  workspaceId: string;
+  platform: SocialPlatform;
+  accountHandle: string;
+  displayName: string;
+  accountId?: string;
+  accountName?: string;
+  username?: string;
+  avatarUrl?: string;
+  isActive: boolean; // Persona targets this account as its primary identity for this platform
+  status: SocialAccountStatus;
+  publishingSupported: boolean;
+  hasApiAuth?: boolean;
+  authType?: "oauth" | "assisted" | "none";
+  scopes?: string[];
+  encryptedAccessToken?: string;
+  encryptedRefreshToken?: string;
+  tokenExpiresAt?: Date;
+  connectedAt?: Date;
+  lastSyncedAt?: Date;
+  metadata?: Record<string, unknown>;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export interface ConnectSocialAccountInput {
+  platform: SocialPlatform;
+  accountHandle: string;
+  displayName?: string;
+  accountId?: string;
+  accountName?: string;
+  username?: string;
+  avatarUrl?: string;
+  isActive?: boolean;
+  scopes?: string[];
+  encryptedAccessToken?: string;
+  encryptedRefreshToken?: string;
+  tokenExpiresAt?: Date;
+  publishingSupported?: boolean;
+  metadata?: Record<string, unknown>;
+}

@@ -1,0 +1,107 @@
+import { ensureStore } from "@/lib/db/connect";
+import { runAutonomousCycle } from "@/lib/agent/pipeline";
+import { enqueueReminderJob } from "@/lib/automation/queue";
+import type { CycleResult, IAgentState } from "@/lib/types";
+
+export interface AutonomousCycleResult {
+  workspaceId: string;
+  status: "completed" | "skipped" | "failed";
+  reason?: string;
+  cycleSummary?: CycleResult;
+  error?: string;
+}
+
+/**
+ * Runs an autonomous discovery & content generation cycle for a single workspace
+ * with strict server-authoritative AUTO vs MANUAL mode gating.
+ */
+export async function executeAutonomousCycleForWorkspace(
+  workspaceId: string,
+  now: Date = new Date(),
+  customStore?: any,
+  opts?: { force?: boolean },
+): Promise<AutonomousCycleResult> {
+  const store = customStore ?? (await ensureStore());
+  await store.init();
+
+  const agentState: IAgentState = await store.getAgentState(workspaceId);
+
+  // 1. Server-authoritative AUTO vs MANUAL check
+  if (agentState.automationMode === "manual" && !opts?.force) {
+    return {
+      workspaceId,
+      status: "skipped",
+      reason: "Workspace is in MANUAL mode — autonomous generation disabled.",
+    };
+  }
+
+  // 2. Respect nextAutomationRunAt scheduling cadence if not forced
+  if (!opts?.force && agentState.nextAutomationRunAt && agentState.nextAutomationRunAt.getTime() > now.getTime()) {
+    return {
+      workspaceId,
+      status: "skipped",
+      reason: `Workspace autonomous cycle not due until ${agentState.nextAutomationRunAt.toISOString()}.`,
+    };
+  }
+
+
+  try {
+    // 2. Run the unified persona-driven pipeline
+    const cycleResult = await runAutonomousCycle(workspaceId, store);
+
+    // 3. Check for any scheduled publications that need automated reminder queueing
+    const duePubs = await store.listPublications(workspaceId, { status: "scheduled" });
+    for (const pub of duePubs) {
+      if (pub._id && pub.reminderAt && pub.reminderAt.getTime() > now.getTime()) {
+        await enqueueReminderJob(workspaceId, pub._id, pub.reminderAt, store);
+      }
+    }
+
+    // 4. Update next scheduled autonomous run
+    const intervalMinutes = agentState.automationIntervalMinutes || 30;
+    const nextRunAt = new Date(now.getTime() + intervalMinutes * 60 * 1000);
+
+    await store.updateAgentState(workspaceId, {
+      lastRunAt: now,
+      nextAutomationRunAt: nextRunAt,
+      isProcessing: false,
+    });
+
+    return {
+      workspaceId,
+      status: "completed",
+      cycleSummary: cycleResult as any,
+    };
+  } catch (err) {
+    await store.updateAgentState(workspaceId, {
+      isProcessing: false,
+    });
+    return {
+      workspaceId,
+      status: "failed",
+      error: (err as Error).message,
+    };
+  }
+}
+
+/**
+ * Sweeps all workspaces and enqueues / executes autonomous cycle for eligible workspaces
+ */
+export async function executeAutonomousCyclesForAllWorkspaces(
+  now: Date = new Date(),
+  customStore?: any,
+): Promise<AutonomousCycleResult[]> {
+  const store = customStore ?? (await ensureStore());
+  await store.init();
+
+  const workspaces = await store.listWorkspaces();
+  const results: AutonomousCycleResult[] = [];
+
+  for (const ws of workspaces) {
+    if (!ws._id) continue;
+    const res = await executeAutonomousCycleForWorkspace(ws._id, now, store);
+    results.push(res);
+  }
+
+  return results;
+}

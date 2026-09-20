@@ -55,6 +55,7 @@ export interface TopicView {
   source: string;
   status: string;
   editorialScore?: number;
+  editorialAngle?: string;
   scoreBreakdown?: ScoreBreakdown;
   rejectionReason?: string;
   acceptanceReason?: string;

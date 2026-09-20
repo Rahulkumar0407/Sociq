@@ -18,6 +18,8 @@ const parser: RSSParser = new RSSParser({
   headers: { "User-Agent": "Byte-Autonomous-Creator/1.0" },
 });
 
+import { decodeHtmlEntities } from "@/lib/utils/html";
+
 export async function fetchRss(limit = 14): Promise<DiscoveredItem[]> {
   const results: DiscoveredItem[] = [];
   const settled = await Promise.allSettled(
@@ -27,13 +29,15 @@ export async function fetchRss(limit = 14): Promise<DiscoveredItem[]> {
     if (r.status !== "fulfilled") continue;
     const feed = r.value;
     for (const item of feed.items ?? []) {
-      const title = (item.title ?? "").trim();
+      const rawTitle = (item.title ?? "").trim();
+      const title = decodeHtmlEntities(rawTitle);
       const url = item.link ?? "";
       if (!title || !url) continue;
-      const snippet =
+      const rawSnippet =
         (item as { contentSnippet?: string }).contentSnippet ??
         (item as { content?: string }).content ??
         "";
+      const snippet = decodeHtmlEntities(rawSnippet);
       results.push({
         title,
         url,

@@ -2,7 +2,9 @@ import {
   type CycleResult,
   type IActivity,
   type ITopic,
+  type IPersona,
 } from "@/lib/types";
+import type { StorageBackend } from "@/lib/db/backend";
 import { ensureStore } from "@/lib/db/connect";
 import { discoverTopics } from "@/lib/agent/discovery";
 import { isDuplicateTopic, saveDiscoveredTopic } from "@/lib/agent/memory";
@@ -18,8 +20,9 @@ const MAX_EVALUATED_PER_CYCLE = 20;
 async function logActivity(
   workspaceId: string,
   activity: Omit<IActivity, "timestamp" | "workspaceId">,
+  customStore?: StorageBackend,
 ): Promise<void> {
-  const store = await ensureStore();
+  const store = customStore ?? (await ensureStore());
   await store.saveActivity(workspaceId, {
     workspaceId,
     timestamp: new Date(),
@@ -32,19 +35,22 @@ async function publishTopic(
   topic: ITopic,
   totalScore: number,
   breakdown: ITopic["scoreBreakdown"],
+  persona?: IPersona | null,
+  customStore?: StorageBackend,
 ): Promise<string | undefined> {
-  const store = await ensureStore();
+  const store = customStore ?? (await ensureStore());
   const research = await performDeepResearch(topic);
   await logActivity(workspaceId, {
     event: "research_completed",
     topicTitle: topic.title,
-  });
+  }, store);
 
-  const draft = await generatePost(topic, research);
+  const draft = await generatePost(topic, research, persona);
   await logActivity(workspaceId, {
     event: "post_generated",
     topicTitle: topic.title,
-  });
+  }, store);
+
 
   const validation = validatePost(draft);
   if (!validation.isValid) {
@@ -64,6 +70,8 @@ async function publishTopic(
     return undefined;
   }
 
+  const personaName = persona?.name || "Creator";
+
   const post = await store.savePost(workspaceId, {
     workspaceId,
     topicId: topic._id!,
@@ -81,7 +89,7 @@ async function publishTopic(
       personaAlignment: 0,
       sourceQuality: 0,
     },
-    persona: "Byte",
+    persona: personaName,
     keyTakeaways: draft.keyTakeaways ?? [],
     publishedAt: new Date(),
   });
@@ -113,14 +121,20 @@ async function publishTopic(
  */
 export async function runAutonomousCycle(
   workspaceId: string,
+  customStore?: StorageBackend,
 ): Promise<CycleResult> {
   if (!workspaceId?.trim()) {
     throw new Error("runAutonomousCycle requires an explicit workspaceId.");
   }
   const start = Date.now();
   const cycleId = `cycle_${Date.now()}`;
-  const store = await ensureStore();
+  const store = customStore ?? (await ensureStore());
   await store.init();
+
+  // Load workspace-specific persona and interests
+  const persona = await store.getPersona(workspaceId);
+  const interestRows = await store.listInterests(workspaceId);
+  const interestKeywords = interestRows.map((i: { keyword: string }) => i.keyword);
 
   const current = await store.getAgentState(workspaceId);
   const lastUpdate = current.updatedAt ? new Date(current.updatedAt).getTime() : 0;
@@ -153,10 +167,10 @@ export async function runAutonomousCycle(
   };
 
   try {
-    const items = await discoverTopics();
+    const items = await discoverTopics(undefined, interestKeywords);
     await logActivity(workspaceId, {
       event: "discovery_started",
-      metadata: { count: items.length, cycleId },
+      metadata: { count: items.length, cycleId, interests: interestKeywords },
     });
 
     let evaluatedThisCycle = 0;
@@ -192,7 +206,11 @@ export async function runAutonomousCycle(
 
       if (evaluatedThisCycle >= MAX_EVALUATED_PER_CYCLE) continue;
 
-      const { score, decision, rationale } = await evaluateTopic(topic);
+      const { score, decision, rationale } = await evaluateTopic(
+        topic,
+        persona,
+        interestKeywords,
+      );
       summary.evaluatedCount++;
       evaluatedThisCycle++;
 
@@ -257,7 +275,14 @@ export async function runAutonomousCycle(
         continue;
       }
 
-      const pid = await publishTopic(workspaceId, topic, score.totalScore, breakdown);
+      const pid = await publishTopic(
+        workspaceId,
+        topic,
+        score.totalScore,
+        breakdown,
+        persona,
+        store,
+      );
       if (pid) summary.publishedPostId = pid;
     }
 
@@ -265,7 +290,7 @@ export async function runAutonomousCycle(
     const queued = (
       await store.getTopics(workspaceId, { status: "QUEUED" })
     ).sort(
-      (a, b) => +new Date(a.discoveredAt) - +new Date(b.discoveredAt),
+      (a: ITopic, b: ITopic) => +new Date(a.discoveredAt) - +new Date(b.discoveredAt),
     );
     for (const q of queued) {
       const cadence = await checkPublishingCadence(workspaceId);
@@ -285,7 +310,14 @@ export async function runAutonomousCycle(
         personaAlignment: 0,
         sourceQuality: 0,
       };
-      const pid = await publishTopic(workspaceId, q, qScore, qBreakdown);
+      const pid = await publishTopic(
+        workspaceId,
+        q,
+        qScore,
+        qBreakdown,
+        persona,
+        store,
+      );
       if (pid) summary.publishedPostId = pid;
     }
 
@@ -302,12 +334,16 @@ export async function runAutonomousCycle(
       duplicatesCount: summary.duplicatesCount,
       evaluatedCount: summary.evaluatedCount,
       acceptedCount: summary.acceptedCount,
-      publishedPostId: summary.publishedPostId,
       status: "completed",
+      publishedPostId: summary.publishedPostId,
     };
   } catch (err) {
-    const message = (err as Error).message;
-    await logActivity(workspaceId, { event: "error", reason: message });
+    const errorMsg = (err as Error).message;
+    await logActivity(workspaceId, {
+      event: "error",
+      reason: errorMsg,
+      metadata: { cycleId },
+    });
     return {
       success: false,
       cycleId,
@@ -317,7 +353,7 @@ export async function runAutonomousCycle(
       evaluatedCount: summary.evaluatedCount,
       acceptedCount: summary.acceptedCount,
       status: "error",
-      message,
+      message: errorMsg,
     };
   } finally {
     await store.updateAgentState(workspaceId, {
@@ -328,20 +364,45 @@ export async function runAutonomousCycle(
 }
 
 /**
- * Deliberate orchestration: run the autonomous cycle for EVERY workspace, one
- * at a time, each with an explicit workspace_id. This is the only sanctioned
- * way to run "for all workspaces" — there is never an implicit cross-tenant run.
+ * Orchestrate an autonomous cycle across ALL known workspaces sequentially.
+ *
+ * Used by the background CRON trigger (/api/agent/run and scripts/worker.ts).
+ * Workspaces are discovered, then processed ONE BY ONE with their explicit
+ * workspaceId — preserving tenant isolation. One failure cannot block the
+ * others.
  */
 export async function runAutonomousCycleForAllWorkspaces(): Promise<
-  Array<{ workspaceId: string; result: CycleResult }>
+  { workspaceId: string; result: CycleResult }[]
 > {
   const store = await ensureStore();
   await store.init();
+
   const workspaces = await store.listWorkspaces();
-  const results: Array<{ workspaceId: string; result: CycleResult }> = [];
-  for (const workspace of workspaces) {
-    const result = await runAutonomousCycle(workspace._id!);
-    results.push({ workspaceId: workspace._id!, result });
+  const results: { workspaceId: string; result: CycleResult }[] = [];
+
+  for (const ws of workspaces) {
+    const id = ws._id!;
+    try {
+      const result = await runAutonomousCycle(id);
+      results.push({ workspaceId: id, result });
+    } catch (err) {
+      results.push({
+        workspaceId: id,
+        result: {
+          success: false,
+          cycleId: `cycle_error_${Date.now()}`,
+          durationMs: 0,
+          discoveredCount: 0,
+          duplicatesCount: 0,
+          evaluatedCount: 0,
+          acceptedCount: 0,
+          status: "error",
+          message: (err as Error).message,
+        },
+      });
+    }
   }
+
   return results;
 }
+

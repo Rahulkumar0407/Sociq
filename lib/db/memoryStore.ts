@@ -2,20 +2,28 @@ import { randomUUID } from "crypto";
 import fs from "fs";
 import path from "path";
 import type {
+  AutomationMode,
   ContentStatus,
   IActivity,
   IAgentState,
+  IAutomationJob,
+  IAutomationStats,
   IContent,
   IContentIdea,
   IContentVariant,
   IMediaAsset,
   IMembership,
+  IPersona,
   IPost,
   IPublication,
+  ISocialAccount,
   ITopic,
   IUser,
   IWorkspace,
+  IWorkspaceInterest,
+  JobStatus,
   PublicationStatus,
+  SocialPlatform,
   TopicStatus,
 } from "@/lib/types";
 import type { CreateUserInput, StorageBackend } from "@/lib/db/backend";
@@ -33,7 +41,12 @@ interface Snapshot {
   contentVariants?: IContentVariant[];
   mediaAssets?: IMediaAsset[];
   publications?: IPublication[];
+  personas?: IPersona[];
+  workspaceInterests?: IWorkspaceInterest[];
+  automationJobs?: IAutomationJob[];
+  socialAccounts?: ISocialAccount[];
 }
+
 
 function defaultAgentState(workspaceId: string): IAgentState {
   return {
@@ -41,6 +54,8 @@ function defaultAgentState(workspaceId: string): IAgentState {
     workspaceId,
     agentName: "Byte",
     isProcessing: false,
+    automationMode: "autonomous",
+    automationIntervalMinutes: 30,
     topicsDiscovered: 0,
     topicsRejected: 0,
     topicsQueued: 0,
@@ -82,6 +97,10 @@ export class MemoryBackend implements StorageBackend {
   private contentVariants: IContentVariant[] = [];
   private mediaAssets: IMediaAsset[] = [];
   private publications: IPublication[] = [];
+  private personas: IPersona[] = [];
+  private workspaceInterests: IWorkspaceInterest[] = [];
+  private automationJobs: IAutomationJob[] = [];
+  private socialAccounts: ISocialAccount[] = [];
   private filePath: string | null = null;
   private loaded = false;
 
@@ -114,6 +133,10 @@ export class MemoryBackend implements StorageBackend {
         this.contentVariants = snap.contentVariants ?? [];
         this.mediaAssets = snap.mediaAssets ?? [];
         this.publications = snap.publications ?? [];
+        this.personas = snap.personas ?? [];
+        this.workspaceInterests = snap.workspaceInterests ?? [];
+        this.automationJobs = snap.automationJobs ?? [];
+        this.socialAccounts = snap.socialAccounts ?? [];
         for (const state of snap.agentStates ?? []) {
           this.reviveDates(state as unknown as Record<string, unknown>);
           this.agentStates.set(state.workspaceId, state);
@@ -129,10 +152,15 @@ export class MemoryBackend implements StorageBackend {
         this.contentVariants.forEach((v) => this.reviveDates(v as unknown as Record<string, unknown>));
         this.mediaAssets.forEach((m) => this.reviveDates(m as unknown as Record<string, unknown>));
         this.publications.forEach((pub) => this.reviveDates(pub as unknown as Record<string, unknown>));
+        this.personas.forEach((per) => this.reviveDates(per as unknown as Record<string, unknown>));
+        this.workspaceInterests.forEach((wi) => this.reviveDates(wi as unknown as Record<string, unknown>));
+        this.automationJobs.forEach((job) => this.reviveDates(job as unknown as Record<string, unknown>));
+        this.socialAccounts.forEach((sa) => this.reviveDates(sa as unknown as Record<string, unknown>));
       } catch {
         // No file yet — start fresh.
       }
     }
+
     this.loaded = true;
   }
 
@@ -146,11 +174,23 @@ export class MemoryBackend implements StorageBackend {
       "discoveredAt",
       "publishedAt",
       "scheduledAt",
+      "reminderAt",
+      "readyAt",
+      "userPublishedAt",
+      "cancelledAt",
       "timestamp",
       "updatedAt",
       "lastRunAt",
       "lastDiscoveryAt",
       "lastPublicationAt",
+      "nextAutomationRunAt",
+      "runAt",
+      "lockedAt",
+      "startedAt",
+      "completedAt",
+      "failedAt",
+      "connectedAt",
+      "lastSyncedAt",
     ]) {
       const v = obj[key];
       if (typeof v === "string") obj[key] = new Date(v);
@@ -173,6 +213,10 @@ export class MemoryBackend implements StorageBackend {
         contentVariants: this.contentVariants,
         mediaAssets: this.mediaAssets,
         publications: this.publications,
+        personas: this.personas,
+        workspaceInterests: this.workspaceInterests,
+        automationJobs: this.automationJobs,
+        socialAccounts: this.socialAccounts,
       };
       fs.writeFileSync(this.filePath, JSON.stringify(snap, null, 2), "utf-8");
     } catch {
@@ -674,7 +718,8 @@ export class MemoryBackend implements StorageBackend {
       _id: randomUUID(),
       ...pub,
       workspaceId: scoped,
-      status: pub.status ?? "queued",
+      deliveryMode: pub.deliveryMode ?? "assisted",
+      status: pub.status ?? "draft",
       attemptCount: pub.attemptCount ?? 0,
       createdAt: now,
       updatedAt: now,
@@ -732,14 +777,465 @@ export class MemoryBackend implements StorageBackend {
 
   async listPublications(
     workspaceId: string,
-    opts?: { status?: PublicationStatus; limit?: number },
+    opts?: {
+      status?: PublicationStatus | PublicationStatus[];
+      platform?: SocialPlatform;
+      limit?: number;
+    },
   ): Promise<IPublication[]> {
     const scoped = requireWorkspaceId(workspaceId);
     let out = this.publications.filter((item) => item.workspaceId === scoped);
     if (opts?.status) {
-      out = out.filter((item) => item.status === opts.status);
+      if (Array.isArray(opts.status)) {
+        out = out.filter((item) => (opts.status as PublicationStatus[]).includes(item.status));
+      } else {
+        out = out.filter((item) => item.status === opts.status);
+      }
+    }
+    if (opts?.platform) {
+      out = out.filter((item) => item.platform === opts.platform);
     }
     out.sort((a, b) => +new Date(b.createdAt!) - +new Date(a.createdAt!));
     return opts?.limit ? out.slice(0, opts.limit) : out;
   }
+
+  async getPublicationsReadyForReminder(
+    now: Date,
+    workspaceId?: string,
+  ): Promise<IPublication[]> {
+    const nowTime = now.getTime();
+    let out = this.publications.filter((item) => {
+      if (item.status !== "scheduled") return false;
+      if (workspaceId && item.workspaceId !== workspaceId) return false;
+      if (!item.reminderAt) return false;
+      return new Date(item.reminderAt).getTime() <= nowTime;
+    });
+    out.sort((a, b) => +new Date(a.reminderAt!) - +new Date(b.reminderAt!));
+    return out.map((item) => ({ ...item }));
+  }
+
+  /* --------------------------------------------------------------------------
+     PERSONA & WORKSPACE INTERESTS (Phase 1)
+     -------------------------------------------------------------------------- */
+
+  async getPersona(workspaceId: string): Promise<IPersona | null> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const found = this.personas.find((p) => p.workspaceId === scoped);
+    return found ? { ...found } : null;
+  }
+
+  async savePersona(
+    workspaceId: string,
+    persona: Omit<IPersona, "_id" | "createdAt" | "updatedAt">,
+  ): Promise<IPersona> {
+    const scoped = requireWorkspaceId(workspaceId);
+    assertWorkspaceMatch(scoped, persona.workspaceId);
+    const existingIndex = this.personas.findIndex((p) => p.workspaceId === scoped);
+    const now = new Date();
+    const created: IPersona = {
+      _id: randomUUID(),
+      ...persona,
+      createdAt: now,
+      updatedAt: now,
+    };
+    if (existingIndex >= 0) {
+      this.personas[existingIndex] = created;
+    } else {
+      this.personas.push(created);
+    }
+    this.persist();
+    return { ...created };
+  }
+
+  async updatePersona(
+    workspaceId: string,
+    update: Partial<IPersona>,
+  ): Promise<IPersona> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const existing = this.personas.find((p) => p.workspaceId === scoped);
+    if (!existing) {
+      throw new Error(`Persona not found for workspace: ${scoped}`);
+    }
+    Object.assign(existing, {
+      ...update,
+      updatedAt: new Date(),
+    });
+    this.persist();
+    return { ...existing };
+  }
+
+  async listInterests(workspaceId: string): Promise<IWorkspaceInterest[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const out = this.workspaceInterests.filter((wi) => wi.workspaceId === scoped);
+    out.sort((a, b) => +new Date(b.createdAt!) - +new Date(a.createdAt!));
+    return out.map((item) => ({ ...item }));
+  }
+
+  async addInterest(
+    workspaceId: string,
+    keyword: string,
+    sourceType = "all",
+  ): Promise<IWorkspaceInterest> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const trimmed = keyword.trim();
+    if (!trimmed) throw new Error("Interest keyword cannot be empty.");
+
+    const existing = this.workspaceInterests.find(
+      (wi) => wi.workspaceId === scoped && wi.keyword.toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (existing) {
+      throw new Error(`Interest '${trimmed}' already exists in workspace.`);
+    }
+
+    const interest: IWorkspaceInterest = {
+      _id: randomUUID(),
+      workspaceId: scoped,
+      keyword: trimmed,
+      sourceType,
+      createdAt: new Date(),
+    };
+    this.workspaceInterests.push(interest);
+    this.persist();
+    return { ...interest };
+  }
+
+  async removeInterest(workspaceId: string, id: string): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    this.workspaceInterests = this.workspaceInterests.filter(
+      (wi) => !(wi._id === id && wi.workspaceId === scoped),
+    );
+    this.persist();
+  }
+
+  /* --------------------------------------------------------------------------
+     AUTOMATION ENGINE & JOBS (Phase 3)
+     -------------------------------------------------------------------------- */
+
+  async createAutomationJob(
+    job: Omit<IAutomationJob, "_id" | "createdAt" | "updatedAt" | "attempts">,
+  ): Promise<IAutomationJob> {
+    const scoped = requireWorkspaceId(job.workspaceId);
+    const now = new Date();
+    const created: IAutomationJob = {
+      _id: randomUUID(),
+      workspaceId: scoped,
+      jobType: job.jobType,
+      status: job.status || "queued",
+      publicationId: job.publicationId,
+      runAt: job.runAt || now,
+      attempts: 0,
+      maxAttempts: job.maxAttempts || 5,
+      payload: job.payload,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.automationJobs.push(created);
+    this.persist();
+    return { ...created };
+  }
+
+  async claimAutomationJobs(
+    workerId: string,
+    batchSize = 10,
+    workspaceId?: string,
+  ): Promise<IAutomationJob[]> {
+    const now = new Date();
+    const eligible = this.automationJobs
+      .filter((j) => {
+        if (j.status !== "queued") return false;
+        if (j.runAt.getTime() > now.getTime()) return false;
+        if (workspaceId && j.workspaceId !== workspaceId) return false;
+        return true;
+      })
+      .sort((a, b) => a.runAt.getTime() - b.runAt.getTime())
+      .slice(0, batchSize);
+
+    const claimed: IAutomationJob[] = [];
+    for (const job of eligible) {
+      job.status = "processing";
+      job.lockedAt = now;
+      job.lockedBy = workerId;
+      job.startedAt = now;
+      job.attempts = (job.attempts || 0) + 1;
+      job.updatedAt = now;
+      claimed.push({ ...job });
+    }
+
+    if (claimed.length > 0) this.persist();
+    return claimed;
+  }
+
+  async completeAutomationJob(jobId: string): Promise<IAutomationJob> {
+    const now = new Date();
+    const job = this.automationJobs.find((j) => j._id === jobId);
+    if (!job) throw new Error(`Automation job ${jobId} not found.`);
+
+    job.status = "completed";
+    job.completedAt = now;
+    job.lockedAt = undefined;
+    job.lockedBy = undefined;
+    job.updatedAt = now;
+
+    this.persist();
+    return { ...job };
+  }
+
+  async failAutomationJob(
+    jobId: string,
+    errorMsg: string,
+    nextRunAt?: Date,
+    isDeadLetter = false,
+  ): Promise<IAutomationJob> {
+    const now = new Date();
+    const job = this.automationJobs.find((j) => j._id === jobId);
+    if (!job) throw new Error(`Automation job ${jobId} not found.`);
+
+    job.status = isDeadLetter ? "dead_letter" : "queued";
+    job.failedAt = now;
+    job.lastError = errorMsg;
+    job.runAt = nextRunAt || now;
+    job.lockedAt = undefined;
+    job.lockedBy = undefined;
+    job.updatedAt = now;
+
+    this.persist();
+    return { ...job };
+  }
+
+  async getAutomationJob(workspaceId: string, jobId: string): Promise<IAutomationJob | null> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const job = this.automationJobs.find((j) => j._id === jobId && j.workspaceId === scoped);
+    return job ? { ...job } : null;
+  }
+
+  async getActiveAutonomousJob(workspaceId: string): Promise<IAutomationJob | null> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const job = this.automationJobs
+      .filter((j) => j.workspaceId === scoped && j.jobType === "autonomous_cycle" && (j.status === "queued" || j.status === "processing"))
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0))[0];
+    return job ? { ...job } : null;
+  }
+
+  async cancelAutomationJobsForPublication(workspaceId: string, publicationId: string): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const now = new Date();
+    let modified = false;
+    for (const j of this.automationJobs) {
+      if (j.workspaceId === scoped && j.publicationId === publicationId && (j.status === "queued" || j.status === "processing")) {
+        j.status = "dead_letter";
+        j.lastError = "Publication cancelled by user.";
+        j.updatedAt = now;
+        modified = true;
+      }
+    }
+    if (modified) this.persist();
+  }
+
+  async updateAutomationJobTiming(workspaceId: string, publicationId: string, newRunAt: Date): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const now = new Date();
+    let modified = false;
+    for (const j of this.automationJobs) {
+      if (j.workspaceId === scoped && j.publicationId === publicationId && (j.status === "queued" || j.status === "processing")) {
+        j.runAt = newRunAt;
+        j.updatedAt = now;
+        modified = true;
+      }
+    }
+    if (modified) this.persist();
+  }
+
+  async getAutomationStats(workspaceId: string): Promise<IAutomationStats> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const agentState = await this.getAgentState(scoped);
+
+    const jobs = this.automationJobs.filter((j) => j.workspaceId === scoped);
+    const counts = {
+      queued: 0,
+      processing: 0,
+      completed: 0,
+      failed: 0,
+      dead_letter: 0,
+    };
+
+    for (const j of jobs) {
+      if (j.status in counts) {
+        counts[j.status as keyof typeof counts]++;
+      }
+    }
+
+    return {
+      activeMode: agentState.automationMode || "autonomous",
+      lastRunAt: agentState.lastRunAt,
+      nextRunAt: agentState.nextAutomationRunAt,
+      queuedJobs: counts.queued,
+      processingJobs: counts.processing,
+      completedJobs: counts.completed,
+      failedJobs: counts.failed,
+      deadLetterJobs: counts.dead_letter,
+    };
+  }
+
+  async setWorkspaceAutomationMode(
+    workspaceId: string,
+    mode: AutomationMode,
+    intervalMinutes?: number,
+  ): Promise<IAgentState> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const state = await this.getAgentState(scoped);
+
+    state.automationMode = mode;
+    if (intervalMinutes !== undefined) {
+      state.automationIntervalMinutes = intervalMinutes;
+    }
+    state.updatedAt = new Date();
+
+    this.agentStates.set(scoped, state);
+    this.persist();
+    return { ...state };
+  }
+
+  /* --------------------------------------------------------------------------
+     SOCIAL ACCOUNTS
+     -------------------------------------------------------------------------- */
+
+  async listSocialAccounts(workspaceId: string): Promise<ISocialAccount[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    return this.socialAccounts
+      .filter((sa) => sa.workspaceId === scoped)
+      .map((sa) => ({ ...sa }));
+  }
+
+  async getSocialAccount(workspaceId: string, id: string): Promise<ISocialAccount | null> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const found = this.socialAccounts.find((sa) => sa.workspaceId === scoped && sa._id === id);
+    return found ? { ...found } : null;
+  }
+
+  async createSocialAccount(
+    workspaceId: string,
+    account: Omit<ISocialAccount, "_id" | "createdAt" | "updatedAt">,
+  ): Promise<ISocialAccount> {
+    const scoped = requireWorkspaceId(workspaceId);
+    assertWorkspaceMatch(scoped, account.workspaceId);
+    const now = new Date();
+
+    // If this is set as active, deactivate other accounts on the same platform
+    if (account.isActive) {
+      for (const existing of this.socialAccounts) {
+        if (existing.workspaceId === scoped && existing.platform === account.platform) {
+          existing.isActive = false;
+          existing.updatedAt = now;
+        }
+      }
+    }
+
+    // If an account with the same platform and accountId (or matching handle) already exists in this workspace, update it idempotently
+    const existingIndex = this.socialAccounts.findIndex(
+      (existing) =>
+        existing.workspaceId === scoped &&
+        existing.platform === account.platform &&
+        ((account.accountId && existing.accountId === account.accountId) ||
+          existing.accountHandle === account.accountHandle)
+    );
+
+    if (existingIndex !== -1) {
+      const existing = this.socialAccounts[existingIndex];
+      const updated: ISocialAccount = {
+        ...existing,
+        ...account,
+        _id: existing._id,
+        workspaceId: scoped,
+        connectedAt: account.connectedAt ?? existing.connectedAt ?? now,
+        lastSyncedAt: now,
+        updatedAt: now,
+      };
+      this.socialAccounts[existingIndex] = updated;
+      this.persist();
+      return { ...updated };
+    }
+
+    const created: ISocialAccount = {
+      _id: randomUUID(),
+      ...account,
+      workspaceId: scoped,
+      connectedAt: account.connectedAt ?? now,
+      lastSyncedAt: account.lastSyncedAt ?? now,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    this.socialAccounts.push(created);
+    this.persist();
+    return { ...created };
+  }
+
+  async updateSocialAccount(
+    workspaceId: string,
+    id: string,
+    update: Partial<ISocialAccount>,
+  ): Promise<ISocialAccount> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const idx = this.socialAccounts.findIndex(
+      (sa) => sa.workspaceId === scoped && sa._id === id,
+    );
+    if (idx === -1) {
+      throw new Error(`Social account not found: ${id}`);
+    }
+
+    const now = new Date();
+    const existing = this.socialAccounts[idx];
+
+    // If setting active, deactivate others on the same platform
+    if (update.isActive && !existing.isActive) {
+      for (const other of this.socialAccounts) {
+        if (other.workspaceId === scoped && other.platform === existing.platform && other._id !== id) {
+          other.isActive = false;
+          other.updatedAt = now;
+        }
+      }
+    }
+
+    const updated: ISocialAccount = {
+      ...existing,
+      ...update,
+      workspaceId: scoped,
+      _id: existing._id,
+      updatedAt: now,
+    };
+
+    this.socialAccounts[idx] = updated;
+    this.persist();
+    return { ...updated };
+  }
+
+  async deleteSocialAccount(workspaceId: string, id: string): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const initialLen = this.socialAccounts.length;
+    this.socialAccounts = this.socialAccounts.filter(
+      (sa) => !(sa.workspaceId === scoped && sa._id === id),
+    );
+    if (this.socialAccounts.length !== initialLen) {
+      this.persist();
+    }
+  }
+
+  async setActiveSocialAccount(workspaceId: string, id: string): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const target = this.socialAccounts.find(
+      (sa) => sa.workspaceId === scoped && sa._id === id,
+    );
+    if (!target) throw new Error(`Social account ${id} not found.`);
+
+    const now = new Date();
+    for (const sa of this.socialAccounts) {
+      if (sa.workspaceId === scoped && sa.platform === target.platform) {
+        sa.isActive = sa._id === id;
+        sa.updatedAt = now;
+      }
+    }
+    this.persist();
+  }
 }
+
+

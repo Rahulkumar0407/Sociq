@@ -1,0 +1,207 @@
+import { NextRequest, NextResponse } from "next/server";
+import { ensureStore } from "@/lib/db/connect";
+import { encryptSecret } from "@/lib/security/encryption";
+import { verifyAndConsumeOAuthState } from "@/lib/social/oauth/state";
+import {
+  exchangeLinkedInCode,
+  fetchLinkedInUserInfo,
+  getLinkedInRedirectUri,
+} from "@/lib/social/oauth/linkedin";
+import {
+  exchangeInstagramCode,
+  fetchInstagramAccountInfo,
+  getInstagramRedirectUri,
+} from "@/lib/social/oauth/instagram";
+import {
+  exchangeXCode,
+  fetchXUserInfo,
+  getXRedirectUri,
+} from "@/lib/social/oauth/x";
+import { SocialPlatform } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: NextRequest) {
+  const searchParams = req.nextUrl.searchParams;
+  const code = searchParams.get("code");
+  const state = searchParams.get("state");
+  const error = searchParams.get("error");
+  const errorDescription = searchParams.get("error_description");
+
+  const baseUrl =
+    req.nextUrl.origin ||
+    process.env.APP_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    "http://localhost:3000";
+
+  if (error || errorDescription) {
+    const isDenied =
+      error === "access_denied" ||
+      error === "user_cancelled_login" ||
+      error === "user_cancelled_authorize" ||
+      (errorDescription && /denied|cancel/i.test(errorDescription));
+    const message = isDenied
+      ? "Connection was canceled or permission was denied."
+      : "OAuth authorization failed with provider.";
+    return NextResponse.redirect(
+      new URL(`/dashboard?tab=settings&oauth_error=${encodeURIComponent(message)}`, baseUrl)
+    );
+  }
+
+  if (!code || !state) {
+    return NextResponse.redirect(
+      new URL(
+        `/dashboard?tab=settings&oauth_error=${encodeURIComponent("Missing authorization code or security state.")}`,
+        baseUrl
+      )
+    );
+  }
+
+  // 1. Atomically verify and consume CSRF state token (replay-safe)
+  const payload = verifyAndConsumeOAuthState(state);
+  if (!payload) {
+    return NextResponse.redirect(
+      new URL(
+        `/dashboard?tab=settings&oauth_error=${encodeURIComponent("The connection session expired or was invalid. Please try connecting again.")}`,
+        baseUrl
+      )
+    );
+  }
+
+  try {
+    const store = await ensureStore();
+    await store.init();
+
+    if (payload.platform === "linkedin") {
+      const redirectUri = getLinkedInRedirectUri();
+      const tokenResponse = await exchangeLinkedInCode(code, redirectUri);
+      const userInfo = await fetchLinkedInUserInfo(tokenResponse.access_token);
+
+      const encryptedAccessToken = encryptSecret(tokenResponse.access_token);
+      const encryptedRefreshToken = tokenResponse.refresh_token
+        ? encryptSecret(tokenResponse.refresh_token)
+        : undefined;
+
+      const tokenExpiresAt = new Date(Date.now() + tokenResponse.expires_in * 1000);
+
+      const accountHandle = userInfo.email
+        ? `@${userInfo.email.split("@")[0]}`
+        : `@${userInfo.name.replace(/\s+/g, "").toLowerCase()}`;
+
+      await store.createSocialAccount(payload.workspaceId, {
+        workspaceId: payload.workspaceId,
+        platform: "linkedin" as SocialPlatform,
+        accountId: userInfo.sub,
+        accountName: userInfo.name,
+        accountHandle,
+        displayName: userInfo.name,
+        avatarUrl: userInfo.picture,
+        encryptedAccessToken,
+        encryptedRefreshToken,
+        tokenExpiresAt,
+        scopes: (tokenResponse.scope || "openid profile email w_member_social").split(" "),
+        isActive: true,
+        status: "connected",
+        publishingSupported: true,
+      });
+
+      const redirectPath = payload.redirectTo || "/dashboard?tab=settings&connected=linkedin";
+      return NextResponse.redirect(new URL(redirectPath, baseUrl));
+    }
+
+    if (payload.platform === "instagram") {
+      const redirectUri = getInstagramRedirectUri();
+      const tokenResponse = await exchangeInstagramCode(code, redirectUri);
+      const igInfo = await fetchInstagramAccountInfo(tokenResponse.access_token);
+
+      const encryptedAccessToken = encryptSecret(tokenResponse.access_token);
+      const tokenExpiresAt = new Date(
+        Date.now() + (tokenResponse.expires_in || 60 * 24 * 3600) * 1000
+      );
+
+      await store.createSocialAccount(payload.workspaceId, {
+        workspaceId: payload.workspaceId,
+        platform: "instagram" as SocialPlatform,
+        accountId: igInfo.instagramBusinessId,
+        accountName: igInfo.name || igInfo.username,
+        accountHandle: `@${igInfo.username}`,
+        displayName: igInfo.name || igInfo.username,
+        avatarUrl: igInfo.profilePictureUrl,
+        encryptedAccessToken,
+        tokenExpiresAt,
+        scopes: [
+          "instagram_basic",
+          "instagram_content_publish",
+          "pages_show_list",
+          "pages_read_engagement",
+        ],
+        isActive: true,
+        status: "connected",
+        publishingSupported: true,
+        metadata: {
+          pageId: igInfo.pageId,
+          pageName: igInfo.pageName,
+          pageAccessTokenEncrypted: encryptSecret(igInfo.pageAccessToken),
+        },
+      });
+
+      const redirectPath = payload.redirectTo || "/dashboard?tab=settings&connected=instagram";
+      return NextResponse.redirect(new URL(redirectPath, baseUrl));
+    }
+
+    if (payload.platform === "x") {
+      const redirectUri = getXRedirectUri();
+      if (!payload.codeVerifier) {
+        throw new Error("Missing PKCE code verifier in OAuth state.");
+      }
+      const tokenResponse = await exchangeXCode(code, payload.codeVerifier, redirectUri);
+      const userInfo = await fetchXUserInfo(tokenResponse.access_token);
+
+      const encryptedAccessToken = encryptSecret(tokenResponse.access_token);
+      const encryptedRefreshToken = tokenResponse.refresh_token
+        ? encryptSecret(tokenResponse.refresh_token)
+        : undefined;
+
+      const tokenExpiresAt = new Date(Date.now() + (tokenResponse.expires_in || 7200) * 1000);
+
+      await store.createSocialAccount(payload.workspaceId, {
+        workspaceId: payload.workspaceId,
+        platform: "x" as SocialPlatform,
+        accountId: userInfo.id,
+        accountName: userInfo.name,
+        accountHandle: `@${userInfo.username}`,
+        displayName: userInfo.name,
+        avatarUrl: userInfo.profile_image_url,
+        encryptedAccessToken,
+        encryptedRefreshToken,
+        tokenExpiresAt,
+        scopes: (tokenResponse.scope || "tweet.read tweet.write users.read offline.access").split(" "),
+        isActive: true,
+        status: "connected",
+        publishingSupported: true,
+        metadata: {
+          byoApi: true,
+        },
+      });
+
+      const redirectPath = payload.redirectTo || "/dashboard?tab=settings&connected=x";
+      return NextResponse.redirect(new URL(redirectPath, baseUrl));
+    }
+
+    return NextResponse.redirect(
+      new URL(`/dashboard?tab=settings&oauth_error=unsupported_platform_${payload.platform}`, baseUrl)
+    );
+  } catch (err: any) {
+    console.error("OAuth callback error:", err?.message || err);
+    // Never expose raw stack traces, API keys, or provider internals to the user
+    let userMessage = "Failed to complete account connection. Please try again.";
+    if (err?.message && /token exchange/i.test(err.message)) {
+      userMessage = "Failed to verify credentials with provider. Please try connecting again.";
+    } else if (err?.message && /user info/i.test(err.message)) {
+      userMessage = "Failed to retrieve account details from provider. Please try connecting again.";
+    }
+    return NextResponse.redirect(
+      new URL(`/dashboard?tab=settings&oauth_error=${encodeURIComponent(userMessage)}`, baseUrl)
+    );
+  }
+}

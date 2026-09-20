@@ -5,17 +5,20 @@ import {
   getAuthenticatedContext,
   unauthorizedResponse,
 } from "@/lib/auth/context";
-import { runAutonomousCycle } from "@/lib/agent/pipeline";
 import { ensureStore } from "@/lib/db/connect";
+import { enqueueAutonomousCycleJob } from "@/lib/automation/queue";
+import { processAutomationBatch } from "@/lib/automation/dispatcher";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Authenticated engine trigger for the dashboard.
+ * Asynchronous authenticated engine trigger for the dashboard.
  *
- * Unlike /api/agent/run (which requires CRON_SECRET), this route uses the
- * standard Supabase session auth so the dashboard "Run Engine" button works
- * from the browser. Scoped to the user's active workspace.
+ * Enqueues an autonomous_cycle job into the Phase 3 automation queue
+ * and immediately returns HTTP 202 Accepted (< 1 second).
+ *
+ * If a job is already queued or running for this workspace, returns the existing
+ * job without creating duplicates.
  */
 export async function POST() {
   try {
@@ -25,8 +28,50 @@ export async function POST() {
     const store = await ensureStore();
     await store.init();
 
-    const result = await runAutonomousCycle(workspaceId);
-    return Response.json({ workspaceId, ...result, success: true });
+    // 1. Guard against duplicate running jobs
+    const existingJob = await store.getActiveAutonomousJob(workspaceId);
+    if (existingJob && (existingJob.status === "queued" || existingJob.status === "processing")) {
+      return Response.json(
+        {
+          success: true,
+          jobId: existingJob._id,
+          status: existingJob.status,
+          alreadyRunning: true,
+          message: "Engine is already running",
+        },
+        { status: 202 },
+      );
+    }
+
+    // 2. Check AUTO / MANUAL rules
+    const agentState = await store.getAgentState(workspaceId);
+    const isManual = agentState.automationMode === "manual";
+
+    // 3. Enqueue autonomous cycle job
+    const job = await enqueueAutonomousCycleJob(workspaceId, new Date(), {
+      force: true,
+      payload: {
+        triggeredBy: "dashboard_button",
+        modeAtTrigger: isManual ? "manual" : "autonomous",
+      },
+      customStore: store,
+    });
+
+    // 4. Asynchronously kick off automation processing in the background (fire-and-forget)
+    // Does not block the HTTP 202 response.
+    void processAutomationBatch({ workspaceId }).catch((err) => {
+      console.error(`[dashboard/run] background dispatcher trigger error for ${workspaceId}:`, err);
+    });
+
+    // 5. Return HTTP 202 immediately
+    return Response.json(
+      {
+        success: true,
+        jobId: job._id,
+        status: "queued",
+      },
+      { status: 202 },
+    );
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();

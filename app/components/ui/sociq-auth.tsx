@@ -50,6 +50,25 @@ export function SociqAuth() {
     }
   };
 
+  // One-click Developer / Demo sign-in for testing & QA
+  const handleDevLogin = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/dev-login", { method: "POST" });
+      const data = await res.json();
+      if (data.success) {
+        router.replace("/dashboard");
+      } else {
+        setError(data.error || "Failed to initialize dev session.");
+        setLoading(false);
+      }
+    } catch {
+      setError("Network error while initializing session.");
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="relative min-h-screen h-screen w-screen max-h-screen overflow-hidden select-none bg-[#F8F9FC] dark:bg-[#080A0F] text-slate-900 dark:text-white flex flex-col justify-between p-6 sm:p-8 lg:px-12 lg:py-8 transition-colors duration-500">
       {/* Full-Screen Atmospheric Background with Floating Blurred Gradients */}
@@ -182,9 +201,21 @@ export function SociqAuth() {
           </button>
         </BlurFade>
 
+        {/* Developer / Demo Quick Access */}
+        <BlurFade delay={0.44} yOffset={8} className="w-full flex justify-center mt-3">
+          <button
+            type="button"
+            onClick={handleDevLogin}
+            disabled={loading || checkingAuth}
+            className="w-full max-w-[340px] py-2.5 px-4 rounded-full bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 text-[12px] font-mono font-medium text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-all border border-[var(--dash-divider)] flex items-center justify-center gap-2"
+          >
+            <span>Developer / Demo Workspace Access →</span>
+          </button>
+        </BlurFade>
+
         {/* 6. Support Text */}
-        <BlurFade delay={0.46} yOffset={8}>
-          <span className="block text-[11px] font-mono text-[#667085] dark:text-slate-400 mt-4">
+        <BlurFade delay={0.50} yOffset={8}>
+          <span className="block text-[11px] font-mono text-[#667085] dark:text-slate-400 mt-3">
             Secure authentication powered by Supabase
           </span>
         </BlurFade>

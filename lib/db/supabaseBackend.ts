@@ -1,20 +1,28 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
+  AutomationMode,
   ContentFormat,
   ContentSourceType,
   ContentStatus,
   IActivity,
   IAgentState,
+  IAutomationJob,
+  IAutomationStats,
   IContent,
   IContentIdea,
   IContentVariant,
   IMediaAsset,
   IMembership,
+  IPersona,
   IPost,
   IPublication,
+  ISocialAccount,
   ITopic,
   IUser,
   IWorkspace,
+  IWorkspaceInterest,
+  JobStatus,
+  JobType,
   MediaProvider,
   MediaType,
   MembershipRole,
@@ -118,14 +126,37 @@ interface AgentStateRow {
   workspace_id: string;
   agent_name: string;
   is_processing: boolean;
+  automation_mode?: string | null;
+  automation_interval_minutes?: number | null;
   last_run_at: string | null;
   last_discovery_at: string | null;
   last_publication_at: string | null;
+  next_automation_run_at?: string | null;
   topics_discovered: number;
   topics_rejected: number;
   topics_queued: number;
   posts_published: number;
   duplicates_avoided: number;
+  updated_at: string;
+}
+
+interface AutomationJobRow {
+  id: string;
+  workspace_id: string;
+  job_type: string;
+  status: string;
+  publication_id: string | null;
+  run_at: string;
+  attempts: number;
+  max_attempts: number;
+  locked_at: string | null;
+  locked_by: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  failed_at: string | null;
+  last_error: string | null;
+  payload: Record<string, unknown> | null;
+  created_at: string;
   updated_at: string;
 }
 
@@ -189,11 +220,18 @@ interface MediaAssetRow {
 interface PublicationRow {
   id: string;
   workspace_id: string;
+  content_id: string | null;
   content_variant_id: string;
-  social_account_id: string | null;
+  platform: string | null;
+  delivery_mode: string;
   status: string;
   scheduled_at: string | null;
+  reminder_at: string | null;
+  ready_at: string | null;
   published_at: string | null;
+  user_published_at: string | null;
+  cancelled_at: string | null;
+  social_account_id: string | null;
   external_post_id: string | null;
   error_message: string | null;
   attempt_count: number;
@@ -201,6 +239,31 @@ interface PublicationRow {
   created_at: string;
   updated_at: string;
 }
+
+interface PersonaRow {
+  id: string;
+  workspace_id: string;
+  name: string;
+  bio: string | null;
+  expertise: string[] | null;
+  target_audience: string | null;
+  tone: string;
+  writing_style: string;
+  system_prompt: string | null;
+  rules: string[] | null;
+  linkedin_profile_url?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface WorkspaceInterestRow {
+  id: string;
+  workspace_id: string;
+  keyword: string;
+  source_type: string;
+  created_at: string;
+}
+
 
 /* ------------------------------- mappers ---------------------------------- */
 function mapProfile(r: ProfileRow): IUser {
@@ -290,14 +353,39 @@ function mapAgentState(r: AgentStateRow): IAgentState {
     workspaceId: r.workspace_id,
     agentName: r.agent_name,
     isProcessing: r.is_processing,
+    automationMode: (r.automation_mode as AutomationMode) || "autonomous",
+    automationIntervalMinutes: r.automation_interval_minutes ?? 30,
     lastRunAt: toDate(r.last_run_at),
     lastDiscoveryAt: toDate(r.last_discovery_at),
     lastPublicationAt: toDate(r.last_publication_at),
+    nextAutomationRunAt: toDate(r.next_automation_run_at),
     topicsDiscovered: r.topics_discovered,
     topicsRejected: r.topics_rejected,
     topicsQueued: r.topics_queued,
     postsPublished: r.posts_published,
     duplicatesAvoided: r.duplicates_avoided,
+    updatedAt: new Date(r.updated_at),
+  };
+}
+
+function mapAutomationJob(r: AutomationJobRow): IAutomationJob {
+  return {
+    _id: r.id,
+    workspaceId: r.workspace_id,
+    jobType: r.job_type as JobType,
+    status: r.status as JobStatus,
+    publicationId: r.publication_id ?? undefined,
+    runAt: new Date(r.run_at),
+    attempts: r.attempts,
+    maxAttempts: r.max_attempts,
+    lockedAt: toDate(r.locked_at),
+    lockedBy: r.locked_by ?? undefined,
+    startedAt: toDate(r.started_at),
+    completedAt: toDate(r.completed_at),
+    failedAt: toDate(r.failed_at),
+    lastError: r.last_error ?? undefined,
+    payload: r.payload ?? undefined,
+    createdAt: new Date(r.created_at),
     updatedAt: new Date(r.updated_at),
   };
 }
@@ -370,12 +458,20 @@ function mapPublication(r: PublicationRow): IPublication {
   return {
     _id: r.id,
     workspaceId: r.workspace_id,
+    contentId: r.content_id ?? undefined,
     contentVariantId: r.content_variant_id,
-    socialAccountId: r.social_account_id ?? undefined,
+    platform: (r.platform as SocialPlatform) ?? undefined,
     status: r.status as PublicationStatus,
+    deliveryMode: (r.delivery_mode as any) ?? "assisted",
     scheduledAt: toDate(r.scheduled_at),
+    reminderAt: toDate(r.reminder_at),
+    readyAt: toDate(r.ready_at),
     publishedAt: toDate(r.published_at),
+    userPublishedAt: toDate(r.user_published_at),
+    cancelledAt: toDate(r.cancelled_at),
+    socialAccountId: r.social_account_id ?? undefined,
     externalPostId: r.external_post_id ?? undefined,
+    externalUrl: (r as any).external_url ?? undefined,
     errorMessage: r.error_message ?? undefined,
     attemptCount: r.attempt_count,
     metadata: r.metadata ?? undefined,
@@ -383,6 +479,35 @@ function mapPublication(r: PublicationRow): IPublication {
     updatedAt: new Date(r.updated_at),
   };
 }
+
+function mapPersona(r: PersonaRow): IPersona {
+  return {
+    _id: r.id,
+    workspaceId: r.workspace_id,
+    name: r.name,
+    bio: r.bio ?? undefined,
+    expertise: r.expertise ?? [],
+    targetAudience: r.target_audience ?? undefined,
+    tone: r.tone,
+    writingStyle: r.writing_style,
+    systemPrompt: r.system_prompt ?? undefined,
+    rules: r.rules ?? [],
+    linkedinProfileUrl: r.linkedin_profile_url ?? (r as any).linkedinProfileUrl ?? undefined,
+    createdAt: new Date(r.created_at),
+    updatedAt: new Date(r.updated_at),
+  };
+}
+
+function mapWorkspaceInterest(r: WorkspaceInterestRow): IWorkspaceInterest {
+  return {
+    _id: r.id,
+    workspaceId: r.workspace_id,
+    keyword: r.keyword,
+    sourceType: r.source_type,
+    createdAt: new Date(r.created_at),
+  };
+}
+
 
 function fail(context: string, error: { message: string } | null): never {
   throw new Error(`[supabase] ${context}: ${error?.message ?? "unknown error"}`);
@@ -1119,12 +1244,20 @@ export class SupabaseBackend implements StorageBackend {
 
     const payload: Record<string, unknown> = {
       workspace_id: scoped,
+      content_id: pub.contentId ?? null,
       content_variant_id: pub.contentVariantId,
-      social_account_id: pub.socialAccountId ?? null,
-      status: pub.status ?? "queued",
+      platform: pub.platform ?? null,
+      delivery_mode: pub.deliveryMode ?? "assisted",
+      status: pub.status ?? "draft",
       scheduled_at: pub.scheduledAt ? new Date(pub.scheduledAt).toISOString() : null,
+      reminder_at: pub.reminderAt ? new Date(pub.reminderAt).toISOString() : null,
+      ready_at: pub.readyAt ? new Date(pub.readyAt).toISOString() : null,
       published_at: pub.publishedAt ? new Date(pub.publishedAt).toISOString() : null,
+      user_published_at: pub.userPublishedAt ? new Date(pub.userPublishedAt).toISOString() : null,
+      cancelled_at: pub.cancelledAt ? new Date(pub.cancelledAt).toISOString() : null,
+      social_account_id: pub.socialAccountId ?? null,
       external_post_id: pub.externalPostId ?? null,
+      external_url: pub.externalUrl ?? null,
       error_message: pub.errorMessage ?? null,
       attempt_count: pub.attemptCount ?? 0,
       metadata: pub.metadata ?? null,
@@ -1162,13 +1295,25 @@ export class SupabaseBackend implements StorageBackend {
     const scoped = requireWorkspaceId(workspaceId);
     const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
 
+    if (update.contentId !== undefined) row.content_id = update.contentId;
+    if (update.platform !== undefined) row.platform = update.platform;
+    if (update.deliveryMode !== undefined) row.delivery_mode = update.deliveryMode;
     if (update.socialAccountId !== undefined) row.social_account_id = update.socialAccountId;
     if (update.status !== undefined) row.status = update.status;
     if (update.scheduledAt !== undefined)
       row.scheduled_at = update.scheduledAt ? new Date(update.scheduledAt).toISOString() : null;
+    if (update.reminderAt !== undefined)
+      row.reminder_at = update.reminderAt ? new Date(update.reminderAt).toISOString() : null;
+    if (update.readyAt !== undefined)
+      row.ready_at = update.readyAt ? new Date(update.readyAt).toISOString() : null;
     if (update.publishedAt !== undefined)
       row.published_at = update.publishedAt ? new Date(update.publishedAt).toISOString() : null;
+    if (update.userPublishedAt !== undefined)
+      row.user_published_at = update.userPublishedAt ? new Date(update.userPublishedAt).toISOString() : null;
+    if (update.cancelledAt !== undefined)
+      row.cancelled_at = update.cancelledAt ? new Date(update.cancelledAt).toISOString() : null;
     if (update.externalPostId !== undefined) row.external_post_id = update.externalPostId;
+    if (update.externalUrl !== undefined) row.external_url = update.externalUrl;
     if (update.errorMessage !== undefined) row.error_message = update.errorMessage;
     if (update.attemptCount !== undefined) row.attempt_count = update.attemptCount;
     if (update.metadata !== undefined) row.metadata = update.metadata;
@@ -1201,7 +1346,11 @@ export class SupabaseBackend implements StorageBackend {
 
   async listPublications(
     workspaceId: string,
-    opts?: { status?: PublicationStatus; limit?: number },
+    opts?: {
+      status?: PublicationStatus | PublicationStatus[];
+      platform?: SocialPlatform;
+      limit?: number;
+    },
   ): Promise<IPublication[]> {
     const scoped = requireWorkspaceId(workspaceId);
     let query = this.client
@@ -1210,11 +1359,785 @@ export class SupabaseBackend implements StorageBackend {
       .eq("workspace_id", scoped)
       .order("created_at", { ascending: false });
 
-    if (opts?.status) query = query.eq("status", opts.status);
+    if (opts?.status) {
+      if (Array.isArray(opts.status)) {
+        query = query.in("status", opts.status);
+      } else {
+        query = query.eq("status", opts.status);
+      }
+    }
+    if (opts?.platform) query = query.eq("platform", opts.platform);
     if (opts?.limit) query = query.limit(opts.limit);
 
     const { data, error } = await query;
     if (error) fail("listPublications", error);
     return (data as PublicationRow[]).map(mapPublication);
   }
+
+  async getPublicationsReadyForReminder(
+    now: Date,
+    workspaceId?: string,
+  ): Promise<IPublication[]> {
+    const iso = now.toISOString();
+    let query = this.client
+      .from("publications")
+      .select()
+      .eq("status", "scheduled")
+      .lte("reminder_at", iso)
+      .order("reminder_at", { ascending: true });
+
+    if (workspaceId) {
+      query = query.eq("workspace_id", workspaceId);
+    }
+
+    const { data, error } = await query;
+    if (error) fail("getPublicationsReadyForReminder", error);
+    return (data as PublicationRow[]).map(mapPublication);
+  }
+
+  /* --------------------------------------------------------------------------
+     PERSONA & WORKSPACE INTERESTS (Phase 1)
+     -------------------------------------------------------------------------- */
+
+  private static personasMemory = new Map<string, IPersona>();
+  private static interestsMemory = new Map<string, IWorkspaceInterest[]>();
+
+  async getPersona(workspaceId: string): Promise<IPersona | null> {
+    const scoped = requireWorkspaceId(workspaceId);
+    try {
+      const { data, error } = await this.client
+        .from("personas")
+        .select()
+        .eq("workspace_id", scoped)
+        .maybeSingle();
+      if (!error && data) return mapPersona(data as PersonaRow);
+    } catch {
+      // Fall through to memory
+    }
+    return SupabaseBackend.personasMemory.get(scoped) || null;
+  }
+
+  async savePersona(
+    workspaceId: string,
+    persona: Omit<IPersona, "_id" | "createdAt" | "updatedAt">,
+  ): Promise<IPersona> {
+    const scoped = requireWorkspaceId(workspaceId);
+    assertWorkspaceMatch(scoped, persona.workspaceId);
+    const now = new Date();
+    const row: Record<string, unknown> = {
+      workspace_id: scoped,
+      name: persona.name,
+      bio: persona.bio ?? null,
+      expertise: persona.expertise ?? [],
+      target_audience: persona.targetAudience ?? null,
+      tone: persona.tone ?? "analytical",
+      writing_style: persona.writingStyle ?? "editorial",
+      system_prompt: persona.systemPrompt ?? null,
+      rules: persona.rules ?? [],
+    };
+    if (persona.linkedinProfileUrl !== undefined) {
+      row.linkedin_profile_url = persona.linkedinProfileUrl;
+    }
+
+    try {
+      const { data, error } = await this.client
+        .from("personas")
+        .insert(row)
+        .select()
+        .single();
+      if (!error && data) return mapPersona(data as PersonaRow);
+    } catch {
+      // Fall through to memory
+    }
+
+    const saved: IPersona = {
+      _id: (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : Math.random().toString(36).slice(2)),
+      ...persona,
+      workspaceId: scoped,
+      createdAt: now,
+      updatedAt: now,
+    };
+    SupabaseBackend.personasMemory.set(scoped, saved);
+    return { ...saved };
+  }
+
+  async updatePersona(
+    workspaceId: string,
+    update: Partial<IPersona>,
+  ): Promise<IPersona> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const now = new Date();
+    const row: Record<string, unknown> = {};
+    if (update.name !== undefined) row.name = update.name;
+    if (update.bio !== undefined) row.bio = update.bio;
+    if (update.expertise !== undefined) row.expertise = update.expertise;
+    if (update.targetAudience !== undefined) row.target_audience = update.targetAudience;
+    if (update.tone !== undefined) row.tone = update.tone;
+    if (update.writingStyle !== undefined) row.writing_style = update.writingStyle;
+    if (update.systemPrompt !== undefined) row.system_prompt = update.systemPrompt;
+    if (update.rules !== undefined) row.rules = update.rules;
+    if (update.linkedinProfileUrl !== undefined) row.linkedin_profile_url = update.linkedinProfileUrl;
+
+    try {
+      const { data, error } = await this.client
+        .from("personas")
+        .update(row)
+        .eq("workspace_id", scoped)
+        .select()
+        .single();
+      if (!error && data) return mapPersona(data as PersonaRow);
+    } catch {
+      // Fall through to memory
+    }
+
+    const existing = SupabaseBackend.personasMemory.get(scoped);
+    if (!existing) throw new Error("Persona not found.");
+    const updated: IPersona = {
+      ...existing,
+      ...update,
+      workspaceId: scoped,
+      updatedAt: now,
+    };
+    SupabaseBackend.personasMemory.set(scoped, updated);
+    return { ...updated };
+  }
+
+  async listInterests(workspaceId: string): Promise<IWorkspaceInterest[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    try {
+      const { data, error } = await this.client
+        .from("workspace_interests")
+        .select()
+        .eq("workspace_id", scoped)
+        .order("created_at", { ascending: false });
+      if (!error && data) return (data as WorkspaceInterestRow[]).map(mapWorkspaceInterest);
+    } catch {
+      // Fall through to memory
+    }
+    const list = SupabaseBackend.interestsMemory.get(scoped) || [];
+    return [...list];
+  }
+
+  async addInterest(
+    workspaceId: string,
+    keyword: string,
+    sourceType = "all",
+  ): Promise<IWorkspaceInterest> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const trimmed = keyword.trim();
+    if (!trimmed) throw new Error("Interest keyword cannot be empty.");
+    const now = new Date();
+
+    const row = {
+      workspace_id: scoped,
+      keyword: trimmed,
+      source_type: sourceType,
+    };
+
+    try {
+      const { data, error } = await this.client
+        .from("workspace_interests")
+        .insert(row)
+        .select()
+        .single();
+      if (!error && data) return mapWorkspaceInterest(data as WorkspaceInterestRow);
+    } catch {
+      // Fall through to memory
+    }
+
+    const created: IWorkspaceInterest = {
+      _id: (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : Math.random().toString(36).slice(2)),
+      workspaceId: scoped,
+      keyword: trimmed,
+      sourceType,
+      createdAt: now,
+    };
+    const list = SupabaseBackend.interestsMemory.get(scoped) || [];
+    list.unshift(created);
+    SupabaseBackend.interestsMemory.set(scoped, list);
+    return { ...created };
+  }
+
+  async removeInterest(workspaceId: string, id: string): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    try {
+      await this.client
+        .from("workspace_interests")
+        .delete()
+        .eq("id", id)
+        .eq("workspace_id", scoped);
+    } catch {
+      // Fall through to memory
+    }
+    const list = SupabaseBackend.interestsMemory.get(scoped) || [];
+    SupabaseBackend.interestsMemory.set(
+      scoped,
+      list.filter((i) => i._id !== id),
+    );
+  }
+
+  /* --------------------------------------------------------------------------
+     AUTOMATION ENGINE & JOBS (Phase 3)
+     -------------------------------------------------------------------------- */
+
+  async createAutomationJob(
+    job: Omit<IAutomationJob, "_id" | "createdAt" | "updatedAt" | "attempts">,
+  ): Promise<IAutomationJob> {
+    const scoped = requireWorkspaceId(job.workspaceId);
+    const row = {
+      workspace_id: scoped,
+      job_type: job.jobType,
+      status: job.status || "queued",
+      publication_id: job.publicationId || null,
+      run_at: job.runAt ? job.runAt.toISOString() : new Date().toISOString(),
+      max_attempts: job.maxAttempts || 5,
+      payload: job.payload || null,
+    };
+
+    const { data, error } = await this.client
+      .from("automation_jobs")
+      .insert(row)
+      .select()
+      .single();
+
+    if (error || !data) fail("createAutomationJob", error);
+    return mapAutomationJob(data as AutomationJobRow);
+  }
+
+  async claimAutomationJobs(
+    workerId: string,
+    batchSize = 10,
+    workspaceId?: string,
+  ): Promise<IAutomationJob[]> {
+    // 1. Try atomic PostgreSQL stored procedure with FOR UPDATE SKIP LOCKED
+    try {
+      const { data, error } = await this.client.rpc("claim_automation_jobs", {
+        p_worker_id: workerId,
+        p_batch_size: batchSize,
+        p_workspace_id: workspaceId || null,
+      });
+
+      if (!error && Array.isArray(data)) {
+        return (data as AutomationJobRow[]).map(mapAutomationJob);
+      }
+    } catch {
+      // Fall through to fallback query
+    }
+
+    // 2. Fallback query if RPC is not available in local test environment
+    const nowIso = new Date().toISOString();
+    let query = this.client
+      .from("automation_jobs")
+      .select()
+      .eq("status", "queued")
+      .lte("run_at", nowIso)
+      .order("run_at", { ascending: true })
+      .limit(batchSize);
+
+    if (workspaceId) {
+      query = query.eq("workspace_id", workspaceId);
+    }
+
+    const { data: candidates, error: findErr } = await query;
+    if (findErr) fail("claimAutomationJobs:find", findErr);
+    if (!candidates || candidates.length === 0) return [];
+
+    const claimed: IAutomationJob[] = [];
+    for (const c of candidates as AutomationJobRow[]) {
+      const { data: updated, error: claimErr } = await this.client
+        .from("automation_jobs")
+        .update({
+          status: "processing",
+          locked_at: nowIso,
+          locked_by: workerId,
+          started_at: nowIso,
+          attempts: (c.attempts || 0) + 1,
+          updated_at: nowIso,
+        })
+        .eq("id", c.id)
+        .eq("status", "queued") // Optimistic lock guard
+        .select()
+        .single();
+
+      if (!claimErr && updated) {
+        claimed.push(mapAutomationJob(updated as AutomationJobRow));
+      }
+    }
+
+    return claimed;
+  }
+
+  async completeAutomationJob(jobId: string): Promise<IAutomationJob> {
+    const nowIso = new Date().toISOString();
+    const { data, error } = await this.client
+      .from("automation_jobs")
+      .update({
+        status: "completed",
+        completed_at: nowIso,
+        locked_at: null,
+        locked_by: null,
+        updated_at: nowIso,
+      })
+      .eq("id", jobId)
+      .select()
+      .single();
+
+    if (error || !data) fail("completeAutomationJob", error);
+    return mapAutomationJob(data as AutomationJobRow);
+  }
+
+  async failAutomationJob(
+    jobId: string,
+    errorMsg: string,
+    nextRunAt?: Date,
+    isDeadLetter = false,
+  ): Promise<IAutomationJob> {
+    const nowIso = new Date().toISOString();
+    const status: JobStatus = isDeadLetter ? "dead_letter" : "queued";
+
+    const { data, error } = await this.client
+      .from("automation_jobs")
+      .update({
+        status,
+        failed_at: nowIso,
+        last_error: errorMsg,
+        run_at: nextRunAt ? nextRunAt.toISOString() : nowIso,
+        locked_at: null,
+        locked_by: null,
+        updated_at: nowIso,
+      })
+      .eq("id", jobId)
+      .select()
+      .single();
+
+    if (error || !data) fail("failAutomationJob", error);
+    return mapAutomationJob(data as AutomationJobRow);
+  }
+
+  async getAutomationJob(workspaceId: string, jobId: string): Promise<IAutomationJob | null> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { data, error } = await this.client
+      .from("automation_jobs")
+      .select()
+      .eq("id", jobId)
+      .eq("workspace_id", scoped)
+      .maybeSingle();
+
+    if (error) fail("getAutomationJob", error);
+    return data ? mapAutomationJob(data as AutomationJobRow) : null;
+  }
+
+  async getActiveAutonomousJob(workspaceId: string): Promise<IAutomationJob | null> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { data, error } = await this.client
+      .from("automation_jobs")
+      .select()
+      .eq("workspace_id", scoped)
+      .eq("job_type", "autonomous_cycle")
+      .in("status", ["queued", "processing"])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) fail("getActiveAutonomousJob", error);
+    return data ? mapAutomationJob(data as AutomationJobRow) : null;
+  }
+
+  async cancelAutomationJobsForPublication(workspaceId: string, publicationId: string): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const nowIso = new Date().toISOString();
+    const { error } = await this.client
+      .from("automation_jobs")
+      .update({
+        status: "dead_letter",
+        last_error: "Publication cancelled by user.",
+        locked_at: null,
+        locked_by: null,
+        updated_at: nowIso,
+      })
+      .eq("workspace_id", scoped)
+      .eq("publication_id", publicationId)
+      .in("status", ["queued", "processing"]);
+
+    if (error) fail("cancelAutomationJobsForPublication", error);
+  }
+
+  async updateAutomationJobTiming(workspaceId: string, publicationId: string, newRunAt: Date): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const nowIso = new Date().toISOString();
+    const { error } = await this.client
+      .from("automation_jobs")
+      .update({
+        run_at: newRunAt.toISOString(),
+        updated_at: nowIso,
+      })
+      .eq("workspace_id", scoped)
+      .eq("publication_id", publicationId)
+      .in("status", ["queued", "processing"]);
+
+    if (error) fail("updateAutomationJobTiming", error);
+  }
+
+  async getAutomationStats(workspaceId: string): Promise<IAutomationStats> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const [agentState, jobsRes] = await Promise.all([
+      this.getAgentState(scoped),
+      this.client
+        .from("automation_jobs")
+        .select("status")
+        .eq("workspace_id", scoped),
+    ]);
+
+    const jobs = (jobsRes.data as Array<{ status: string }> | null) || [];
+    const counts = {
+      queued: 0,
+      processing: 0,
+      completed: 0,
+      failed: 0,
+      dead_letter: 0,
+    };
+
+    for (const j of jobs) {
+      if (j.status in counts) {
+        counts[j.status as keyof typeof counts]++;
+      }
+    }
+
+    return {
+      activeMode: agentState.automationMode || "autonomous",
+      lastRunAt: agentState.lastRunAt,
+      nextRunAt: agentState.nextAutomationRunAt,
+      queuedJobs: counts.queued,
+      processingJobs: counts.processing,
+      completedJobs: counts.completed,
+      failedJobs: counts.failed,
+      deadLetterJobs: counts.dead_letter,
+    };
+  }
+
+  async setWorkspaceAutomationMode(
+    workspaceId: string,
+    mode: AutomationMode,
+    intervalMinutes?: number,
+  ): Promise<IAgentState> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const existing = await this.getAgentState(scoped);
+
+    const updatePayload: Record<string, unknown> = {
+      automation_mode: mode,
+    };
+    if (intervalMinutes !== undefined) {
+      updatePayload.automation_interval_minutes = intervalMinutes;
+    }
+
+    const { data, error } = await this.client
+      .from("agent_state")
+      .update(updatePayload)
+      .eq("workspace_id", scoped)
+      .select()
+      .single();
+
+    if (error || !data) fail("setWorkspaceAutomationMode", error);
+    return mapAgentState(data as AgentStateRow);
+  }
+
+  /* --------------------------------------------------------------------------
+     SOCIAL ACCOUNTS
+     -------------------------------------------------------------------------- */
+
+  // In-memory fallback map when custom table is not yet migrated in Supabase
+  private static socialAccountsMemory = new Map<string, ISocialAccount[]>();
+
+  async listSocialAccounts(workspaceId: string): Promise<ISocialAccount[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    try {
+      const { data, error } = await this.client
+        .from("social_accounts")
+        .select("*")
+        .eq("workspace_id", scoped)
+        .order("created_at", { ascending: false });
+
+      if (!error && data) {
+        return data.map((r: Record<string, unknown>) => ({
+          _id: r.id as string,
+          workspaceId: r.workspace_id as string,
+          platform: r.platform as SocialPlatform,
+          accountHandle: r.account_handle as string,
+          displayName: (r.display_name as string) || (r.account_handle as string),
+          accountId: (r.account_id as string) || undefined,
+          accountName: (r.account_name as string) || undefined,
+          username: (r.username as string) || undefined,
+          avatarUrl: r.avatar_url as string | undefined,
+          isActive: Boolean(r.is_active),
+          status: (r.status as import("@/lib/types").SocialAccountStatus) || "connected",
+          publishingSupported: Boolean(r.publishing_supported ?? true),
+          scopes: (r.scopes as string[]) || undefined,
+          encryptedAccessToken: (r.encrypted_access_token as string) || undefined,
+          encryptedRefreshToken: (r.encrypted_refresh_token as string) || undefined,
+          tokenExpiresAt: r.token_expires_at ? new Date(r.token_expires_at as string) : undefined,
+          connectedAt: r.connected_at ? new Date(r.connected_at as string) : undefined,
+          lastSyncedAt: r.last_synced_at ? new Date(r.last_synced_at as string) : undefined,
+          metadata: r.metadata as Record<string, unknown> | undefined,
+          createdAt: r.created_at ? new Date(r.created_at as string) : undefined,
+          updatedAt: r.updated_at ? new Date(r.updated_at as string) : undefined,
+        }));
+      }
+    } catch {
+      // Table doesn't exist or query failed; proceed to memory fallback
+    }
+
+    const list = SupabaseBackend.socialAccountsMemory.get(scoped) || [];
+    return [...list];
+  }
+
+  async getSocialAccount(workspaceId: string, id: string): Promise<ISocialAccount | null> {
+    const list = await this.listSocialAccounts(workspaceId);
+    return list.find((a) => a._id === id) || null;
+  }
+
+  async createSocialAccount(
+    workspaceId: string,
+    account: Omit<ISocialAccount, "_id" | "createdAt" | "updatedAt">,
+  ): Promise<ISocialAccount> {
+    const scoped = requireWorkspaceId(workspaceId);
+    assertWorkspaceMatch(scoped, account.workspaceId);
+    const now = new Date();
+    const id = (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : Math.random().toString(36).slice(2));
+
+    try {
+      if (account.isActive) {
+        await this.client
+          .from("social_accounts")
+          .update({ is_active: false })
+          .eq("workspace_id", scoped);
+      }
+
+      const { data, error } = await this.client
+        .from("social_accounts")
+        .upsert(
+          {
+            id,
+            workspace_id: scoped,
+            platform: account.platform,
+            account_id: account.accountId || account.accountHandle,
+            account_name: account.accountName || account.displayName || account.accountHandle,
+            username: account.username || account.accountHandle.replace(/^@/, ""),
+            account_handle: account.accountHandle,
+            display_name: account.displayName || account.accountHandle,
+            avatar_url: account.avatarUrl || null,
+            is_active: Boolean(account.isActive),
+            status: account.status || "connected",
+            publishing_supported: Boolean(account.publishingSupported ?? true),
+            scopes: account.scopes || [],
+            encrypted_access_token: account.encryptedAccessToken || "",
+            encrypted_refresh_token: account.encryptedRefreshToken || null,
+            token_expires_at: account.tokenExpiresAt ? account.tokenExpiresAt.toISOString() : null,
+            connected_at: account.connectedAt ? account.connectedAt.toISOString() : now.toISOString(),
+            last_synced_at: account.lastSyncedAt ? account.lastSyncedAt.toISOString() : now.toISOString(),
+            metadata: account.metadata || {},
+            created_at: now.toISOString(),
+            updated_at: now.toISOString(),
+          },
+          { onConflict: "workspace_id,platform,account_id" }
+        )
+        .select()
+        .single();
+
+      if (!error && data) {
+        const r = data as Record<string, unknown>;
+        return {
+          _id: r.id as string,
+          workspaceId: r.workspace_id as string,
+          platform: r.platform as SocialPlatform,
+          accountHandle: r.account_handle as string,
+          displayName: (r.display_name as string) || (r.account_handle as string),
+          avatarUrl: r.avatar_url as string | undefined,
+          isActive: Boolean(r.is_active),
+          status: (r.status as import("@/lib/types").SocialAccountStatus) || "connected",
+          publishingSupported: Boolean(r.publishing_supported ?? true),
+          connectedAt: r.connected_at ? new Date(r.connected_at as string) : undefined,
+          lastSyncedAt: r.last_synced_at ? new Date(r.last_synced_at as string) : undefined,
+          metadata: r.metadata as Record<string, unknown> | undefined,
+          createdAt: r.created_at ? new Date(r.created_at as string) : undefined,
+          updatedAt: r.updated_at ? new Date(r.updated_at as string) : undefined,
+        };
+      }
+    } catch {
+      // Memory fallback
+    }
+
+    const currentList = SupabaseBackend.socialAccountsMemory.get(scoped) || [];
+    if (account.isActive) {
+      for (const item of currentList) {
+        item.isActive = false;
+        item.updatedAt = now;
+      }
+    }
+
+    // Check for existing account to update idempotently
+    const existingIdx = currentList.findIndex(
+      (item) =>
+        item.platform === account.platform &&
+        ((account.accountId && item.accountId === account.accountId) ||
+          item.accountHandle === account.accountHandle)
+    );
+
+    if (existingIdx >= 0) {
+      const existing = currentList[existingIdx];
+      const updated: ISocialAccount = {
+        ...existing,
+        ...account,
+        _id: existing._id,
+        workspaceId: scoped,
+        connectedAt: account.connectedAt || existing.connectedAt || now,
+        lastSyncedAt: now,
+        updatedAt: now,
+      };
+      currentList[existingIdx] = updated;
+      SupabaseBackend.socialAccountsMemory.set(scoped, currentList);
+      return { ...updated };
+    }
+
+    const created: ISocialAccount = {
+      _id: id,
+      ...account,
+      workspaceId: scoped,
+      connectedAt: account.connectedAt || now,
+      lastSyncedAt: account.lastSyncedAt || now,
+      createdAt: now,
+      updatedAt: now,
+    };
+    currentList.push(created);
+    SupabaseBackend.socialAccountsMemory.set(scoped, currentList);
+    return { ...created };
+  }
+
+  async updateSocialAccount(
+    workspaceId: string,
+    id: string,
+    update: Partial<ISocialAccount>,
+  ): Promise<ISocialAccount> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const now = new Date();
+
+    if (update.isActive === true) {
+      await this.setActiveSocialAccount(scoped, id);
+    }
+
+    try {
+      const updateRow: Record<string, unknown> = { updated_at: now.toISOString() };
+      if (update.displayName !== undefined) updateRow.display_name = update.displayName;
+      if (update.accountHandle !== undefined) updateRow.account_handle = update.accountHandle;
+      if (update.avatarUrl !== undefined) updateRow.avatar_url = update.avatarUrl;
+      if (update.isActive !== undefined) updateRow.is_active = update.isActive;
+      if (update.status !== undefined) updateRow.status = update.status;
+      if (update.publishingSupported !== undefined) updateRow.publishing_supported = update.publishingSupported;
+      if (update.lastSyncedAt !== undefined) updateRow.last_synced_at = update.lastSyncedAt.toISOString();
+      if (update.metadata !== undefined) updateRow.metadata = update.metadata;
+
+      const { data, error } = await this.client
+        .from("social_accounts")
+        .update(updateRow)
+        .eq("id", id)
+        .eq("workspace_id", scoped)
+        .select()
+        .single();
+
+      if (!error && data) {
+        const r = data as Record<string, unknown>;
+        return {
+          _id: r.id as string,
+          workspaceId: r.workspace_id as string,
+          platform: r.platform as SocialPlatform,
+          accountHandle: r.account_handle as string,
+          displayName: (r.display_name as string) || (r.account_handle as string),
+          avatarUrl: r.avatar_url as string | undefined,
+          isActive: Boolean(r.is_active),
+          status: (r.status as import("@/lib/types").SocialAccountStatus) || "connected",
+          publishingSupported: Boolean(r.publishing_supported ?? true),
+          connectedAt: r.connected_at ? new Date(r.connected_at as string) : undefined,
+          lastSyncedAt: r.last_synced_at ? new Date(r.last_synced_at as string) : undefined,
+          metadata: r.metadata as Record<string, unknown> | undefined,
+          createdAt: r.created_at ? new Date(r.created_at as string) : undefined,
+          updatedAt: r.updated_at ? new Date(r.updated_at as string) : undefined,
+        };
+      }
+    } catch {
+      // Memory fallback
+    }
+
+    const currentList = SupabaseBackend.socialAccountsMemory.get(scoped) || [];
+    const idx = currentList.findIndex((a) => a._id === id);
+    if (idx === -1) throw new Error(`Social account ${id} not found.`);
+    const existing = currentList[idx];
+    const updated: ISocialAccount = {
+      ...existing,
+      ...update,
+      workspaceId: scoped,
+      _id: existing._id,
+      updatedAt: now,
+    };
+    currentList[idx] = updated;
+    SupabaseBackend.socialAccountsMemory.set(scoped, currentList);
+    return { ...updated };
+  }
+
+  async deleteSocialAccount(workspaceId: string, id: string): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const existing = await this.getSocialAccount(scoped, id);
+    try {
+      await this.client
+        .from("social_accounts")
+        .delete()
+        .eq("id", id)
+        .eq("workspace_id", scoped);
+
+      if (existing?.isActive) {
+        const remaining = await this.listSocialAccounts(scoped);
+        if (remaining.length > 0) {
+          await this.setActiveSocialAccount(scoped, remaining[0]._id!);
+        }
+      }
+    } catch {
+      // Fallback
+    }
+
+    const currentList = SupabaseBackend.socialAccountsMemory.get(scoped) || [];
+    const filtered = currentList.filter((a) => a._id !== id);
+    if (existing?.isActive && filtered.length > 0) {
+      filtered[0].isActive = true;
+      filtered[0].updatedAt = new Date();
+    }
+    SupabaseBackend.socialAccountsMemory.set(scoped, filtered);
+  }
+
+  async setActiveSocialAccount(workspaceId: string, id: string): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const acc = await this.getSocialAccount(scoped, id);
+    if (!acc) throw new Error(`Social account ${id} not found.`);
+
+    try {
+      await this.client
+        .from("social_accounts")
+        .update({ is_active: false })
+        .eq("workspace_id", scoped);
+
+      await this.client
+        .from("social_accounts")
+        .update({ is_active: true, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .eq("workspace_id", scoped);
+    } catch {
+      // Fallback
+    }
+
+    const currentList = SupabaseBackend.socialAccountsMemory.get(scoped) || [];
+    for (const item of currentList) {
+      item.isActive = item._id === id;
+      item.updatedAt = new Date();
+    }
+    SupabaseBackend.socialAccountsMemory.set(scoped, currentList);
+  }
 }
+
+

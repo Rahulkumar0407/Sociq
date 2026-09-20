@@ -94,14 +94,21 @@ export interface TopicView extends ITopic {
 export async function getTopicViews(
   workspaceId: string,
   limit = 200,
+  opts?: { includeRejected?: boolean; includeDismissed?: boolean },
 ): Promise<TopicView[]> {
   const store = await ensureStore();
   await store.init();
   const topics = await store.getTopics(workspaceId, { limit });
-  return topics.map((t) => {
+  const filtered = topics.filter((t) => {
+    if (!opts?.includeDismissed && t.status === "DISMISSED") return false;
+    if (!opts?.includeRejected && t.status === "REJECTED") return false;
+    return true;
+  });
+
+  return filtered.map((t) => {
     let decision: TopicView["decision"] = "PENDING";
     if (t.status === "REJECTED") decision = "REJECT";
-    else if (["ACCEPTED", "PUBLISHED"].includes(t.status)) decision = "ACCEPT";
+    else if (["ACCEPTED", "PUBLISHED", "EVALUATED"].includes(t.status)) decision = "ACCEPT";
     return { ...t, decision };
   });
 }

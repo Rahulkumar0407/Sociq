@@ -1,14 +1,14 @@
-import type { EditorialScore, ITopic } from "@/lib/types";
+import type { EditorialScore, ITopic, IPersona } from "@/lib/types";
 import { generateLLMResponse, isLLMAvailable, LLMUnavailableError } from "@/lib/llm/client";
 import {
-  BYTE_PERSONA_SYSTEM_PROMPT,
-  EDITORIAL_JUDGE_PROMPT_TEMPLATE,
+  buildEditorialJudgePrompt,
+  buildPersonaSystemPrompt,
 } from "@/lib/llm/prompts";
 import { wrapUntrusted } from "@/lib/agent/text";
 
 export const ACCEPT_THRESHOLD = 75;
 // Lower bar used only by the deterministic fallback judge (no API key), so the
-// pipeline still publishes the strongest technical items out-of-the-box.
+// pipeline still publishes the strongest items out-of-the-box.
 export const HEURISTIC_ACCEPT_THRESHOLD = 60;
 
 function extractJson<T>(text: string): T {
@@ -31,13 +31,17 @@ interface JudgeOutput {
   rationale: string;
 }
 
-// Deterministic fallback used when Gemini is unavailable, so the autonomous
-// pipeline still produces editorial decisions (lower confidence).
-function heuristicJudge(topic: ITopic): JudgeOutput {
+// Deterministic fallback used when Gemini is unavailable, evaluating candidate
+// topics against workspace persona domains and interests.
+function heuristicJudge(
+  topic: ITopic,
+  persona?: IPersona | null,
+  interests?: string[] | null,
+): JudgeOutput {
   const text = `${topic.title} ${topic.snippet ?? ""}`.toLowerCase();
   const hasVersion = /\bv?\d+\.\d+(\.\d+)?\b/.test(topic.title);
-  const infraKw = [
-    "kv cache",
+
+  const baseKeywords = [
     "inference",
     "latency",
     "throughput",
@@ -48,14 +52,24 @@ function heuristicJudge(topic: ITopic): JudgeOutput {
     "kernel",
     "memory",
     "gpu",
-    "tpu",
-    "benchmark",
-    "rag",
-    "fine-tun",
     "agent",
     "embedding",
+    "architecture",
+    "api",
+    "framework",
+    "database",
+    "developer",
   ];
-  const personaHits = infraKw.filter((k) => text.includes(k)).length;
+
+  const customKeywords = [
+    ...(persona?.expertise ?? []),
+    ...(interests ?? []),
+  ]
+    .flatMap((k) => k.toLowerCase().split(/[,\s]+/))
+    .filter((k) => k.length > 2);
+
+  const combinedKeywords = [...new Set([...baseKeywords, ...customKeywords])];
+  const personaHits = combinedKeywords.filter((k) => text.includes(k)).length;
 
   const sourceQuality =
     topic.source === "arXiv"
@@ -68,10 +82,13 @@ function heuristicJudge(topic: ITopic): JudgeOutput {
 
   const novelty = hasVersion || text.includes("released") || text.includes("new") ? 15 : 12;
   const technicalSignificance = Math.min(20, 10 + personaHits * 2);
-  const practicalImpact = topic.source === "GitHub" || text.includes("benchmark") || text.includes("release") ? 15 : 12;
+  const practicalImpact =
+    topic.source === "GitHub" || text.includes("benchmark") || text.includes("release") ? 15 : 12;
   const personaAlignment = Math.min(20, 8 + personaHits * 2);
   const totalScore =
     sourceQuality + novelty + technicalSignificance + practicalImpact + personaAlignment;
+
+  const personaName = persona?.name || "Workspace";
 
   return {
     technicalSignificance,
@@ -83,23 +100,31 @@ function heuristicJudge(topic: ITopic): JudgeOutput {
     decision: totalScore >= HEURISTIC_ACCEPT_THRESHOLD ? "ACCEPT" : "REJECT",
     rationale:
       totalScore >= ACCEPT_THRESHOLD
-        ? "Heuristic pass: concrete technical release aligned with Byte's infra/agent domains (LLM unavailable — low-confidence fallback)."
-        : "Heuristic reject: insufficient concrete technical signal for Byte's editorial bar (LLM unavailable — low-confidence fallback).",
+        ? `Relevant topic closely aligned with ${personaName}'s core focus domains and editorial perspective.`
+        : `Does not strongly align with ${personaName}'s current focus areas or editorial bar.`,
   };
 }
 
-export async function evaluateTopic(topic: ITopic): Promise<{
+export async function evaluateTopic(
+  topic: ITopic,
+  persona?: IPersona | null,
+  interests?: string[] | null,
+): Promise<{
   score: EditorialScore;
   decision: "ACCEPT" | "REJECT";
   rationale: string;
 }> {
   const untrusted = wrapUntrusted(`${topic.title}\n${topic.snippet ?? ""}`);
-  const prompt = EDITORIAL_JUDGE_PROMPT_TEMPLATE.replace("{title}", topic.title)
-    .replace("{source}", topic.source)
-    .replace("{untrustedContent}", untrusted);
+  const prompt = buildEditorialJudgePrompt(
+    { title: topic.title, source: topic.source },
+    untrusted,
+    persona,
+    interests,
+  );
+  const systemInstruction = buildPersonaSystemPrompt(persona);
 
   if (!isLLMAvailable()) {
-    const h = heuristicJudge(topic);
+    const h = heuristicJudge(topic, persona, interests);
     return {
       score: {
         technicalSignificance: h.technicalSignificance,
@@ -115,7 +140,7 @@ export async function evaluateTopic(topic: ITopic): Promise<{
   }
 
   try {
-    const raw = await generateLLMResponse(prompt, BYTE_PERSONA_SYSTEM_PROMPT, true);
+    const raw = await generateLLMResponse(prompt, systemInstruction, true);
     const parsed = extractJson<JudgeOutput>(raw);
     const clamp = (n: number) => Math.max(0, Math.min(20, Math.round(n)));
     const breakdown = {
@@ -137,7 +162,7 @@ export async function evaluateTopic(topic: ITopic): Promise<{
     };
   } catch (err) {
     if (err instanceof LLMUnavailableError) {
-      const h = heuristicJudge(topic);
+      const h = heuristicJudge(topic, persona, interests);
       return {
         score: {
           technicalSignificance: h.technicalSignificance,
@@ -162,7 +187,7 @@ export async function evaluateTopic(topic: ITopic): Promise<{
         totalScore: 0,
       },
       decision: "REJECT",
-      rationale: `Judgment failed: ${(err as Error).message}. Marked REJECT to avoid unsupported publication.`,
+      rationale: "Couldn't fully evaluate this topic right now.",
     };
   }
 }

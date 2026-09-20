@@ -1,18 +1,25 @@
 import type {
+  AutomationMode,
   ContentStatus,
   IActivity,
   IAgentState,
+  IAutomationJob,
+  IAutomationStats,
   IContent,
   IContentIdea,
   IContentVariant,
   IMediaAsset,
   IMembership,
+  IPersona,
   IPost,
   IPublication,
+  ISocialAccount,
   ITopic,
   IUser,
   IWorkspace,
+  IWorkspaceInterest,
   PublicationStatus,
+  SocialPlatform,
   TopicStatus,
 } from "@/lib/types";
 
@@ -165,6 +172,86 @@ export interface StorageBackend {
   ): Promise<IPublication[]>;
   listPublications(
     workspaceId: string,
-    opts?: { status?: PublicationStatus; limit?: number },
+    opts?: {
+      status?: PublicationStatus | PublicationStatus[];
+      platform?: SocialPlatform;
+      limit?: number;
+    },
   ): Promise<IPublication[]>;
+  getPublicationsReadyForReminder(
+    now: Date,
+    workspaceId?: string,
+  ): Promise<IPublication[]>;
+
+  /* --------------------------------------------------------------------------
+     PERSONA & WORKSPACE INTERESTS (Phase 1)
+     -------------------------------------------------------------------------- */
+
+  getPersona(workspaceId: string): Promise<IPersona | null>;
+  savePersona(
+    workspaceId: string,
+    persona: Omit<IPersona, "_id" | "createdAt" | "updatedAt">,
+  ): Promise<IPersona>;
+  updatePersona(
+    workspaceId: string,
+    update: Partial<IPersona>,
+  ): Promise<IPersona>;
+
+  listInterests(workspaceId: string): Promise<IWorkspaceInterest[]>;
+  addInterest(
+    workspaceId: string,
+    keyword: string,
+    sourceType?: string,
+  ): Promise<IWorkspaceInterest>;
+  removeInterest(workspaceId: string, id: string): Promise<void>;
+
+  /* --------------------------------------------------------------------------
+     AUTOMATION ENGINE & JOBS (Phase 3)
+     -------------------------------------------------------------------------- */
+
+  createAutomationJob(
+    job: Omit<IAutomationJob, "_id" | "createdAt" | "updatedAt" | "attempts">,
+  ): Promise<IAutomationJob>;
+  claimAutomationJobs(
+    workerId: string,
+    batchSize?: number,
+    workspaceId?: string,
+  ): Promise<IAutomationJob[]>;
+  completeAutomationJob(jobId: string): Promise<IAutomationJob>;
+  failAutomationJob(
+    jobId: string,
+    error: string,
+    nextRunAt?: Date,
+    isDeadLetter?: boolean,
+  ): Promise<IAutomationJob>;
+  getAutomationJob(workspaceId: string, jobId: string): Promise<IAutomationJob | null>;
+  getActiveAutonomousJob(workspaceId: string): Promise<IAutomationJob | null>;
+  cancelAutomationJobsForPublication(workspaceId: string, publicationId: string): Promise<void>;
+  updateAutomationJobTiming(workspaceId: string, publicationId: string, newRunAt: Date): Promise<void>;
+  getAutomationStats(workspaceId: string): Promise<IAutomationStats>;
+  setWorkspaceAutomationMode(
+    workspaceId: string,
+    mode: AutomationMode,
+    intervalMinutes?: number,
+  ): Promise<IAgentState>;
+
+  /* --------------------------------------------------------------------------
+     SOCIAL ACCOUNTS (P2 / Command Center)
+     -------------------------------------------------------------------------- */
+
+  listSocialAccounts(workspaceId: string): Promise<ISocialAccount[]>;
+  getSocialAccount(workspaceId: string, id: string): Promise<ISocialAccount | null>;
+  createSocialAccount(
+    workspaceId: string,
+    account: Omit<ISocialAccount, "_id" | "createdAt" | "updatedAt">,
+  ): Promise<ISocialAccount>;
+  updateSocialAccount(
+    workspaceId: string,
+    id: string,
+    update: Partial<ISocialAccount>,
+  ): Promise<ISocialAccount>;
+  deleteSocialAccount(workspaceId: string, id: string): Promise<void>;
+  setActiveSocialAccount(workspaceId: string, id: string): Promise<void>;
 }
+
+

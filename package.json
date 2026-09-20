@@ -12,6 +12,7 @@
     "test:storage": "npx tsx scripts/test-storage.ts",
     "test:content": "npx tsx scripts/test-content-generation.ts",
     "test:rls": "npx tsx scripts/test-rls.ts",
+    "test:linkedin": "npx tsx scripts/test-linkedin-integration.ts",
     "test": "npm run test:auth && npm run test:tenancy && npm run test:storage",
     "db:verify": "npx tsx scripts/verify-supabase.ts",
     "db:migrate-data": "npx tsx scripts/migrate-mongo-to-supabase.ts",
@@ -35,6 +36,7 @@
     "tsx": "^4.23.12"
   },
   "devDependencies": {
+    "@playwright/test": "^1.62.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

@@ -1,6 +1,7 @@
 import type { DiscoveredItem, TopicSource } from "@/lib/types";
 import { fetchJson } from "@/lib/agent/http";
 import { truncate } from "@/lib/agent/text";
+import { decodeHtmlEntities } from "@/lib/utils/html";
 
 export const AI_KEYWORDS = [
   "llm",
@@ -84,15 +85,16 @@ export async function fetchHackerNews(
     if (r.status !== "fulfilled") continue;
     const item = r.value;
     if (!item || item.type !== "story") continue;
-    const title = item.title ?? "";
+    const title = decodeHtmlEntities(item.title ?? "");
     const url = item.url ?? `https://news.ycombinator.com/item?id=${item.id}`;
     const combined = `${title} ${item.text ?? ""}`;
     if (!matchesKeywords(combined)) continue;
+    const rawSnippet = item.text ? stripHtmlLite(item.text) : title;
     results.push({
       title,
       url,
       source: "HackerNews" as TopicSource,
-      snippet: truncate(item.text ? stripHtmlLite(item.text) : title, 400),
+      snippet: truncate(decodeHtmlEntities(rawSnippet), 400),
       publishedAt: item.time ? new Date(item.time * 1000) : undefined,
     });
   }

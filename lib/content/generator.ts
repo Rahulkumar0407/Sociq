@@ -183,6 +183,15 @@ export async function generateContentFromIdea(params: {
   try {
     let generatedOutput: ValidatedGeneratedOutput;
 
+    // Load workspace persona to customize voice & tone
+    const persona = await backend.getPersona(workspaceId);
+    const mergedConfig = {
+      tone: req.generationConfig?.tone || persona?.tone || "analytical, direct, objective",
+      audience: req.generationConfig?.audience || persona?.targetAudience || "Professional leaders & builders",
+      style: req.generationConfig?.style || persona?.writingStyle || "editorial",
+      instructions: req.generationConfig?.instructions || (persona?.rules?.length ? persona.rules.join("; ") : undefined),
+    };
+
     if (isLLMAvailable() && !forceDeterministic) {
       const prompt = buildContentGenerationPrompt({
         idea: req.idea,
@@ -190,12 +199,16 @@ export async function generateContentFromIdea(params: {
         description: req.description,
         platforms: req.platforms,
         sourceContext: req.sourceContext,
-        generationConfig: req.generationConfig,
+        generationConfig: mergedConfig,
       });
+
+      const personaSystemInstruction = persona
+        ? `${CONTENT_GENERATOR_SYSTEM_PROMPT}\n\nCreator Persona Context: You are writing on behalf of ${persona.name}. Tone: ${persona.tone}. Audience: ${persona.targetAudience || "builders"}.`
+        : CONTENT_GENERATOR_SYSTEM_PROMPT;
 
       const rawResponse = await generateLLMResponse(
         prompt,
-        CONTENT_GENERATOR_SYSTEM_PROMPT,
+        personaSystemInstruction,
         true, // JSON mode
       );
 

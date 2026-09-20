@@ -1,13 +1,15 @@
-import type { IPost, ITopic } from "@/lib/types";
+import type { IPost, ITopic, IPersona } from "@/lib/types";
 import type { ResearchData } from "@/lib/agent/research";
 import { generateLLMResponse, isLLMAvailable } from "@/lib/llm/client";
-import { BYTE_PERSONA_SYSTEM_PROMPT, WRITER_PROMPT_TEMPLATE } from "@/lib/llm/prompts";
+import { buildPersonaSystemPrompt, buildWriterPrompt } from "@/lib/llm/prompts";
 import { truncate, wrapUntrusted } from "@/lib/agent/text";
 
 export async function generatePost(
   topic: ITopic,
   research: ResearchData,
+  persona?: IPersona | null,
 ): Promise<Partial<IPost>> {
+  const personaName = persona?.name || "Creator";
   const researchBlob = [
     research.fullText ? `Research notes: ${research.fullText}` : "",
     research.keyTakeaways.length
@@ -20,13 +22,16 @@ export async function generatePost(
     .filter(Boolean)
     .join("\n");
 
-  const prompt = WRITER_PROMPT_TEMPLATE.replace("{title}", topic.title)
-    .replace("{source}", topic.source)
-    .replace("{untrustedContent}", wrapUntrusted(researchBlob));
+  const systemInstruction = buildPersonaSystemPrompt(persona);
+  const prompt = buildWriterPrompt(
+    { title: topic.title, source: topic.source },
+    wrapUntrusted(researchBlob),
+    persona,
+  );
 
   if (isLLMAvailable()) {
     try {
-      const raw = await generateLLMResponse(prompt, BYTE_PERSONA_SYSTEM_PROMPT, true);
+      const raw = await generateLLMResponse(prompt, systemInstruction, true);
       const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
       const jsonStr = fenced ? fenced[1] : raw;
       const start = jsonStr.indexOf("{");
@@ -36,21 +41,26 @@ export async function generatePost(
         title: topic.title,
         content: parsed.content ?? "",
         summary: parsed.summary ?? truncate(research.fullText, 160),
-        whySelected: parsed.whySelected ?? "Matches Byte's systems/infra editorial bar.",
-        whyNow: parsed.whyNow ?? "Fresh release with practical engineering implications.",
+        whySelected: parsed.whySelected ?? `Matches ${personaName}'s editorial focus and audience value bar.`,
+        whyNow: parsed.whyNow ?? "Fresh topic with immediate practical relevance.",
         keyTakeaways: parsed.keyTakeaways ?? research.keyTakeaways,
         sources: [topic.url],
-        persona: "Byte",
+        persona: personaName,
       };
     } catch {
       // fall through to heuristic
     }
   }
 
-  return heuristicPost(topic, research);
+  return heuristicPost(topic, research, persona);
 }
 
-function heuristicPost(topic: ITopic, research: ResearchData): Partial<IPost> {
+function heuristicPost(
+  topic: ITopic,
+  research: ResearchData,
+  persona?: IPersona | null,
+): Partial<IPost> {
+  const personaName = persona?.name || "Creator";
   const takeaways = research.keyTakeaways.length
     ? research.keyTakeaways
     : [topic.snippet ?? topic.title];
@@ -60,27 +70,28 @@ function heuristicPost(topic: ITopic, research: ResearchData): Partial<IPost> {
     .map((t, i) => `${i + 1}. ${t}`)
     .join(" ");
 
+  const tone = persona?.tone ? ` [Tone: ${persona.tone}]` : "";
+
   const content = [
-    `${topic.title} changes the picture in a concrete, verifiable way. ${first}`,
+    `${topic.title} marks an actionable development worth examining.${tone} ${first}`,
     ``,
-    `Mechanism: the work targets core systems engineering — reducing overhead, improving throughput, or simplifying how engineers deploy and operate models. The substantive change lives in implementation detail, not in marketing surface. What matters is the delta from the previous baseline, not the announcement.`,
+    `Mechanism: Core optimizations and architectural refinements directly impact operational efficiency. The substantive change lives in implementation details, verifiable benchmarks, and real workflow utility rather than high-level positioning.`,
     ``,
     detail
-      ? `Supporting detail: ${detail}`
-      : `Supporting detail: the published notes describe the change at the level of APIs, config, or runtime behavior rather than high-level positioning.`,
+      ? `Key Takeaways: ${detail}`
+      : `Supporting detail: The published materials offer concrete mechanisms and API surfaces rather than abstract positioning.`,
     ``,
-    `Bottom line: engineers should read the source and reproduction notes before adopting. Treat any headline numbers as starting points for your own benchmarks, not as conclusions. If you operate inference or training infrastructure, validate the claims against your own workload before changing anything in production.`,
+    `Bottom line: Review the source implementation and validate against your own workflow before production deployment. Focus on repeatable metrics and verified utility.`,
   ].join("\n");
 
   return {
     title: topic.title,
     content,
     summary: truncate(first, 160),
-    whySelected:
-      "Concrete technical release aligned with Byte's LLM-infra / systems-engineering bar.",
-    whyNow: "Freshly published; practical implications for production AI systems.",
+    whySelected: `Aligned with ${personaName}'s focus on high-signal practical developments.`,
+    whyNow: "Recently published and relevant to ongoing engineering decisions.",
     keyTakeaways: takeaways.slice(0, 3),
     sources: [topic.url],
-    persona: "Byte",
+    persona: personaName,
   };
 }
