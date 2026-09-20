@@ -73,9 +73,16 @@ export async function GET(req: NextRequest) {
     await store.init();
 
     if (payload.platform === "linkedin") {
+      console.log(`[OAuth Callback] Step A: Code received (${Boolean(code)}), State received (${Boolean(state)})`);
+      console.log(`[OAuth Callback] Step B: State validated (workspace=${payload.workspaceId}, platform=linkedin)`);
+
       const redirectUri = getLinkedInRedirectUri();
+      console.log("[OAuth Callback] Step C: Exchanging authorization code with LinkedIn");
       const tokenResponse = await exchangeLinkedInCode(code, redirectUri);
+      console.log(`[OAuth Callback] Step D: Token exchange succeeded (hasAccessToken=${Boolean(tokenResponse.access_token)})`);
+
       const userInfo = await fetchLinkedInUserInfo(tokenResponse.access_token);
+      console.log(`[OAuth Callback] Step E: OIDC user info retrieved (hasSub=${Boolean(userInfo.sub)}, name=${userInfo.name || "present"})`);
 
       const encryptedAccessToken = encryptSecret(tokenResponse.access_token);
       const encryptedRefreshToken = tokenResponse.refresh_token
@@ -88,6 +95,7 @@ export async function GET(req: NextRequest) {
         ? `@${userInfo.email.split("@")[0]}`
         : `@${userInfo.name.replace(/\s+/g, "").toLowerCase()}`;
 
+      console.log(`[OAuth Callback] Step F: Upserting social account into database for workspace=${payload.workspaceId}`);
       await store.createSocialAccount(payload.workspaceId, {
         workspaceId: payload.workspaceId,
         platform: "linkedin" as SocialPlatform,
@@ -104,8 +112,10 @@ export async function GET(req: NextRequest) {
         status: "connected",
         publishingSupported: true,
       });
+      console.log("[OAuth Callback] Step G: Social account successfully stored in database");
 
       const redirectPath = payload.redirectTo || "/dashboard?tab=settings&connected=linkedin";
+      console.log(`[OAuth Callback] Step H: Redirecting browser to ${redirectPath}`);
       return NextResponse.redirect(new URL(redirectPath, baseUrl));
     }
 

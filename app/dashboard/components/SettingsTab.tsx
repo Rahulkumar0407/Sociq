@@ -93,6 +93,7 @@ export default function SettingsTab({
       }
     } else if (connectedParam === "linkedin") {
       setSaveSuccess(true);
+      reloadData();
       if (typeof window !== "undefined") {
         const url = new URL(window.location.href);
         url.searchParams.delete("connected");

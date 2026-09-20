@@ -1862,8 +1862,8 @@ export class SupabaseBackend implements StorageBackend {
           _id: r.id as string,
           workspaceId: r.workspace_id as string,
           platform: r.platform as SocialPlatform,
-          accountHandle: r.account_handle as string,
-          displayName: (r.display_name as string) || (r.account_handle as string),
+          accountHandle: (r.username ? (String(r.username).startsWith("@") ? String(r.username) : `@${r.username}`) : (r.account_name as string)) || "@unknown",
+          displayName: (r.account_name as string) || (r.username as string) || "Unknown",
           accountId: (r.account_id as string) || undefined,
           accountName: (r.account_name as string) || undefined,
           username: (r.username as string) || undefined,
@@ -1875,8 +1875,8 @@ export class SupabaseBackend implements StorageBackend {
           encryptedAccessToken: (r.encrypted_access_token as string) || undefined,
           encryptedRefreshToken: (r.encrypted_refresh_token as string) || undefined,
           tokenExpiresAt: r.token_expires_at ? new Date(r.token_expires_at as string) : undefined,
-          connectedAt: r.connected_at ? new Date(r.connected_at as string) : undefined,
-          lastSyncedAt: r.last_synced_at ? new Date(r.last_synced_at as string) : undefined,
+          connectedAt: r.created_at ? new Date(r.created_at as string) : undefined,
+          lastSyncedAt: r.updated_at ? new Date(r.updated_at as string) : undefined,
           metadata: r.metadata as Record<string, unknown> | undefined,
           createdAt: r.created_at ? new Date(r.created_at as string) : undefined,
           updatedAt: r.updated_at ? new Date(r.updated_at as string) : undefined,
@@ -1916,14 +1916,11 @@ export class SupabaseBackend implements StorageBackend {
         .from("social_accounts")
         .upsert(
           {
-            id,
             workspace_id: scoped,
             platform: account.platform,
             account_id: account.accountId || account.accountHandle,
             account_name: account.accountName || account.displayName || account.accountHandle,
-            username: account.username || account.accountHandle.replace(/^@/, ""),
-            account_handle: account.accountHandle,
-            display_name: account.displayName || account.accountHandle,
+            username: account.username || account.accountHandle?.replace(/^@/, "") || null,
             avatar_url: account.avatarUrl || null,
             is_active: Boolean(account.isActive),
             status: account.status || "connected",
@@ -1932,8 +1929,6 @@ export class SupabaseBackend implements StorageBackend {
             encrypted_access_token: account.encryptedAccessToken || "",
             encrypted_refresh_token: account.encryptedRefreshToken || null,
             token_expires_at: account.tokenExpiresAt ? account.tokenExpiresAt.toISOString() : null,
-            connected_at: account.connectedAt ? account.connectedAt.toISOString() : now.toISOString(),
-            last_synced_at: account.lastSyncedAt ? account.lastSyncedAt.toISOString() : now.toISOString(),
             metadata: account.metadata || {},
             created_at: now.toISOString(),
             updated_at: now.toISOString(),
@@ -1943,27 +1938,42 @@ export class SupabaseBackend implements StorageBackend {
         .select()
         .single();
 
-      if (!error && data) {
+      if (error) {
+        console.error("[db] Supabase social_accounts upsert error:", error.message || error);
+        throw new Error(`Failed to save social account: ${error.message}`);
+      }
+
+      if (data) {
         const r = data as Record<string, unknown>;
         return {
           _id: r.id as string,
           workspaceId: r.workspace_id as string,
           platform: r.platform as SocialPlatform,
-          accountHandle: r.account_handle as string,
-          displayName: (r.display_name as string) || (r.account_handle as string),
+          accountHandle: (r.username ? (String(r.username).startsWith("@") ? String(r.username) : `@${r.username}`) : (r.account_name as string)) || account.accountHandle,
+          displayName: (r.account_name as string) || account.displayName || account.accountHandle,
+          accountId: (r.account_id as string) || account.accountId,
+          accountName: (r.account_name as string) || account.accountName,
+          username: (r.username as string) || account.username,
           avatarUrl: r.avatar_url as string | undefined,
           isActive: Boolean(r.is_active),
           status: (r.status as import("@/lib/types").SocialAccountStatus) || "connected",
           publishingSupported: Boolean(r.publishing_supported ?? true),
-          connectedAt: r.connected_at ? new Date(r.connected_at as string) : undefined,
-          lastSyncedAt: r.last_synced_at ? new Date(r.last_synced_at as string) : undefined,
+          scopes: (r.scopes as string[]) || account.scopes,
+          encryptedAccessToken: (r.encrypted_access_token as string) || account.encryptedAccessToken,
+          encryptedRefreshToken: (r.encrypted_refresh_token as string) || account.encryptedRefreshToken,
+          tokenExpiresAt: r.token_expires_at ? new Date(r.token_expires_at as string) : account.tokenExpiresAt,
+          connectedAt: r.created_at ? new Date(r.created_at as string) : now,
+          lastSyncedAt: r.updated_at ? new Date(r.updated_at as string) : now,
           metadata: r.metadata as Record<string, unknown> | undefined,
-          createdAt: r.created_at ? new Date(r.created_at as string) : undefined,
-          updatedAt: r.updated_at ? new Date(r.updated_at as string) : undefined,
+          createdAt: r.created_at ? new Date(r.created_at as string) : now,
+          updatedAt: r.updated_at ? new Date(r.updated_at as string) : now,
         };
       }
-    } catch {
-      // Memory fallback
+    } catch (err) {
+      if (process.env.NODE_ENV === "production") {
+        throw err;
+      }
+      // Memory fallback for offline test environments
     }
 
     const currentList = SupabaseBackend.socialAccountsMemory.get(scoped) || [];
@@ -2026,13 +2036,16 @@ export class SupabaseBackend implements StorageBackend {
 
     try {
       const updateRow: Record<string, unknown> = { updated_at: now.toISOString() };
-      if (update.displayName !== undefined) updateRow.display_name = update.displayName;
-      if (update.accountHandle !== undefined) updateRow.account_handle = update.accountHandle;
+      if (update.accountName !== undefined || update.displayName !== undefined) {
+        updateRow.account_name = update.accountName || update.displayName;
+      }
+      if (update.username !== undefined || update.accountHandle !== undefined) {
+        updateRow.username = (update.username || update.accountHandle || "").replace(/^@/, "");
+      }
       if (update.avatarUrl !== undefined) updateRow.avatar_url = update.avatarUrl;
       if (update.isActive !== undefined) updateRow.is_active = update.isActive;
       if (update.status !== undefined) updateRow.status = update.status;
       if (update.publishingSupported !== undefined) updateRow.publishing_supported = update.publishingSupported;
-      if (update.lastSyncedAt !== undefined) updateRow.last_synced_at = update.lastSyncedAt.toISOString();
       if (update.metadata !== undefined) updateRow.metadata = update.metadata;
 
       const { data, error } = await this.client
@@ -2043,7 +2056,12 @@ export class SupabaseBackend implements StorageBackend {
         .select()
         .single();
 
-      if (!error && data) {
+      if (error) {
+        console.error("[db] Supabase updateSocialAccount error:", error.message || error);
+        throw new Error(`Failed to update social account: ${error.message}`);
+      }
+
+      if (data) {
         const r = data as Record<string, unknown>;
         return {
           _id: r.id as string,
