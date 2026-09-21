@@ -269,15 +269,19 @@ body {
   will-change: transform;
 }
 
-/* Layer A — base vertical spread (68s drift) */
+/* Layer A — base vertical spread (68s drift).
+   Light-dominant field: cream owns the upper 52%, amber carries the
+   middle, coral is a narrow 6% transition whisper (79–85%), and plum is
+   restricted to the bottom 15% behind the footer and decorative flow
+   threads — body text settles on cream/amber and never rests on plum. */
 .sociq-sky-layer-a {
   background: linear-gradient(
     180deg,
     #FFF6DE 0%,
-    #FFF6DE 42%,
-    #FFC24B 62%,
-    #F4664D 80%,
-    #8A2E5E 93%,
+    #FFF6DE 52%,
+    #FFC24B 68%,
+    #F4664D 79%,
+    #8A2E5E 85%,
     #8A2E5E 100%
   );
   animation: sociq-sky-drift-a 68s ease-in-out infinite alternate;
@@ -287,9 +291,10 @@ body {
   background: linear-gradient(
     180deg,
     #0B0D12 0%,
-    #0B0D12 45%,
-    #2A1426 65%,
-    #4A2440 84%,
+    #0B0D12 55%,
+    #2A1426 70%,
+    #4A2440 82%,
+    #1A0E18 88%,
     #1A0E18 100%
   );
 }
