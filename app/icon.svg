@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
   <defs>
     <linearGradient id="fav-top" x1="10" y1="20" x2="105" y2="55" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#00C6FF" />
-      <stop offset="45%" stop-color="#0072FF" />
-      <stop offset="100%" stop-color="#A78BFA" />
+      <stop offset="0%" stop-color="#FFC24B" />
+      <stop offset="60%" stop-color="#F4664D" />
+      <stop offset="100%" stop-color="#8A2E5E" />
     </linearGradient>
     <linearGradient id="fav-mid" x1="15" y1="45" x2="105" y2="80" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0072FF" />
-      <stop offset="60%" stop-color="#3B82F6" />
-      <stop offset="100%" stop-color="#6366F1" />
+      <stop offset="0%" stop-color="#F4664D" />
+      <stop offset="60%" stop-color="#C84B5B" />
+      <stop offset="100%" stop-color="#8A2E5E" />
     </linearGradient>
     <linearGradient id="fav-bot" x1="20" y1="65" x2="105" y2="105" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#4338CA" />
-      <stop offset="50%" stop-color="#6366F1" />
-      <stop offset="100%" stop-color="#C084FC" />
+      <stop offset="0%" stop-color="#8A2E5E" />
+      <stop offset="50%" stop-color="#5E1B40" />
+      <stop offset="100%" stop-color="#2B0F20" />
     </linearGradient>
   </defs>
   <path d="M32 94C24 88 22 76 30 68L64 42C72 35 84 37 90 45C96 53 94 65 86 72L52 98C44 104 36 100 32 94Z" fill="url(#fav-bot)" opacity="0.95" />
