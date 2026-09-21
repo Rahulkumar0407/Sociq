@@ -226,7 +226,7 @@ export default function SceneLoopAndCta() {
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto">
           <Link
             href={landingNav.loginHref}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-10 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[#2B0F20] bg-gradient-to-r from-[#FFC24B] to-[#F4664D] shadow-xl shadow-[#FFC24B]/25 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F4664D]/50"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-10 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[#FFF6DE] bg-[#8A2E5E] dark:bg-white dark:text-[#0B0D12] shadow-lg shadow-[#8A2E5E]/25 dark:shadow-black/30 transition-all duration-200 hover:bg-[#2B0F20] dark:hover:bg-[#FFC24B] hover:scale-[1.03] active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B]"
           >
             <span>{landingLoop.closingCta}</span>
             <ArrowRight className="w-4 h-4" />

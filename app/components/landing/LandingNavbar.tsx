@@ -73,7 +73,7 @@ export default function LandingNavbar() {
 
           <Link
             href={landingNav.loginHref}
-            className="relative overflow-hidden px-4 sm:px-5 py-2.5 bg-gradient-to-r from-[#FFC24B] to-[#F4664D] dark:from-white dark:to-white text-[#2B0F20] dark:text-[#111318] hover:opacity-95 text-xs font-body font-bold rounded-full transition-all duration-200 flex items-center gap-1.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.55),0_4px_14px_rgba(244,102,77,0.22)] hover:shadow-md hover:scale-[1.02] active:scale-[0.98] border border-[#FFC24B]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]/50"
+            className="relative overflow-hidden px-4 sm:px-5 py-2.5 bg-[#8A2E5E] dark:bg-white text-[#FFF6DE] dark:text-[#0B0D12] hover:bg-[#2B0F20] dark:hover:bg-[#FFC24B] text-xs font-body font-bold rounded-full transition-all duration-200 flex items-center gap-1.5 shadow-md shadow-[#8A2E5E]/25 hover:scale-[1.02] active:scale-[0.98] border border-[#8A2E5E] dark:border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B]"
           >
             <span>{landingNav.cta}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -116,7 +116,7 @@ export default function LandingNavbar() {
             <Link
               href={landingNav.loginHref}
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full py-3.5 bg-gradient-to-r from-[#FFC24B] to-[#F4664D] dark:from-white dark:to-white text-[#2B0F20] dark:text-[#111318] font-body font-bold rounded-2xl text-center text-xs flex items-center justify-center gap-2 shadow-md"
+              className="w-full py-3.5 bg-[#8A2E5E] dark:bg-white text-[#FFF6DE] dark:text-[#0B0D12] font-body font-bold rounded-2xl text-center text-xs flex items-center justify-center gap-2 shadow-md"
             >
               <span>Create your persona</span>
               <ArrowRight className="w-4 h-4" />
