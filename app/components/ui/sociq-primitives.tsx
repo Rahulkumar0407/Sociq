@@ -371,7 +371,7 @@ export function SociqPostPreview({
       className={`p-6 rounded-2xl bg-[#FFFDF7]/95 dark:bg-white/8 border border-[#8A2E5E]/20 dark:border-white/15 shadow-sm text-left ${className}`}
     >
       <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#8A2E5E]/10 dark:border-white/8 text-xs font-body">
-        <span className="font-bold text-[#8A2E5E] dark:text-[#FFC24B] uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+        <span className="font-bold text-[var(--land-soft)] uppercase tracking-wider text-[10px] flex items-center gap-1.5">
           <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
           <span>{authorVoice}</span>
         </span>
@@ -379,7 +379,7 @@ export function SociqPostPreview({
           Ready to Publish
         </span>
       </div>
-      <p className="font-body text-sm sm:text-base text-[#2B0F20] dark:text-slate-100 leading-relaxed whitespace-pre-line font-normal">
+      <p className="font-body text-sm sm:text-base text-[var(--land-ink)] leading-relaxed whitespace-pre-line font-normal">
         {text}
       </p>
     </div>

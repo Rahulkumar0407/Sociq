@@ -38,7 +38,7 @@ export default function SceneLoopAndCta() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={MOTION_TIERS.fast}
-          className="flex items-center gap-3 text-xs font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E] dark:text-[#FFC24B] mb-5"
+          className="flex items-center gap-3 text-xs font-body font-bold tracking-[0.22em] uppercase text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-5"
         >
           <span className="h-[2px] w-7 bg-gradient-to-r from-[#FFC24B] to-[#F4664D]" aria-hidden="true" />
           {landingLoop.eyebrow}
@@ -49,12 +49,12 @@ export default function SceneLoopAndCta() {
           whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           viewport={{ once: true }}
           transition={MOTION_TIERS.medium}
-          className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl lg:text-7xl text-[#2B0F20] dark:text-white"
+          className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl lg:text-7xl text-[var(--land-ink)] dark:text-[var(--land-ink)]"
         >
           {landingLoop.titleA}
           <span className="block">
             {landingLoop.titleLine2a}
-            <span className="bg-gradient-to-r from-[#2B0F20] to-[#8A2E5E] dark:from-[#FFC24B] dark:to-[#F4664D] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[var(--land-ink)] to-[var(--land-accent)] dark:from-[var(--land-accent)] dark:to-[var(--land-ember)] bg-clip-text text-transparent">
               {landingLoop.titleAccent}
             </span>
           </span>
@@ -65,7 +65,7 @@ export default function SceneLoopAndCta() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ ...MOTION_TIERS.medium, delay: 0.1 }}
-          className="font-body text-base sm:text-lg text-[#522541] dark:text-slate-300 font-normal leading-relaxed text-pretty max-w-xl mt-5"
+          className="font-body text-base sm:text-lg text-[var(--land-soft)] dark:text-[var(--land-soft)] font-normal leading-relaxed text-pretty max-w-xl mt-5"
         >
           {landingLoop.sub}
         </motion.p>
@@ -143,14 +143,14 @@ export default function SceneLoopAndCta() {
                   cx={node.x}
                   cy={node.y}
                   r="9"
-                  className="fill-[#FFFDF7] dark:fill-[#121620] stroke-[#8A2E5E] dark:stroke-[#FFC24B]"
+                   className="fill-[var(--land-ondeep)] dark:fill-[var(--land-deep)] stroke-[var(--land-accent)] dark:stroke-[var(--land-accent)]"
                   strokeWidth="3"
                 />
                 <text
                   x={node.x}
                   y={node.y + (node.above ? -22 : 30)}
                   textAnchor="middle"
-                  className="fill-[#2B0F20] dark:fill-white font-display"
+                  className="fill-[var(--land-ink)] dark:fill-[var(--land-ink)] font-display"
                   fontSize="19"
                   fontWeight="700"
                 >
@@ -160,7 +160,7 @@ export default function SceneLoopAndCta() {
                   x={node.x}
                   y={node.y + (node.above ? -38 : 46)}
                   textAnchor="middle"
-                   className="fill-[#8A2E5E] dark:fill-slate-400"
+                   className="fill-[var(--land-soft)] dark:fill-[var(--land-soft)]"
                   fontSize="11"
                   fontWeight="700"
                   letterSpacing="2"
@@ -187,16 +187,16 @@ export default function SceneLoopAndCta() {
             key={step}
             className="rounded-2xl border border-[#8A2E5E]/15 bg-[#FFFDF7]/70 px-5 py-4 dark:border-white/10 dark:bg-white/[0.03]"
           >
-            <span className="block text-xs font-body font-bold tracking-[0.18em] text-[#8A2E5E] dark:text-[#FFC24B] mb-1">
+            <span className="block text-xs font-body font-bold tracking-[0.18em] text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-1">
               0{i + 1}
             </span>
-            <span className="block font-body text-sm font-normal text-[#2B0F20] dark:text-slate-200 leading-relaxed">
+            <span className="block font-body text-sm font-normal text-[var(--land-ink)] dark:text-[var(--land-soft)] leading-relaxed">
               {step}
             </span>
           </li>
         ))}
       </motion.ol>
-      <p className="text-center text-sm font-body font-normal text-[#522541] dark:text-slate-400 mt-5">
+      <p className="text-center text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)] mt-5">
         {landingLoop.modeLine}
       </p>
 
@@ -208,25 +208,25 @@ export default function SceneLoopAndCta() {
         transition={MOTION_TIERS.medium}
         className="text-center max-w-3xl mx-auto flex flex-col items-center pt-14 sm:pt-20"
       >
-        <h3 className="font-body font-bold tracking-tight text-4xl sm:text-6xl text-[#2B0F20] dark:text-white mb-5">
+        <h3 className="font-body font-bold tracking-tight text-4xl sm:text-6xl text-[var(--land-ink)] dark:text-[var(--land-ink)] mb-5">
           {landingLoop.closingTitleA}
           <span className="block">
             {landingLoop.closingLine2a}
-            <span className="bg-gradient-to-r from-[#2B0F20] to-[#8A2E5E] dark:from-[#FFC24B] dark:to-[#F4664D] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[var(--land-ink)] to-[var(--land-accent)] dark:from-[var(--land-accent)] dark:to-[var(--land-ember)] bg-clip-text text-transparent">
               {landingLoop.closingAccent}
             </span>
             {landingLoop.closingLine2b}
           </span>
         </h3>
 
-        <p className="font-body text-base sm:text-lg text-[#522541] dark:text-slate-300 font-normal leading-relaxed text-pretty mb-8 max-w-lg">
+        <p className="font-body text-base sm:text-lg text-[var(--land-soft)] dark:text-[var(--land-soft)] font-normal leading-relaxed text-pretty mb-8 max-w-lg">
           {landingLoop.closingSub}
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto">
           <Link
             href={landingNav.loginHref}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-10 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[#FFF6DE] bg-[#8A2E5E] dark:bg-white dark:text-[#0B0D12] shadow-lg shadow-[#8A2E5E]/25 dark:shadow-black/30 transition-all duration-200 hover:bg-[#2B0F20] dark:hover:bg-[#FFC24B] hover:scale-[1.03] active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B]"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-10 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[var(--land-onaccent)] bg-[#8A2E5E] dark:bg-white dark:text-[var(--land-deep)] shadow-lg shadow-[#8A2E5E]/25 dark:shadow-black/30 transition-all duration-200 hover:bg-[#2B0F20] dark:hover:bg-[#FFC24B] hover:scale-[1.03] active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B]"
           >
             <span>{landingLoop.closingCta}</span>
             <ArrowRight className="w-4 h-4" />
@@ -234,13 +234,13 @@ export default function SceneLoopAndCta() {
 
           <Link
             href={landingNav.loginHref}
-            className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-4 rounded-full font-body text-sm font-bold text-[#522541] dark:text-slate-300 hover:text-[#2B0F20] dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50"
+            className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-4 rounded-full font-body text-sm font-bold text-[var(--land-soft)] dark:text-[var(--land-soft)] hover:text-[var(--land-ink)] dark:hover:text-[var(--land-ink)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50"
           >
             <span>{landingLoop.closingSecondary}</span>
           </Link>
         </div>
 
-        <p className="mt-6 text-xs font-body font-normal text-[#6E3855] dark:text-slate-400">
+        <p className="mt-6 text-xs font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)]">
           {landingLoop.closingMicro}
         </p>
       </motion.div>

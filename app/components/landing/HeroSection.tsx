@@ -32,7 +32,7 @@ export default function HeroSection() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ ...MOTION_TIERS.fast, delay: 0.05 }}
-        className="text-xs font-body font-bold tracking-[0.28em] uppercase text-[#8A2E5E] dark:text-[#FFC24B] mb-6"
+        className="text-xs font-body font-bold tracking-[0.28em] uppercase text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-6"
       >
         — {landingHero.micro}
       </motion.p>
@@ -42,12 +42,12 @@ export default function HeroSection() {
         initial={{ opacity: 0, y: 28, filter: "blur(12px)" }}
         animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
         transition={{ ...MOTION_TIERS.medium, delay: 0.12 }}
-        className="font-display font-bold sociq-display-xl text-[clamp(3rem,9vw,7rem)] text-[#2B0F20] dark:text-white max-w-6xl"
+        className="font-display font-bold sociq-display-xl text-[clamp(3rem,9vw,7rem)] text-[var(--land-ink)] dark:text-[var(--land-ink)] max-w-6xl"
       >
         {landingHero.titleA}
         <span className="block">
           {landingHero.titleB1}
-          <span className="bg-gradient-to-r from-[#2B0F20] to-[#8A2E5E] dark:from-[#FFC24B] dark:to-[#F4664D] bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-[var(--land-ink)] to-[var(--land-accent)] dark:from-[var(--land-accent)] dark:to-[var(--land-ember)] bg-clip-text text-transparent">
             {landingHero.titleAccent}
           </span>
           {landingHero.titleB2}
@@ -62,17 +62,17 @@ export default function HeroSection() {
           transition={{ ...MOTION_TIERS.medium, delay: 0.3 }}
           className="lg:col-span-5 flex flex-col items-start max-w-xl"
         >
-          <p className="font-body text-lg sm:text-xl text-[#2B0F20] dark:text-slate-200 font-normal leading-relaxed text-pretty mb-4">
+          <p className="font-body text-lg sm:text-xl text-[var(--land-ink)] dark:text-[var(--land-soft)] font-normal leading-relaxed text-pretty mb-4">
             {landingHero.sub}
           </p>
-          <p className="font-body text-base text-[#522541] dark:text-slate-400 font-normal leading-relaxed text-pretty mb-8">
+          <p className="font-body text-base text-[var(--land-soft)] dark:text-[var(--land-soft)] font-normal leading-relaxed text-pretty mb-8">
             {landingHero.define}
           </p>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto">
             <Link
               href={landingNav.loginHref}
-              className="inline-flex items-center justify-center gap-3 px-8 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[#FFF6DE] bg-[#8A2E5E] dark:bg-white dark:text-[#0B0D12] shadow-lg shadow-[#8A2E5E]/25 dark:shadow-black/30 transition-all duration-200 hover:bg-[#2B0F20] dark:hover:bg-[#FFC24B] hover:scale-[1.02] active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B]"
+              className="inline-flex items-center justify-center gap-3 px-8 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[var(--land-onaccent)] bg-[#8A2E5E] dark:bg-white dark:text-[var(--land-deep)] shadow-lg shadow-[#8A2E5E]/25 dark:shadow-black/30 transition-all duration-200 hover:bg-[#2B0F20] dark:hover:bg-[#FFC24B] hover:scale-[1.02] active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B]"
             >
               <span>{landingHero.primaryCta}</span>
               <ArrowRight className="w-4 h-4" />
@@ -80,15 +80,15 @@ export default function HeroSection() {
 
             <a
               href="#scene-persona"
-              className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full font-body text-sm font-bold text-[#522541] dark:text-slate-200 hover:text-[#2B0F20] dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50"
+              className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full font-body text-sm font-bold text-[var(--land-soft)] dark:text-[var(--land-soft)] hover:text-[var(--land-ink)] dark:hover:text-[var(--land-ink)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50"
             >
               <span>{landingHero.secondaryCta}</span>
-              <ArrowDown className="w-4 h-4 text-[#8A2E5E] dark:text-[#FFC24B]" />
+              <ArrowDown className="w-4 h-4 text-[var(--land-soft)] dark:text-[var(--land-accent)]" />
             </a>
           </div>
 
           {/* Proof strip — verified facts only */}
-          <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-body font-bold uppercase tracking-[0.14em] text-[#8A2E5E] dark:text-slate-400">
+          <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-body font-bold uppercase tracking-[0.14em] text-[var(--land-soft)] dark:text-[var(--land-soft)]">
             {landingHero.proof.map((item, i) => (
               <span key={item} className="flex items-center gap-3">
                 {i > 0 && (
@@ -111,7 +111,7 @@ export default function HeroSection() {
           className="lg:col-span-7 lg:pl-8 lg:border-l lg:border-[#8A2E5E]/15 dark:lg:border-white/10"
           aria-live="polite"
         >
-          <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E] dark:text-[#FFC24B] mb-3">
+          <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-3">
             {landingHero.livingTag} ·{" "}
             <AnimatePresence mode="wait">
               <motion.span
@@ -133,13 +133,13 @@ export default function HeroSection() {
                 animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                 exit={{ opacity: 0, y: -14, filter: "blur(6px)" }}
                 transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                className="font-body font-bold text-2xl sm:text-4xl tracking-tight text-[#2B0F20] dark:text-white max-w-2xl"
+                className="font-body font-bold text-2xl sm:text-4xl tracking-tight text-[var(--land-ink)] dark:text-[var(--land-ink)] max-w-2xl"
               >
                 {line.text}
               </motion.p>
             </AnimatePresence>
           </div>
-          <p className="mt-4 text-xs font-body font-normal text-[#6E3855] dark:text-slate-400">
+          <p className="mt-4 text-xs font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)]">
             {landingHero.livingCaption}
           </p>
         </motion.div>

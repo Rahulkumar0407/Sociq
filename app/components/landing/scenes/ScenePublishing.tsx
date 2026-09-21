@@ -38,7 +38,7 @@ export default function ScenePublishing() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={MOTION_TIERS.fast}
-          className="flex items-center gap-3 text-xs font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E] dark:text-[#FFC24B] mb-5"
+          className="flex items-center gap-3 text-xs font-body font-bold tracking-[0.22em] uppercase text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-5"
         >
           <span className="h-[2px] w-7 bg-gradient-to-r from-[#FFC24B] to-[#F4664D]" aria-hidden="true" />
           {landingPublishing.eyebrow}
@@ -49,11 +49,11 @@ export default function ScenePublishing() {
           whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           viewport={{ once: true }}
           transition={MOTION_TIERS.medium}
-          className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl lg:text-7xl text-[#2B0F20] dark:text-white"
+          className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl lg:text-7xl text-[var(--land-ink)] dark:text-[var(--land-ink)]"
         >
           {landingPublishing.titleA}
           <span className="block">
-            <span className="bg-gradient-to-r from-[#2B0F20] to-[#8A2E5E] dark:from-[#FFC24B] dark:to-[#F4664D] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[var(--land-ink)] to-[var(--land-accent)] dark:from-[var(--land-accent)] dark:to-[var(--land-ember)] bg-clip-text text-transparent">
               {landingPublishing.titleAccent}
             </span>{" "}
             {landingPublishing.titleAfterAccent}
@@ -65,7 +65,7 @@ export default function ScenePublishing() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ ...MOTION_TIERS.medium, delay: 0.1 }}
-          className="font-body text-base sm:text-lg text-[#522541] dark:text-slate-300 font-normal leading-relaxed text-pretty max-w-xl mt-5"
+          className="font-body text-base sm:text-lg text-[var(--land-soft)] dark:text-[var(--land-soft)] font-normal leading-relaxed text-pretty max-w-xl mt-5"
         >
           {landingPublishing.sub}
         </motion.p>
@@ -79,10 +79,10 @@ export default function ScenePublishing() {
         transition={MOTION_TIERS.medium}
         className="text-center mb-6"
       >
-        <p className="text-xs font-body font-bold tracking-[0.24em] uppercase text-[#8A2E5E] dark:text-slate-400 mb-3">
+        <p className="text-xs font-body font-bold tracking-[0.24em] uppercase text-[var(--land-soft)] dark:text-[var(--land-soft)] mb-3">
           {landingPublishing.originLabel}
         </p>
-        <p className="font-body font-bold tracking-tight text-xl sm:text-2xl text-[#2B0F20] dark:text-white">
+        <p className="font-body font-bold tracking-tight text-xl sm:text-2xl text-[var(--land-ink)] dark:text-[var(--land-ink)]">
           {landingPublishing.originText}
         </p>
       </motion.div>
@@ -99,7 +99,7 @@ export default function ScenePublishing() {
             className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 py-10 sm:py-12 border-t border-[#8A2E5E]/12 dark:border-white/10 last:border-b"
           >
             <div className="md:col-span-4">
-              <p className="flex items-center gap-3 font-body font-bold tracking-tight text-2xl sm:text-3xl text-[#2B0F20] dark:text-white">
+              <p className="flex items-center gap-3 font-body font-bold tracking-tight text-2xl sm:text-3xl text-[var(--land-ink)] dark:text-[var(--land-ink)]">
                 <span
                   className="w-3 h-3 rounded-full flex-shrink-0"
                   style={{ backgroundColor: channel.color }}
@@ -107,7 +107,7 @@ export default function ScenePublishing() {
                 />
                 {channel.platform}
               </p>
-              <p className="mt-2 text-xs font-body font-bold tracking-[0.2em] uppercase text-[#8A2E5E] dark:text-slate-400">
+              <p className="mt-2 text-xs font-body font-bold tracking-[0.2em] uppercase text-[var(--land-soft)] dark:text-[var(--land-soft)]">
                 {landingPublishing.exampleTag} · {channel.voice} · {channel.limit}
               </p>
             </div>
@@ -119,18 +119,18 @@ export default function ScenePublishing() {
                     {((channel as { slides: readonly string[] }).slides).map((slide) => (
                       <li
                         key={slide}
-                        className="font-body font-bold text-lg sm:text-xl text-[#2B0F20] dark:text-slate-100 leading-[1.5]"
+                        className="font-body font-bold text-lg sm:text-xl text-[var(--land-ink)] dark:text-[var(--land-soft)] leading-[1.5]"
                       >
                         {slide}
                       </li>
                     ))}
                   </ol>
-                  <p className="mt-4 font-body font-normal text-sm text-[#522541] dark:text-slate-300 leading-relaxed">
+                  <p className="mt-4 font-body font-normal text-sm text-[var(--land-soft)] dark:text-[var(--land-soft)] leading-relaxed">
                     {channel.body}
                   </p>
                 </>
               ) : (
-              <div className="font-body font-normal text-lg sm:text-xl text-[#2B0F20] dark:text-slate-100 leading-[1.5]">
+              <div className="font-body font-normal text-lg sm:text-xl text-[var(--land-ink)] dark:text-[var(--land-soft)] leading-[1.5]">
                 {channel.body.split("\n").filter((line) => line.trim().length > 0).map((line, i) => (
                   <p key={i} className={i > 0 ? "mt-4" : undefined}>
                     {line}
@@ -152,7 +152,7 @@ export default function ScenePublishing() {
                   style={{ width: channel.meter }}
                 />
               </div>
-              <p className="mt-2 text-xs font-body font-normal text-[#6E3855] dark:text-slate-400">
+              <p className="mt-2 text-xs font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)]">
                 {channel.limitNote}
               </p>
             </div>
@@ -168,10 +168,10 @@ export default function ScenePublishing() {
         transition={MOTION_TIERS.medium}
         className="max-w-5xl mx-auto w-full mt-16 sm:mt-24 border-t border-[#8A2E5E]/12 dark:border-white/10 pt-10 sm:pt-12"
       >
-        <h3 className="font-body font-bold tracking-tight text-3xl sm:text-5xl text-[#2B0F20] dark:text-white text-balance">
+        <h3 className="font-body font-bold tracking-tight text-3xl sm:text-5xl text-[var(--land-ink)] dark:text-[var(--land-ink)] text-balance">
           {landingPublishing.approvalEyebrow}
         </h3>
-        <p className="font-body text-base sm:text-lg font-normal text-[#522541] dark:text-slate-300 text-pretty max-w-xl mt-4">
+        <p className="font-body text-base sm:text-lg font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)] text-pretty max-w-xl mt-4">
           {landingPublishing.approvalSub}
         </p>
 
@@ -182,18 +182,18 @@ export default function ScenePublishing() {
               authorVoice={`${landingPublishing.channels[0].platform} · ${landingPublishing.exampleTag}`}
             />
             <ol
-              className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-body font-bold uppercase tracking-[0.14em] text-[#522541] dark:text-slate-400"
+              className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-body font-bold uppercase tracking-[0.14em] text-[var(--land-soft)] dark:text-[var(--land-soft)]"
               aria-label="Approval steps"
             >
               {landingPublishing.approvalSteps.map((step, i) => (
                 <li key={step} className="flex items-center gap-3">
                   {i > 0 && (
-                    <span className="text-[#8A2E5E] dark:text-[#FFC24B]" aria-hidden="true">
+                    <span className="text-[var(--land-soft)] dark:text-[var(--land-accent)]" aria-hidden="true">
                       →
                     </span>
                   )}
                   <span>
-                    <span className="text-[#8A2E5E] dark:text-[#FFC24B] mr-1.5">
+                    <span className="text-[var(--land-soft)] dark:text-[var(--land-accent)] mr-1.5">
                       0{i + 1}
                     </span>
                     {step}
@@ -213,7 +213,7 @@ export default function ScenePublishing() {
                 type="button"
                 onClick={approve}
                 disabled={working}
-                className="inline-flex items-center justify-center gap-3 px-10 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[#FFF6DE] bg-[#8A2E5E] dark:bg-white dark:text-[#0B0D12] shadow-lg shadow-[#8A2E5E]/25 dark:shadow-black/30 transition-all duration-200 hover:bg-[#2B0F20] dark:hover:bg-[#FFC24B] hover:scale-[1.03] active:scale-[0.98] disabled:opacity-70 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B]"
+                className="inline-flex items-center justify-center gap-3 px-10 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[var(--land-onaccent)] bg-[#8A2E5E] dark:bg-white dark:text-[var(--land-deep)] shadow-lg shadow-[#8A2E5E]/25 dark:shadow-black/30 transition-all duration-200 hover:bg-[#2B0F20] dark:hover:bg-[#FFC24B] hover:scale-[1.03] active:scale-[0.98] disabled:opacity-70 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B]"
               >
                 {working ? (
                   <>
@@ -236,7 +236,7 @@ export default function ScenePublishing() {
                 {landingPublishing.approvedLabel}
               </motion.p>
             )}
-            <p className="text-xs font-body font-normal text-[#522541] dark:text-slate-400">
+            <p className="text-xs font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)]">
               {approved
                 ? landingPublishing.approvedCaption
                 : landingPublishing.approveHint}
@@ -244,7 +244,7 @@ export default function ScenePublishing() {
           </div>
         </div>
 
-        <p className="mt-8 text-xs font-body font-normal text-[#522541] dark:text-slate-400 text-pretty">
+        <p className="mt-8 text-xs font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)] text-pretty">
           {landingPublishing.apiNote}
         </p>
       </motion.div>

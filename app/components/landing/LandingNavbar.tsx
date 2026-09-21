@@ -28,8 +28,8 @@ export default function LandingNavbar() {
         aria-label="Main Navigation"
         className={`relative overflow-hidden pointer-events-auto rounded-full px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-4 sm:gap-8 transition-all duration-300 ${
           isScrolled
-            ? "bg-[#FFFDF7]/82 dark:bg-[#0B0D12]/80 backdrop-blur-xl border border-[#8A2E5E]/12 dark:border-white/10 text-[#2B0F20] dark:text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),0_14px_34px_-8px_rgba(138,46,94,0.08)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_14px_34px_-8px_rgba(0,0,0,0.55)]"
-            : "bg-[#FFFDF7]/65 dark:bg-[#0B0D12]/60 backdrop-blur-xl border border-[#8A2E5E]/10 dark:border-white/8 text-[#2B0F20] dark:text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_8px_24px_-6px_rgba(138,46,94,0.05)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.1),0_8px_24px_-6px_rgba(0,0,0,0.4)]"
+            ? "bg-[#FFFDF7]/82 dark:bg-[#0B0D12]/80 backdrop-blur-xl border border-[#8A2E5E]/12 dark:border-white/10 text-[var(--land-ink)] dark:text-[var(--land-ink)] shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),0_14px_34px_-8px_rgba(138,46,94,0.08)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_14px_34px_-8px_rgba(0,0,0,0.55)]"
+            : "bg-[#FFFDF7]/65 dark:bg-[#0B0D12]/60 backdrop-blur-xl border border-[#8A2E5E]/10 dark:border-white/8 text-[var(--land-ink)] dark:text-[var(--land-ink)] shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_8px_24px_-6px_rgba(138,46,94,0.05)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.1),0_8px_24px_-6px_rgba(0,0,0,0.4)]"
         }`}
       >
         {/* Subtle Faint Specular Top-Edge Hairline */}
@@ -48,12 +48,12 @@ export default function LandingNavbar() {
         </Link>
 
         {/* Desktop Navigation Links */}
-        <div className="hidden lg:flex items-center gap-7 text-sm font-body font-normal text-[#6E3855] dark:text-slate-300">
+        <div className="hidden lg:flex items-center gap-7 text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)]">
           {navLinks.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="hover:text-[#8A2E5E] dark:hover:text-[#FFC24B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50 rounded-sm"
+              className="hover:text-[var(--land-ink)] dark:hover:text-[var(--land-accent)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50 rounded-sm"
             >
               {link.label}
             </a>
@@ -66,14 +66,14 @@ export default function LandingNavbar() {
 
           <Link
             href={landingNav.loginHref}
-            className="hidden sm:inline-flex text-xs font-body font-normal text-[#6E3855] dark:text-slate-300 hover:text-[#2B0F20] dark:hover:text-white px-2 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50 rounded-sm"
+            className="hidden sm:inline-flex text-xs font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)] hover:text-[var(--land-ink)] dark:hover:text-[var(--land-ink)] px-2 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50 rounded-sm"
           >
             {landingNav.signIn}
           </Link>
 
           <Link
             href={landingNav.loginHref}
-            className="relative overflow-hidden px-4 sm:px-5 py-2.5 bg-[#8A2E5E] dark:bg-white text-[#FFF6DE] dark:text-[#0B0D12] hover:bg-[#2B0F20] dark:hover:bg-[#FFC24B] text-xs font-body font-bold rounded-full transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap shadow-md shadow-[#8A2E5E]/25 hover:scale-[1.02] active:scale-[0.98] border border-[#8A2E5E] dark:border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B]"
+            className="relative overflow-hidden px-4 sm:px-5 py-2.5 bg-[#8A2E5E] dark:bg-white text-[var(--land-onaccent)] dark:text-[var(--land-deep)] hover:bg-[#2B0F20] dark:hover:bg-[#FFC24B] text-xs font-body font-bold rounded-full transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap shadow-md shadow-[#8A2E5E]/25 hover:scale-[1.02] active:scale-[0.98] border border-[#8A2E5E] dark:border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B]"
           >
             <span>{landingNav.cta}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -82,7 +82,7 @@ export default function LandingNavbar() {
           {/* Mobile Menu Trigger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 rounded-full text-[#6E3855] dark:text-slate-300 hover:text-[#2B0F20] dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50"
+            className="lg:hidden p-2 rounded-full text-[var(--land-soft)] dark:text-[var(--land-soft)] hover:text-[var(--land-ink)] dark:hover:text-[var(--land-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50"
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileMenuOpen}
           >
@@ -93,7 +93,7 @@ export default function LandingNavbar() {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="pointer-events-auto fixed inset-x-4 top-20 lg:hidden rounded-3xl bg-[#FFFDF7]/98 dark:bg-[#0B0D12]/95 backdrop-blur-2xl border border-[#8A2E5E]/20 dark:border-white/12 p-6 shadow-2xl flex flex-col gap-5 text-sm font-normal text-[#2B0F20] dark:text-slate-200 animate-in fade-in slide-in-from-top-3 duration-200 z-50">
+        <div className="pointer-events-auto fixed inset-x-4 top-20 lg:hidden rounded-3xl bg-[#FFFDF7]/98 dark:bg-[#0B0D12]/95 backdrop-blur-2xl border border-[#8A2E5E]/20 dark:border-white/12 p-6 shadow-2xl flex flex-col gap-5 text-sm font-normal text-[var(--land-ink)] dark:text-[var(--land-soft)] animate-in fade-in slide-in-from-top-3 duration-200 z-50">
           <div className="flex items-center justify-between pb-3 border-b border-[#8A2E5E]/10 dark:border-white/10">
             <SociqLogo variant="full" size="sm" />
             <ThemeToggle />
@@ -105,7 +105,7 @@ export default function LandingNavbar() {
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5 hover:text-[#8A2E5E] dark:hover:text-[#FFC24B] transition-colors"
+                className="py-1.5 hover:text-[var(--land-ink)] dark:hover:text-[var(--land-accent)] transition-colors"
               >
                 {link.label}
               </a>
@@ -116,7 +116,7 @@ export default function LandingNavbar() {
             <Link
               href={landingNav.loginHref}
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full py-3.5 bg-[#8A2E5E] dark:bg-white text-[#FFF6DE] dark:text-[#0B0D12] font-body font-bold rounded-2xl text-center text-xs flex items-center justify-center gap-2 shadow-md"
+              className="w-full py-3.5 bg-[#8A2E5E] dark:bg-white text-[var(--land-onaccent)] dark:text-[var(--land-deep)] font-body font-bold rounded-2xl text-center text-xs flex items-center justify-center gap-2 shadow-md"
             >
               <span>Create your persona</span>
               <ArrowRight className="w-4 h-4" />

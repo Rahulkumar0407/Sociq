@@ -16,7 +16,7 @@ export default function SceneCreation() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={MOTION_TIERS.fast}
-          className="flex items-center justify-center gap-3 text-xs font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E] dark:text-[#FFC24B] mb-4"
+          className="flex items-center justify-center gap-3 text-xs font-body font-bold tracking-[0.22em] uppercase text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-4"
         >
           <span className="h-[2px] w-7 bg-gradient-to-r from-[#FFC24B] to-[#F4664D]" aria-hidden="true" />
           {landingCreation.eyebrow}
@@ -27,12 +27,12 @@ export default function SceneCreation() {
           whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           viewport={{ once: true }}
           transition={MOTION_TIERS.medium}
-          className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl lg:text-7xl text-[#2B0F20] dark:text-white"
+          className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl lg:text-7xl text-[var(--land-ink)] dark:text-[var(--land-ink)]"
         >
           {landingCreation.titleA}
           <span className="block">
             {landingCreation.titleBeforeAccent}
-            <span className="bg-gradient-to-r from-[#2B0F20] to-[#8A2E5E] dark:from-[#FFC24B] dark:to-[#F4664D] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[var(--land-ink)] to-[var(--land-accent)] dark:from-[var(--land-accent)] dark:to-[var(--land-ember)] bg-clip-text text-transparent">
               {landingCreation.titleAccent}
             </span>
           </span>
@@ -48,10 +48,10 @@ export default function SceneCreation() {
           viewport={{ once: true, margin: "-60px" }}
           transition={MOTION_TIERS.medium}
         >
-          <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E] dark:text-slate-400 mb-3">
+          <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[var(--land-soft)] dark:text-[var(--land-soft)] mb-3">
             {landingCreation.rawLabel}
           </p>
-          <p className="font-body font-normal text-xl sm:text-2xl text-[#2B0F20] dark:text-white leading-snug text-pretty">
+          <p className="font-body font-normal text-xl sm:text-2xl text-[var(--land-ink)] dark:text-[var(--land-ink)] leading-snug text-pretty">
             {landingCreation.rawText}
           </p>
         </motion.div>
@@ -65,10 +65,10 @@ export default function SceneCreation() {
           viewport={{ once: true, margin: "-60px" }}
           transition={MOTION_TIERS.medium}
         >
-          <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E] dark:text-slate-400 mb-3">
+          <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[var(--land-soft)] dark:text-[var(--land-soft)] mb-3">
             {landingCreation.lensLabel}
           </p>
-          <p className="font-body font-bold tracking-tight text-2xl sm:text-4xl text-[#2B0F20] dark:text-[#FFC24B]">
+          <p className="font-body font-bold tracking-tight text-2xl sm:text-4xl text-[var(--land-ink)] dark:text-[var(--land-accent)]">
             {landingCreation.lensVoice}
           </p>
         </motion.div>
@@ -83,15 +83,15 @@ export default function SceneCreation() {
           transition={MOTION_TIERS.slow}
           className="w-full text-center relative"
         >
-          <p className="flex items-center justify-center gap-3 text-xs font-body font-bold tracking-[0.2em] uppercase text-[#8A2E5E] dark:text-[#FFC24B] mb-6">
+          <p className="flex items-center justify-center gap-3 text-xs font-body font-bold tracking-[0.2em] uppercase text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-6">
             {landingCreation.finishedLabel}
             <span className="w-1 h-1 rounded-full bg-[#F4664D]" aria-hidden="true" />
-            <span className="text-[#065F46] dark:text-emerald-400">
+            <span className="text-[var(--land-ok)] dark:text-emerald-400">
               {landingCreation.finishedMeta}
             </span>
           </p>
 
-          <h3 className="font-body font-bold tracking-tight text-3xl sm:text-5xl text-[#2B0F20] dark:text-white mb-7 max-w-4xl mx-auto text-balance">
+          <h3 className="font-body font-bold tracking-tight text-3xl sm:text-5xl text-[var(--land-ink)] dark:text-[var(--land-ink)] mb-7 max-w-4xl mx-auto text-balance">
             {landingCreation.finishedText}
           </h3>
         </motion.div>

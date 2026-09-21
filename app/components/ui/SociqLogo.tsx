@@ -30,8 +30,8 @@ export default function SociqLogo({
     theme === "dark"
       ? "text-white fill-white"
       : theme === "light"
-      ? "text-[#8A2E5E] fill-[#8A2E5E]"
-      : "text-[#8A2E5E] dark:text-white fill-[#8A2E5E] dark:fill-white";
+      ? "text-[var(--land-accent)] fill-[var(--land-accent)]"
+      : "text-[var(--land-accent)] dark:text-[var(--land-ink)] fill-[var(--land-accent)] dark:fill-[var(--land-ink)]";
 
   // Gradient definitions for the 3D ribbon S-mark in Solar Flare colors
   const SMarkSvg = (

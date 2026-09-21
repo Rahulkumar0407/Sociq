@@ -23,7 +23,7 @@ export default function SceneFaq() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={MOTION_TIERS.fast}
-              className="flex items-center gap-3 text-xs font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E] dark:text-[#FFC24B] mb-5"
+              className="flex items-center gap-3 text-xs font-body font-bold tracking-[0.22em] uppercase text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-5"
             >
               <span className="h-[2px] w-7 bg-gradient-to-r from-[#FFC24B] to-[#F4664D]" aria-hidden="true" />
               {landingFaq.eyebrow}
@@ -34,12 +34,12 @@ export default function SceneFaq() {
               whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               viewport={{ once: true }}
               transition={MOTION_TIERS.medium}
-              className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl text-[#2B0F20] dark:text-white"
+              className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl text-[var(--land-ink)] dark:text-[var(--land-ink)]"
             >
               {landingFaq.titleA}
               <span className="block">
                 {landingFaq.titleBeforeAccent}
-                <span className="bg-gradient-to-r from-[#2B0F20] to-[#8A2E5E] dark:from-[#FFC24B] dark:to-[#F4664D] bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-[var(--land-ink)] to-[var(--land-accent)] dark:from-[var(--land-accent)] dark:to-[var(--land-ember)] bg-clip-text text-transparent">
                   {landingFaq.titleAccent}
                 </span>
               </span>
@@ -69,8 +69,8 @@ export default function SceneFaq() {
                   <span
                     className={`font-body font-bold text-xl sm:text-2xl tracking-tight transition-colors duration-300 ${
                       isOpen
-                        ? "text-[#2B0F20] dark:text-white"
-                        : "text-[#2B0F20] dark:text-white group-hover:text-[#2B0F20] dark:group-hover:text-white"
+                        ? "text-[var(--land-ink)] dark:text-[var(--land-ink)]"
+                        : "text-[var(--land-ink)] dark:text-[var(--land-ink)] group-hover:text-[var(--land-ink)] dark:group-hover:text-[var(--land-ink)]"
                     }`}
                   >
                     {item.q}
@@ -78,8 +78,8 @@ export default function SceneFaq() {
                   <span
                     className={`w-9 h-9 rounded-full border flex items-center justify-center flex-shrink-0 transition-all duration-300 ${
                       isOpen
-                        ? "bg-[#2B0F20] dark:bg-white border-[#2B0F20] dark:border-white text-[#FFF6DE] dark:text-[#0B0D12] rotate-45"
-                        : "border-[#8A2E5E]/20 dark:border-white/15 text-[#8A2E5E] dark:text-slate-300"
+                        ? "bg-[var(--land-ink)] dark:bg-[var(--land-ink)] border-[var(--land-ink)] dark:border-[var(--land-ink)] text-[var(--land-ondeep)] dark:text-[var(--land-deep)] rotate-45"
+                        : "border-[#8A2E5E]/20 dark:border-white/15 text-[var(--land-soft)] dark:text-[var(--land-soft)]"
                     }`}
                   >
                     <Plus className="w-4 h-4" />
@@ -94,7 +94,7 @@ export default function SceneFaq() {
                       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                       className="overflow-hidden"
                     >
-                      <p className="font-body text-base sm:text-lg font-normal text-[#522541] dark:text-slate-300 leading-relaxed text-pretty pb-7 pr-4 sm:pr-16 max-w-[60ch]">
+                      <p className="font-body text-base sm:text-lg font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)] leading-relaxed text-pretty pb-7 pr-4 sm:pr-16 max-w-[60ch]">
                         {item.a}
                       </p>
                     </motion.div>

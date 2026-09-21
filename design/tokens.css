@@ -151,6 +151,23 @@
   --sociq-lh-body: 1.55;
   --sociq-measure-body-max: 60ch;
 
+  /* ─── Landing Text Tokens (sole text colors on landing) ───────────────
+   * Light: ink primary, soft-ink secondary (same plum-ink family).
+   * Violet accent is display-size only on cream/amber, never body text.
+   * Dark: warm cream primary, warm tan secondary (≥9:1 on every dark
+   * zone), amber accent. No slate/gray, no plum text in dark mode.
+   * onaccent/ondeep pair with solid violet/deep surfaces. */
+  --land-ink: #2B0F20;
+  --land-soft: #3D1529;
+  --land-accent: #8A2E5E;
+  --land-ember: #F4664D;
+  --land-onaccent: #FFF6DE;
+  --land-deep: #140B12;
+  --land-ondeep: #FFF6DE;
+  --land-ondeep-soft: #F4DDBB;
+  --land-ondeep-accent: #FFC24B;
+  --land-ok: #05573A;
+
   /* ─── Motion Timings & Easings ───────────────────────────────────────── */
   --sociq-motion-fast: 150ms;
   --sociq-motion-normal: 250ms;
@@ -205,4 +222,11 @@
   --sociq-platform-threads: #F0F2F5;
   --sociq-platform-threads-soft: rgba(255, 255, 255, 0.08);
   --sociq-platform-threads-border: rgba(255, 255, 255, 0.14);
+
+  /* ─── Landing Text Tokens (dark: warm cream/tan, amber accent) ───────── */
+  --land-ink: #FFF6DE;
+  --land-soft: #F4DDBB;
+  --land-accent: #FFC24B;
+  --land-ember: #F4664D;
+  --land-ok: #34D399;
 }

@@ -8,7 +8,7 @@ export default function LandingFooter() {
   return (
     <footer
       id="footer"
-      className="relative bg-[#07090D] text-white py-16 sm:py-20 border-t border-slate-800/80 transition-colors duration-200"
+      className="relative bg-[var(--land-deep)] text-[var(--land-ondeep)] py-16 sm:py-20 border-t border-slate-800/80 transition-colors duration-200"
     >
       <div className="max-w-[1280px] mx-auto px-6 sm:px-8 lg:px-12 w-full flex flex-col gap-12">
         {/* Top Grid */}
@@ -22,7 +22,7 @@ export default function LandingFooter() {
             >
               <SociqLogo variant="full" size="md" theme="dark" />
             </Link>
-            <p className="text-sm sm:text-base text-slate-400 max-w-sm leading-relaxed font-body font-normal text-pretty">
+            <p className="text-sm sm:text-base text-[var(--land-ondeep-soft)] max-w-sm leading-relaxed font-body font-normal text-pretty">
               {landingFooter.tagline}
             </p>
           </div>
@@ -31,14 +31,14 @@ export default function LandingFooter() {
           <div className="md:col-span-6 grid grid-cols-2 gap-8 text-sm font-body">
             {/* Product Links */}
             <div className="flex flex-col gap-2.5">
-              <span className="text-white font-bold mb-1 uppercase tracking-wider text-xs">
+              <span className="text-[var(--land-ondeep)] font-bold mb-1 uppercase tracking-wider text-xs">
                 {landingFooter.productTitle}
               </span>
               {landingFooter.productLinks.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
-                  className="text-slate-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 rounded-sm"
+                  className="text-[var(--land-ondeep-soft)] hover:text-[var(--land-ondeep)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 rounded-sm"
                 >
                   {link.label}
                 </a>
@@ -47,17 +47,17 @@ export default function LandingFooter() {
 
             {/* Channels */}
             <div className="flex flex-col gap-2.5">
-              <span className="text-white font-bold mb-1 uppercase tracking-wider text-xs">
+              <span className="text-[var(--land-ondeep)] font-bold mb-1 uppercase tracking-wider text-xs">
                 {landingFooter.platformsTitle}
               </span>
               {landingFooter.platforms.map((platform) => (
-                <span key={platform} className="text-slate-400">
+                <span key={platform} className="text-[var(--land-ondeep-soft)]">
                   {platform}
                 </span>
               ))}
               <Link
                 href={landingNav.loginHref}
-                className="text-[#FFC24B] hover:underline font-bold transition-colors pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 rounded-sm"
+                className="text-[var(--land-ondeep-accent)] hover:underline font-bold transition-colors pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 rounded-sm"
               >
                 {landingFooter.openCta}
               </Link>
@@ -66,7 +66,7 @@ export default function LandingFooter() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 font-body text-xs font-normal text-slate-400">
+        <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 font-body text-xs font-normal text-[var(--land-ondeep-soft)]">
           <span>{landingFooter.rights}</span>
           <span>{landingFooter.sampleNote}</span>
         </div>

@@ -84,7 +84,7 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
       className={`group relative inline-flex items-center justify-center w-8 h-8 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B] overflow-hidden ${
         isDark
           ? "bg-white/10 text-white hover:bg-white/20 border border-white/15"
-          : "bg-[#FFF6DE]/90 text-[#2B0F20] hover:bg-[#F9EED4] border border-[#8A2E5E]/15 shadow-xs"
+          : "bg-[#FFF6DE]/90 text-[var(--land-ink)] hover:bg-[#F9EED4] border border-[#8A2E5E]/15 shadow-xs"
       } ${className}`}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
       title={isDark ? "Switch to light theme" : "Switch to dark theme"}
