@@ -37,8 +37,7 @@ export const landingHero = {
   titleB1: "from a ",
   titleAccent: "blank",
   titleB2: " page.",
-  sub: "SOCIQ finds ideas worth talking about, writes posts in your voice,",
-  subBold: "and gets them ready for LinkedIn, Instagram, and X.",
+  sub: "SOCIQ finds ideas worth talking about, writes posts in your voice, and gets them ready for LinkedIn, Instagram, and X.",
   define:
     "It's an AI persona: a digital version of your voice, interests, and limits.",
   primaryCta: "Create your persona",

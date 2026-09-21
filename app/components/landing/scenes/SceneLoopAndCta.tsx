@@ -208,7 +208,7 @@ export default function SceneLoopAndCta() {
         transition={MOTION_TIERS.medium}
         className="text-center max-w-3xl mx-auto flex flex-col items-center pt-14 sm:pt-20"
       >
-        <h3 className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl text-[#2B0F20] dark:text-white mb-5">
+        <h3 className="font-body font-bold tracking-tight text-4xl sm:text-6xl text-[#2B0F20] dark:text-white mb-5">
           {landingLoop.closingTitleA}
           <span className="block">
             {landingLoop.closingLine2a}

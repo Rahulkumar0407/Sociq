@@ -82,7 +82,7 @@ export default function ScenePublishing() {
         <p className="text-xs font-body font-bold tracking-[0.24em] uppercase text-[#8A2E5E]/70 dark:text-slate-500 mb-3">
           {landingPublishing.originLabel}
         </p>
-        <p className="font-display font-bold sociq-display-md text-xl sm:text-2xl text-[#2B0F20] dark:text-white">
+        <p className="font-body font-bold tracking-tight text-xl sm:text-2xl text-[#2B0F20] dark:text-white">
           {landingPublishing.originText}
         </p>
       </motion.div>
@@ -99,7 +99,7 @@ export default function ScenePublishing() {
             className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 py-10 sm:py-12 border-t border-[#8A2E5E]/12 dark:border-white/10 last:border-b"
           >
             <div className="md:col-span-4">
-              <p className="flex items-center gap-3 font-display font-bold sociq-display-md text-3xl sm:text-4xl text-[#2B0F20] dark:text-white">
+              <p className="flex items-center gap-3 font-body font-bold tracking-tight text-2xl sm:text-3xl text-[#2B0F20] dark:text-white">
                 <span
                   className="w-3 h-3 rounded-full flex-shrink-0"
                   style={{ backgroundColor: channel.color }}
@@ -186,7 +186,7 @@ export default function ScenePublishing() {
               return (
                 <div key={step} className="relative flex flex-col items-center text-center gap-3">
                   <span
-                    className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-sm border transition-colors duration-500 ${
+                    className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center font-body font-bold text-sm border transition-colors duration-500 ${
                       reached
                         ? "bg-emerald-500 border-emerald-500 text-white"
                         : isApproveNode

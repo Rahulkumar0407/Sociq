@@ -105,7 +105,7 @@ export default function SceneDiscovery() {
                   </span>
                 </span>
                 <span
-                  className={`block font-display font-bold sociq-display-md text-xl sm:text-3xl transition-colors duration-300 ${
+                  className={`block font-body font-bold tracking-tight text-xl sm:text-3xl transition-colors duration-300 ${
                     isActive
                       ? "text-[#2B0F20] dark:text-white"
                       : "text-[#2B0F20]/70 dark:text-white/70"

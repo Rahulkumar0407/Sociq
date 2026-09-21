@@ -54,15 +54,14 @@ export default function ScenePersona() {
                 whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                 viewport={{ once: true, margin: "-60px" }}
                 transition={{ ...MOTION_TIERS.medium, delay: 0.12 + i * 0.12 }}
-                className={`font-display font-bold sociq-display-md text-[clamp(2.8rem,7vw,6rem)] ${
-                  i === 1
-                    ? "bg-gradient-to-r from-[#2B0F20] to-[#8A2E5E] dark:from-[#FFC24B] dark:to-[#F4664D] bg-clip-text text-transparent sm:pl-10"
-                    : "text-[#2B0F20] dark:text-white"
-                }`}
+                className="font-body font-bold tracking-tight text-[clamp(1.75rem,4.5vw,3rem)] text-[#2B0F20] dark:text-white"
               >
                 {word}
                 {i < landingPersona.voice.length - 1 && (
-                  <span className="text-[#F4664D] mx-1" aria-hidden="true">·</span>
+                  <span
+                    className="inline-block w-2 h-2 rounded-full bg-[#F4664D] mx-4 align-middle"
+                    aria-hidden="true"
+                  />
                 )}
               </motion.p>
             ))}
@@ -77,12 +76,15 @@ export default function ScenePersona() {
               <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E]/80 dark:text-slate-400 mb-3">
                 {landingPersona.listeningLabel}
               </p>
-              <p className="font-display font-bold sociq-display-md text-lg sm:text-2xl text-[#2B0F20] dark:text-white">
+              <p className="font-body font-bold tracking-tight text-lg sm:text-2xl text-[#2B0F20] dark:text-white">
                 {landingPersona.listening.map((t, i) => (
                   <span key={t}>
                     {t}
                     {i < landingPersona.listening.length - 1 && (
-                      <span className="text-[#F4664D] mx-2" aria-hidden="true">/</span>
+                      <span
+                        className="inline-block w-1.5 h-1.5 rounded-full bg-[#F4664D] mx-3 align-middle"
+                        aria-hidden="true"
+                      />
                     )}
                   </span>
                 ))}

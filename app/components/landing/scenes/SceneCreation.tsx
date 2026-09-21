@@ -68,7 +68,7 @@ export default function SceneCreation() {
           <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E] dark:text-slate-400 mb-3">
             {landingCreation.lensLabel}
           </p>
-          <p className="font-display font-bold sociq-display-md text-2xl sm:text-4xl text-[#2B0F20] dark:text-[#FFC24B]">
+          <p className="font-body font-bold tracking-tight text-2xl sm:text-4xl text-[#2B0F20] dark:text-[#FFC24B]">
             {landingCreation.lensVoice}
           </p>
         </motion.div>
@@ -91,7 +91,7 @@ export default function SceneCreation() {
             </span>
           </p>
 
-          <h3 className="font-display font-bold sociq-display-lg text-3xl sm:text-5xl lg:text-6xl text-[#2B0F20] dark:text-white mb-7 max-w-4xl mx-auto text-balance">
+          <h3 className="font-body font-bold tracking-tight text-3xl sm:text-5xl text-[#2B0F20] dark:text-white mb-7 max-w-4xl mx-auto text-balance">
             {landingCreation.finishedText}
           </h3>
         </motion.div>

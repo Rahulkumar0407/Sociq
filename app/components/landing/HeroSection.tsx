@@ -62,13 +62,10 @@ export default function HeroSection() {
           transition={{ ...MOTION_TIERS.medium, delay: 0.3 }}
           className="lg:col-span-5 flex flex-col items-start max-w-xl"
         >
-          <p className="font-body text-base sm:text-lg lg:text-xl text-[#522541] dark:text-slate-300 font-normal leading-relaxed text-pretty mb-4">
-            {landingHero.sub}{" "}
-            <strong className="font-bold text-[#2B0F20] dark:text-white">
-              {landingHero.subBold}
-            </strong>
+          <p className="font-body text-lg sm:text-xl text-[#2B0F20] dark:text-slate-200 font-normal leading-relaxed text-pretty mb-4">
+            {landingHero.sub}
           </p>
-          <p className="font-body text-sm sm:text-base text-[#8A2E5E] dark:text-[#FFC24B] font-normal leading-relaxed text-pretty mb-8">
+          <p className="font-body text-base text-[#522541] dark:text-slate-400 font-normal leading-relaxed text-pretty mb-8">
             {landingHero.define}
           </p>
 
@@ -136,7 +133,7 @@ export default function HeroSection() {
                 animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                 exit={{ opacity: 0, y: -14, filter: "blur(6px)" }}
                 transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                className="font-display font-bold sociq-display-md text-3xl sm:text-5xl text-[#2B0F20] dark:text-white max-w-2xl"
+                className="font-body font-bold text-2xl sm:text-4xl tracking-tight text-[#2B0F20] dark:text-white max-w-2xl"
               >
                 {line.text}
               </motion.p>

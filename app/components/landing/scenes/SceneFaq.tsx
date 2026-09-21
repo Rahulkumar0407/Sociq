@@ -67,7 +67,7 @@ export default function SceneFaq() {
                   className="w-full flex items-center justify-between gap-6 py-6 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4664D]/60 rounded-sm group"
                 >
                   <span
-                    className={`font-display font-bold text-xl sm:text-2xl tracking-tight transition-colors duration-300 ${
+                    className={`font-body font-bold text-xl sm:text-2xl tracking-tight transition-colors duration-300 ${
                       isOpen
                         ? "text-[#2B0F20] dark:text-white"
                         : "text-[#2B0F20]/75 dark:text-white/75 group-hover:text-[#2B0F20] dark:group-hover:text-white"
