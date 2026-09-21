@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { MOTION_TIERS, SociqFlowPath } from "@/app/components/ui/sociq-primitives";
+import { MOTION_TIERS } from "@/app/components/ui/sociq-primitives";
 import { landingHero, landingNav } from "@/content/landing";
 
 export default function HeroSection() {
@@ -146,11 +146,6 @@ export default function HeroSection() {
             {landingHero.livingCaption}
           </p>
         </motion.div>
-      </div>
-
-      {/* Flow thread into Scene 01 */}
-      <div className="w-full mt-10 sm:mt-16">
-        <SociqFlowPath height={140} />
       </div>
     </section>
   );

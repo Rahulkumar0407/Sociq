@@ -124,26 +124,27 @@
   --sociq-font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* ─── Landing Type Scale (single source of truth) ──────────────────────
-   * display-xl: hero H1            — 700 / lh 0.94 / track -0.045 / ≤16ch
-   * display-lg: scene H2 + closing — 700 / lh 0.98 / track -0.04  / ≤16ch
-   * display-md: voice, platforms,  — 700 / lh 1.05 / track -0.03  / ≤24ch
-   *             statements, rows
+   * display-xl: hero H1            — 700 / lh 0.94 / track -0.02  / ≤16ch
+   * display-lg: scene H2 + closing — 700 / lh 0.98 / track -0.015 / ≤16ch
+   * display-md: voice, statements  — 700 / lh 1.05 / track -0.01  / ≤24ch
+   *   (≥40px text only; everything smaller uses letter-spacing 0)
    * title:      loop labels, panel — 700 / lh 1.2  / track -0.01
    *   titles
-   * body-lg/body: subs + copy      — 400 / lh 1.6/1.55 / track 0 / 45–60ch
+   * body-lg/body: subs + copy      — 400 / lh 1.6/1.5 / track 0 / 45–60ch
    * caption:    meters, meta       — 400 / lh 1.4  / min 12px
    * label:      eyebrows, tags     — 700 / lh 1.0  / uppercase +0.22em / min 12px
+   * All display tiers add word-spacing 0.06em (see utilities).
    * Weights used on landing: 700 (display/label/CTA/emphasis) + 400 (body).
    * Display utilities (.sociq-display-*) live in app/globals.css and read
    * these variables, so token and class cannot drift apart. */
   --sociq-type-display-weight: 700;
   --sociq-type-body-weight: 400;
   --sociq-lh-xl: 0.94;
-  --sociq-tr-xl: -0.045em;
+  --sociq-tr-xl: -0.02em;
   --sociq-lh-lg: 0.98;
-  --sociq-tr-lg: -0.04em;
+  --sociq-tr-lg: -0.015em;
   --sociq-lh-md: 1.05;
-  --sociq-tr-md: -0.03em;
+  --sociq-tr-md: -0.01em;
   --sociq-lh-title: 1.2;
   --sociq-tr-title: -0.01em;
   --sociq-lh-body-lg: 1.6;

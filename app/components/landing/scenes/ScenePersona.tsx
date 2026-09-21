@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { MOTION_TIERS, SociqFlowPath } from "@/app/components/ui/sociq-primitives";
+import { MOTION_TIERS } from "@/app/components/ui/sociq-primitives";
 import { landingPersona } from "@/content/landing";
 
 export default function ScenePersona() {
@@ -38,7 +38,7 @@ export default function ScenePersona() {
             {landingPersona.sub}
           </p>
 
-          <p className="inline-flex items-center gap-2 text-xs font-body font-bold text-emerald-700 dark:text-emerald-400">
+          <p className="inline-flex items-center gap-2 text-xs font-body font-bold text-[#065F46] dark:text-emerald-400">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             {landingPersona.status}
           </p>
@@ -46,13 +46,6 @@ export default function ScenePersona() {
 
         {/* Right: the identity itself — voice as monumental type */}
         <div className="lg:col-span-7 relative flex flex-col justify-center lg:pl-8 overflow-visible">
-          <span
-            className="sociq-ghost-word pointer-events-none absolute -top-8 right-0 font-display font-bold uppercase leading-none text-[clamp(5rem,14vw,12rem)] tracking-tight"
-            aria-hidden="true"
-          >
-            {landingPersona.ghost}
-          </span>
-
           <div className="relative">
             {landingPersona.voice.map((word, i) => (
               <motion.p
@@ -61,7 +54,7 @@ export default function ScenePersona() {
                 whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                 viewport={{ once: true, margin: "-60px" }}
                 transition={{ ...MOTION_TIERS.medium, delay: 0.12 + i * 0.12 }}
-                className={`font-display font-bold sociq-display-md tracking-tight text-[clamp(2.8rem,7vw,6rem)] ${
+                className={`font-display font-bold sociq-display-md text-[clamp(2.8rem,7vw,6rem)] ${
                   i === 1
                     ? "bg-gradient-to-r from-[#2B0F20] to-[#8A2E5E] dark:from-[#FFC24B] dark:to-[#F4664D] bg-clip-text text-transparent sm:pl-10"
                     : "text-[#2B0F20] dark:text-white"
@@ -69,7 +62,7 @@ export default function ScenePersona() {
               >
                 {word}
                 {i < landingPersona.voice.length - 1 && (
-                  <span className="text-[#F4664D]" aria-hidden="true">.</span>
+                  <span className="text-[#F4664D] mx-1" aria-hidden="true">·</span>
                 )}
               </motion.p>
             ))}
@@ -102,10 +95,7 @@ export default function ScenePersona() {
         </div>
       </div>
 
-      {/* Flow thread into Scene 02 */}
-      <div className="w-full mt-10 sm:mt-16 lg:mt-24">
-        <SociqFlowPath height={140} flip />
-      </div>
+      {/* Flow into Scene 02 follows the page rhythm — no trailing ornament. */}
     </section>
   );
 }

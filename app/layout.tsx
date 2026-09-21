@@ -48,7 +48,11 @@ export default function RootLayout({
         />
         <link
           rel="stylesheet"
-          href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&f[]=satoshi@400,700&display=swap"
+          href="https://api.fontshare.com/v2/css?f[]=clash-display@700&display=swap"
+        />
+        <link
+          rel="stylesheet"
+          href="https://api.fontshare.com/v2/css?f[]=satoshi@400,700&display=swap"
         />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-200">

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Check } from "lucide-react";
-import { MOTION_TIERS, SociqFlowPath } from "@/app/components/ui/sociq-primitives";
+import { MOTION_TIERS } from "@/app/components/ui/sociq-primitives";
 import { landingPublishing } from "@/content/landing";
 
 export default function ScenePublishing() {
@@ -87,16 +87,6 @@ export default function ScenePublishing() {
         </p>
       </motion.div>
 
-      {/* Branching conduit: one becomes three */}
-      <div className="w-full max-w-2xl mx-auto h-14 flex justify-center items-center pointer-events-none mb-4" aria-hidden="true">
-        <svg className="w-full h-full" viewBox="0 0 600 56" fill="none" preserveAspectRatio="xMidYMid meet">
-          <line x1="300" y1="0" x2="300" y2="18" stroke="rgba(138, 46, 94, 0.3)" strokeWidth="2" />
-          <path d="M300,18 C300,40 110,22 110,56" stroke="rgba(138, 46, 94, 0.22)" strokeWidth="2" />
-          <line x1="300" y1="18" x2="300" y2="56" stroke="rgba(244, 102, 77, 0.45)" strokeWidth="2" />
-          <path d="M300,18 C300,40 490,22 490,56" stroke="rgba(138, 46, 94, 0.22)" strokeWidth="2" />
-        </svg>
-      </div>
-
       {/* Channel-native expressions — distinct voices, no boxes */}
       <div className="max-w-5xl mx-auto w-full">
         {landingPublishing.channels.map((channel, idx) => (
@@ -122,11 +112,13 @@ export default function ScenePublishing() {
               </p>
             </div>
             <div className="md:col-span-8">
-              <p
-                className={`font-display font-bold sociq-display-md text-[#2B0F20] dark:text-slate-100 whitespace-pre-line ${channel.scale}`}
-              >
-                {channel.body}
-              </p>
+              <div className="font-body font-normal text-lg sm:text-xl text-[#2B0F20] dark:text-slate-100 leading-[1.5]">
+                {channel.body.split("\n").filter((line) => line.trim().length > 0).map((line, i) => (
+                  <p key={i} className={i > 0 ? "mt-4" : undefined}>
+                    {line}
+                  </p>
+                ))}
+              </div>
               <div className="h-[3px] rounded-full bg-black/[0.07] dark:bg-white/10 overflow-hidden mt-6 max-w-xs">
                 <motion.div
                   initial={{ scaleX: 0 }}
@@ -239,11 +231,6 @@ export default function ScenePublishing() {
           {landingPublishing.apiNote}
         </p>
       </motion.div>
-
-      {/* Flow thread into Scene 05 */}
-      <div className="w-full mt-10 sm:mt-16 lg:mt-24">
-        <SociqFlowPath height={140} flip />
-      </div>
     </section>
   );
 }

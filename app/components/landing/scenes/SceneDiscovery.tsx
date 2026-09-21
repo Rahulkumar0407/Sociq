@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { MOTION_TIERS, SociqFlowPath } from "@/app/components/ui/sociq-primitives";
+import { MOTION_TIERS } from "@/app/components/ui/sociq-primitives";
 import { landingDiscovery } from "@/content/landing";
 
 const selectedIndex = landingDiscovery.signals.findIndex(
@@ -102,7 +102,7 @@ export default function SceneDiscovery() {
                 >
                   {signal.text}
                 </span>
-                <span className="block min-h-[1.25rem] mt-2 text-xs font-body font-normal text-emerald-700 dark:text-emerald-400">
+                <span className="block min-h-[1.25rem] mt-2 text-xs font-body font-normal text-[#065F46] dark:text-emerald-400">
                   {isActive && "selected" in signal && signal.selected
                     ? landingDiscovery.scoreCaption
                     : ""}
@@ -119,11 +119,6 @@ export default function SceneDiscovery() {
             </motion.button>
           );
         })}
-      </div>
-
-      {/* Flow thread into Scene 03 */}
-      <div className="w-full mt-10 sm:mt-16 lg:mt-24">
-        <SociqFlowPath height={140} />
       </div>
     </section>
   );

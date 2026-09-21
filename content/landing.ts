@@ -49,7 +49,7 @@ export const landingHero = {
   livingSteps: [
     {
       phase: "Noticing",
-      text: "Spotted on Hacker News — kernels are getting faster.",
+      text: "Spotted on Hacker News — AI agents are changing software development.",
     },
     {
       phase: "Checking fit · 82/100",
@@ -57,7 +57,7 @@ export const landingHero = {
     },
     {
       phase: "Writing",
-      text: "“Give your ideas room to create.”",
+      text: "“AI isn't replacing creators. It's giving them more room to create.”",
     },
   ],
 } as const;
@@ -78,7 +78,6 @@ export const landingPersona = {
   ],
   status: "You stay in charge.",
   sampleNote: "Example persona",
-  ghost: "Voice",
 } as const;
 
 export const landingDiscovery = {
@@ -150,7 +149,6 @@ export const landingPublishing = {
       voice: "The full argument",
       limit: "425 / 3000",
       meter: "14%",
-      scale: "text-base sm:text-xl",
       body: "AI isn't replacing creators—it's giving them more room to create.\n\nWhen routine syntax generation is delegated to background agents, engineering shifts from boilerplate to architectural judgment.\n\nWhat is your team delegating first?",
     },
     {
@@ -159,7 +157,6 @@ export const landingPublishing = {
       voice: "The punchline",
       limit: "203 / 280",
       meter: "73%",
-      scale: "text-3xl sm:text-5xl",
       body: "AI isn't replacing creators. It's giving them more room to create.",
     },
     {
@@ -168,7 +165,6 @@ export const landingPublishing = {
       voice: "The carousel",
       limit: "199 / 2200",
       meter: "9%",
-      scale: "text-base sm:text-lg",
       body: "01 · AI gives you more room to think.\n02 · Synthesizing discourse beats typing boilerplate.\n03 · Delegate the routine. Elevate your judgment.\n04 · The future belongs to orchestrators.",
     },
   ],
