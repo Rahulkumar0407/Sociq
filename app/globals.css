@@ -222,6 +222,20 @@ body {
   }
 }
 
+/* ─── Signature ghost typography ────────────────────────────────────────
+   Oversized outlined words used as section texture (brand voice, not
+   decoration). Nullified globally under prefers-reduced-motion
+   by the rule at the bottom of this file where motion is concerned. */
+.sociq-ghost-word {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(138, 46, 94, 0.18);
+  user-select: none;
+}
+
+.dark .sociq-ghost-word {
+  -webkit-text-stroke-color: rgba(255, 255, 255, 0.16);
+}
+
 /* ─── SOCIQ Solar Flare Atmosphere (authoritative light-mode background) ──
    Low-res canvas color field, upscaled + softly blurred like the Feral
    reference ::before layer. The blur is structural: it guarantees no hard

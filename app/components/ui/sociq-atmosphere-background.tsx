@@ -20,15 +20,16 @@ interface SociqAtmosphereBackgroundProps {
  *   WILD PLUM   #F4664D  (soft coral band)
  *   INKED VIOLET #8A2E5E (deep plum influence, bottom)
  *
- * Technique: a tiny low-resolution color field is evaluated per frame on the
- * CPU with LARGE-scale, LOW-frequency sine deformation only (wavelengths on
- * the order of the viewport, periods of 40–70s). The field is upscaled with
- * smoothing + a CSS blur pass, so no pixel, blob, band, swirl or marble
- * structure can survive. Separate layers reproduce the Feral separation:
- * blurred gradient field → readability veil → lower haze → film grain.
- *
- * There are no geometric objects, no ribbons, no turbulence octaves, no
- * rotating layers — only the tonal field itself slowly breathing.
+  * Technique: a tiny low-resolution color field is evaluated per frame on the
+  * CPU with LARGE-scale, LOW-frequency sine deformation only (wavelengths on
+  * the order of the viewport, periods of 35–70s). The field is upscaled with
+  * smoothing + a CSS blur pass, so no pixel, blob, band, swirl or marble
+  * structure can survive. Separate layers reproduce the Feral separation:
+  * blurred gradient field → drifting aurora fields → readability veil →
+  * lower haze → film grain.
+  *
+  * There are no geometric objects, no ribbons, no turbulence octaves, no
+  * rotating layers — only color itself slowly drifting and breathing.
  */
 
 type RGB = [number, number, number];
@@ -143,10 +144,11 @@ export function SociqAtmosphereBackground({
     window.addEventListener("resize", sizeField);
 
     const TAU = Math.PI * 2;
-    // Extremely slow periods: the field breathes, it never loops visibly.
+    // Slow periods: the field drifts and breathes, it never loops visibly.
     const W_VERTICAL = TAU / 58; // slow vertical drift
     const W_HORIZONTAL = TAU / 74; // slower horizontal drift
     const W_BREATHE = TAU / 44; // atmospheric breathing
+    const W_COLOR = TAU / 36; // traveling color wave (diagonal hue drift)
 
     const renderField = (t: number) => {
       const fw = field.width;
@@ -162,19 +164,25 @@ export function SociqAtmosphereBackground({
         for (let i = 0; i < fw; i++) {
           const nx = i / (fw - 1);
 
-          // Large-scale boundary deformation only: ~1 cycle per viewport.
+          // Large-scale boundary deformation (~1 cycle per viewport) so hues
+          // intermingle instead of sitting in flat bands.
           const warpY =
-            0.038 * Math.sin(TAU * nx + t * W_VERTICAL) +
-            0.024 * Math.sin(TAU * (nx * 0.5 + ny * 0.75) - t * W_HORIZONTAL + 1.7);
-          const spreadY = (ny - 0.5) * spread + 0.5;
+            0.05 * Math.sin(TAU * nx + t * W_VERTICAL) +
+            0.032 * Math.sin(TAU * (nx * 0.5 + ny * 0.75) - t * W_HORIZONTAL + 1.7);
+          // Diagonal 135° lean (Feral-style): bands tilt so peach, coral and
+          // plum melt into each other across the field.
+          const diag = (nx * 0.45 + ny) / 1.45;
+          const spreadY = (diag - 0.5) * spread + 0.5;
           let yEff = spreadY + warpY + drift;
+          // Slow traveling color wave pushes the bands diagonally over time.
+          yEff += 0.022 * Math.sin(TAU * (nx * 0.5 - ny * 0.6) + t * W_COLOR);
           if (yEff < 0) yEff = 0;
           else if (yEff > 1) yEff = 1;
 
-          // Faint large-scale luminance breathing (±2%) — no shapes.
+          // Large-scale luminance breathing (±3%) — glow swells, no shapes.
           const lum =
             1 +
-            0.02 * Math.sin(TAU * (nx * 0.75 + ny * 0.5) + t * W_HORIZONTAL + 0.4);
+            0.03 * Math.sin(TAU * (nx * 0.75 + ny * 0.5) + t * W_HORIZONTAL + 0.4);
 
           const li = Math.min(LUT_SIZE - 1, Math.floor(yEff * (LUT_SIZE - 1))) * 3;
           const k = (j * fw + i) * 4;
@@ -254,11 +262,11 @@ export function SociqAtmosphereBackground({
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(180deg, rgba(255,246,222,0.62) 0%, rgba(255,246,222,0.32) 26%, rgba(255,246,222,0.12) 46%, rgba(255,246,222,0) 68%)",
+            "linear-gradient(180deg, rgba(255,246,222,0.60) 0%, rgba(255,246,222,0.30) 26%, rgba(255,246,222,0.10) 46%, rgba(255,246,222,0) 68%)",
         }}
       />
 
-      {/* Lower atmospheric haze: depth toward the plum region, never fog */}
+      {/* Layer 3: Lower atmospheric depth haze toward the plum region, never fog */}
       <div
         className="absolute inset-0"
         style={{
@@ -267,7 +275,7 @@ export function SociqAtmosphereBackground({
         }}
       />
 
-      {/* Film grain: separate overlay layer, visible only on close inspection */}
+      {/* Layer 4: Film grain overlay layer */}
       <div
         className="sociq-atmosphere-grain absolute inset-0"
         style={{ backgroundImage: GRAIN_DATA_URI }}

@@ -31,12 +31,18 @@ export default function LandingNavbar() {
     <header className="fixed top-3 sm:top-5 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none transition-all duration-300">
       <nav
         aria-label="Main Navigation"
-        className={`pointer-events-auto rounded-full px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-4 sm:gap-8 transition-all duration-300 ${
+        className={`relative overflow-hidden pointer-events-auto rounded-full px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-4 sm:gap-8 transition-all duration-300 ${
           isScrolled
-            ? "bg-[#FFF6DE]/90 dark:bg-[#0B0D12]/90 backdrop-blur-2xl border border-[#8A2E5E]/15 dark:border-white/10 text-[#2B0F20] dark:text-white shadow-lg shadow-[#8A2E5E]/5 dark:shadow-black/40"
-            : "bg-[#FFF6DE]/75 dark:bg-[#0B0D12]/70 backdrop-blur-xl border border-[#8A2E5E]/10 dark:border-white/8 text-[#2B0F20] dark:text-white shadow-sm"
+            ? "bg-[#FFFDF7]/82 dark:bg-[#0B0D12]/80 backdrop-blur-xl border border-[#8A2E5E]/12 dark:border-white/10 text-[#2B0F20] dark:text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.75),0_14px_34px_-8px_rgba(138,46,94,0.08)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_14px_34px_-8px_rgba(0,0,0,0.55)]"
+            : "bg-[#FFFDF7]/65 dark:bg-[#0B0D12]/60 backdrop-blur-xl border border-[#8A2E5E]/10 dark:border-white/8 text-[#2B0F20] dark:text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_8px_24px_-6px_rgba(138,46,94,0.05)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.1),0_8px_24px_-6px_rgba(0,0,0,0.4)]"
         }`}
       >
+        {/* Subtle Faint Specular Top-Edge Hairline */}
+        <div
+          className="pointer-events-none absolute inset-x-8 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/85 dark:via-white/20 to-transparent"
+          aria-hidden="true"
+        />
+
         {/* Brand Logo */}
         <Link
           href="/"
@@ -72,7 +78,7 @@ export default function LandingNavbar() {
 
           <Link
             href="/auth/login"
-            className="px-4 sm:px-5 py-2.5 bg-gradient-to-r from-[#FFC24B] to-[#F4664D] dark:from-white dark:to-white text-[#2B0F20] dark:text-[#111318] hover:opacity-95 text-xs font-body font-semibold rounded-full transition-all duration-200 flex items-center gap-1.5 shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-[0.98] border border-[#FFC24B]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]/50"
+            className="relative overflow-hidden px-4 sm:px-5 py-2.5 bg-gradient-to-r from-[#FFC24B] to-[#F4664D] dark:from-white dark:to-white text-[#2B0F20] dark:text-[#111318] hover:opacity-95 text-xs font-body font-semibold rounded-full transition-all duration-200 flex items-center gap-1.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.55),0_4px_14px_rgba(244,102,77,0.22)] hover:shadow-md hover:scale-[1.02] active:scale-[0.98] border border-[#FFC24B]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]/50"
           >
             <span>Create your persona</span>
             <ArrowRight className="w-3.5 h-3.5" />
