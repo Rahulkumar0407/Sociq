@@ -87,6 +87,19 @@ export default function ScenePersona() {
                   </span>
                 ))}
               </p>
+              <p className="mt-3 text-sm font-body font-normal text-[#522541] dark:text-slate-300">
+                {landingPersona.style}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2" aria-label="Persona rules">
+                {landingPersona.rules.map((rule) => (
+                  <span
+                    key={rule}
+                    className="rounded-full border border-[#8A2E5E]/20 bg-[#FFFDF7] px-3 py-1 text-xs font-body font-bold text-[#8A2E5E] dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
+                  >
+                    {rule}
+                  </span>
+                ))}
+              </div>
               <p className="mt-4 text-xs font-body font-normal text-[#8A2E5E]/70 dark:text-slate-500">
                 {landingPersona.sampleNote}
               </p>

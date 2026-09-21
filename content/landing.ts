@@ -70,11 +70,11 @@ export const landingPersona = {
   sub: "Describe your voice, interests, and rules. SOCIQ writes every draft to match.",
   voice: ["Curious", "Clear", "Direct"],
   listeningLabel: "Listening to",
-  listening: [
-    "AI Agents & Systems",
-    "Software Architecture",
-    "Creator Economy",
-    "Venture & Tech",
+  listening: ["Startups", "Team habits", "Productivity tools"],
+  style: "Short paragraphs. Plain words.",
+  rules: [
+    "No hype words — never 'game-changer'",
+    "Grounded in the source",
   ],
   status: "You stay in charge.",
   sampleNote: "Example persona",
