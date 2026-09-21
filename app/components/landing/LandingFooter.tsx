@@ -31,7 +31,7 @@ export default function LandingFooter() {
           <div className="md:col-span-6 grid grid-cols-2 gap-8 text-sm font-body">
             {/* Product Links */}
             <div className="flex flex-col gap-2.5">
-              <span className="text-[var(--land-ondeep)] font-bold mb-1 uppercase tracking-wider text-xs">
+              <span className="text-[var(--land-ondeep)] font-bold mb-1 text-sm">
                 {landingFooter.productTitle}
               </span>
               {landingFooter.productLinks.map((link) => (
@@ -47,7 +47,7 @@ export default function LandingFooter() {
 
             {/* Channels */}
             <div className="flex flex-col gap-2.5">
-              <span className="text-[var(--land-ondeep)] font-bold mb-1 uppercase tracking-wider text-xs">
+              <span className="text-[var(--land-ondeep)] font-bold mb-1 text-sm">
                 {landingFooter.platformsTitle}
               </span>
               {landingFooter.platforms.map((platform) => (

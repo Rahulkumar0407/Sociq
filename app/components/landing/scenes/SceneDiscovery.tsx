@@ -67,7 +67,7 @@ export default function SceneDiscovery() {
       </div>
 
       {/* Living signal field — one matters, the rest recede */}
-      <p className="text-xs font-body font-normal uppercase tracking-[0.18em] text-[var(--land-soft)] dark:text-[var(--land-soft)] mb-2 max-w-5xl">
+      <p className="text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)] mb-2 max-w-5xl">
         {landingDiscovery.listCaption}
       </p>
       <div className="max-w-5xl" role="list" aria-label="Example ideas SOCIQ is reading">
@@ -90,18 +90,18 @@ export default function SceneDiscovery() {
                 0{idx + 1}
               </span>
               <span className="flex-1">
-                <span className="mb-1 flex flex-wrap items-center gap-2 text-xs font-body uppercase font-bold tracking-[0.2em]">
+                <span className="mb-1 flex flex-wrap items-center gap-2 text-sm font-body font-normal">
                   <span className="text-[var(--land-soft)] dark:text-[var(--land-soft)]">
                     {signal.source}
                   </span>
                   <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] tracking-[0.14em] ${
+                    className={`rounded-full border px-2 py-0.5 text-xs ${
                       signal.status === "Kept"
                         ? "border-emerald-500/30 bg-emerald-500/10 text-[var(--land-ok)] dark:text-emerald-400"
                         : "border-[#8A2E5E]/20 bg-black/[0.03] text-[var(--land-soft)] dark:border-white/10 dark:bg-white/5 dark:text-[var(--land-soft)]"
                     }`}
                   >
-                    {signal.status} · {signal.score}/100
+                    {signal.status} {signal.score}/100
                   </span>
                 </span>
                 <span
@@ -118,7 +118,7 @@ export default function SceneDiscovery() {
                 </span>
               </span>
               <span
-                className={`font-display text-2xl flex-shrink-0 transition-all duration-300 ${
+                className={`font-body text-2xl flex-shrink-0 transition-all duration-300 ${
                   isActive ? "text-[var(--land-ember)] opacity-100" : "opacity-0"
                 }`}
                 aria-hidden="true"

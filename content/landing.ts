@@ -11,7 +11,7 @@
  */
 
 export const landingMeta = {
-  title: "SOCIQ — Your AI Social Persona",
+  title: "SOCIQ, Your AI Social Persona",
   description:
     "SOCIQ is an AI persona that finds ideas worth talking about, writes posts in your voice, and gets them ready for LinkedIn, Instagram, and X.",
   themeColor: "#FFF6DE",
@@ -32,12 +32,12 @@ export const landingNav = {
 } as const;
 
 export const landingHero = {
-  micro: "SOCIQ · AI persona for creators",
+  micro: "SOCIQ, AI persona for creators",
   titleA: "Never start",
   titleB1: "from a ",
   titleAccent: "blank",
   titleB2: " page.",
-  sub: "SOCIQ finds ideas worth talking about, writes posts in your voice, and gets them ready for LinkedIn, Instagram, and X.",
+  sub: "Ideas worth talking about, written in your voice, ready for LinkedIn, Instagram, and X.",
   define:
     "It's an AI persona: a digital version of your voice, interests, and limits.",
   primaryCta: "Create your persona",
@@ -48,10 +48,10 @@ export const landingHero = {
   livingSteps: [
     {
       phase: "Noticing",
-      text: "Spotted on Hacker News — I logged every meeting for a year. 40% ended with no decision.",
+      text: "Spotted on Hacker News: I logged every meeting for a year. 40% ended with no decision.",
     },
     {
-      phase: "Kept · 84/100",
+      phase: "Kept 84/100",
       text: "Matches team-habits topics. Writing next.",
     },
     {
@@ -62,17 +62,17 @@ export const landingHero = {
 } as const;
 
 export const landingPersona = {
-  eyebrow: "01 — Persona",
-  titleA: "Teach it once.",
-  titleAccent: "you.",
-  titleBeforeAccent: "It sounds like ",
-  sub: "Describe your voice, interests, and rules. SOCIQ writes every draft to match.",
-  voice: ["Curious", "Clear", "Direct"],
+  eyebrow: "01 Persona",
+  titleA: "Describe yourself once.",
+  titleAccent: "",
+  titleBeforeAccent: "",
+  sub: "Name your voice, topics, and rules. Every draft follows them.",
+  voice: ["Writes short.", "Skips hype.", "Ends with one question."],
   listeningLabel: "Listening to",
   listening: ["Startups", "Team habits", "Productivity tools"],
   style: "Short paragraphs. Plain words.",
   rules: [
-    "No hype words — never 'game-changer'",
+    "No hype words, never 'game-changer'",
     "Grounded in the source",
   ],
   status: "You stay in charge.",
@@ -80,13 +80,12 @@ export const landingPersona = {
 } as const;
 
 export const landingDiscovery = {
-  eyebrow: "02 — Ideas",
-  titleLine1a: "It reads ",
-  titleAccent: "everything.",
-  titleLine2: "Keeps what fits you.",
-  sub: "Hacker News, GitHub, arXiv, and expert blogs. SOCIQ keeps only ideas that fit you.",
+  eyebrow: "02 Ideas",
+  titleLine1a: "Most of what it reads,",
+  titleAccent: "",
+  titleLine2: "it throws away.",
+  sub: "Hacker News, GitHub, arXiv, and expert blogs go in. Only fitting ideas survive.",
   listCaption: "Example ideas",
-  scoreCaption: "Editorial score 84/100 · Kept — writing next",
   signals: [
     {
       id: "signal-1",
@@ -95,17 +94,17 @@ export const landingDiscovery = {
       status: "Kept",
       score: 84,
       reason:
-        "Year-long record with a clear decision-rate finding; strong fit for team-habits topics.",
+        "A year of meeting notes with a hard number. Keeps itself to team habits.",
       selected: true,
     },
     {
       id: "signal-2",
-      source: "blog",
+      source: "Blog",
       text: "Written decisions cut repeat meetings at a 30-person startup",
       status: "Kept",
       score: 79,
       reason:
-        "Specific practice with a visible before/after; matches startup-operations voice.",
+        "The startup tried written decisions for a quarter and repeat meetings fell. Concrete before and after, right in our voice.",
     },
     {
       id: "signal-3",
@@ -113,41 +112,41 @@ export const landingDiscovery = {
       text: "Meeting-notes template with a decision log",
       status: "Kept",
       score: 77,
-      reason: "Usable template with practical carry-over for readers.",
+      reason: "A decision log template. Small, usable, easy to pass along.",
     },
     {
       id: "signal-4",
-      source: "blog",
+      source: "Blog",
       text: "50 productivity quotes for managers",
       status: "Skipped",
       score: 58,
-      reason: "Quote roundup with no mechanism or evidence; below the 75 bar.",
+      reason: "Fifty quotes and no method. Skipped under the bar.",
     },
   ],
 } as const;
 
 export const landingCreation = {
-  eyebrow: "03 — Posts",
-  titleA: "Watch an idea",
-  titleAccent: "yours.",
-  titleBeforeAccent: "become ",
-  rawLabel: "Raw idea · Spotted on Hacker News",
+  eyebrow: "03 Posts",
+  exampleTag: "Example",
+  titleA: "One idea,",
+  titleAccent: "you'd write it.",
+  titleBeforeAccent: "written the way ",
+  rawLabel: "raw idea, spotted on Hacker News",
   rawText: "I logged every meeting for a year. 40% ended with no decision.",
   lensLabel: "Through your lens",
-  lensVoice: "Curious · Clear · Direct",
-  finishedLabel: "SOCIQ's voice · Finished thought",
-  finishedMeta: "Ready to post · 100 / 3000",
+  lensVoice: "Writes short. Skips hype. Ends with one question.",
+  finishedLabel: "Finished thought, in your voice",
+  finishedMeta: "Ready to post, 100 / 3000",
   finishedText:
     "If 40% of meetings end with no decision, end each one with a written decision, an owner, and a date.",
 } as const;
 
 export const landingPublishing = {
-  eyebrow: "04 — Channels",
-  titleA: "One idea.",
-  titleAccent: "Every",
-  titleAfterAccent: "channel.",
-  sub: "One idea becomes three native posts — each shaped for its channel, each inside its character limit.",
-  originLabel: "The origin",
+  eyebrow: "04 Channels",
+  titleA: "Same idea,",
+  titleAccent: "three",
+  titleAfterAccent: "formats.",
+  sub: "One idea becomes three native posts, each inside its character limit.",
   originText:
     "I logged every meeting for a year. 40% ended with no decision.",
   exampleTag: "Example",
@@ -155,28 +154,25 @@ export const landingPublishing = {
     {
       platform: "LinkedIn",
       color: "#0A66C2",
-      voice: "The full argument",
+      voice: "LinkedIn post",
       limit: "276 / 3000",
       meter: "9%",
-      limitNote: "Uses 9% of LinkedIn's 3,000-character limit",
       body: "One person logged every meeting for a year. 40% ended with no decision.\n\nA meeting with no decision has nothing to act on.\n\nThe fix is small: end each meeting with one sentence. What was decided, who owns it, by when.\n\nWhich of your recurring meetings ends with that sentence?",
     },
     {
       platform: "X",
       color: "#0F1115",
-      voice: "The punchline",
+      voice: "X post",
       limit: "92 / 280",
       meter: "33%",
-      limitNote: "Uses 33% of X's 280-character limit",
       body: "40% of a year's meetings ended with no decision. End each one with a named owner and a date.",
     },
     {
       platform: "Instagram",
       color: "#E1306C",
-      voice: "The carousel",
+      voice: "Instagram carousel",
       limit: "127 / 2200",
       meter: "6%",
-      limitNote: "Caption uses 6% of Instagram's 2,200-character limit",
       slides: [
         "Slide 1: A year of meetings, logged.",
         "Slide 2: 40% ended with no decision.",
@@ -195,22 +191,22 @@ export const landingPublishing = {
   approveCta: "Approve this post",
   approvingCta: "Publishing…",
   approvedLabel: "Published to your workspace",
-  approvedCaption: "Logged with a timestamp — just like the real flow.",
-  approveHint: "Try it — this is exactly how SOCIQ asks, every cycle.",
+  approvedCaption: "Logged with a timestamp, just like the real flow.",
+  approveHint: "Try it. This is exactly how SOCIQ asks, every cycle.",
   apiNote:
     "Or connect LinkedIn or Instagram and let SOCIQ post what you schedule.",
 } as const;
 
 export const landingLoop = {
-  eyebrow: "05 — The Loop",
+  eyebrow: "05 The Loop",
   titleA: "Skips ideas",
   titleLine2a: "it already ",
   titleAccent: "used.",
-  sub: "SOCIQ filters out repeats, re-checks your voice, and enforces your rules — every cycle.",
+  sub: "Filters out repeats, re-checks your voice, and enforces your rules, every cycle.",
   nodes: ["Persona", "Notice", "Create", "Publish"],
   nextSteps: [
-    "Describe your persona — name, bio, topics.",
-    "Pick a channel — connect where posts go.",
+    "Describe your persona: name, bio, topics.",
+    "Pick a channel: connect where posts go.",
     "Get your first posts. Approve them, or schedule them.",
   ],
   modeLine: "Run it on its own, or only when you ask.",
@@ -222,7 +218,7 @@ export const landingLoop = {
     "Describe yourself in minutes. Your first post can be ready the same day.",
   closingCta: "Create your persona",
   closingSecondary: "Sign in to existing account →",
-  closingMicro: "Set up in minutes · You stay in charge",
+  closingMicro: "Set up in minutes. You stay in charge",
 } as const;
 
 export const landingFaq = {
@@ -237,7 +233,7 @@ export const landingFaq = {
     },
     {
       q: "Does SOCIQ post without asking me?",
-      a: "Ready posts wait for your approval. On connected channels, SOCIQ only ever posts what you scheduled — nothing else.",
+      a: "Ready posts wait for your approval. On connected channels, SOCIQ only ever posts what you scheduled, nothing else.",
     },
     {
       q: "Which channels work?",
@@ -245,7 +241,7 @@ export const landingFaq = {
     },
     {
       q: "Where do ideas come from?",
-      a: "Hacker News, GitHub, arXiv, and eight expert blogs. Every idea scores 0–100 on five editorial checks; only fitting ones become posts.",
+      a: "Hacker News, GitHub, arXiv, and eight expert blogs. Every idea scores 0 to 100 on five editorial checks; only fitting ones become posts.",
     },
     {
       q: "Can I edit before anything posts?",
@@ -253,7 +249,7 @@ export const landingFaq = {
     },
     {
       q: "Can I run it only when I want?",
-      a: "Yes. In manual mode nothing runs until you tap “Check for topics now”. No discovery, no drafts, no schedules — until you ask.",
+      a: "Yes. In manual mode nothing runs until you tap “Check for topics now”. No discovery, no drafts, no schedules, until you ask.",
     },
   ],
 } as const;

@@ -79,8 +79,8 @@ export default function ScenePublishing() {
         transition={MOTION_TIERS.medium}
         className="text-center mb-6"
       >
-        <p className="text-xs font-body font-bold tracking-[0.24em] uppercase text-[var(--land-soft)] dark:text-[var(--land-soft)] mb-3">
-          {landingPublishing.originLabel}
+        <p className="text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)] mb-3">
+          {landingPublishing.exampleTag}
         </p>
         <p className="font-body font-bold tracking-tight text-xl sm:text-2xl text-[var(--land-ink)] dark:text-[var(--land-ink)]">
           {landingPublishing.originText}
@@ -107,8 +107,10 @@ export default function ScenePublishing() {
                 />
                 {channel.platform}
               </p>
-              <p className="mt-2 text-xs font-body font-bold tracking-[0.2em] uppercase text-[var(--land-soft)] dark:text-[var(--land-soft)]">
-                {landingPublishing.exampleTag} · {channel.voice} · {channel.limit}
+              <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)]">
+                <span className="font-bold">{landingPublishing.exampleTag}</span>
+                <span>{channel.voice}</span>
+                <span>{channel.limit}</span>
               </p>
             </div>
             <div className="md:col-span-8">
@@ -141,20 +143,17 @@ export default function ScenePublishing() {
               <div
                 className="h-[3px] rounded-full bg-black/[0.07] dark:bg-white/10 overflow-hidden mt-6 max-w-xs"
                 role="img"
-                aria-label={channel.limitNote}
+                aria-label={`Character usage ${channel.limit}`}
               >
                 <motion.div
                   initial={{ scaleX: 0 }}
                   whileInView={{ scaleX: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-                  className="h-full origin-left rounded-full bg-[#8A2E5E] dark:bg-[#FFC24B]"
+                  className="h-full origin-left rounded-full bg-[var(--land-accent)]"
                   style={{ width: channel.meter }}
                 />
               </div>
-              <p className="mt-2 text-xs font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)]">
-                {channel.limitNote}
-              </p>
             </div>
           </motion.div>
         ))}
@@ -179,10 +178,10 @@ export default function ScenePublishing() {
           <div className="lg:col-span-7">
             <SociqPostPreview
               text={landingPublishing.channels[0].body}
-              authorVoice={`${landingPublishing.channels[0].platform} · ${landingPublishing.exampleTag}`}
+              authorVoice={`${landingPublishing.channels[0].platform}, ${landingPublishing.exampleTag}`}
             />
             <ol
-              className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-body font-bold uppercase tracking-[0.14em] text-[var(--land-soft)] dark:text-[var(--land-soft)]"
+              className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)]"
               aria-label="Approval steps"
             >
               {landingPublishing.approvalSteps.map((step, i) => (
@@ -213,11 +212,11 @@ export default function ScenePublishing() {
                 type="button"
                 onClick={approve}
                 disabled={working}
-                className="inline-flex items-center justify-center gap-3 px-10 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[var(--land-onaccent)] bg-[#8A2E5E] dark:bg-white dark:text-[var(--land-deep)] shadow-lg shadow-[#8A2E5E]/25 dark:shadow-black/30 transition-all duration-200 hover:bg-[#2B0F20] dark:hover:bg-[#FFC24B] hover:scale-[1.03] active:scale-[0.98] disabled:opacity-70 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B]"
+                className="inline-flex items-center justify-center gap-3 px-10 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[var(--land-onaccent)] bg-[var(--land-accent)] dark:bg-white dark:text-[var(--land-deep)] shadow-lg shadow-[#8A2E5E]/25 dark:shadow-black/30 transition-all duration-200 hover:bg-[var(--land-ink)] dark:hover:bg-[var(--land-accent)] hover:scale-[1.03] active:scale-[0.98] disabled:opacity-70 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--land-accent)] dark:focus-visible:ring-[var(--land-accent)]"
               >
                 {working ? (
                   <>
-                    <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white dark:border-[#0B0D12]/30 dark:border-t-[#0B0D12] animate-spin" aria-hidden="true" />
+                    <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white dark:border-[var(--land-deep)]/30 dark:border-t-[var(--land-deep)] animate-spin" aria-hidden="true" />
                     <span>{landingPublishing.approvingCta}</span>
                   </>
                 ) : (

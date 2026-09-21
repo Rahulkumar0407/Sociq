@@ -46,7 +46,7 @@
   }
 
   .dark {
-    --background: #0B0D12;
+    --background: #140B12;
     --foreground: #F5F7FA;
     --surface: rgba(255, 255, 255, 0.055);
     --surface-muted: #121620;

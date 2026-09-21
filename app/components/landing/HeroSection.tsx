@@ -32,9 +32,9 @@ export default function HeroSection() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ ...MOTION_TIERS.fast, delay: 0.05 }}
-        className="text-xs font-body font-bold tracking-[0.28em] uppercase text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-6"
+        className="text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-6"
       >
-        — {landingHero.micro}
+        {landingHero.micro}
       </motion.p>
 
       {/* Statement headline — one accent word */}
@@ -72,7 +72,7 @@ export default function HeroSection() {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto">
             <Link
               href={landingNav.loginHref}
-              className="inline-flex items-center justify-center gap-3 px-8 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[var(--land-onaccent)] bg-[#8A2E5E] dark:bg-white dark:text-[var(--land-deep)] shadow-lg shadow-[#8A2E5E]/25 dark:shadow-black/30 transition-all duration-200 hover:bg-[#2B0F20] dark:hover:bg-[#FFC24B] hover:scale-[1.02] active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B]"
+              className="inline-flex items-center justify-center gap-3 px-8 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[var(--land-onaccent)] bg-[var(--land-accent)] dark:bg-white dark:text-[var(--land-deep)] shadow-lg shadow-[#8A2E5E]/25 dark:shadow-black/30 transition-all duration-200 hover:bg-[var(--land-ink)] dark:hover:bg-[var(--land-accent)] hover:scale-[1.02] active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--land-accent)] dark:focus-visible:ring-[var(--land-accent)]"
             >
               <span>{landingHero.primaryCta}</span>
               <ArrowRight className="w-4 h-4" />
@@ -80,7 +80,7 @@ export default function HeroSection() {
 
             <a
               href="#scene-persona"
-              className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full font-body text-sm font-bold text-[var(--land-soft)] dark:text-[var(--land-soft)] hover:text-[var(--land-ink)] dark:hover:text-[var(--land-ink)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50"
+              className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full font-body text-sm font-bold text-[var(--land-soft)] dark:text-[var(--land-soft)] hover:text-[var(--land-ink)] dark:hover:text-[var(--land-ink)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--land-accent)]/50"
             >
               <span>{landingHero.secondaryCta}</span>
               <ArrowDown className="w-4 h-4 text-[var(--land-soft)] dark:text-[var(--land-accent)]" />
@@ -88,7 +88,7 @@ export default function HeroSection() {
           </div>
 
           {/* Proof strip — verified facts only */}
-          <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-body font-bold uppercase tracking-[0.14em] text-[var(--land-soft)] dark:text-[var(--land-soft)]">
+          <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)]">
             {landingHero.proof.map((item, i) => (
               <span key={item} className="flex items-center gap-3">
                 {i > 0 && (
@@ -111,8 +111,8 @@ export default function HeroSection() {
           className="lg:col-span-7 lg:pl-8 lg:border-l lg:border-[#8A2E5E]/15 dark:lg:border-white/10"
           aria-live="polite"
         >
-          <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-3">
-            {landingHero.livingTag} ·{" "}
+          <p className="text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-3">
+            {landingHero.livingTag}:{" "}
             <AnimatePresence mode="wait">
               <motion.span
                 key={`phase-${lineIndex}`}

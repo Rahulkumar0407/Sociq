@@ -41,7 +41,7 @@ export default function LandingNavbar() {
         {/* Brand Logo */}
         <Link
           href="/"
-          className="hover:opacity-85 transition-opacity flex items-center pr-1 sm:pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50 rounded-lg"
+          className="hover:opacity-85 transition-opacity flex items-center pr-1 sm:pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--land-accent)]/50 rounded-lg"
           aria-label="SOCIQ Home"
         >
           <SociqLogo variant="full" size="sm" />
@@ -53,7 +53,7 @@ export default function LandingNavbar() {
             <a
               key={link.href}
               href={link.href}
-              className="hover:text-[var(--land-ink)] dark:hover:text-[var(--land-accent)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50 rounded-sm"
+              className="hover:text-[var(--land-ink)] dark:hover:text-[var(--land-accent)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--land-accent)]/50 rounded-sm"
             >
               {link.label}
             </a>
@@ -66,14 +66,14 @@ export default function LandingNavbar() {
 
           <Link
             href={landingNav.loginHref}
-            className="hidden sm:inline-flex text-xs font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)] hover:text-[var(--land-ink)] dark:hover:text-[var(--land-ink)] px-2 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50 rounded-sm"
+            className="hidden sm:inline-flex text-xs font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)] hover:text-[var(--land-ink)] dark:hover:text-[var(--land-ink)] px-2 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--land-accent)]/50 rounded-sm"
           >
             {landingNav.signIn}
           </Link>
 
           <Link
             href={landingNav.loginHref}
-            className="relative overflow-hidden px-4 sm:px-5 py-2.5 bg-[#8A2E5E] dark:bg-white text-[var(--land-onaccent)] dark:text-[var(--land-deep)] hover:bg-[#2B0F20] dark:hover:bg-[#FFC24B] text-xs font-body font-bold rounded-full transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap shadow-md shadow-[#8A2E5E]/25 hover:scale-[1.02] active:scale-[0.98] border border-[#8A2E5E] dark:border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B]"
+            className="relative overflow-hidden px-4 sm:px-5 py-2.5 bg-[var(--land-accent)] dark:bg-white text-[var(--land-onaccent)] dark:text-[var(--land-deep)] hover:bg-[var(--land-ink)] dark:hover:bg-[var(--land-accent)] text-xs font-body font-bold rounded-full transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap shadow-md shadow-[#8A2E5E]/25 hover:scale-[1.02] active:scale-[0.98] border border-[#8A2E5E] dark:border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--land-accent)] dark:focus-visible:ring-[var(--land-accent)]"
           >
             <span>{landingNav.cta}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -82,7 +82,7 @@ export default function LandingNavbar() {
           {/* Mobile Menu Trigger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 rounded-full text-[var(--land-soft)] dark:text-[var(--land-soft)] hover:text-[var(--land-ink)] dark:hover:text-[var(--land-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50"
+            className="lg:hidden p-2 rounded-full text-[var(--land-soft)] dark:text-[var(--land-soft)] hover:text-[var(--land-ink)] dark:hover:text-[var(--land-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--land-accent)]/50"
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileMenuOpen}
           >
@@ -116,7 +116,7 @@ export default function LandingNavbar() {
             <Link
               href={landingNav.loginHref}
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full py-3.5 bg-[#8A2E5E] dark:bg-white text-[var(--land-onaccent)] dark:text-[var(--land-deep)] font-body font-bold rounded-2xl text-center text-xs flex items-center justify-center gap-2 shadow-md"
+              className="w-full py-3.5 bg-[var(--land-accent)] dark:bg-white text-[var(--land-onaccent)] dark:text-[var(--land-deep)] font-body font-bold rounded-2xl text-center text-xs flex items-center justify-center gap-2 shadow-md"
             >
               <span>Create your persona</span>
               <ArrowRight className="w-4 h-4" />

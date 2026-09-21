@@ -48,11 +48,11 @@ export default function SceneCreation() {
           viewport={{ once: true, margin: "-60px" }}
           transition={MOTION_TIERS.medium}
         >
-          <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[var(--land-soft)] dark:text-[var(--land-soft)] mb-3">
-            {landingCreation.rawLabel}
-          </p>
           <p className="font-body font-normal text-xl sm:text-2xl text-[var(--land-ink)] dark:text-[var(--land-ink)] leading-snug text-pretty">
             {landingCreation.rawText}
+          </p>
+          <p className="mt-3 text-xs font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)]">
+            {landingCreation.exampleTag} {landingCreation.rawLabel}
           </p>
         </motion.div>
 
@@ -65,7 +65,7 @@ export default function SceneCreation() {
           viewport={{ once: true, margin: "-60px" }}
           transition={MOTION_TIERS.medium}
         >
-          <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[var(--land-soft)] dark:text-[var(--land-soft)] mb-3">
+          <p className="text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)] mb-3">
             {landingCreation.lensLabel}
           </p>
           <p className="font-body font-bold tracking-tight text-2xl sm:text-4xl text-[var(--land-ink)] dark:text-[var(--land-accent)]">
@@ -83,7 +83,7 @@ export default function SceneCreation() {
           transition={MOTION_TIERS.slow}
           className="w-full text-center relative"
         >
-          <p className="flex items-center justify-center gap-3 text-xs font-body font-bold tracking-[0.2em] uppercase text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-6">
+          <p className="flex items-center justify-center gap-3 text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-6">
             {landingCreation.finishedLabel}
             <span className="w-1 h-1 rounded-full bg-[#F4664D]" aria-hidden="true" />
             <span className="text-[var(--land-ok)] dark:text-emerald-400">

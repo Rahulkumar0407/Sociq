@@ -57,12 +57,6 @@ export default function ScenePersona() {
                 className="font-body font-bold tracking-tight text-[clamp(1.75rem,4.5vw,3rem)] text-[var(--land-ink)] dark:text-[var(--land-ink)]"
               >
                 {word}
-                {i < landingPersona.voice.length - 1 && (
-                  <span
-                    className="inline-block w-2 h-2 rounded-full bg-[#F4664D] mx-4 align-middle"
-                    aria-hidden="true"
-                  />
-                )}
               </motion.p>
             ))}
 
@@ -73,7 +67,7 @@ export default function ScenePersona() {
               transition={{ ...MOTION_TIERS.medium, delay: 0.5 }}
               className="mt-8 pt-6 border-t border-[#8A2E5E]/15 dark:border-white/10"
             >
-              <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[var(--land-soft)] dark:text-[var(--land-soft)] mb-3">
+              <p className="text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)] mb-3">
                 {landingPersona.listeningLabel}
               </p>
               <p className="font-body font-bold tracking-tight text-lg sm:text-2xl text-[var(--land-ink)] dark:text-[var(--land-ink)]">
