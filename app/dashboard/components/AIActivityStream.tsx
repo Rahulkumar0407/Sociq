@@ -95,7 +95,7 @@ export default function AIActivityStream({
       case "content_generation_completed":
         return {
           label: "WRITTEN",
-          color: "text-purple-600 dark:text-purple-400 bg-purple-500/10 border-purple-500/20",
+          color: "text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
           icon: <Sparkles className="w-3.5 h-3.5" />,
         };
       case "post_published":
@@ -144,7 +144,7 @@ export default function AIActivityStream({
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
-                className={`px-3 py-1 rounded-lg text-[11px] font-[var(--font-geist-mono),monospace] font-medium transition-all ${
+                className={`px-3 py-1 rounded-lg text-[11px] font-[var(--font-geist-mono),monospace] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50 ${
                   filter === tab.id
                     ? "bg-white dark:bg-white/15 text-[var(--dash-text-primary)] shadow-2xs font-semibold"
                     : "text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-secondary)]"

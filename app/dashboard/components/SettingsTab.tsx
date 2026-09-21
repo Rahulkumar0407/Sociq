@@ -588,7 +588,7 @@ export default function SettingsTab({
             <button
               type="submit"
               disabled={isSaving}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[13px] font-semibold hover:opacity-90 transition-all active:scale-[0.98] disabled:opacity-40"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[13px] font-semibold hover:opacity-90 transition-all active:scale-[0.98] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
             >
               {isSaving ? (
                 <>

@@ -85,7 +85,7 @@ export default function DiscoverTab({
             type="button"
             onClick={onRunEngine}
             disabled={isRunning}
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[12px] font-semibold hover:opacity-90 disabled:opacity-40 transition-all shrink-0 active:scale-[0.98]"
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[12px] font-semibold hover:opacity-90 disabled:opacity-40 transition-all shrink-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
           >
             {isRunning ? (
               <>

@@ -39,7 +39,7 @@ export default function ContentInspector({ post, onClose }: ContentInspectorProp
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="w-full max-w-xl bg-[var(--background)] h-full overflow-y-auto border-l border-[var(--dash-divider)] shadow-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 motion-safe:animate-[fadeInUp_0.25s_ease-out] outline-hidden"
+        className="w-full max-w-xl bg-[var(--background)] h-full overflow-y-auto border-l border-[var(--dash-divider)] shadow-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 motion-safe:animate-[fadeInUp_0.25s_ease-out] outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-col gap-6">
@@ -58,7 +58,7 @@ export default function ContentInspector({ post, onClose }: ContentInspectorProp
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors"
+              className="p-1.5 rounded-lg text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
               aria-label="Close inspector"
             >
               <X className="w-4 h-4" />
@@ -164,7 +164,7 @@ export default function ContentInspector({ post, onClose }: ContentInspectorProp
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[12px] font-semibold hover:opacity-90 transition-opacity"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[12px] font-semibold hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
           >
             {copied ? (
               <>
@@ -181,9 +181,9 @@ export default function ContentInspector({ post, onClose }: ContentInspectorProp
           <button
             type="button"
             onClick={onClose}
-            className="text-[12px] font-medium text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors"
+            className="text-[12px] font-medium text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50 rounded-sm"
           >
-            Done
+            Close
           </button>
         </div>
       </div>

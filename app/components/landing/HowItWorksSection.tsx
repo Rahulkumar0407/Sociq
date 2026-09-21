@@ -1,123 +1,121 @@
 "use client";
 
-import { Sparkles, Bot, ArrowRight } from "lucide-react";
-import BlurFade from "@/app/components/ui/BlurFade";
-import SplitTextReveal from "@/app/components/ui/SplitTextReveal";
+import { motion } from "motion/react";
+import {
+  MOTION_TIERS,
+  SociqEyebrow,
+  SociqDisplayHeading,
+  SociqFlowLine,
+  SociqPlatformMark,
+} from "@/app/components/ui/sociq-primitives";
 
 export default function HowItWorksSection() {
-  const studioSteps = ["IDEA", "CREATE", "ADAPT", "REVIEW", "SCHEDULE", "PUBLISH"];
-  const autopilotSteps = ["INTERESTS", "DISCOVER", "DECIDE", "CREATE", "SCHEDULE", "PUBLISH"];
+  const steps = [
+    {
+      number: "01",
+      title: "Discover",
+      tagline: "Find ideas worth talking about.",
+      description:
+        "SOCIQ tracks technical discourse, papers, and industry signals 24/7, filtering noise to surface topics with compounding resonance.",
+      detail: (
+        <div className="pt-2 text-xs font-body font-medium text-[#8A2E5E] dark:text-[#FFC24B] flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-[#F4664D]" />
+          <span>Signal detected: &ldquo;Autonomous agents in core infrastructure&rdquo;</span>
+        </div>
+      ),
+    },
+    {
+      number: "02",
+      title: "Create",
+      tagline: "Turn them into content in your voice.",
+      description:
+        "No blank prompts. SOCIQ synthesizes the topic using your calibrated tone, perspective, and domain expertise into publication-ready thoughts.",
+      detail: (
+        <div className="pt-2 text-xs font-body font-medium text-[#8A2E5E] dark:text-[#FFC24B] flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-emerald-500" />
+          <span>Calibrated: Curious &bull; Clear &bull; Direct</span>
+        </div>
+      ),
+    },
+    {
+      number: "03",
+      title: "Publish",
+      tagline: "Help get them onto your channels.",
+      description:
+        "One thought automatically adapts to platform formatting—concise hooks for X, carousel narratives for Instagram, and deep thought leadership on LinkedIn.",
+      detail: (
+        <div className="pt-2 flex items-center gap-2">
+          <SociqPlatformMark platform="linkedin" active={true} size="sm" />
+          <SociqPlatformMark platform="instagram" active={true} size="sm" />
+          <SociqPlatformMark platform="x" active={true} size="sm" />
+        </div>
+      ),
+    },
+  ];
 
   return (
     <section
       id="how-it-works"
-      className="py-20 sm:py-28 px-4 sm:px-6 lg:px-8 bg-[#faf9f6] dark:bg-[#0B0D12] border-b border-slate-200/80 dark:border-white/10 transition-colors duration-200"
+      className="py-24 sm:py-36 px-4 sm:px-6 lg:px-8 bg-transparent text-[#2B0F20] dark:text-white relative overflow-hidden"
     >
-      <div className="max-w-[1280px] mx-auto flex flex-col gap-12 sm:gap-16">
-        {/* Section Header */}
-        <div className="flex flex-col gap-3 max-w-2xl">
-          <BlurFade delay={0.05}>
-            <span className="font-mono text-xs font-bold tracking-[0.2em] text-[#5B5BF7] dark:text-[#818cf8] uppercase">
-              HOW SOCIQ WORKS
-            </span>
-          </BlurFade>
-          <SplitTextReveal
-            as="h2"
-            lines={["FROM IDEA", "TO EVERYWHERE."]}
-            className="text-4xl sm:text-6xl font-black text-slate-950 dark:text-white tracking-tight uppercase leading-[0.98]"
+      <div className="max-w-[1120px] mx-auto flex flex-col items-center">
+        {/* Section Editorial Header */}
+        <div className="text-center max-w-2xl mb-16 sm:mb-24 flex flex-col items-center">
+          <SociqEyebrow>The Creative Loop</SociqEyebrow>
+          <SociqDisplayHeading
+            primary="How your persona"
+            secondary="does the work."
+            className="mt-2 mb-4"
           />
-          <BlurFade delay={0.2}>
-            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 font-normal leading-relaxed">
-              Sociq runs two unified creation modes: manual studio orchestration and 24/7 autonomous distribution.
-            </p>
-          </BlurFade>
+          <p className="font-body text-base sm:text-lg text-[#522541] dark:text-slate-300 font-normal leading-relaxed">
+            One continuous autonomous cycle. Zero creative fatigue.
+          </p>
         </div>
 
-        {/* Two Visual Flow Tracks */}
-        <div className="flex flex-col gap-8">
-          {/* Track 1: Studio Workflow */}
-          <BlurFade delay={0.3} yOffset={20}>
-            <div className="bg-white/90 dark:bg-[#121620]/90 backdrop-blur-xl rounded-3xl p-6 sm:p-8 border border-slate-200/90 dark:border-white/10 shadow-sm flex flex-col gap-5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-8 h-8 rounded-xl bg-[#5B5BF7]/10 dark:bg-[#6B6BFF]/20 text-[#5B5BF7] dark:text-[#818cf8] flex items-center justify-center text-sm font-bold">
-                    <Sparkles className="w-4 h-4" />
+        {/* ─── Continuous Visual Path (No generic 3-card grid!) ─── */}
+        <div className="w-full max-w-3xl flex flex-col items-center">
+          {steps.map((step, idx) => (
+            <div key={step.number} className="w-full flex flex-col items-center">
+              {/* Step Row */}
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ ...MOTION_TIERS.medium, delay: idx * 0.12 }}
+                className="w-full grid grid-cols-1 md:grid-cols-12 gap-6 items-start py-6 border-t border-[#8A2E5E]/10 dark:border-white/8"
+              >
+                {/* Stage Index & Step Name */}
+                <div className="md:col-span-4 flex items-baseline gap-3">
+                  <span className="font-display text-sm sm:text-base font-bold text-[#F4664D]">
+                    {step.number}
                   </span>
-                  <div>
-                    <h3 className="text-base sm:text-lg font-bold text-slate-950 dark:text-white">SOCIQ STUDIO</h3>
-                    <span className="text-xs font-mono text-slate-500 dark:text-slate-400">Direct Creator Co-Pilot Flow</span>
-                  </div>
-                </div>
-                <span className="hidden sm:inline-block text-xs font-mono font-semibold px-3 py-1 rounded-full bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300">
-                  Manual Precision
-                </span>
-              </div>
-
-              {/* Connected Track */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2">
-                {studioSteps.map((step, idx) => (
-                  <div
-                    key={step}
-                    className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-white/5 border border-slate-200/70 dark:border-white/8 flex flex-col justify-between gap-2 group hover:border-[#5B5BF7]/50 transition-all"
-                  >
-                    <div className="flex items-center justify-between text-[11px] font-mono font-bold text-slate-400 dark:text-slate-500">
-                      <span>0{idx + 1}</span>
-                      {idx < studioSteps.length - 1 ? (
-                        <ArrowRight className="w-3 h-3 text-slate-400 group-hover:text-[#5B5BF7] group-hover:translate-x-0.5 transition-all" />
-                      ) : (
-                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                      )}
-                    </div>
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                      {step}
+                  <div className="flex flex-col">
+                    <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#2B0F20] dark:text-white leading-tight">
+                      {step.title}
+                    </h3>
+                    <span className="font-body text-sm font-semibold text-[#8A2E5E] dark:text-[#FFC24B] mt-1">
+                      {step.tagline}
                     </span>
                   </div>
-                ))}
-              </div>
-            </div>
-          </BlurFade>
-
-          {/* Track 2: Autopilot Workflow */}
-          <BlurFade delay={0.4} yOffset={20}>
-            <div className="bg-white/90 dark:bg-[#121620]/90 backdrop-blur-xl rounded-3xl p-6 sm:p-8 border border-slate-200/90 dark:border-white/10 shadow-sm flex flex-col gap-5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-8 h-8 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm font-bold">
-                    <Bot className="w-4 h-4" />
-                  </span>
-                  <div>
-                    <h3 className="text-base sm:text-lg font-bold text-slate-950 dark:text-white">SOCIQ AUTOPILOT</h3>
-                    <span className="text-xs font-mono text-slate-500 dark:text-slate-400">24/7 Autonomous Discovery &amp; Scheduling</span>
-                  </div>
                 </div>
-                <span className="hidden sm:inline-block text-xs font-mono font-semibold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
-                  Continuous Loop
-                </span>
-              </div>
 
-              {/* Connected Track */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2">
-                {autopilotSteps.map((step, idx) => (
-                  <div
-                    key={step}
-                    className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-white/5 border border-slate-200/70 dark:border-white/8 flex flex-col justify-between gap-2 group hover:border-emerald-500/50 transition-all"
-                  >
-                    <div className="flex items-center justify-between text-[11px] font-mono font-bold text-slate-400 dark:text-slate-500">
-                      <span>0{idx + 1}</span>
-                      {idx < autopilotSteps.length - 1 ? (
-                        <ArrowRight className="w-3 h-3 text-slate-400 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-all" />
-                      ) : (
-                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                      )}
-                    </div>
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                      {step}
-                    </span>
-                  </div>
-                ))}
-              </div>
+                {/* Explanation & Live Detail */}
+                <div className="md:col-span-8 flex flex-col gap-3">
+                  <p className="font-body text-sm sm:text-base text-[#522541] dark:text-slate-300 font-normal leading-relaxed">
+                    {step.description}
+                  </p>
+                  {step.detail}
+                </div>
+              </motion.div>
+
+              {/* Connecting Flow Line between steps (except after last) */}
+              {idx < steps.length - 1 && (
+                <div className="py-2">
+                  <SociqFlowLine height={48} pulse={true} />
+                </div>
+              )}
             </div>
-          </BlurFade>
+          ))}
         </div>
       </div>
     </section>

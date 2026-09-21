@@ -502,7 +502,7 @@ export default function StudioTab({
               <button
                 type="button"
                 onClick={() => copyToClipboard(editedText, "assisted_copy")}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] text-[13px] font-semibold text-[var(--dash-text-primary)] transition-all active:scale-[0.98]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] text-[13px] font-semibold text-[var(--dash-text-primary)] transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
               >
                 {copiedKey === "assisted_copy" ? (
                   <>
@@ -521,7 +521,7 @@ export default function StudioTab({
               <button
                 type="button"
                 onClick={() => handleOpenPlatform(publication._id, platform)}
-                className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[13px] font-semibold hover:opacity-90 transition-all active:scale-[0.98]"
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[13px] font-semibold hover:opacity-90 transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
               >
                 <span>{config.openLabel}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -560,7 +560,7 @@ export default function StudioTab({
                     type="button"
                     onClick={handleConfirmPublished}
                     disabled={isConfirmingPublish}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-semibold transition-all active:scale-[0.98] disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-semibold transition-all active:scale-[0.98] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
                   >
                     {isConfirmingPublish ? (
                       <>
@@ -577,7 +577,7 @@ export default function StudioTab({
                   <button
                     type="button"
                     onClick={onNavigateToCalendar}
-                    className="px-3.5 py-2 rounded-full text-[12px] font-medium text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)]"
+                    className="px-3.5 py-2 rounded-full text-[12px] font-medium text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
                   >
                     Not yet
                   </button>

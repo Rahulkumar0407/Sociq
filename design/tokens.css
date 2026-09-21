@@ -1,0 +1,174 @@
+/**
+ * SOCIQ Semantic Design Tokens
+ * 
+ * Canonical token layer based on OpenDesign methodology.
+ * Sourced directly from SOCIQ's production design language.
+ */
+
+:root {
+  /* ─── Solar Flare Base Color Palette (Light Mode) ─────────────────────── */
+  --sociq-rose-rice: #FFF6DE;
+  --sociq-sappan-rose: #FFC24B;
+  --sociq-wild-plum: #F4664D;
+  --sociq-inked-violet: #8A2E5E;
+  --sociq-inked-violet-dark: #2B0F20;
+
+  --sociq-color-background: #FFF6DE;
+  --sociq-color-foreground: #2B0F20;
+  
+  --sociq-color-surface: #FFFDF7;
+  --sociq-color-surface-raised: #FFFFFF;
+  --sociq-color-surface-muted: #F9EED4;
+  --sociq-color-surface-deep: #2A0D1F;
+  --sociq-color-surface-violet: #8A2E5E;
+  
+  --sociq-color-border: rgba(138, 46, 94, 0.14);
+  --sociq-color-border-subtle: rgba(138, 46, 94, 0.07);
+  --sociq-color-border-hover: rgba(138, 46, 94, 0.28);
+  
+  --sociq-color-text-primary: #2B0F20;
+  --sociq-color-text-secondary: #6E3855;
+  --sociq-color-text-muted: #966981;
+  --sociq-color-text-tertiary: #B08B9E;
+  
+  /* ─── Solar Flare Accents & Brand ─────────────────────────────────────── */
+  --sociq-color-accent: #FFC24B;
+  --sociq-color-accent-hover: #EBB038;
+  --sociq-color-accent-foreground: #2B0F20;
+  --sociq-color-accent-soft: rgba(255, 194, 75, 0.18);
+  --sociq-color-accent-glow: rgba(255, 194, 75, 0.30);
+  
+  --sociq-color-secondary-accent: #F4664D;
+  --sociq-color-secondary-accent-soft: rgba(244, 102, 77, 0.16);
+
+  /* ─── Semantic Statuses ──────────────────────────────────────────────── */
+  --sociq-color-success: #10B981;
+  --sociq-color-success-bg: rgba(16, 185, 129, 0.10);
+  --sociq-color-success-border: rgba(16, 185, 129, 0.20);
+  
+  --sociq-color-warning: #F4664D;
+  --sociq-color-warning-bg: rgba(244, 102, 77, 0.10);
+  --sociq-color-warning-border: rgba(244, 102, 77, 0.25);
+  
+  --sociq-color-error: #E11D48;
+  --sociq-color-error-bg: rgba(225, 29, 72, 0.10);
+  --sociq-color-error-border: rgba(225, 29, 72, 0.20);
+  
+  --sociq-color-info: #0284C7;
+  --sociq-color-info-bg: rgba(2, 132, 199, 0.10);
+  --sociq-color-info-border: rgba(2, 132, 199, 0.20);
+  
+  /* ─── Platform Accents ───────────────────────────────────────────────── */
+  --sociq-platform-linkedin: #0077B5;
+  --sociq-platform-linkedin-soft: rgba(0, 119, 181, 0.10);
+  --sociq-platform-linkedin-border: rgba(0, 119, 181, 0.20);
+  
+  --sociq-platform-x: #2B0F20;
+  --sociq-platform-x-soft: rgba(43, 15, 32, 0.06);
+  --sociq-platform-x-border: rgba(43, 15, 32, 0.14);
+  
+  --sociq-platform-instagram: #E1306C;
+  --sociq-platform-instagram-soft: rgba(225, 48, 108, 0.10);
+  --sociq-platform-instagram-border: rgba(225, 48, 108, 0.20);
+  
+  --sociq-platform-facebook: #1877F2;
+  --sociq-platform-facebook-soft: rgba(24, 119, 242, 0.10);
+  --sociq-platform-facebook-border: rgba(24, 119, 242, 0.20);
+  
+  --sociq-platform-threads: #2B0F20;
+  --sociq-platform-threads-soft: rgba(43, 15, 32, 0.06);
+  --sociq-platform-threads-border: rgba(43, 15, 32, 0.14);
+
+  /* ─── Dashboard Shell Geometry ───────────────────────────────────────── */
+  --sociq-sidebar-width: 240px;
+  --sociq-dashboard-content-max: 1120px;
+  --sociq-landing-content-max: 1280px;
+  --sociq-sidebar-bg: #F9EED4;
+  --sociq-dash-bg: #FFF9EB;
+  
+  /* ─── Glassmorphism & Elevation ──────────────────────────────────────── */
+  --sociq-glass-bg: rgba(255, 255, 255, 0.75);
+  --sociq-glass-border: rgba(17, 19, 24, 0.10);
+  --sociq-glass-blur: 24px;
+  --sociq-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --sociq-shadow-md: 0 4px 12px -2px rgba(17, 19, 24, 0.06);
+  --sociq-shadow-soft: 0 10px 30px -10px rgba(17, 19, 24, 0.06);
+  --sociq-shadow-glow: 0 20px 50px -10px rgba(91, 91, 247, 0.12);
+
+  /* ─── Corner Radii ───────────────────────────────────────────────────── */
+  --sociq-radius-xs: 4px;
+  --sociq-radius-sm: 6px;
+  --sociq-radius-md: 10px;
+  --sociq-radius-lg: 16px;
+  --sociq-radius-xl: 20px;
+  --sociq-radius-2xl: 24px;
+  --sociq-radius-3xl: 32px;
+  --sociq-radius-full: 9999px;
+
+  /* ─── Spacing Scale (4px Base) ───────────────────────────────────────── */
+  --sociq-space-1: 4px;
+  --sociq-space-2: 8px;
+  --sociq-space-3: 12px;
+  --sociq-space-4: 16px;
+  --sociq-space-5: 20px;
+  --sociq-space-6: 24px;
+  --sociq-space-8: 32px;
+  --sociq-space-10: 40px;
+  --sociq-space-12: 48px;
+  --sociq-space-16: 64px;
+
+  /* ─── Typography Stacks ──────────────────────────────────────────────── */
+  --sociq-font-display: "Clash Display", -apple-system, BlinkMacSystemFont, sans-serif;
+  --sociq-font-body: "Satoshi", -apple-system, BlinkMacSystemFont, sans-serif;
+  --sociq-font-sans: "Satoshi", -apple-system, BlinkMacSystemFont, sans-serif;
+  --sociq-font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* ─── Motion Timings & Easings ───────────────────────────────────────── */
+  --sociq-motion-fast: 150ms;
+  --sociq-motion-normal: 250ms;
+  --sociq-motion-slow: 400ms;
+  --sociq-ease-default: cubic-bezier(0.16, 1, 0.3, 1);
+  --sociq-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ─── Dark Mode Overrides ───────────────────────────────────────────────── */
+.dark {
+  --sociq-color-background: #0B0D12;
+  --sociq-color-foreground: #F5F7FA;
+  
+  --sociq-color-surface: rgba(255, 255, 255, 0.055);
+  --sociq-color-surface-raised: #121620;
+  --sociq-color-surface-muted: #121620;
+  --sociq-color-surface-deep: #08090D;
+  
+  --sociq-color-border: rgba(255, 255, 255, 0.12);
+  --sociq-color-border-subtle: rgba(255, 255, 255, 0.06);
+  --sociq-color-border-hover: rgba(255, 255, 255, 0.22);
+  
+  --sociq-color-text-primary: #F0F2F5;
+  --sociq-color-text-secondary: #8A91A4;
+  --sociq-color-text-muted: #555D72;
+  --sociq-color-text-tertiary: #555D72;
+  
+  --sociq-color-accent: #6B6BFF;
+  --sociq-color-accent-hover: #5B5BF7;
+  --sociq-color-accent-foreground: #FFFFFF;
+  --sociq-color-accent-soft: rgba(107, 107, 255, 0.14);
+  --sociq-color-accent-glow: rgba(107, 107, 255, 0.25);
+  
+  --sociq-sidebar-bg: #0C0E14;
+  --sociq-dash-bg: #08090D;
+  
+  --sociq-glass-bg: rgba(18, 22, 32, 0.75);
+  --sociq-glass-border: rgba(255, 255, 255, 0.12);
+  --sociq-shadow-soft: 0 10px 40px -10px rgba(0, 0, 0, 0.5);
+  --sociq-shadow-glow: 0 20px 50px -10px rgba(107, 107, 255, 0.20);
+  
+  --sociq-platform-x: #F0F2F5;
+  --sociq-platform-x-soft: rgba(255, 255, 255, 0.08);
+  --sociq-platform-x-border: rgba(255, 255, 255, 0.14);
+  
+  --sociq-platform-threads: #F0F2F5;
+  --sociq-platform-threads-soft: rgba(255, 255, 255, 0.08);
+  --sociq-platform-threads-border: rgba(255, 255, 255, 0.14);
+}

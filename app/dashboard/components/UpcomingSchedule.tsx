@@ -76,7 +76,7 @@ export default function UpcomingSchedule({
                 type="button"
                 key={post._id || idx}
                 onClick={() => onInspectPost?.(post)}
-                className="w-full py-3 px-1.5 flex items-center justify-between gap-3 text-left hover:bg-black/[0.015] dark:hover:bg-white/[0.02] rounded-xl transition-colors cursor-pointer group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
+                className="w-full py-3 px-1.5 flex items-center justify-between gap-3 text-left hover:bg-black/[0.015] dark:hover:bg-white/[0.02] rounded-xl transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold text-[var(--dash-text-primary)] tabular-nums shrink-0">

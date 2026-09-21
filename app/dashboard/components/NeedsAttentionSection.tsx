@@ -136,7 +136,7 @@ export default function NeedsAttentionSection({
               <button
                 type="button"
                 onClick={item.onAction}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[12px] font-semibold hover:opacity-90 transition-all self-start sm:self-auto shrink-0 active:scale-[0.98]"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[12px] font-semibold hover:opacity-90 transition-all self-start sm:self-auto shrink-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
               >
                 <span>{item.actionLabel}</span>
                 <ArrowRight className="w-3.5 h-3.5" />

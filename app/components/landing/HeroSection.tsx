@@ -1,183 +1,161 @@
 "use client";
 
+import { motion } from "motion/react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { ArrowRight, ArrowDown, Sparkles, Clock, CheckCircle2, Zap } from "lucide-react";
-import BlurFade from "@/app/components/ui/BlurFade";
-import SplitTextReveal from "@/app/components/ui/SplitTextReveal";
+import { MOTION_TIERS } from "@/app/components/ui/sociq-primitives";
 
 export default function HeroSection() {
   return (
     <section
-      id="product"
-      className="relative flex flex-col justify-center items-center pt-28 sm:pt-36 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8 max-w-[1280px] mx-auto w-full overflow-visible"
+      id="overview"
+      className="relative min-h-[92vh] flex flex-col justify-center pt-32 sm:pt-40 pb-20 sm:pb-28 px-4 sm:px-6 lg:px-12 max-w-[1360px] mx-auto w-full overflow-visible"
     >
-      {/* Dynamic Atmospheric Radial Lighting */}
-      <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[720px] h-[380px] bg-[#5B5BF7]/12 dark:bg-[#6B6BFF]/18 blur-[140px] pointer-events-none rounded-full" />
+      {/* ─── Asymmetrical Editorial Grid (Left: Composed Typography, Right: Living Persona) ─── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center w-full z-10">
+        {/* Left Column: Composed Editorial Headline & Invitation (7 cols) */}
+        <div className="lg:col-span-7 flex flex-col items-start text-left max-w-2xl">
+          {/* Subtle Brand Tag */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...MOTION_TIERS.fast, delay: 0.05 }}
+            className="inline-flex items-center gap-2.5 px-3 py-1 rounded-full bg-[#8A2E5E]/10 dark:bg-[#FFC24B]/15 border border-[#8A2E5E]/20 dark:border-[#FFC24B]/30 mb-6"
+          >
+            <span className="w-2 h-2 rounded-full bg-[#F4664D] animate-ping" />
+            <span className="text-[11px] font-body font-bold tracking-[0.2em] uppercase text-[#8A2E5E] dark:text-[#FFC24B]">
+              Autonomous Digital Presence
+            </span>
+          </motion.div>
 
-      {/* Editorial Headline & Hero Copy */}
-      <div className="text-center max-w-4xl z-10 flex flex-col items-center">
-        {/* Eyebrow */}
-        <BlurFade delay={0.05} yOffset={10}>
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#5B5BF7]/10 dark:bg-[#6B6BFF]/15 text-[#5B5BF7] dark:text-[#818cf8] border border-[#5B5BF7]/20 dark:border-[#6B6BFF]/30 mb-6 text-xs font-mono font-semibold tracking-wider uppercase shadow-xs">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>THE AUTONOMOUS CONTENT &amp; DISTRIBUTION ENGINE</span>
-          </div>
-        </BlurFade>
+          {/* Asymmetrical Composed Headline (Clash Display) */}
+          <motion.h1
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...MOTION_TIERS.medium, delay: 0.15 }}
+            className="font-display text-4xl sm:text-6xl lg:text-7xl font-semibold tracking-[-0.03em] text-[#2B0F20] dark:text-white leading-[1.08] mb-6"
+          >
+            Create an AI persona{" "}
+            <span className="block text-[#8A2E5E] dark:text-[#FFC24B] font-light italic sm:not-italic">
+              that keeps creating.
+            </span>
+          </motion.h1>
 
-        {/* Massive Dominant Headline */}
-        <SplitTextReveal
-          as="h1"
-          lines={["CREATE ONCE.", "STAY RELEVANT.", "EVERYWHERE."]}
-          className="text-5xl sm:text-7xl md:text-8xl lg:text-[6.25rem] font-black uppercase tracking-tight text-slate-950 dark:text-white leading-[0.92] mb-6 select-none"
-          staggerDelay={0.09}
-          initialDelay={0.08}
-        />
+          {/* Unhurried Supporting Narrative (Satoshi) */}
+          <motion.p
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...MOTION_TIERS.medium, delay: 0.28 }}
+            className="font-body text-base sm:text-lg lg:text-xl text-[#522541] dark:text-slate-300 font-normal leading-relaxed max-w-xl mb-10"
+          >
+            SOCIQ observes technical discourse, distills ideas in your distinct voice,
+            and autonomously publishes across your channels. No blank prompts. No creative fatigue.
+          </motion.p>
 
-        {/* Concise Supporting Copy */}
-        <BlurFade delay={0.3} yOffset={12}>
-          <p className="text-lg sm:text-xl md:text-2xl text-slate-900 dark:text-slate-100 font-semibold leading-snug max-w-2xl mx-auto mb-2">
-            Create, adapt, schedule, and automate your social presence from one place.
-          </p>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 font-normal leading-relaxed max-w-xl mx-auto mb-8">
-            Sociq discovers what matters, turns ideas into platform-ready content, and keeps your publishing cadence moving.
-          </p>
-        </BlurFade>
-
-        {/* Action CTAs */}
-        <BlurFade delay={0.4} yOffset={14}>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 w-full sm:w-auto">
+          {/* Action CTAs */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...MOTION_TIERS.medium, delay: 0.38 }}
+            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto"
+          >
             <Link
               href="/auth/login"
-              className="w-full sm:w-auto px-8 py-4 bg-[#111318] dark:bg-white text-white dark:text-[#111318] hover:bg-[#5B5BF7] dark:hover:bg-[#6B6BFF] dark:hover:text-white rounded-2xl text-sm font-bold tracking-wide transition-all duration-200 flex items-center justify-center gap-2.5 shadow-xl shadow-slate-950/10 hover:scale-[1.02] active:scale-[0.98]"
+              className="inline-flex items-center justify-center gap-3 px-8 py-4 rounded-full font-body text-sm font-semibold tracking-wide text-[#2B0F20] bg-gradient-to-r from-[#FFC24B] to-[#F4664D] hover:opacity-95 shadow-lg shadow-[#FFC24B]/20 transition-transform duration-200 active:scale-[0.98] cursor-pointer"
             >
-              <span>OPEN SOCIQ</span>
+              <span>Create your persona</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
 
             <a
-              href="#how-it-works"
-              className="w-full sm:w-auto px-7 py-4 bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-slate-900 dark:text-white border border-slate-200/90 dark:border-white/15 rounded-2xl text-sm font-semibold tracking-wide transition-all duration-200 flex items-center justify-center gap-2 shadow-xs backdrop-blur-md"
+              href="#scene-persona"
+              className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full font-body text-sm font-medium text-[#522541] dark:text-slate-200 hover:text-[#2B0F20] dark:hover:text-white transition-colors cursor-pointer"
             >
-              <span>SEE HOW IT WORKS</span>
-              <ArrowDown className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+              <span>Explore the scenes</span>
+              <ArrowDown className="w-4 h-4 text-[#8A2E5E] dark:text-[#FFC24B]" />
             </a>
+          </motion.div>
+        </div>
+
+        {/* Right Column: The Living SOCIQ Persona in Ribbon Field (5 cols) */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ ...MOTION_TIERS.slow, delay: 0.35 }}
+          className="lg:col-span-5 relative flex flex-col items-center justify-center"
+        >
+          {/* Living Persona Scene Container: Framed by abstract ribbon contours */}
+          <div className="relative w-full max-w-md p-8 sm:p-10 rounded-[36px] bg-[#FFFDF7]/85 dark:bg-white/5 border border-[#8A2E5E]/15 dark:border-white/10 shadow-2xl shadow-[#8A2E5E]/08 backdrop-blur-xl overflow-hidden">
+            {/* Ambient solar glow behind the persona */}
+            <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-[#FFC24B]/25 blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-[#F4664D]/20 blur-3xl pointer-events-none" />
+
+            {/* Top Bar: Persona Telemetry & Autonomous Pulse */}
+            <div className="flex items-center justify-between pb-5 mb-6 border-b border-[#8A2E5E]/10 dark:border-white/8 text-xs font-body">
+              <span className="font-bold tracking-[0.2em] text-[#8A2E5E] dark:text-[#FFC24B] uppercase text-[11px]">
+                Active Persona
+              </span>
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-semibold text-[11px]">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Autonomous</span>
+              </div>
+            </div>
+
+            {/* Persona Core Identity Object */}
+            <div className="flex items-center gap-4 mb-6">
+              <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-[#FFC24B] via-[#F4664D] to-[#8A2E5E] p-0.5 shadow-md flex-shrink-0">
+                <div className="w-full h-full rounded-[14px] bg-[#FFFDF7] dark:bg-[#121620] flex items-center justify-center">
+                  <span className="font-display font-bold text-xl text-[#8A2E5E] dark:text-[#FFC24B]">
+                    RK
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-col">
+                <h3 className="font-display text-2xl font-bold text-[#2B0F20] dark:text-white leading-tight">
+                  Rahul Kumar
+                </h3>
+                <span className="font-body text-xs font-semibold text-[#8A2E5E] dark:text-[#FFC24B] mt-0.5">
+                  Curious · Clear · Direct
+                </span>
+              </div>
+            </div>
+
+            {/* Calibrated Domain Radar */}
+            <div className="flex flex-wrap gap-2 mb-6">
+              {["AI Agents", "Architecture", "Dev Tools"].map((topic) => (
+                <span
+                  key={topic}
+                  className="px-3 py-1 rounded-full text-xs font-body font-medium bg-[#8A2E5E]/08 dark:bg-white/08 text-[#522541] dark:text-slate-200 border border-[#8A2E5E]/12 dark:border-white/10"
+                >
+                  {topic}
+                </span>
+              ))}
+            </div>
+
+            {/* Live Thought Transmission */}
+            <div className="p-4 rounded-2xl bg-[#FFF6DE]/60 dark:bg-white/04 border border-[#8A2E5E]/10 dark:border-white/08 flex flex-col gap-2">
+              <div className="flex items-center justify-between text-[10px] font-body text-[#8A2E5E] dark:text-[#FFC24B] font-bold uppercase tracking-wider">
+                <span>Latest Autonomous Synthesis</span>
+                <span className="text-emerald-600 dark:text-emerald-400">Ready to Publish</span>
+              </div>
+              <p className="font-body text-xs sm:text-sm text-[#2B0F20] dark:text-slate-100 leading-relaxed italic">
+                &ldquo;AI isn&apos;t replacing creators—it&apos;s giving them more room to create.&rdquo;
+              </p>
+            </div>
           </div>
-        </BlurFade>
+        </motion.div>
       </div>
 
-      {/* Hero Visual: Single Sophisticated Glass Composition */}
-      <BlurFade delay={0.5} yOffset={24} className="w-full max-w-4xl mt-12 sm:mt-16 relative z-10">
-        <div className="w-full bg-white/85 dark:bg-[#121620]/80 backdrop-blur-2xl rounded-3xl shadow-[0_24px_70px_-15px_rgba(91,91,247,0.09)] dark:shadow-[0_24px_70px_-15px_rgba(0,0,0,0.65)] border border-slate-200/90 dark:border-white/15 p-6 sm:p-9 flex flex-col relative transition-all duration-300">
-          {/* Header Bar */}
-          <div className="flex items-center justify-between gap-2 mb-5 pb-4 border-b border-slate-200/70 dark:border-white/8">
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-rose-400/90" />
-              <div className="w-3 h-3 rounded-full bg-amber-400/90" />
-              <div className="w-3 h-3 rounded-full bg-emerald-400/90" />
-              <span className="ml-3 text-xs font-mono font-bold text-slate-500 dark:text-slate-400 tracking-wider uppercase">
-                SOCIQ STUDIO &bull; CANONICAL WORKFLOW
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#5B5BF7]/10 dark:bg-[#6B6BFF]/20 text-[#5B5BF7] dark:text-[#818cf8] text-xs font-mono font-bold">
-                <Zap className="w-3.5 h-3.5" />
-                <span>AI Ready</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Workflow Canvas */}
-          <div className="flex flex-col gap-4">
-            {/* Step 1: Topic Discovery */}
-            <div className="flex items-center gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
-              <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-white/5 font-semibold text-slate-800 dark:text-slate-200">
-                Topic: &ldquo;AI agents are changing how software gets built.&rdquo;
-              </span>
-              <span>&bull;</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-bold">Relevance Score: 9.4/10</span>
-            </div>
-
-            {/* Step 2: Canonical Idea */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-[#161a26]/90 border border-slate-200/80 dark:border-white/8">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#5B5BF7] dark:text-[#818cf8] font-bold block mb-1">
-                Canonical Idea
-              </span>
-              <h3 className="text-lg sm:text-xl font-bold text-slate-950 dark:text-white tracking-tight leading-snug">
-                Autonomous agents are moving from experimental novelties to core infrastructure, transforming how teams design, test, and ship applications.
-              </h3>
-            </div>
-
-            {/* Step 3: Adapted Platform Variants Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-              {/* LinkedIn Variant */}
-              <div className="p-3.5 rounded-xl bg-white dark:bg-[#181d2c] border border-slate-200/80 dark:border-white/8 flex flex-col justify-between gap-2 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-4 h-4 rounded bg-[#0A66C2] text-white flex items-center justify-center text-[10px] font-bold font-mono">in</span>
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">LinkedIn Variant</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-slate-400">Long-form</span>
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug line-clamp-2">
-                  Deep dive into agent workflows &amp; developer productivity metrics...
-                </p>
-                <div className="flex items-center gap-1 text-[10px] font-mono text-[#5B5BF7] dark:text-[#818cf8] font-semibold">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                  <span>Ready</span>
-                </div>
-              </div>
-
-              {/* X Variant */}
-              <div className="p-3.5 rounded-xl bg-white dark:bg-[#181d2c] border border-slate-200/80 dark:border-white/8 flex flex-col justify-between gap-2 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-4 h-4 rounded-full bg-slate-950 dark:bg-white text-white dark:text-black flex items-center justify-center text-[10px] font-bold font-mono">&times;</span>
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">X Thread</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-slate-400">4 Tweets</span>
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug line-clamp-2">
-                  AI agents aren&apos;t just writing code. They&apos;re restructuring architecture 👇
-                </p>
-                <div className="flex items-center gap-1 text-[10px] font-mono text-[#5B5BF7] dark:text-[#818cf8] font-semibold">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                  <span>Ready</span>
-                </div>
-              </div>
-
-              {/* Instagram Variant */}
-              <div className="p-3.5 rounded-xl bg-white dark:bg-[#181d2c] border border-slate-200/80 dark:border-white/8 flex flex-col justify-between gap-2 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-4 h-4 rounded bg-gradient-to-tr from-amber-500 to-purple-600 text-white flex items-center justify-center text-[10px] font-bold font-mono">ig</span>
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">Instagram</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-slate-400">Carousel</span>
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug line-clamp-2">
-                  Visual slides: The 3 phases of autonomous software delivery...
-                </p>
-                <div className="flex items-center gap-1 text-[10px] font-mono text-[#5B5BF7] dark:text-[#818cf8] font-semibold">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                  <span>Ready</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Step 4: Scheduled Publishing Timestamp */}
-            <div className="flex items-center justify-between gap-4 pt-3.5 border-t border-slate-200/70 dark:border-white/8 mt-1 text-xs font-mono text-slate-600 dark:text-slate-400">
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#5B5BF7] dark:text-[#818cf8]" />
-                <span>Scheduled for: <strong>Tomorrow · 09:30 AM</strong> (Peak Velocity Slot)</span>
-              </div>
-              <span className="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 font-bold text-[11px]">
-                Auto-Sync Queued
-              </span>
-            </div>
-          </div>
+      {/* Connective Flow Thread into Scene 01 */}
+      <div className="w-full flex justify-center mt-12 sm:mt-20">
+        <div className="w-px h-16 bg-gradient-to-b from-[#8A2E5E]/30 via-[#F4664D]/40 to-transparent relative overflow-hidden">
+          <motion.div
+            animate={{ y: ["-100%", "100%"] }}
+            transition={{ repeat: Infinity, duration: 2.5, ease: "easeInOut" }}
+            className="w-full h-1/2 bg-[#F4664D]"
+          />
         </div>
-      </BlurFade>
+      </div>
     </section>
   );
 }

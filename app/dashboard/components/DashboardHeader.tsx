@@ -72,7 +72,7 @@ export default function DashboardHeader({
             <button
               type="button"
               onClick={onOpenOnboarding}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-[var(--dash-divider)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-[12px] font-medium text-[var(--dash-text-secondary)] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-[var(--dash-divider)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-[12px] font-medium text-[var(--dash-text-secondary)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
               title="Open Setup Guide"
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -85,7 +85,7 @@ export default function DashboardHeader({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="relative p-2.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 transition-colors"
+              className="relative p-2.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50"
               title={`${needsAttentionCount} items need attention`}
             >
               <Bell className="w-4 h-4 animate-bounce" />
@@ -102,7 +102,7 @@ export default function DashboardHeader({
           <button
             type="button"
             onClick={onOpenAccountsModal}
-            className="p-2.5 rounded-full border border-[var(--dash-divider)] hover:border-[var(--dash-text-primary)] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors"
+            className="p-2.5 rounded-full border border-[var(--dash-divider)] hover:border-[var(--dash-text-primary)] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
             title="Manage Social Channels"
           >
             <Radio className="w-4 h-4" />

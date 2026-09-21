@@ -88,14 +88,14 @@ export default function ContentTab({
                       onClick={() =>
                         handleCopy(post.content || post.summary || post.title, post._id || String(idx))
                       }
-                      className="text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors"
+                      className="text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50 rounded-sm"
                     >
                       {copiedId === (post._id || String(idx)) ? "Copied" : "Copy"}
                     </button>
                     <button
                       type="button"
                       onClick={() => onInspectPost(post)}
-                      className="text-[var(--accent)] font-semibold hover:underline inline-flex items-center gap-1"
+                      className="text-[var(--accent)] font-semibold hover:underline inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50 rounded-sm"
                     >
                       <span>Inspect</span>
                       <ArrowRight className="w-3 h-3" />

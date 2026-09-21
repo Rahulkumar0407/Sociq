@@ -118,7 +118,7 @@ export default function PersonaCommandCard({
               <button
                 type="button"
                 onClick={() => onModeToggle("autonomous")}
-                className={`px-4 py-2 rounded-xl text-[12px] font-semibold font-[var(--font-geist-mono),monospace] tracking-wider transition-all ${isAuto
+                className={`px-4 py-2 rounded-xl text-[12px] font-semibold font-[var(--font-geist-mono),monospace] tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50 ${isAuto
                     ? "bg-white dark:bg-white/15 text-[var(--dash-text-primary)] shadow-xs"
                     : "text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-secondary)]"
                   }`}
@@ -128,7 +128,7 @@ export default function PersonaCommandCard({
               <button
                 type="button"
                 onClick={() => onModeToggle("manual")}
-                className={`px-4 py-2 rounded-xl text-[12px] font-semibold font-[var(--font-geist-mono),monospace] tracking-wider transition-all ${!isAuto
+                className={`px-4 py-2 rounded-xl text-[12px] font-semibold font-[var(--font-geist-mono),monospace] tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50 ${!isAuto
                     ? "bg-white dark:bg-white/15 text-[var(--dash-text-primary)] shadow-xs"
                     : "text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-secondary)]"
                   }`}
@@ -295,7 +295,7 @@ export default function PersonaCommandCard({
               type="button"
               onClick={onRunEngine}
               disabled={isRunning}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[12px] font-semibold hover:opacity-90 transition-all active:scale-[0.98] disabled:opacity-40 shadow-xs"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[12px] font-semibold hover:opacity-90 transition-all active:scale-[0.98] disabled:opacity-40 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
             >
               {isRunning ? (
                 <>
@@ -314,7 +314,7 @@ export default function PersonaCommandCard({
             <button
               type="button"
               onClick={onCreateClick}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] text-[var(--dash-text-primary)] text-[12px] font-semibold transition-all active:scale-[0.98]"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.1] text-[var(--dash-text-primary)] text-[12px] font-semibold transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Create Post</span>
@@ -324,7 +324,7 @@ export default function PersonaCommandCard({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="p-2.5 rounded-full border border-[var(--dash-divider)] hover:border-[var(--dash-text-primary)] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors"
+              className="p-2.5 rounded-full border border-[var(--dash-divider)] hover:border-[var(--dash-text-primary)] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
               title="Persona settings"
             >
               <Sliders className="w-3.5 h-3.5" />

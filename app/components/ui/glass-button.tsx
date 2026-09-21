@@ -24,15 +24,15 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
     ref
   ) => {
     const baseStyles =
-      "relative inline-flex items-center justify-center gap-2.5 rounded-2xl text-sm font-semibold tracking-wide transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-[#5B5BF7]/20 disabled:cursor-not-allowed disabled:opacity-60 overflow-hidden select-none";
+      "relative inline-flex items-center justify-center gap-2.5 rounded-2xl text-sm font-semibold tracking-wide transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-[#FFC24B]/30 dark:focus:ring-[#6B6BFF]/20 disabled:cursor-not-allowed disabled:opacity-60 overflow-hidden select-none";
 
     const variantStyles = {
       primary:
-        "bg-[#111318] dark:bg-white text-white dark:text-[#111318] hover:bg-[#5B5BF7] dark:hover:bg-[#6B6BFF] dark:hover:text-white shadow-xl shadow-slate-950/10 hover:shadow-[#5B5BF7]/20 hover:scale-[1.01] active:scale-[0.98]",
+        "bg-gradient-to-r from-[#FFC24B] to-[#F4664D] dark:from-white dark:to-white text-[#2B0F20] dark:text-[#0B0D12] hover:opacity-95 hover:shadow-lg hover:shadow-[#FFC24B]/20 dark:hover:bg-[#6B6BFF] dark:hover:text-white hover:scale-[1.01] active:scale-[0.98] border border-[#FFC24B]/30",
       secondary:
-        "bg-white dark:bg-white/5 text-slate-900 dark:text-white border border-slate-300/80 dark:border-white/12 hover:bg-slate-50 dark:hover:bg-white/10 hover:border-slate-400 dark:hover:border-white/25 shadow-sm hover:shadow-md hover:scale-[1.01] active:scale-[0.98]",
+        "bg-[#FFFDF7] dark:bg-white/5 text-[#2B0F20] dark:text-white border border-[#8A2E5E]/20 dark:border-white/12 hover:bg-[#F9EED4] dark:hover:bg-white/10 hover:border-[#8A2E5E]/35 dark:hover:border-white/25 shadow-sm hover:shadow-md hover:scale-[1.01] active:scale-[0.98]",
       glass:
-        "bg-white/60 dark:bg-white/5 text-slate-900 dark:text-white border border-slate-200/80 dark:border-white/10 backdrop-blur-xl hover:bg-white/90 dark:hover:bg-white/10 shadow-sm hover:scale-[1.01] active:scale-[0.98]",
+        "bg-[#FFF6DE]/80 dark:bg-white/5 text-[#2B0F20] dark:text-white border border-[#8A2E5E]/15 dark:border-white/10 backdrop-blur-xl hover:bg-[#FFFDF7] dark:hover:bg-white/10 shadow-sm hover:scale-[1.01] active:scale-[0.98]",
     }[variant];
 
     return (

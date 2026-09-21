@@ -30,10 +30,10 @@ export default function SociqLogo({
     theme === "dark"
       ? "text-white fill-white"
       : theme === "light"
-      ? "text-[#111318] fill-[#111318]"
-      : "text-slate-900 dark:text-white fill-slate-900 dark:fill-white";
+      ? "text-[#8A2E5E] fill-[#8A2E5E]"
+      : "text-[#8A2E5E] dark:text-white fill-[#8A2E5E] dark:fill-white";
 
-  // Gradient definitions for the 3D ribbon S-mark
+  // Gradient definitions for the 3D ribbon S-mark in Solar Flare colors
   const SMarkSvg = (
     <svg
       viewBox="0 0 120 120"
@@ -42,30 +42,30 @@ export default function SociqLogo({
       className="h-full w-auto aspect-square flex-shrink-0"
     >
       <defs>
-        {/* Top ribbon gradient: cyan to indigo/violet */}
+        {/* Top ribbon gradient: Sappan Rose to Wild Plum */}
         <linearGradient id="sociq-top-grad" x1="10" y1="20" x2="105" y2="55" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#00C6FF" />
-          <stop offset="45%" stopColor="#0072FF" />
-          <stop offset="100%" stopColor="#A78BFA" />
+          <stop offset="0%" stopColor="#FFC24B" />
+          <stop offset="60%" stopColor="#F4664D" />
+          <stop offset="100%" stopColor="#8A2E5E" />
         </linearGradient>
 
-        {/* Middle loop gradient: intense cobalt & blue */}
+        {/* Middle loop gradient: Wild Plum to Inked Violet */}
         <linearGradient id="sociq-mid-grad" x1="15" y1="45" x2="105" y2="80" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#0072FF" />
-          <stop offset="60%" stopColor="#3B82F6" />
-          <stop offset="100%" stopColor="#6366F1" />
+          <stop offset="0%" stopColor="#F4664D" />
+          <stop offset="50%" stopColor="#C84B5B" />
+          <stop offset="100%" stopColor="#8A2E5E" />
         </linearGradient>
 
-        {/* Bottom ribbon gradient: purple to electric violet */}
+        {/* Bottom ribbon gradient: Inked Violet deep */}
         <linearGradient id="sociq-bot-grad" x1="20" y1="65" x2="105" y2="105" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#4338CA" />
-          <stop offset="50%" stopColor="#6366F1" />
-          <stop offset="100%" stopColor="#C084FC" />
+          <stop offset="0%" stopColor="#8A2E5E" />
+          <stop offset="50%" stopColor="#5E1B40" />
+          <stop offset="100%" stopColor="#2B0F20" />
         </linearGradient>
 
         {/* Soft shadow / depth filter */}
         <filter id="sociq-glow" x="-10%" y="-10%" width="120%" height="120%" filterUnits="userSpaceOnUse">
-          <feDropShadow dx="0" dy="4" stdDeviation="6" floodColor="#3B82F6" floodOpacity="0.25" />
+          <feDropShadow dx="0" dy="4" stdDeviation="6" floodColor="#F4664D" floodOpacity="0.25" />
         </filter>
       </defs>
 
