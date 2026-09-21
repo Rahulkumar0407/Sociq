@@ -177,9 +177,14 @@ export default function ScenePublishing() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 mt-10 items-start">
           <div className="lg:col-span-7">
+            <p className="mb-3">
+              <span className="rounded-full border border-[var(--land-soft)] px-2 py-0.5 text-xs font-body font-bold text-[var(--land-soft)] dark:text-[var(--land-soft)]">
+                {landingPublishing.exampleTag}
+              </span>
+            </p>
             <SociqPostPreview
               text={landingPublishing.channels[0].body}
-              authorVoice={`${landingPublishing.channels[0].platform}, ${landingPublishing.exampleTag}`}
+              authorVoice={`${landingPublishing.channels[0].platform} post`}
             />
             <ol
               className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)]"

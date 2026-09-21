@@ -131,7 +131,7 @@ export const landingCreation = {
   titleA: "One idea,",
   titleAccent: "you'd write it.",
   titleBeforeAccent: "written the way ",
-  rawLabel: "raw idea, spotted on Hacker News",
+  rawLabel: "Raw idea, spotted on Hacker News",
   rawText: "I logged every meeting for a year. 40% ended with no decision.",
   lensLabel: "Through your lens",
   lensVoice: "Writes short. Skips hype. Ends with one question.",

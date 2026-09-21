@@ -52,8 +52,11 @@ export default function SceneCreation() {
           <p className="font-body font-normal text-xl sm:text-2xl text-[var(--land-ink)] dark:text-[var(--land-ink)] leading-snug text-pretty">
             {landingCreation.rawText}
           </p>
-          <p className="mt-3 text-xs font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)]">
-            {landingCreation.exampleTag} {landingCreation.rawLabel}
+          <p className="mt-3 flex items-center justify-center gap-3 text-xs font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)]">
+            <span className="rounded-full border border-current px-2 py-0.5 font-bold">
+              {landingCreation.exampleTag}
+            </span>
+            <span>{landingCreation.rawLabel}</span>
           </p>
         </motion.div>
 

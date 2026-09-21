@@ -111,8 +111,10 @@ export default function HeroSection() {
           className="lg:col-span-7 lg:pl-8 lg:border-l lg:border-[#8A2E5E]/15 dark:lg:border-white/10"
           aria-live="polite"
         >
-          <p className="text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-3">
-            {landingHero.livingTag}:{" "}
+          <p className="flex items-center gap-3 text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-3">
+            <span className="rounded-full border border-current px-2 py-0.5 text-xs font-bold">
+              {landingHero.livingTag}
+            </span>
             <AnimatePresence mode="wait">
               <motion.span
                 key={`phase-${lineIndex}`}
