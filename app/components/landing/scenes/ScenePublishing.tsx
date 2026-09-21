@@ -138,16 +138,23 @@ export default function ScenePublishing() {
                 ))}
               </div>
               )}
-              <div className="h-[3px] rounded-full bg-black/[0.07] dark:bg-white/10 overflow-hidden mt-6 max-w-xs">
+              <div
+                className="h-[3px] rounded-full bg-black/[0.07] dark:bg-white/10 overflow-hidden mt-6 max-w-xs"
+                role="img"
+                aria-label={channel.limitNote}
+              >
                 <motion.div
                   initial={{ scaleX: 0 }}
                   whileInView={{ scaleX: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-                  className="h-full origin-left rounded-full bg-gradient-to-r from-[#FFC24B] to-[#F4664D]"
+                  className="h-full origin-left rounded-full bg-[#8A2E5E] dark:bg-[#FFC24B]"
                   style={{ width: channel.meter }}
                 />
               </div>
+              <p className="mt-2 text-xs font-body font-normal text-[#6E3855] dark:text-slate-400">
+                {channel.limitNote}
+              </p>
             </div>
           </motion.div>
         ))}

@@ -158,6 +158,7 @@ export const landingPublishing = {
       voice: "The full argument",
       limit: "276 / 3000",
       meter: "9%",
+      limitNote: "Uses 9% of LinkedIn's 3,000-character limit",
       body: "One person logged every meeting for a year. 40% ended with no decision.\n\nA meeting with no decision has nothing to act on.\n\nThe fix is small: end each meeting with one sentence. What was decided, who owns it, by when.\n\nWhich of your recurring meetings ends with that sentence?",
     },
     {
@@ -166,6 +167,7 @@ export const landingPublishing = {
       voice: "The punchline",
       limit: "92 / 280",
       meter: "33%",
+      limitNote: "Uses 33% of X's 280-character limit",
       body: "40% of a year's meetings ended with no decision. End each one with a named owner and a date.",
     },
     {
@@ -174,6 +176,7 @@ export const landingPublishing = {
       voice: "The carousel",
       limit: "127 / 2200",
       meter: "6%",
+      limitNote: "Caption uses 6% of Instagram's 2,200-character limit",
       slides: [
         "Slide 1: A year of meetings, logged.",
         "Slide 2: 40% ended with no decision.",
