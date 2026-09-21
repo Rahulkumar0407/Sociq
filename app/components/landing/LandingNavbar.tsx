@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Menu, X } from "lucide-react";
 import SociqLogo from "@/app/components/ui/SociqLogo";
 import ThemeToggle from "@/app/components/ui/ThemeToggle";
+import { landingNav } from "@/content/landing";
 
 export default function LandingNavbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -19,13 +20,7 @@ export default function LandingNavbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const navLinks = [
-    { href: "#overview", label: "Overview" },
-    { href: "#scene-persona", label: "Persona" },
-    { href: "#scene-discovery", label: "Discovery" },
-    { href: "#scene-creation", label: "Creation" },
-    { href: "#scene-publishing", label: "Publishing" },
-  ];
+  const navLinks = landingNav.links;
 
   return (
     <header className="fixed top-3 sm:top-5 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none transition-all duration-300">
@@ -53,7 +48,7 @@ export default function LandingNavbar() {
         </Link>
 
         {/* Desktop Navigation Links */}
-        <div className="hidden lg:flex items-center gap-7 text-sm font-body font-medium text-[#6E3855] dark:text-slate-300">
+        <div className="hidden lg:flex items-center gap-7 text-sm font-body font-normal text-[#6E3855] dark:text-slate-300">
           {navLinks.map((link) => (
             <a
               key={link.href}
@@ -70,17 +65,17 @@ export default function LandingNavbar() {
           <ThemeToggle />
 
           <Link
-            href="/auth/login"
-            className="hidden sm:inline-flex text-xs font-body font-medium text-[#6E3855] dark:text-slate-300 hover:text-[#2B0F20] dark:hover:text-white px-2 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50 rounded-sm"
+            href={landingNav.loginHref}
+            className="hidden sm:inline-flex text-xs font-body font-normal text-[#6E3855] dark:text-slate-300 hover:text-[#2B0F20] dark:hover:text-white px-2 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50 rounded-sm"
           >
-            Sign In
+            {landingNav.signIn}
           </Link>
 
           <Link
-            href="/auth/login"
-            className="relative overflow-hidden px-4 sm:px-5 py-2.5 bg-gradient-to-r from-[#FFC24B] to-[#F4664D] dark:from-white dark:to-white text-[#2B0F20] dark:text-[#111318] hover:opacity-95 text-xs font-body font-semibold rounded-full transition-all duration-200 flex items-center gap-1.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.55),0_4px_14px_rgba(244,102,77,0.22)] hover:shadow-md hover:scale-[1.02] active:scale-[0.98] border border-[#FFC24B]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]/50"
+            href={landingNav.loginHref}
+            className="relative overflow-hidden px-4 sm:px-5 py-2.5 bg-gradient-to-r from-[#FFC24B] to-[#F4664D] dark:from-white dark:to-white text-[#2B0F20] dark:text-[#111318] hover:opacity-95 text-xs font-body font-bold rounded-full transition-all duration-200 flex items-center gap-1.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.55),0_4px_14px_rgba(244,102,77,0.22)] hover:shadow-md hover:scale-[1.02] active:scale-[0.98] border border-[#FFC24B]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]/50"
           >
-            <span>Create your persona</span>
+            <span>{landingNav.cta}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
 
@@ -98,13 +93,13 @@ export default function LandingNavbar() {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="pointer-events-auto fixed inset-x-4 top-20 lg:hidden rounded-3xl bg-[#FFFDF7]/98 dark:bg-[#0B0D12]/95 backdrop-blur-2xl border border-[#8A2E5E]/20 dark:border-white/12 p-6 shadow-2xl flex flex-col gap-5 text-sm font-medium text-[#2B0F20] dark:text-slate-200 animate-in fade-in slide-in-from-top-3 duration-200 z-50">
+        <div className="pointer-events-auto fixed inset-x-4 top-20 lg:hidden rounded-3xl bg-[#FFFDF7]/98 dark:bg-[#0B0D12]/95 backdrop-blur-2xl border border-[#8A2E5E]/20 dark:border-white/12 p-6 shadow-2xl flex flex-col gap-5 text-sm font-normal text-[#2B0F20] dark:text-slate-200 animate-in fade-in slide-in-from-top-3 duration-200 z-50">
           <div className="flex items-center justify-between pb-3 border-b border-[#8A2E5E]/10 dark:border-white/10">
             <SociqLogo variant="full" size="sm" />
             <ThemeToggle />
           </div>
 
-          <div className="flex flex-col gap-3 py-1 font-body text-sm font-medium">
+          <div className="flex flex-col gap-3 py-1 font-body text-sm font-normal">
             {navLinks.map((link) => (
               <a
                 key={link.href}
@@ -119,9 +114,9 @@ export default function LandingNavbar() {
 
           <div className="pt-3 border-t border-[#8A2E5E]/10 dark:border-white/10 flex flex-col gap-2">
             <Link
-              href="/auth/login"
+              href={landingNav.loginHref}
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full py-3.5 bg-gradient-to-r from-[#FFC24B] to-[#F4664D] dark:from-white dark:to-white text-[#2B0F20] dark:text-[#111318] font-body font-semibold rounded-2xl text-center text-xs flex items-center justify-center gap-2 shadow-md"
+              className="w-full py-3.5 bg-gradient-to-r from-[#FFC24B] to-[#F4664D] dark:from-white dark:to-white text-[#2B0F20] dark:text-[#111318] font-body font-bold rounded-2xl text-center text-xs flex items-center justify-center gap-2 shadow-md"
             >
               <span>Create your persona</span>
               <ArrowRight className="w-4 h-4" />

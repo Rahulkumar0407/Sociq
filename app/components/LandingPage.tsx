@@ -9,6 +9,7 @@ import SceneDiscovery from "./landing/scenes/SceneDiscovery";
 import SceneCreation from "./landing/scenes/SceneCreation";
 import ScenePublishing from "./landing/scenes/ScenePublishing";
 import SceneLoopAndCta from "./landing/scenes/SceneLoopAndCta";
+import SceneFaq from "./landing/scenes/SceneFaq";
 import LandingFooter from "./landing/LandingFooter";
 
 export default function LandingPage() {
@@ -23,25 +24,15 @@ export default function LandingPage() {
       {/* Floating Glass Pill Navigation */}
       <LandingNavbar />
 
-      {/* Cinematic Sequence of Product Scenes */}
+      {/* Product story */}
       <main className="flex flex-col w-full">
-        {/* Mode A: Hero — Asymmetrical Editorial Grid + Living Persona Film Still */}
         <HeroSection />
-
-        {/* Mode D: Scene 01 — Identity (Perspective Philosophy & Sculptural Object) */}
         <ScenePersona />
-
-        {/* Mode B: Scene 02 — Discovery (Ambient Signal Constellation) */}
         <SceneDiscovery />
-
-        {/* Mode E: Scene 03 — Creation (Full-Width Kinetic Transformation) */}
         <SceneCreation />
-
-        {/* Mode C: Scene 04 — Publishing (Flowing Ribbon 3-Channel Branching) */}
         <ScenePublishing />
-
-        {/* Mode F: Scene 05 — The Loop & Minimal Closing Invitation */}
         <SceneLoopAndCta />
+        <SceneFaq />
       </main>
 
       {/* Clean Quiet Footer */}

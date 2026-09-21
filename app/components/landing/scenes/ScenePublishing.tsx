@@ -1,58 +1,30 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { Check } from "lucide-react";
 import { MOTION_TIERS, SociqFlowPath } from "@/app/components/ui/sociq-primitives";
-
-const CHANNELS = [
-  {
-    platform: "LinkedIn",
-    color: "#0A66C2",
-    voice: "The full argument",
-    limit: "425 / 3000",
-    meter: "14%",
-    body: "AI isn't replacing creators—it's giving them more room to create.\n\nWhen routine syntax generation is delegated to background agents, engineering shifts from boilerplate to architectural judgment.\n\nWhat is your team delegating first?",
-    scale: "text-base sm:text-xl",
-  },
-  {
-    platform: "X",
-    color: "#0F1115",
-    voice: "The punchline",
-    limit: "203 / 280",
-    meter: "73%",
-    body: "AI isn't replacing creators. It's giving them more room to create.",
-    scale: "text-3xl sm:text-5xl",
-  },
-  {
-    platform: "Instagram",
-    color: "#E1306C",
-    voice: "The carousel",
-    limit: "199 / 2200",
-    meter: "9%",
-    body: "01 · AI gives you more room to think.\n02 · Synthesizing discourse beats typing boilerplate.\n03 · Delegate the routine. Elevate your judgment.\n04 · The future belongs to orchestrators.",
-    scale: "text-base sm:text-lg",
-  },
-];
-
-const APPROVAL_STEPS = ["Ready", "SOCIQ asks", "You approve", "Ready to publish"];
+import { landingPublishing } from "@/content/landing";
 
 export default function ScenePublishing() {
-  const reduce = useReducedMotion();
   const [approved, setApproved] = useState(false);
   const [working, setWorking] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    []
+  );
+
   const approve = () => {
     if (approved || working) return;
     setWorking(true);
-    timer.current = setTimeout(
-      () => {
-        setWorking(false);
-        setApproved(true);
-      },
-      reduce ? 60 : 1100
-    );
+    timer.current = setTimeout(() => {
+      setWorking(false);
+      setApproved(true);
+    }, 1100);
   };
 
   return (
@@ -66,10 +38,10 @@ export default function ScenePublishing() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={MOTION_TIERS.fast}
-          className="flex items-center gap-3 text-[11px] font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E] dark:text-[#FFC24B] mb-5"
+          className="flex items-center gap-3 text-xs font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E] dark:text-[#FFC24B] mb-5"
         >
           <span className="h-[2px] w-7 bg-gradient-to-r from-[#FFC24B] to-[#F4664D]" aria-hidden="true" />
-          04 — Publishing
+          {landingPublishing.eyebrow}
         </motion.span>
 
         <motion.h2
@@ -77,13 +49,26 @@ export default function ScenePublishing() {
           whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           viewport={{ once: true }}
           transition={MOTION_TIERS.medium}
-          className="font-display text-4xl sm:text-6xl lg:text-7xl font-bold tracking-[-0.04em] text-[#2B0F20] dark:text-white leading-[0.98]"
+          className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl lg:text-7xl text-[#2B0F20] dark:text-white"
         >
-          One idea.
-          <span className="block bg-gradient-to-r from-[#8A2E5E] to-[#F4664D] dark:from-[#FFC24B] dark:to-[#F4664D] bg-clip-text text-transparent">
-            Every channel.
+          {landingPublishing.titleA}
+          <span className="block">
+            <span className="bg-gradient-to-r from-[#2B0F20] to-[#8A2E5E] dark:from-[#FFC24B] dark:to-[#F4664D] bg-clip-text text-transparent">
+              {landingPublishing.titleAccent}
+            </span>{" "}
+            {landingPublishing.titleAfterAccent}
           </span>
         </motion.h2>
+
+        <motion.p
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ ...MOTION_TIERS.medium, delay: 0.1 }}
+          className="font-body text-base sm:text-lg text-[#522541] dark:text-slate-300 font-normal leading-relaxed text-pretty max-w-xl mt-5"
+        >
+          {landingPublishing.sub}
+        </motion.p>
       </div>
 
       {/* The origin thought */}
@@ -94,11 +79,11 @@ export default function ScenePublishing() {
         transition={MOTION_TIERS.medium}
         className="text-center mb-6"
       >
-        <p className="text-[11px] font-body font-bold tracking-[0.24em] uppercase text-[#8A2E5E]/60 dark:text-slate-500 mb-3">
-          The origin
+        <p className="text-xs font-body font-bold tracking-[0.24em] uppercase text-[#8A2E5E]/70 dark:text-slate-500 mb-3">
+          {landingPublishing.originLabel}
         </p>
-        <p className="font-display font-semibold text-xl sm:text-2xl text-[#2B0F20] dark:text-white tracking-tight">
-          “AI isn&apos;t replacing creators. It&apos;s giving them more room to create.”
+        <p className="font-display font-bold sociq-display-md text-xl sm:text-2xl text-[#2B0F20] dark:text-white">
+          {landingPublishing.originText}
         </p>
       </motion.div>
 
@@ -114,7 +99,7 @@ export default function ScenePublishing() {
 
       {/* Channel-native expressions — distinct voices, no boxes */}
       <div className="max-w-5xl mx-auto w-full">
-        {CHANNELS.map((channel, idx) => (
+        {landingPublishing.channels.map((channel, idx) => (
           <motion.div
             key={channel.platform}
             initial={{ opacity: 0, y: 24 }}
@@ -124,7 +109,7 @@ export default function ScenePublishing() {
             className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 py-10 sm:py-12 border-t border-[#8A2E5E]/12 dark:border-white/10 last:border-b"
           >
             <div className="md:col-span-4">
-              <p className="flex items-center gap-3 font-display font-bold tracking-tight text-3xl sm:text-4xl text-[#2B0F20] dark:text-white">
+              <p className="flex items-center gap-3 font-display font-bold sociq-display-md text-3xl sm:text-4xl text-[#2B0F20] dark:text-white">
                 <span
                   className="w-3 h-3 rounded-full flex-shrink-0"
                   style={{ backgroundColor: channel.color }}
@@ -132,13 +117,13 @@ export default function ScenePublishing() {
                 />
                 {channel.platform}
               </p>
-              <p className="mt-2 text-[11px] font-body font-bold tracking-[0.2em] uppercase text-[#8A2E5E]/60 dark:text-slate-500">
+              <p className="mt-2 text-xs font-body font-bold tracking-[0.2em] uppercase text-[#8A2E5E]/70 dark:text-slate-500">
                 {channel.voice} · {channel.limit}
               </p>
             </div>
             <div className="md:col-span-8">
               <p
-                className={`font-display font-semibold tracking-tight text-[#2B0F20] dark:text-slate-100 leading-[1.15] whitespace-pre-line ${channel.scale}`}
+                className={`font-display font-bold sociq-display-md text-[#2B0F20] dark:text-slate-100 whitespace-pre-line ${channel.scale}`}
               >
                 {channel.body}
               </p>
@@ -148,7 +133,7 @@ export default function ScenePublishing() {
                   whileInView={{ scaleX: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-                  className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#FFC24B] to-[#F4664D]"
+                  className="h-full origin-left rounded-full bg-gradient-to-r from-[#FFC24B] to-[#F4664D]"
                   style={{ width: channel.meter }}
                 />
               </div>
@@ -165,13 +150,16 @@ export default function ScenePublishing() {
         transition={MOTION_TIERS.medium}
         className="max-w-5xl mx-auto w-full mt-16 sm:mt-24 rounded-[28px] p-6 sm:p-8 bg-[#2B0F20] dark:bg-[#121620] border border-[#2B0F20] dark:border-white/10 shadow-xl"
       >
-        <p className="text-[11px] font-body font-bold tracking-[0.24em] uppercase text-[#8A2E5E] dark:text-[#FFC24B] mb-8 text-center">
-          Nothing goes out without you
+        <p className="text-xs font-body font-bold tracking-[0.24em] uppercase text-[#FFC24B] mb-2 text-center">
+          {landingPublishing.approvalEyebrow}
+        </p>
+        <p className="font-body text-sm sm:text-base font-normal text-white/60 dark:text-slate-400 text-center text-pretty max-w-xl mx-auto mb-8">
+          {landingPublishing.approvalSub}
         </p>
 
         <div className="relative">
           {/* Progress rail */}
-          <div className="hidden sm:block absolute top-5 left-[12%] right-[12%] h-[2px] bg-black/[0.08] dark:bg-white/10 rounded-full" aria-hidden="true">
+          <div className="hidden sm:block absolute top-5 left-[12%] right-[12%] h-[2px] bg-white/10 dark:bg-white/10 rounded-full" aria-hidden="true">
             <motion.div
               className="h-full rounded-full bg-gradient-to-r from-[#FFC24B] to-emerald-500 origin-left"
               initial={{ scaleX: 0.5 }}
@@ -181,7 +169,7 @@ export default function ScenePublishing() {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 sm:gap-4">
-            {APPROVAL_STEPS.map((step, i) => {
+            {landingPublishing.approvalSteps.map((step, i) => {
               const reached = approved || i < 2;
               const isApproveNode = i === 2;
               return (
@@ -191,17 +179,15 @@ export default function ScenePublishing() {
                       reached
                         ? "bg-emerald-500 border-emerald-500 text-white"
                         : isApproveNode
-                          ? "bg-[#FFFDF7] dark:bg-[#121620] border-[#F4664D] text-[#F4664D] shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)]"
-                          : "bg-transparent border-[#8A2E5E]/20 dark:border-white/15 text-[#8A2E5E]/50 dark:text-slate-500"
+                          ? "bg-white/[0.06] border-[#F4664D] text-[#F4664D]"
+                          : "bg-transparent border-white/15 text-white/40"
                     }`}
                   >
                     {reached ? <Check className="w-4 h-4" /> : `0${i + 1}`}
                   </span>
                   <span
                     className={`text-xs font-body font-bold ${
-                      reached || isApproveNode
-                        ? "text-[#2B0F20] dark:text-white"
-                        : "text-[#8A2E5E]/50 dark:text-slate-500"
+                      reached || isApproveNode ? "text-white" : "text-white/40"
                     }`}
                   >
                     {step}
@@ -219,35 +205,39 @@ export default function ScenePublishing() {
               type="button"
               onClick={approve}
               disabled={working}
-              className="inline-flex items-center justify-center gap-3 px-10 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[#2B0F20] bg-gradient-to-r from-[#FFC24B] to-[#F4664D] shadow-[inset_0_1px_1px_rgba(255,255,255,0.55),0_12px_28px_rgba(244,102,77,0.24)] transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] disabled:opacity-70 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F4664D]/50"
+              className="inline-flex items-center justify-center gap-3 px-10 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[#2B0F20] bg-gradient-to-r from-[#FFC24B] to-[#F4664D] shadow-xl shadow-[#FFC24B]/25 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] disabled:opacity-70 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F4664D]/50"
             >
               {working ? (
                 <>
                   <span className="w-4 h-4 rounded-full border-2 border-[#2B0F20]/30 border-t-[#2B0F20] animate-spin" aria-hidden="true" />
-                  <span>Publishing…</span>
+                  <span>{landingPublishing.approvingCta}</span>
                 </>
               ) : (
-                <span>Approve this post</span>
+                <span>{landingPublishing.approveCta}</span>
               )}
             </button>
           ) : (
             <motion.p
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="inline-flex items-center gap-2 text-sm font-body font-bold text-emerald-700 dark:text-emerald-400"
+              className="inline-flex items-center gap-2 text-sm font-body font-bold text-emerald-400"
             >
               <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
                 <Check className="w-3 h-3" />
               </span>
-              Published to your workspace
+              {landingPublishing.approvedLabel}
             </motion.p>
           )}
-          <p className="text-[11px] font-body text-[#8A2E5E]/60 dark:text-slate-500">
+          <p className="text-xs font-body font-normal text-white/50">
             {approved
-              ? "Logged with a timestamp — just like the real flow."
-              : "Try it — this is exactly how SOCIQ asks, every cycle."}
+              ? landingPublishing.approvedCaption
+              : landingPublishing.approveHint}
           </p>
         </div>
+
+        <p className="mt-6 pt-5 border-t border-white/10 text-xs font-body font-normal text-white/50 text-center text-pretty">
+          {landingPublishing.apiNote}
+        </p>
       </motion.div>
 
       {/* Flow thread into Scene 05 */}

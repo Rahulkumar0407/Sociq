@@ -1,0 +1,256 @@
+/**
+ * SOCIQ landing-page copy — single source of truth.
+ *
+ * Rules enforced here (see product context):
+ * - Plain human words. No banned jargon.
+ * - Locked terms: persona / idea / post / channel / approve (assisted),
+ *   schedule (API path). No synonyms drift.
+ * - Headline ≤ 8 words, subhead ≤ 25 words, section title ≤ 6 words,
+ *   body ≤ 2 short sentences.
+ * - Only VERIFIED claims (see audit). Samples explicitly labeled "Example".
+ */
+
+export const landingMeta = {
+  title: "SOCIQ — Your AI Social Persona",
+  description:
+    "SOCIQ is an AI persona that finds ideas worth talking about, writes posts in your voice, and gets them ready for LinkedIn, Instagram, and X.",
+  themeColor: "#FFF6DE",
+  siteName: "SOCIQ",
+  locale: "en_US",
+} as const;
+
+export const landingNav = {
+  links: [
+    { href: "#scene-persona", label: "Persona" },
+    { href: "#scene-discovery", label: "Ideas" },
+    { href: "#scene-creation", label: "Posts" },
+    { href: "#scene-publishing", label: "Channels" },
+  ],
+  signIn: "Sign in",
+  cta: "Create your persona",
+  loginHref: "/auth/login",
+} as const;
+
+export const landingHero = {
+  micro: "SOCIQ · AI persona for creators",
+  titleA: "Never start",
+  titleB1: "from a ",
+  titleAccent: "blank",
+  titleB2: " page.",
+  sub: "SOCIQ finds ideas worth talking about, writes posts in your voice,",
+  subBold: "and gets them ready for LinkedIn, Instagram, and X.",
+  define:
+    "It's an AI persona: a digital version of your voice, interests, and limits.",
+  primaryCta: "Create your persona",
+  secondaryCta: "See how it works",
+  proof: ["Hacker News", "GitHub", "arXiv", "expert blogs"],
+  livingTag: "Example",
+  livingCaption: "Sample content. Same steps SOCIQ runs.",
+  livingSteps: [
+    {
+      phase: "Noticing",
+      text: "Spotted on Hacker News — kernels are getting faster.",
+    },
+    {
+      phase: "Checking fit · 82/100",
+      text: "Accepted. It matches your taste.",
+    },
+    {
+      phase: "Writing",
+      text: "“Give your ideas room to create.”",
+    },
+  ],
+} as const;
+
+export const landingPersona = {
+  eyebrow: "01 — Persona",
+  titleA: "Teach it once.",
+  titleAccent: "you.",
+  titleBeforeAccent: "It sounds like ",
+  sub: "Describe your voice, interests, and rules. SOCIQ writes every draft to match.",
+  voice: ["Curious", "Clear", "Direct"],
+  listeningLabel: "Listening to",
+  listening: [
+    "AI Agents & Systems",
+    "Software Architecture",
+    "Creator Economy",
+    "Venture & Tech",
+  ],
+  status: "You stay in charge.",
+  sampleNote: "Example persona",
+  ghost: "Voice",
+} as const;
+
+export const landingDiscovery = {
+  eyebrow: "02 — Discovery",
+  titleLine1a: "It reads ",
+  titleAccent: "everything.",
+  titleLine2: "Keeps what fits you.",
+  sub: "Hacker News, GitHub, arXiv, and expert blogs. SOCIQ keeps only ideas that fit you.",
+  listCaption: "Example ideas",
+  scoreCaption: "Editorial score 82/100 · Accepted — writing next",
+  signals: [
+    {
+      id: "signal-1",
+      text: "Developer tools unbundling into autonomous micro-agents",
+      category: "Ecosystem",
+    },
+    {
+      id: "signal-2",
+      text: "AI agents are changing software development.",
+      category: "Selected resonance",
+      selected: true,
+    },
+    {
+      id: "signal-3",
+      text: "Open-source LLM reasoning benchmarks vs frontier APIs",
+      category: "Benchmarks",
+    },
+    {
+      id: "signal-4",
+      text: "Creator monetization shifts toward high-signal technical writing",
+      category: "Media",
+    },
+    {
+      id: "signal-5",
+      text: "Production deployment patterns for multi-agent workflows",
+      category: "Engineering",
+    },
+  ],
+} as const;
+
+export const landingCreation = {
+  eyebrow: "03 — Creation",
+  titleA: "Watch an idea",
+  titleAccent: "yours.",
+  titleBeforeAccent: "become ",
+  rawLabel: "Raw idea · Spotted on Hacker News",
+  rawText: "“AI agents are changing software development.”",
+  lensLabel: "Through your lens",
+  lensVoice: "Curious · Clear · Direct",
+  finishedLabel: "SOCIQ's voice · Finished thought",
+  finishedMeta: "Ready to post · 425 / 3000",
+  finishedText:
+    "“AI isn't replacing creators. It's giving them more room to create.”",
+} as const;
+
+export const landingPublishing = {
+  eyebrow: "04 — Publishing",
+  titleA: "One idea.",
+  titleAccent: "Every",
+  titleAfterAccent: "channel.",
+  sub: "One idea becomes three native posts — each shaped for its channel, each inside its character limit.",
+  originLabel: "The origin",
+  originText:
+    "“AI isn't replacing creators. It's giving them more room to create.”",
+  channels: [
+    {
+      platform: "LinkedIn",
+      color: "#0A66C2",
+      voice: "The full argument",
+      limit: "425 / 3000",
+      meter: "14%",
+      scale: "text-base sm:text-xl",
+      body: "AI isn't replacing creators—it's giving them more room to create.\n\nWhen routine syntax generation is delegated to background agents, engineering shifts from boilerplate to architectural judgment.\n\nWhat is your team delegating first?",
+    },
+    {
+      platform: "X",
+      color: "#0F1115",
+      voice: "The punchline",
+      limit: "203 / 280",
+      meter: "73%",
+      scale: "text-3xl sm:text-5xl",
+      body: "AI isn't replacing creators. It's giving them more room to create.",
+    },
+    {
+      platform: "Instagram",
+      color: "#E1306C",
+      voice: "The carousel",
+      limit: "199 / 2200",
+      meter: "9%",
+      scale: "text-base sm:text-lg",
+      body: "01 · AI gives you more room to think.\n02 · Synthesizing discourse beats typing boilerplate.\n03 · Delegate the routine. Elevate your judgment.\n04 · The future belongs to orchestrators.",
+    },
+  ],
+  approvalEyebrow: "You decide what goes out.",
+  approvalSub:
+    "Ready posts wait for your approval. Connected channels only ever post what you scheduled.",
+  approvalSteps: ["Ready", "SOCIQ asks", "You approve", "Ready to publish"],
+  approveCta: "Approve this post",
+  approvingCta: "Publishing…",
+  approvedLabel: "Published to your workspace",
+  approvedCaption: "Logged with a timestamp — just like the real flow.",
+  approveHint: "Try it — this is exactly how SOCIQ asks, every cycle.",
+  apiNote:
+    "Or connect LinkedIn or Instagram and let SOCIQ post what you schedule.",
+} as const;
+
+export const landingLoop = {
+  eyebrow: "05 — The Loop",
+  titleA: "Skips ideas",
+  titleLine2a: "it already ",
+  titleAccent: "used.",
+  sub: "SOCIQ filters out repeats, re-checks your voice, and enforces your rules — every cycle.",
+  nodes: ["Persona", "Notice", "Create", "Publish"],
+  closingTitleA: "Give your ideas",
+  closingLine2a: "a ",
+  closingAccent: "louder",
+  closingLine2b: " voice.",
+  closingSub:
+    "Describe yourself in minutes. Your first post can be ready the same day.",
+  closingCta: "Create your persona",
+  closingSecondary: "Sign in to existing account →",
+  closingMicro: "Set up in minutes · You stay in charge",
+} as const;
+
+export const landingFaq = {
+  eyebrow: "Questions",
+  titleA: "Asked often,",
+  titleBeforeAccent: "answered ",
+  titleAccent: "plainly.",
+  items: [
+    {
+      q: "What is an AI persona?",
+      a: "A digital version of your voice, interests, and limits. You describe yourself once; SOCIQ writes everything to match.",
+    },
+    {
+      q: "Does SOCIQ post without asking me?",
+      a: "Ready posts wait for your approval. On connected channels, SOCIQ only ever posts what you scheduled — nothing else.",
+    },
+    {
+      q: "Which channels work?",
+      a: "LinkedIn and Instagram post through their official APIs. For X, SOCIQ prepares the post, you publish it. Instagram posts need an image.",
+    },
+    {
+      q: "Where do ideas come from?",
+      a: "Hacker News, GitHub, arXiv, and eight expert blogs. Every idea scores 0–100 on five editorial checks; only fitting ones become posts.",
+    },
+    {
+      q: "Can I edit before anything posts?",
+      a: "Yes. Every draft is editable, with live character counts for LinkedIn, X, and Instagram.",
+    },
+    {
+      q: "Can I run it only when I want?",
+      a: "Yes. In manual mode nothing runs until you tap “Check for topics now”. No discovery, no drafts, no schedules — until you ask.",
+    },
+  ],
+} as const;
+
+export const landingFooter = {
+  tagline:
+    "An AI persona that finds ideas, writes in your voice, and prepares posts for your channels.",
+  productTitle: "Product",
+  productLinks: [
+    { href: "#scene-persona", label: "Persona" },
+    { href: "#scene-discovery", label: "Ideas" },
+    { href: "#scene-creation", label: "Posts" },
+    { href: "#scene-publishing", label: "Channels" },
+    { href: "#scene-loop", label: "Loop" },
+    { href: "#faq", label: "FAQ" },
+  ],
+  platformsTitle: "Channels",
+  platforms: ["LinkedIn", "X (assisted)", "Instagram"],
+  openCta: "Open SOCIQ →",
+  rights: "© 2026 SOCIQ AI. All rights reserved.",
+  sampleNote: "Preview pages show sample content. Your AI social persona.",
+} as const;

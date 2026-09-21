@@ -1,4 +1,3 @@
-@import url('https://api.fontshare.com/v2/css?f[]=clash-display@200,300,400,500,600,700&f[]=satoshi@300,400,500,700,900&display=swap');
 @import "tailwindcss";
 @import "../design/tokens.css";
 
@@ -83,6 +82,25 @@
 .font-display {
   font-family: var(--sociq-font-display, "Clash Display", -apple-system, BlinkMacSystemFont, sans-serif);
   letter-spacing: -0.02em;
+}
+
+/* Display tiers — read type tokens so scale cannot drift. */
+.sociq-display-xl {
+  line-height: var(--sociq-lh-xl);
+  letter-spacing: var(--sociq-tr-xl);
+  text-wrap: balance;
+}
+
+.sociq-display-lg {
+  line-height: var(--sociq-lh-lg);
+  letter-spacing: var(--sociq-tr-lg);
+  text-wrap: balance;
+}
+
+.sociq-display-md {
+  line-height: var(--sociq-lh-md);
+  letter-spacing: var(--sociq-tr-md);
+  text-wrap: balance;
 }
 
 .font-body {

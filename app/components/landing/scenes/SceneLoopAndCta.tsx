@@ -1,9 +1,10 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { MOTION_TIERS } from "@/app/components/ui/sociq-primitives";
+import { landingLoop, landingNav } from "@/content/landing";
 
 /**
  * The loop, drawn from the logo's DNA: three parallel fold-curves like the
@@ -17,16 +18,14 @@ const FOLD_UP =
 const FOLD_DOWN =
   "M80,192 C220,92 360,92 400,192 C440,292 580,292 720,192";
 
-const NODES = [
-  { x: 80, y: 170, label: "Persona", above: false },
-  { x: 277, y: 95, label: "Notice", above: true },
-  { x: 522, y: 245, label: "Create", above: false },
-  { x: 720, y: 170, label: "Publish", above: true },
+const NODE_COORDS = [
+  { x: 80, y: 170, above: false },
+  { x: 277, y: 95, above: true },
+  { x: 522, y: 245, above: false },
+  { x: 720, y: 170, above: true },
 ];
 
 export default function SceneLoopAndCta() {
-  const reduce = useReducedMotion();
-
   return (
     <section
       id="scene-loop"
@@ -39,10 +38,10 @@ export default function SceneLoopAndCta() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={MOTION_TIERS.fast}
-          className="flex items-center gap-3 text-[11px] font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E] dark:text-[#FFC24B] mb-5"
+          className="flex items-center gap-3 text-xs font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E] dark:text-[#FFC24B] mb-5"
         >
           <span className="h-[2px] w-7 bg-gradient-to-r from-[#FFC24B] to-[#F4664D]" aria-hidden="true" />
-          05 — The Loop
+          {landingLoop.eyebrow}
         </motion.span>
 
         <motion.h2
@@ -50,11 +49,14 @@ export default function SceneLoopAndCta() {
           whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           viewport={{ once: true }}
           transition={MOTION_TIERS.medium}
-          className="font-display text-4xl sm:text-6xl lg:text-7xl font-bold tracking-[-0.04em] text-[#2B0F20] dark:text-white leading-[0.98]"
+          className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl lg:text-7xl text-[#2B0F20] dark:text-white"
         >
-          Every cycle
-          <span className="block bg-gradient-to-r from-[#8A2E5E] to-[#F4664D] dark:from-[#FFC24B] dark:to-[#F4664D] bg-clip-text text-transparent">
-            sharpens the next.
+          {landingLoop.titleA}
+          <span className="block">
+            {landingLoop.titleLine2a}
+            <span className="bg-gradient-to-r from-[#2B0F20] to-[#8A2E5E] dark:from-[#FFC24B] dark:to-[#F4664D] bg-clip-text text-transparent">
+              {landingLoop.titleAccent}
+            </span>
           </span>
         </motion.h2>
 
@@ -63,13 +65,9 @@ export default function SceneLoopAndCta() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ ...MOTION_TIERS.medium, delay: 0.1 }}
-          className="font-body text-base sm:text-lg text-[#522541] dark:text-slate-300 font-normal leading-relaxed max-w-xl mt-5"
+          className="font-body text-base sm:text-lg text-[#522541] dark:text-slate-300 font-normal leading-relaxed text-pretty max-w-xl mt-5"
         >
-          What lands — and what doesn&apos;t — tunes your persona&apos;s
-          judgment,{" "}
-          <strong className="font-bold text-[#2B0F20] dark:text-white">
-            so relevance compounds.
-          </strong>
+          {landingLoop.sub}
         </motion.p>
       </div>
 
@@ -130,45 +128,48 @@ export default function SceneLoopAndCta() {
             viewport={{ once: true }}
             transition={{ duration: 2.2, ease: [0.16, 1, 0.3, 1] }}
           />
-          {!reduce && (
-            <circle r="7" fill="#F4664D">
-              <animateMotion dur="9s" repeatCount="indefinite" path={FOLD_MAIN} />
-            </circle>
-          )}
+          {/* Traveling pulse — always rendered so SSR and client match;
+              hidden (not unmounted) under prefers-reduced-motion. */}
+          <circle r="7" fill="#F4664D" className="motion-reduce:hidden">
+            <animateMotion dur="9s" repeatCount="indefinite" path={FOLD_MAIN} />
+          </circle>
 
           {/* Nodes */}
-          {NODES.map((node, i) => (
-            <g key={node.label}>
-              <circle
-                cx={node.x}
-                cy={node.y}
-                r="9"
-                className="fill-[#FFFDF7] dark:fill-[#121620] stroke-[#8A2E5E] dark:stroke-[#FFC24B]"
-                strokeWidth="3"
-              />
-              <text
-                x={node.x}
-                y={node.y + (node.above ? -22 : 30)}
-                textAnchor="middle"
-                className="fill-[#2B0F20] dark:fill-white font-display"
-                fontSize="19"
-                fontWeight="700"
-              >
-                {node.label}
-              </text>
-              <text
-                x={node.x}
-                y={node.y + (node.above ? -38 : 46)}
-                textAnchor="middle"
-                className="fill-[#8A2E5E]/60 dark:fill-slate-500"
-                fontSize="11"
-                fontWeight="700"
-                letterSpacing="2"
-              >
-                0{i + 1}
-              </text>
-            </g>
-          ))}
+          {landingLoop.nodes.map((label, i) => {
+            const node = NODE_COORDS[i];
+            return (
+              <g key={label}>
+                <circle
+                  cx={node.x}
+                  cy={node.y}
+                  r="9"
+                  className="fill-[#FFFDF7] dark:fill-[#121620] stroke-[#8A2E5E] dark:stroke-[#FFC24B]"
+                  strokeWidth="3"
+                />
+                <text
+                  x={node.x}
+                  y={node.y + (node.above ? -22 : 30)}
+                  textAnchor="middle"
+                  className="fill-[#2B0F20] dark:fill-white font-display"
+                  fontSize="19"
+                  fontWeight="700"
+                >
+                  {label}
+                </text>
+                <text
+                  x={node.x}
+                  y={node.y + (node.above ? -38 : 46)}
+                  textAnchor="middle"
+                  className="fill-[#8A2E5E]/60 dark:fill-slate-500"
+                  fontSize="11"
+                  fontWeight="700"
+                  letterSpacing="2"
+                >
+                  0{i + 1}
+                </text>
+              </g>
+            );
+          })}
         </svg>
       </motion.div>
 
@@ -180,41 +181,40 @@ export default function SceneLoopAndCta() {
         transition={MOTION_TIERS.medium}
         className="text-center max-w-3xl mx-auto flex flex-col items-center pt-14 sm:pt-20"
       >
-        <h3 className="font-display text-4xl sm:text-6xl font-bold text-[#2B0F20] dark:text-white tracking-[-0.04em] leading-[0.98] mb-5">
-          Give your ideas
-          <span className="block bg-gradient-to-r from-[#2B0F20] to-[#8A2E5E] dark:from-[#FFC24B] dark:to-[#F4664D] bg-clip-text text-transparent">
-            a voice that never tires.
+        <h3 className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl text-[#2B0F20] dark:text-white mb-5">
+          {landingLoop.closingTitleA}
+          <span className="block">
+            {landingLoop.closingLine2a}
+            <span className="bg-gradient-to-r from-[#2B0F20] to-[#8A2E5E] dark:from-[#FFC24B] dark:to-[#F4664D] bg-clip-text text-transparent">
+              {landingLoop.closingAccent}
+            </span>
+            {landingLoop.closingLine2b}
           </span>
         </h3>
 
-        <p className="font-body text-base sm:text-lg text-[#522541] dark:text-slate-300 font-normal leading-relaxed mb-8 max-w-lg">
-          Describe yourself in minutes. SOCIQ starts finding ideas and
-          drafting posts{" "}
-          <strong className="font-bold text-[#2B0F20] dark:text-white">
-            in your voice
-          </strong>{" "}
-          the same day.
+        <p className="font-body text-base sm:text-lg text-[#522541] dark:text-slate-300 font-normal leading-relaxed text-pretty mb-8 max-w-lg">
+          {landingLoop.closingSub}
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto">
           <Link
-            href="/auth/login"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-10 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[#2B0F20] bg-gradient-to-r from-[#FFC24B] to-[#F4664D] shadow-[inset_0_1px_1px_rgba(255,255,255,0.55),0_12px_28px_rgba(244,102,77,0.24)] transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F4664D]/50"
+            href={landingNav.loginHref}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-10 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[#2B0F20] bg-gradient-to-r from-[#FFC24B] to-[#F4664D] shadow-xl shadow-[#FFC24B]/25 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F4664D]/50"
           >
-            <span>Create your persona</span>
+            <span>{landingLoop.closingCta}</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
 
           <Link
-            href="/auth/login"
-            className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-4 rounded-full font-body text-sm font-semibold text-[#522541] dark:text-slate-300 hover:text-[#2B0F20] dark:hover:text-white transition-colors cursor-pointer"
+            href={landingNav.loginHref}
+            className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-4 rounded-full font-body text-sm font-bold text-[#522541] dark:text-slate-300 hover:text-[#2B0F20] dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/50"
           >
-            <span>Sign in to existing account &rarr;</span>
+            <span>{landingLoop.closingSecondary}</span>
           </Link>
         </div>
 
-        <p className="mt-6 text-[11px] font-body text-[#8A2E5E]/60 dark:text-slate-500">
-          Set up in minutes · You approve everything
+        <p className="mt-6 text-xs font-body font-normal text-[#8A2E5E]/60 dark:text-slate-500">
+          {landingLoop.closingMicro}
         </p>
       </motion.div>
     </section>

@@ -1,26 +1,31 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "./components/ThemeProvider";
+import { landingMeta } from "@/content/landing";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "SOCIQ — AI-Powered Social Automation",
-  description:
-    "Create once. Stay relevant everywhere. Sociq discovers topics worth talking about, turns your ideas into social-ready content, and automates your multi-platform presence.",
+  title: landingMeta.title,
+  description: landingMeta.description,
+  openGraph: {
+    title: landingMeta.title,
+    description: landingMeta.description,
+    siteName: landingMeta.siteName,
+    locale: landingMeta.locale,
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: landingMeta.title,
+    description: landingMeta.description,
+  },
   icons: {
     icon: "/icon.svg",
     apple: "/icon.svg",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: landingMeta.themeColor,
 };
 
 export default function RootLayout({
@@ -30,8 +35,22 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
+      <head>
+        {/* Brand fonts load via early-discovered stylesheet links instead of
+            a render-blocking CSS @import; display=swap avoids invisible text. */}
+        <link rel="preconnect" href="https://api.fontshare.com" />
+        <link
+          rel="preconnect"
+          href="https://cdn.fontshare.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="stylesheet"
+          href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&f[]=satoshi@400,700&display=swap"
+        />
+      </head>
       <body className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-200">
         <ThemeProvider
           attribute="class"

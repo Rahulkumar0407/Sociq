@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import SociqLogo from "@/app/components/ui/SociqLogo";
+import { landingFooter, landingNav } from "@/content/landing";
 
 export default function LandingFooter() {
   return (
@@ -16,66 +17,58 @@ export default function LandingFooter() {
           <div className="md:col-span-6 flex flex-col gap-4">
             <Link
               href="/"
-              className="inline-block hover:opacity-85 transition-opacity"
+              className="inline-block hover:opacity-85 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 rounded-lg"
               aria-label="SOCIQ Home"
             >
               <SociqLogo variant="full" size="md" theme="dark" />
             </Link>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-sm leading-relaxed font-body">
-              Autonomous AI social-media persona engine. Discovers topics, writes in your voice, and publishes across your channels.
+            <p className="text-sm sm:text-base text-slate-400 max-w-sm leading-relaxed font-body font-normal text-pretty">
+              {landingFooter.tagline}
             </p>
-            <span className="text-xs font-body text-slate-500 pt-1">
-              &copy; 2026 SOCIQ AI. All rights reserved.
-            </span>
           </div>
 
           {/* Right 6 Columns */}
-          <div className="md:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-8 text-xs font-body">
+          <div className="md:col-span-6 grid grid-cols-2 gap-8 text-sm font-body">
             {/* Product Links */}
             <div className="flex flex-col gap-2.5">
-              <span className="text-white font-bold mb-1 uppercase tracking-wider text-[11px]">Product</span>
-              <a href="#overview" className="text-slate-400 hover:text-white transition-colors">
-                Overview
-              </a>
-              <a href="#how-it-works" className="text-slate-400 hover:text-white transition-colors">
-                How It Works
-              </a>
-              <a href="#persona" className="text-slate-400 hover:text-white transition-colors">
-                Persona
-              </a>
-              <a href="#transformation" className="text-slate-400 hover:text-white transition-colors">
-                Creation
-              </a>
-              <a href="#platforms" className="text-slate-400 hover:text-white transition-colors">
-                Platforms
-              </a>
+              <span className="text-white font-bold mb-1 uppercase tracking-wider text-xs">
+                {landingFooter.productTitle}
+              </span>
+              {landingFooter.productLinks.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="text-slate-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 rounded-sm"
+                >
+                  {link.label}
+                </a>
+              ))}
             </div>
 
-            {/* Platforms */}
+            {/* Channels */}
             <div className="flex flex-col gap-2.5">
-              <span className="text-white font-bold mb-1 uppercase tracking-wider text-[11px]">Platforms</span>
-              <span className="text-slate-400">LinkedIn</span>
-              <span className="text-slate-400">X (Twitter)</span>
-              <span className="text-slate-400">Instagram</span>
-              <Link href="/auth/login" className="text-[#FFC24B] hover:underline font-bold transition-colors pt-2">
-                Open SOCIQ &rarr;
+              <span className="text-white font-bold mb-1 uppercase tracking-wider text-xs">
+                {landingFooter.platformsTitle}
+              </span>
+              {landingFooter.platforms.map((platform) => (
+                <span key={platform} className="text-slate-400">
+                  {platform}
+                </span>
+              ))}
+              <Link
+                href={landingNav.loginHref}
+                className="text-[#FFC24B] hover:underline font-bold transition-colors pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 rounded-sm"
+              >
+                {landingFooter.openCta}
               </Link>
-            </div>
-
-            {/* Trust */}
-            <div className="flex flex-col gap-2.5">
-              <span className="text-white font-bold mb-1 uppercase tracking-wider text-[11px]">Trust</span>
-              <span className="text-slate-400">Persona Guardrails</span>
-              <span className="text-slate-400">Human Sign-Off</span>
-              <span className="text-slate-400">Private Data</span>
             </div>
           </div>
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 font-body text-xs text-slate-500">
-          <span>&copy; 2026 SOCIQ</span>
-          <span>Your AI social persona.</span>
+        <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 font-body text-xs font-normal text-slate-500">
+          <span>{landingFooter.rights}</span>
+          <span>{landingFooter.sampleNote}</span>
         </div>
       </div>
     </footer>

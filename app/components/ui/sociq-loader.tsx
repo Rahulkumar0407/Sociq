@@ -64,7 +64,7 @@ export function SociqLoader({
   return (
     <div
       className={cn(
-        "fixed inset-0 z-[9999] flex items-center justify-center pointer-events-none select-none bg-[#F7F7F5] dark:bg-[#0D0F12] transition-all duration-400 ease-[cubic-bezier(0.87,0,0.13,1)]",
+        "fixed inset-0 z-[9999] flex items-center justify-center pointer-events-none select-none bg-[#FFF6DE] dark:bg-[#0B0D12] transition-all duration-400 ease-[cubic-bezier(0.87,0,0.13,1)]",
         phase === "exiting" && "opacity-0 backdrop-blur-md",
         className
       )}
@@ -76,7 +76,7 @@ export function SociqLoader({
     >
       <div className={cn("relative flex items-center justify-center", dimensions.container)}>
         {/* Subtle Brand Ambient Glow */}
-        <div className="absolute inset-0 rounded-full bg-[#5B5BF7]/12 dark:bg-[#5B5BF7]/24 blur-2xl pointer-events-none transform-gpu animate-pulse" />
+        <div className="absolute inset-0 rounded-full bg-[#FFC24B]/25 dark:bg-[#FFC24B]/20 blur-2xl pointer-events-none transform-gpu animate-pulse" />
 
         {/* Minimal Energy Trail (Smooth Flowing Orbit Stroke) */}
         <svg
@@ -87,9 +87,9 @@ export function SociqLoader({
         >
           <defs>
             <linearGradient id="sociq-trail-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#00C6FF" stopOpacity="0.8" />
-              <stop offset="50%" stopColor="#5B5BF7" stopOpacity="0.4" />
-              <stop offset="100%" stopColor="#C084FC" stopOpacity="0" />
+              <stop offset="0%" stopColor="#FFC24B" stopOpacity="0.8" />
+              <stop offset="50%" stopColor="#F4664D" stopOpacity="0.4" />
+              <stop offset="100%" stopColor="#8A2E5E" stopOpacity="0" />
             </linearGradient>
           </defs>
 
@@ -123,28 +123,28 @@ export function SociqLoader({
             viewBox="0 0 120 120"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
-            className="w-full h-full aspect-square flex-shrink-0 drop-shadow-[0_4px_12px_rgba(91,91,247,0.25)]"
+            className="w-full h-full aspect-square flex-shrink-0 drop-shadow-[0_4px_12px_rgba(244,102,77,0.28)]"
           >
             <defs>
-              {/* Top ribbon gradient: cyan to indigo/violet */}
+              {/* Top ribbon gradient: amber to coral */}
               <linearGradient id="loader-top-grad" x1="10" y1="20" x2="105" y2="55" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#00C6FF" />
-                <stop offset="45%" stopColor="#0072FF" />
-                <stop offset="100%" stopColor="#A78BFA" />
+                <stop offset="0%" stopColor="#FFC24B" />
+                <stop offset="45%" stopColor="#F4664D" />
+                <stop offset="100%" stopColor="#8A2E5E" />
               </linearGradient>
 
-              {/* Middle loop gradient: intense cobalt & blue */}
+              {/* Middle loop gradient: coral to plum */}
               <linearGradient id="loader-mid-grad" x1="15" y1="45" x2="105" y2="80" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#0072FF" />
-                <stop offset="60%" stopColor="#3B82F6" />
-                <stop offset="100%" stopColor="#6366F1" />
+                <stop offset="0%" stopColor="#F4664D" />
+                <stop offset="60%" stopColor="#C84B5B" />
+                <stop offset="100%" stopColor="#8A2E5E" />
               </linearGradient>
 
-              {/* Bottom ribbon gradient: purple to electric violet */}
+              {/* Bottom ribbon gradient: plum to inked dark */}
               <linearGradient id="loader-bot-grad" x1="20" y1="65" x2="105" y2="105" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#4338CA" />
-                <stop offset="50%" stopColor="#6366F1" />
-                <stop offset="100%" stopColor="#C084FC" />
+                <stop offset="0%" stopColor="#8A2E5E" />
+                <stop offset="50%" stopColor="#5E1B40" />
+                <stop offset="100%" stopColor="#2B0F20" />
               </linearGradient>
             </defs>
 

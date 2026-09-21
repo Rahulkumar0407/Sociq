@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { motion, HTMLMotionProps } from "motion/react";
+import { useId } from "react";
 
 /* ─── Standard Motion Tiers ────────────────────────────────────────── */
 export const MOTION_TIERS = {
@@ -40,9 +41,9 @@ export function SociqButton({
 
   const variantClasses = {
     primary:
-      "bg-gradient-to-r from-[#FFC24B] to-[#F4664D] dark:from-white dark:to-white text-[#2B0F20] dark:text-[#0B0D12] hover:opacity-95 shadow-md shadow-[#FFC24B]/20 hover:scale-[1.01] active:scale-[0.98] border border-[#FFC24B]/30",
+      "bg-gradient-to-r from-[#FFC24B] to-[#F4664D] dark:from-white dark:to-white text-[#2B0F20] dark:text-[#0B0D12] hover:opacity-95 shadow-[inset_0_1px_1px_rgba(255,255,255,0.55),0_6px_18px_rgba(244,102,77,0.22)] hover:scale-[1.01] active:scale-[0.98] border border-[#FFC24B]/30",
     secondary:
-      "bg-[#FFFDF7]/80 dark:bg-white/5 hover:bg-[#F9EED4] dark:hover:bg-white/10 text-[#2B0F20] dark:text-white border border-[#8A2E5E]/15 dark:border-white/12 backdrop-blur-md shadow-2xs hover:scale-[1.01] active:scale-[0.98]",
+      "bg-[#FFFDF7]/65 dark:bg-white/5 hover:bg-[#FFFDF7]/85 dark:hover:bg-white/10 text-[#2B0F20] dark:text-white border border-[#8A2E5E]/12 dark:border-white/10 backdrop-blur-md shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_4px_12px_rgba(138,46,94,0.04)] hover:scale-[1.01] active:scale-[0.98]",
     ghost:
       "bg-transparent hover:bg-black/5 dark:hover:bg-white/5 text-[#2B0F20] dark:text-white",
   }[variant];
@@ -182,6 +183,59 @@ export function SociqFlowLine({
           className="w-full h-1/2 bg-[#F4664D]"
         />
       )}
+    </div>
+  );
+}
+
+/* ─── 4b. SociqFlowPath ────────────────────────────────────────────────
+   Signature scene connector: a single S-curve drawn from the logo's ribbon
+   geometry. The path draws itself on scroll while a pulse travels it —
+   a visual thread stitching the product story together. */
+interface SociqFlowPathProps {
+  height?: number;
+  flip?: boolean;
+  className?: string;
+}
+
+export function SociqFlowPath({ height = 140, flip = false, className = "" }: SociqFlowPathProps) {
+  const uid = useId();
+  const gradId = `sociq-flowpath-${uid.replace(/:/g, "")}`;
+  const d = flip
+    ? "M90,4 C90,44 30,52 30,84 C30,112 62,116 62,136"
+    : "M30,4 C30,44 90,52 90,84 C90,112 58,116 58,136";
+  return (
+    <div className={`w-full flex justify-center ${className}`} aria-hidden="true">
+      <svg
+        width="120"
+        height={height}
+        viewBox="0 0 120 140"
+        fill="none"
+        preserveAspectRatio="xMidYMid meet"
+        className="overflow-visible"
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FFC24B" />
+            <stop offset="55%" stopColor="#F4664D" />
+            <stop offset="100%" stopColor="#8A2E5E" stopOpacity="0.25" />
+          </linearGradient>
+        </defs>
+        <motion.path
+          d={d}
+          stroke={`url(#${gradId})`}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          initial={{ pathLength: 0 }}
+          whileInView={{ pathLength: 1 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }}
+        />
+        {/* Traveling pulse — always rendered so SSR and client match;
+            hidden (not unmounted) under prefers-reduced-motion. */}
+        <circle r="4" fill="#F4664D" className="motion-reduce:hidden">
+          <animateMotion dur="5s" repeatCount="indefinite" path={d} />
+        </circle>
+      </svg>
     </div>
   );
 }
