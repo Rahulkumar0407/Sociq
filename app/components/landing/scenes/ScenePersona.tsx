@@ -73,7 +73,7 @@ export default function ScenePersona() {
               transition={{ ...MOTION_TIERS.medium, delay: 0.5 }}
               className="mt-8 pt-6 border-t border-[#8A2E5E]/15 dark:border-white/10"
             >
-              <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E]/80 dark:text-slate-400 mb-3">
+              <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E] dark:text-slate-400 mb-3">
                 {landingPersona.listeningLabel}
               </p>
               <p className="font-body font-bold tracking-tight text-lg sm:text-2xl text-[#2B0F20] dark:text-white">
@@ -102,7 +102,7 @@ export default function ScenePersona() {
                   </span>
                 ))}
               </div>
-              <p className="mt-4 text-xs font-body font-normal text-[#8A2E5E]/70 dark:text-slate-500">
+              <p className="mt-4 text-xs font-body font-normal text-[#6E3855] dark:text-slate-400">
                 {landingPersona.sampleNote}
               </p>
             </motion.div>

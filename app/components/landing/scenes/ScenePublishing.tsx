@@ -79,7 +79,7 @@ export default function ScenePublishing() {
         transition={MOTION_TIERS.medium}
         className="text-center mb-6"
       >
-        <p className="text-xs font-body font-bold tracking-[0.24em] uppercase text-[#8A2E5E]/70 dark:text-slate-500 mb-3">
+        <p className="text-xs font-body font-bold tracking-[0.24em] uppercase text-[#8A2E5E] dark:text-slate-400 mb-3">
           {landingPublishing.originLabel}
         </p>
         <p className="font-body font-bold tracking-tight text-xl sm:text-2xl text-[#2B0F20] dark:text-white">
@@ -107,7 +107,7 @@ export default function ScenePublishing() {
                 />
                 {channel.platform}
               </p>
-              <p className="mt-2 text-xs font-body font-bold tracking-[0.2em] uppercase text-[#8A2E5E]/70 dark:text-slate-500">
+              <p className="mt-2 text-xs font-body font-bold tracking-[0.2em] uppercase text-[#8A2E5E] dark:text-slate-400">
                 {landingPublishing.exampleTag} · {channel.voice} · {channel.limit}
               </p>
             </div>
@@ -181,7 +181,7 @@ export default function ScenePublishing() {
               {landingPublishing.approvalSteps.map((step, i) => (
                 <li key={step} className="flex items-center gap-3">
                   {i > 0 && (
-                    <span className="text-[#F4664D]" aria-hidden="true">
+                    <span className="text-[#8A2E5E] dark:text-[#FFC24B]" aria-hidden="true">
                       →
                     </span>
                   )}
@@ -229,7 +229,7 @@ export default function ScenePublishing() {
                 {landingPublishing.approvedLabel}
               </motion.p>
             )}
-            <p className="text-xs font-body font-normal text-[#522541] dark:text-slate-500">
+            <p className="text-xs font-body font-normal text-[#522541] dark:text-slate-400">
               {approved
                 ? landingPublishing.approvedCaption
                 : landingPublishing.approveHint}
@@ -237,7 +237,7 @@ export default function ScenePublishing() {
           </div>
         </div>
 
-        <p className="mt-8 text-xs font-body font-normal text-[#522541] dark:text-slate-500 text-pretty">
+        <p className="mt-8 text-xs font-body font-normal text-[#522541] dark:text-slate-400 text-pretty">
           {landingPublishing.apiNote}
         </p>
       </motion.div>

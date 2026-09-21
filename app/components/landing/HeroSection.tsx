@@ -88,12 +88,12 @@ export default function HeroSection() {
           </div>
 
           {/* Proof strip — verified facts only */}
-          <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-body font-bold uppercase tracking-[0.14em] text-[#8A2E5E]/80 dark:text-slate-400">
+          <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-body font-bold uppercase tracking-[0.14em] text-[#8A2E5E] dark:text-slate-400">
             {landingHero.proof.map((item, i) => (
               <span key={item} className="flex items-center gap-3">
                 {i > 0 && (
                   <span
-                    className="w-1 h-1 rounded-full bg-[#F4664D]/60"
+                    className="w-1 h-1 rounded-full bg-[#F4664D]"
                     aria-hidden="true"
                   />
                 )}
@@ -139,7 +139,7 @@ export default function HeroSection() {
               </motion.p>
             </AnimatePresence>
           </div>
-          <p className="mt-4 text-xs font-body font-normal text-[#8A2E5E]/70 dark:text-slate-500">
+          <p className="mt-4 text-xs font-body font-normal text-[#6E3855] dark:text-slate-400">
             {landingHero.livingCaption}
           </p>
         </motion.div>

@@ -66,7 +66,7 @@ export default function LandingFooter() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 font-body text-xs font-normal text-slate-500">
+        <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 font-body text-xs font-normal text-slate-400">
           <span>{landingFooter.rights}</span>
           <span>{landingFooter.sampleNote}</span>
         </div>

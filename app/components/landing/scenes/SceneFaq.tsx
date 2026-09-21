@@ -70,7 +70,7 @@ export default function SceneFaq() {
                     className={`font-body font-bold text-xl sm:text-2xl tracking-tight transition-colors duration-300 ${
                       isOpen
                         ? "text-[#2B0F20] dark:text-white"
-                        : "text-[#2B0F20]/75 dark:text-white/75 group-hover:text-[#2B0F20] dark:group-hover:text-white"
+                        : "text-[#2B0F20] dark:text-white group-hover:text-[#2B0F20] dark:group-hover:text-white"
                     }`}
                   >
                     {item.q}

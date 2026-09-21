@@ -160,7 +160,7 @@ export default function SceneLoopAndCta() {
                   x={node.x}
                   y={node.y + (node.above ? -38 : 46)}
                   textAnchor="middle"
-                  className="fill-[#8A2E5E]/60 dark:fill-slate-500"
+                   className="fill-[#8A2E5E] dark:fill-slate-400"
                   fontSize="11"
                   fontWeight="700"
                   letterSpacing="2"
@@ -240,7 +240,7 @@ export default function SceneLoopAndCta() {
           </Link>
         </div>
 
-        <p className="mt-6 text-xs font-body font-normal text-[#8A2E5E]/60 dark:text-slate-500">
+        <p className="mt-6 text-xs font-body font-normal text-[#6E3855] dark:text-slate-400">
           {landingLoop.closingMicro}
         </p>
       </motion.div>

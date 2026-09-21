@@ -67,7 +67,7 @@ export default function SceneDiscovery() {
       </div>
 
       {/* Living signal field — one matters, the rest recede */}
-      <p className="text-xs font-body font-normal uppercase tracking-[0.18em] text-[#8A2E5E]/70 dark:text-slate-500 mb-2 max-w-5xl">
+      <p className="text-xs font-body font-normal uppercase tracking-[0.18em] text-[#6E3855] dark:text-slate-400 mb-2 max-w-5xl">
         {landingDiscovery.listCaption}
       </p>
       <div className="max-w-5xl" role="list" aria-label="Example ideas SOCIQ is reading">
@@ -86,19 +86,19 @@ export default function SceneDiscovery() {
               transition={{ ...MOTION_TIERS.medium, delay: idx * 0.06 }}
               className="w-full flex items-baseline gap-5 sm:gap-8 py-5 sm:py-6 border-t border-[#8A2E5E]/12 dark:border-white/10 last:border-b text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4664D]/60 rounded-sm"
             >
-              <span className="font-body font-bold text-xs text-[#8A2E5E]/60 dark:text-slate-500 flex-shrink-0">
+              <span className="font-body font-bold text-xs text-[#8A2E5E] dark:text-slate-400 flex-shrink-0">
                 0{idx + 1}
               </span>
               <span className="flex-1">
                 <span className="mb-1 flex flex-wrap items-center gap-2 text-xs font-body uppercase font-bold tracking-[0.2em]">
-                  <span className="text-[#8A2E5E]/70 dark:text-slate-400">
+                  <span className="text-[#8A2E5E] dark:text-slate-400">
                     {signal.source}
                   </span>
                   <span
                     className={`rounded-full border px-2 py-0.5 text-[10px] tracking-[0.14em] ${
                       signal.status === "Kept"
                         ? "border-emerald-500/30 bg-emerald-500/10 text-[#065F46] dark:text-emerald-400"
-                        : "border-[#8A2E5E]/20 bg-black/[0.03] text-[#8A2E5E]/70 dark:border-white/10 dark:bg-white/5 dark:text-slate-400"
+                        : "border-[#8A2E5E]/20 bg-black/[0.03] text-[#8A2E5E] dark:border-white/10 dark:bg-white/5 dark:text-slate-400"
                     }`}
                   >
                     {signal.status} · {signal.score}/100
@@ -108,7 +108,7 @@ export default function SceneDiscovery() {
                   className={`block font-body font-bold tracking-tight text-xl sm:text-3xl transition-colors duration-300 ${
                     isActive
                       ? "text-[#2B0F20] dark:text-white"
-                      : "text-[#2B0F20]/70 dark:text-white/70"
+                        : "text-[#2B0F20] dark:text-white"
                   }`}
                 >
                   {signal.text}

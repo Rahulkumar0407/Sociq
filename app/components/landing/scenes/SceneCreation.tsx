@@ -51,7 +51,7 @@ export default function SceneCreation() {
           <p className="text-xs font-body font-bold tracking-[0.22em] uppercase text-[#8A2E5E] dark:text-slate-400 mb-3">
             {landingCreation.rawLabel}
           </p>
-          <p className="font-body font-normal text-xl sm:text-2xl text-[#2B0F20]/80 dark:text-white/80 leading-snug text-pretty">
+          <p className="font-body font-normal text-xl sm:text-2xl text-[#2B0F20] dark:text-white leading-snug text-pretty">
             {landingCreation.rawText}
           </p>
         </motion.div>
