@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { motion, HTMLMotionProps, useReducedMotion } from "motion/react";
 import { useId } from "react";
 
@@ -12,60 +11,6 @@ export const MOTION_TIERS = {
   medium: { duration: 0.55, ease: [0.16, 1, 0.3, 1] },
   slow: { duration: 0.95, ease: [0.16, 1, 0.3, 1] },
 } as const;
-
-/* ─── 1. SociqButton ───────────────────────────────────────────────── */
-interface SociqButtonProps {
-  children: React.ReactNode;
-  href?: string;
-  onClick?: () => void;
-  variant?: "primary" | "secondary" | "ghost";
-  size?: "sm" | "md" | "lg";
-  className?: string;
-  icon?: boolean;
-}
-
-export function SociqButton({
-  children,
-  href,
-  onClick,
-  variant = "primary",
-  size = "md",
-  className = "",
-  icon = true,
-}: SociqButtonProps) {
-  const sizeClasses = {
-    sm: "px-5 py-2.5 text-xs",
-    md: "px-7 py-3.5 text-sm",
-    lg: "px-9 py-4 text-base",
-  }[size];
-
-  const variantClasses = {
-    primary:
-      "bg-gradient-to-r from-[#FFC24B] to-[#F4664D] dark:from-white dark:to-white text-[#2B0F20] dark:text-[#0B0D12] hover:opacity-95 shadow-[inset_0_1px_1px_rgba(255,255,255,0.55),0_6px_18px_rgba(244,102,77,0.22)] hover:scale-[1.01] active:scale-[0.98] border border-[#FFC24B]/30",
-    secondary:
-      "bg-[#FFFDF7]/65 dark:bg-white/5 hover:bg-[#FFFDF7]/85 dark:hover:bg-white/10 text-[#2B0F20] dark:text-white border border-[#8A2E5E]/12 dark:border-white/10 backdrop-blur-md shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_4px_12px_rgba(138,46,94,0.04)] hover:scale-[1.01] active:scale-[0.98]",
-    ghost:
-      "bg-transparent hover:bg-black/5 dark:hover:bg-white/5 text-[#2B0F20] dark:text-white",
-  }[variant];
-
-  const baseClasses = `inline-flex items-center justify-center gap-2 rounded-full font-body font-semibold tracking-wide transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC24B]/30 cursor-pointer ${sizeClasses} ${variantClasses} ${className}`;
-
-  if (href) {
-    return (
-      <Link href={href} className={baseClasses} onClick={onClick}>
-        <span>{children}</span>
-        {icon && variant === "primary" && <ArrowRight className="w-4 h-4" />}
-      </Link>
-    );
-  }
-
-  return (
-    <button onClick={onClick} className={baseClasses}>
-      <span>{children}</span>
-      {icon && variant === "primary" && <ArrowRight className="w-4 h-4" />}
-    </button>
-  );
-}
 
 /* ─── 2. SociqEyebrow ──────────────────────────────────────────────── */
 interface SociqEyebrowProps {
