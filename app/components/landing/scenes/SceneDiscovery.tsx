@@ -90,8 +90,19 @@ export default function SceneDiscovery() {
                 0{idx + 1}
               </span>
               <span className="flex-1">
-                <span className="block text-xs font-body uppercase font-bold tracking-[0.2em] text-[#8A2E5E]/70 dark:text-slate-400 mb-1">
-                  {signal.category}
+                <span className="mb-1 flex flex-wrap items-center gap-2 text-xs font-body uppercase font-bold tracking-[0.2em]">
+                  <span className="text-[#8A2E5E]/70 dark:text-slate-400">
+                    {signal.source}
+                  </span>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[10px] tracking-[0.14em] ${
+                      signal.status === "Kept"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-[#065F46] dark:text-emerald-400"
+                        : "border-[#8A2E5E]/20 bg-black/[0.03] text-[#8A2E5E]/70 dark:border-white/10 dark:bg-white/5 dark:text-slate-400"
+                    }`}
+                  >
+                    {signal.status} · {signal.score}/100
+                  </span>
                 </span>
                 <span
                   className={`block font-display font-bold sociq-display-md text-xl sm:text-3xl transition-colors duration-300 ${
@@ -102,10 +113,8 @@ export default function SceneDiscovery() {
                 >
                   {signal.text}
                 </span>
-                <span className="block min-h-[1.25rem] mt-2 text-xs font-body font-normal text-[#065F46] dark:text-emerald-400">
-                  {isActive && "selected" in signal && signal.selected
-                    ? landingDiscovery.scoreCaption
-                    : ""}
+                <span className="block min-h-[1.25rem] mt-2 text-xs font-body font-normal text-[#522541] dark:text-slate-400">
+                  {isActive ? signal.reason : ""}
                 </span>
               </span>
               <span
