@@ -49,15 +49,15 @@ export const landingHero = {
   livingSteps: [
     {
       phase: "Noticing",
-      text: "Spotted on Hacker News — AI agents are changing software development.",
+      text: "Spotted on Hacker News — I logged every meeting for a year. 40% ended with no decision.",
     },
     {
-      phase: "Checking fit · 82/100",
-      text: "Accepted. It matches your taste.",
+      phase: "Kept · 84/100",
+      text: "Matches team-habits topics. Writing next.",
     },
     {
       phase: "Writing",
-      text: "“AI isn't replacing creators. It's giving them more room to create.”",
+      text: "If 40% of meetings end with no decision, end each one with a written decision, an owner, and a date.",
     },
   ],
 } as const;
@@ -124,13 +124,13 @@ export const landingCreation = {
   titleAccent: "yours.",
   titleBeforeAccent: "become ",
   rawLabel: "Raw idea · Spotted on Hacker News",
-  rawText: "“AI agents are changing software development.”",
+  rawText: "I logged every meeting for a year. 40% ended with no decision.",
   lensLabel: "Through your lens",
   lensVoice: "Curious · Clear · Direct",
   finishedLabel: "SOCIQ's voice · Finished thought",
-  finishedMeta: "Ready to post · 425 / 3000",
+  finishedMeta: "Ready to post · 100 / 3000",
   finishedText:
-    "“AI isn't replacing creators. It's giving them more room to create.”",
+    "If 40% of meetings end with no decision, end each one with a written decision, an owner, and a date.",
 } as const;
 
 export const landingPublishing = {
@@ -141,31 +141,40 @@ export const landingPublishing = {
   sub: "One idea becomes three native posts — each shaped for its channel, each inside its character limit.",
   originLabel: "The origin",
   originText:
-    "“AI isn't replacing creators. It's giving them more room to create.”",
+    "I logged every meeting for a year. 40% ended with no decision.",
+  exampleTag: "Example",
   channels: [
     {
       platform: "LinkedIn",
       color: "#0A66C2",
       voice: "The full argument",
-      limit: "425 / 3000",
-      meter: "14%",
-      body: "AI isn't replacing creators—it's giving them more room to create.\n\nWhen routine syntax generation is delegated to background agents, engineering shifts from boilerplate to architectural judgment.\n\nWhat is your team delegating first?",
+      limit: "276 / 3000",
+      meter: "9%",
+      body: "One person logged every meeting for a year. 40% ended with no decision.\n\nA meeting with no decision has nothing to act on.\n\nThe fix is small: end each meeting with one sentence. What was decided, who owns it, by when.\n\nWhich of your recurring meetings ends with that sentence?",
     },
     {
       platform: "X",
       color: "#0F1115",
       voice: "The punchline",
-      limit: "203 / 280",
-      meter: "73%",
-      body: "AI isn't replacing creators. It's giving them more room to create.",
+      limit: "92 / 280",
+      meter: "33%",
+      body: "40% of a year's meetings ended with no decision. End each one with a named owner and a date.",
     },
     {
       platform: "Instagram",
       color: "#E1306C",
       voice: "The carousel",
-      limit: "199 / 2200",
-      meter: "9%",
-      body: "01 · AI gives you more room to think.\n02 · Synthesizing discourse beats typing boilerplate.\n03 · Delegate the routine. Elevate your judgment.\n04 · The future belongs to orchestrators.",
+      limit: "127 / 2200",
+      meter: "6%",
+      slides: [
+        "Slide 1: A year of meetings, logged.",
+        "Slide 2: 40% ended with no decision.",
+        "Slide 3: No decision, nothing to act on.",
+        "Slide 4: End with one written sentence.",
+        "Slide 5: Decision, owner, date.",
+        "Slide 6: Try it on your next meeting.",
+      ],
+      body: "One person logged every meeting for a year. 40% ended with no decision. Try ending yours with a decision, an owner, and a date.",
     },
   ],
   approvalEyebrow: "You decide what goes out.",
