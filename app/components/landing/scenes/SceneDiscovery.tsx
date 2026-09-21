@@ -26,7 +26,7 @@ export default function SceneDiscovery() {
 
   return (
     <section
-      id="scene-discovery"
+      id="scene-ideas"
       className="py-16 sm:py-24 lg:py-36 px-4 sm:px-6 lg:px-12 max-w-[1360px] mx-auto w-full relative overflow-visible"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 w-full mb-10 sm:mb-14">

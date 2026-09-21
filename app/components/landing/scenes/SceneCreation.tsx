@@ -7,7 +7,7 @@ import { landingCreation } from "@/content/landing";
 export default function SceneCreation() {
   return (
     <section
-      id="scene-creation"
+      id="scene-posts"
       className="py-16 sm:py-24 lg:py-36 px-4 sm:px-6 lg:px-12 max-w-[1360px] mx-auto w-full relative overflow-visible"
     >
       <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-10 sm:mb-14">

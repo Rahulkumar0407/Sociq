@@ -22,9 +22,9 @@ export const landingMeta = {
 export const landingNav = {
   links: [
     { href: "#scene-persona", label: "Persona" },
-    { href: "#scene-discovery", label: "Ideas" },
-    { href: "#scene-creation", label: "Posts" },
-    { href: "#scene-publishing", label: "Channels" },
+    { href: "#scene-ideas", label: "Ideas" },
+    { href: "#scene-posts", label: "Posts" },
+    { href: "#scene-channels", label: "Channels" },
   ],
   signIn: "Sign in",
   cta: "Create your persona",
@@ -262,9 +262,9 @@ export const landingFooter = {
   productTitle: "Product",
   productLinks: [
     { href: "#scene-persona", label: "Persona" },
-    { href: "#scene-discovery", label: "Ideas" },
-    { href: "#scene-creation", label: "Posts" },
-    { href: "#scene-publishing", label: "Channels" },
+    { href: "#scene-ideas", label: "Ideas" },
+    { href: "#scene-posts", label: "Posts" },
+    { href: "#scene-channels", label: "Channels" },
     { href: "#scene-loop", label: "Loop" },
     { href: "#faq", label: "FAQ" },
   ],

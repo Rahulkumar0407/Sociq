@@ -29,7 +29,7 @@ export default function ScenePublishing() {
 
   return (
     <section
-      id="scene-publishing"
+      id="scene-channels"
       className="py-16 sm:py-24 lg:py-36 px-4 sm:px-6 lg:px-12 max-w-[1360px] mx-auto w-full relative overflow-visible"
     >
       <div className="max-w-3xl mb-10 sm:mb-14">
