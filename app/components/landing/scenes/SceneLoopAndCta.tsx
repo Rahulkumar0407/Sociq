@@ -173,6 +173,33 @@ export default function SceneLoopAndCta() {
         </svg>
       </motion.div>
 
+      {/* ─── What happens next ─── */}
+      <motion.ol
+        initial={{ opacity: 0, y: 16 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-60px" }}
+        transition={MOTION_TIERS.medium}
+        className="w-full max-w-4xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-4 mt-12 sm:mt-16"
+        aria-label="What happens next"
+      >
+        {landingLoop.nextSteps.map((step, i) => (
+          <li
+            key={step}
+            className="rounded-2xl border border-[#8A2E5E]/15 bg-[#FFFDF7]/70 px-5 py-4 dark:border-white/10 dark:bg-white/[0.03]"
+          >
+            <span className="block text-xs font-body font-bold tracking-[0.18em] text-[#8A2E5E] dark:text-[#FFC24B] mb-1">
+              0{i + 1}
+            </span>
+            <span className="block font-body text-sm font-normal text-[#2B0F20] dark:text-slate-200 leading-relaxed">
+              {step}
+            </span>
+          </li>
+        ))}
+      </motion.ol>
+      <p className="text-center text-sm font-body font-normal text-[#522541] dark:text-slate-400 mt-5">
+        {landingLoop.modeLine}
+      </p>
+
       {/* ─── Part 2: closing invitation ─── */}
       <motion.div
         initial={{ opacity: 0, y: 24 }}

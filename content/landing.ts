@@ -206,6 +206,12 @@ export const landingLoop = {
   titleAccent: "used.",
   sub: "SOCIQ filters out repeats, re-checks your voice, and enforces your rules — every cycle.",
   nodes: ["Persona", "Notice", "Create", "Publish"],
+  nextSteps: [
+    "Describe your persona — name, bio, topics.",
+    "Pick a channel — connect where posts go.",
+    "Get your first posts. Approve them, or schedule them.",
+  ],
+  modeLine: "Run it on its own, or only when you ask.",
   closingTitleA: "Give your ideas",
   closingLine2a: "a ",
   closingAccent: "louder",

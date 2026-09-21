@@ -108,10 +108,28 @@ export default function ScenePublishing() {
                 {channel.platform}
               </p>
               <p className="mt-2 text-xs font-body font-bold tracking-[0.2em] uppercase text-[#8A2E5E]/70 dark:text-slate-500">
-                {channel.voice} · {channel.limit}
+                {landingPublishing.exampleTag} · {channel.voice} · {channel.limit}
               </p>
             </div>
             <div className="md:col-span-8">
+              {"slides" in channel &&
+              Array.isArray((channel as { slides?: readonly string[] }).slides) ? (
+                <>
+                  <ol className="flex flex-col gap-2" aria-label={`${channel.platform} slides`}>
+                    {((channel as { slides: readonly string[] }).slides).map((slide) => (
+                      <li
+                        key={slide}
+                        className="font-body font-bold text-lg sm:text-xl text-[#2B0F20] dark:text-slate-100 leading-[1.5]"
+                      >
+                        {slide}
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="mt-4 font-body font-normal text-sm text-[#522541] dark:text-slate-300 leading-relaxed">
+                    {channel.body}
+                  </p>
+                </>
+              ) : (
               <div className="font-body font-normal text-lg sm:text-xl text-[#2B0F20] dark:text-slate-100 leading-[1.5]">
                 {channel.body.split("\n").filter((line) => line.trim().length > 0).map((line, i) => (
                   <p key={i} className={i > 0 ? "mt-4" : undefined}>
@@ -119,6 +137,7 @@ export default function ScenePublishing() {
                   </p>
                 ))}
               </div>
+              )}
               <div className="h-[3px] rounded-full bg-black/[0.07] dark:bg-white/10 overflow-hidden mt-6 max-w-xs">
                 <motion.div
                   initial={{ scaleX: 0 }}
