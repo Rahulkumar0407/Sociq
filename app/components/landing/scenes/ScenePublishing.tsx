@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Check } from "lucide-react";
-import { MOTION_TIERS } from "@/app/components/ui/sociq-primitives";
+import { MOTION_TIERS, SociqPostPreview } from "@/app/components/ui/sociq-primitives";
 import { landingPublishing } from "@/content/landing";
 
 export default function ScenePublishing() {
@@ -159,94 +159,85 @@ export default function ScenePublishing() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-60px" }}
         transition={MOTION_TIERS.medium}
-        className="max-w-5xl mx-auto w-full mt-16 sm:mt-24 rounded-[28px] p-6 sm:p-8 bg-[#2B0F20] dark:bg-[#121620] border border-[#2B0F20] dark:border-white/10 shadow-xl"
+        className="max-w-5xl mx-auto w-full mt-16 sm:mt-24 border-t border-[#8A2E5E]/12 dark:border-white/10 pt-10 sm:pt-12"
       >
-        <p className="text-xs font-body font-bold tracking-[0.24em] uppercase text-[#FFC24B] mb-2 text-center">
+        <h3 className="font-body font-bold tracking-tight text-3xl sm:text-5xl text-[#2B0F20] dark:text-white text-balance">
           {landingPublishing.approvalEyebrow}
-        </p>
-        <p className="font-body text-sm sm:text-base font-normal text-white/60 dark:text-slate-400 text-center text-pretty max-w-xl mx-auto mb-8">
+        </h3>
+        <p className="font-body text-base sm:text-lg font-normal text-[#522541] dark:text-slate-300 text-pretty max-w-xl mt-4">
           {landingPublishing.approvalSub}
         </p>
 
-        <div className="relative">
-          {/* Progress rail */}
-          <div className="hidden sm:block absolute top-5 left-[12%] right-[12%] h-[2px] bg-white/10 dark:bg-white/10 rounded-full" aria-hidden="true">
-            <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-[#FFC24B] to-emerald-500 origin-left"
-              initial={{ scaleX: 0.5 }}
-              animate={{ scaleX: approved ? 1 : working ? 0.8 : 0.5 }}
-              transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 mt-10 items-start">
+          <div className="lg:col-span-7">
+            <SociqPostPreview
+              text={landingPublishing.channels[0].body}
+              authorVoice={`${landingPublishing.channels[0].platform} · ${landingPublishing.exampleTag}`}
             />
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 sm:gap-4">
-            {landingPublishing.approvalSteps.map((step, i) => {
-              const reached = approved || i < 2;
-              const isApproveNode = i === 2;
-              return (
-                <div key={step} className="relative flex flex-col items-center text-center gap-3">
-                  <span
-                    className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center font-body font-bold text-sm border transition-colors duration-500 ${
-                      reached
-                        ? "bg-emerald-500 border-emerald-500 text-white"
-                        : isApproveNode
-                          ? "bg-white/[0.06] border-[#F4664D] text-[#F4664D]"
-                          : "bg-transparent border-white/15 text-white/40"
-                    }`}
-                  >
-                    {reached ? <Check className="w-4 h-4" /> : `0${i + 1}`}
-                  </span>
-                  <span
-                    className={`text-xs font-body font-bold ${
-                      reached || isApproveNode ? "text-white" : "text-white/40"
-                    }`}
-                  >
+            <ol
+              className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-body font-bold uppercase tracking-[0.14em] text-[#522541] dark:text-slate-400"
+              aria-label="Approval steps"
+            >
+              {landingPublishing.approvalSteps.map((step, i) => (
+                <li key={step} className="flex items-center gap-3">
+                  {i > 0 && (
+                    <span className="text-[#F4664D]" aria-hidden="true">
+                      →
+                    </span>
+                  )}
+                  <span>
+                    <span className="text-[#8A2E5E] dark:text-[#FFC24B] mr-1.5">
+                      0{i + 1}
+                    </span>
                     {step}
                   </span>
-                </div>
-              );
-            })}
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          {/* The approval action */}
+          <div
+            className="lg:col-span-5 flex flex-col items-start gap-3"
+            aria-live="polite"
+          >
+            {!approved ? (
+              <button
+                type="button"
+                onClick={approve}
+                disabled={working}
+                className="inline-flex items-center justify-center gap-3 px-10 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[#2B0F20] bg-gradient-to-r from-[#FFC24B] to-[#F4664D] shadow-xl shadow-[#FFC24B]/25 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] disabled:opacity-70 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F4664D]/50"
+              >
+                {working ? (
+                  <>
+                    <span className="w-4 h-4 rounded-full border-2 border-[#2B0F20]/30 border-t-[#2B0F20] animate-spin" aria-hidden="true" />
+                    <span>{landingPublishing.approvingCta}</span>
+                  </>
+                ) : (
+                  <span>{landingPublishing.approveCta}</span>
+                )}
+              </button>
+            ) : (
+              <motion.p
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="inline-flex items-center gap-2 text-sm font-body font-bold text-emerald-600 dark:text-emerald-400"
+              >
+                <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                  <Check className="w-3 h-3" />
+                </span>
+                {landingPublishing.approvedLabel}
+              </motion.p>
+            )}
+            <p className="text-xs font-body font-normal text-[#522541] dark:text-slate-500">
+              {approved
+                ? landingPublishing.approvedCaption
+                : landingPublishing.approveHint}
+            </p>
           </div>
         </div>
 
-        {/* The approval action */}
-        <div className="flex flex-col items-center gap-3 mt-10" aria-live="polite">
-          {!approved ? (
-            <button
-              type="button"
-              onClick={approve}
-              disabled={working}
-              className="inline-flex items-center justify-center gap-3 px-10 py-4 rounded-full font-body text-sm font-bold tracking-wide text-[#2B0F20] bg-gradient-to-r from-[#FFC24B] to-[#F4664D] shadow-xl shadow-[#FFC24B]/25 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] disabled:opacity-70 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F4664D]/50"
-            >
-              {working ? (
-                <>
-                  <span className="w-4 h-4 rounded-full border-2 border-[#2B0F20]/30 border-t-[#2B0F20] animate-spin" aria-hidden="true" />
-                  <span>{landingPublishing.approvingCta}</span>
-                </>
-              ) : (
-                <span>{landingPublishing.approveCta}</span>
-              )}
-            </button>
-          ) : (
-            <motion.p
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="inline-flex items-center gap-2 text-sm font-body font-bold text-emerald-400"
-            >
-              <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
-                <Check className="w-3 h-3" />
-              </span>
-              {landingPublishing.approvedLabel}
-            </motion.p>
-          )}
-          <p className="text-xs font-body font-normal text-white/50">
-            {approved
-              ? landingPublishing.approvedCaption
-              : landingPublishing.approveHint}
-          </p>
-        </div>
-
-        <p className="mt-6 pt-5 border-t border-white/10 text-xs font-body font-normal text-white/50 text-center text-pretty">
+        <p className="mt-8 text-xs font-body font-normal text-[#522541] dark:text-slate-500 text-pretty">
           {landingPublishing.apiNote}
         </p>
       </motion.div>
