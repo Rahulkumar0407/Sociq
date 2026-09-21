@@ -81,7 +81,7 @@ export const landingPersona = {
 } as const;
 
 export const landingDiscovery = {
-  eyebrow: "02 — Discovery",
+  eyebrow: "02 — Ideas",
   titleLine1a: "It reads ",
   titleAccent: "everything.",
   titleLine2: "Keeps what fits you.",
@@ -119,7 +119,7 @@ export const landingDiscovery = {
 } as const;
 
 export const landingCreation = {
-  eyebrow: "03 — Creation",
+  eyebrow: "03 — Posts",
   titleA: "Watch an idea",
   titleAccent: "yours.",
   titleBeforeAccent: "become ",
@@ -134,7 +134,7 @@ export const landingCreation = {
 } as const;
 
 export const landingPublishing = {
-  eyebrow: "04 — Publishing",
+  eyebrow: "04 — Channels",
   titleA: "One idea.",
   titleAccent: "Every",
   titleAfterAccent: "channel.",
