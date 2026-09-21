@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
-import { motion, HTMLMotionProps } from "motion/react";
+import { motion, HTMLMotionProps, useReducedMotion } from "motion/react";
 import { useId } from "react";
 
 /* ─── Standard Motion Tiers ────────────────────────────────────────── */
@@ -198,6 +198,7 @@ interface SociqFlowPathProps {
 }
 
 export function SociqFlowPath({ height = 140, flip = false, className = "" }: SociqFlowPathProps) {
+  const reduce = useReducedMotion();
   const uid = useId();
   const gradId = `sociq-flowpath-${uid.replace(/:/g, "")}`;
   const d = flip
@@ -225,9 +226,9 @@ export function SociqFlowPath({ height = 140, flip = false, className = "" }: So
           stroke={`url(#${gradId})`}
           strokeWidth="2.5"
           strokeLinecap="round"
-          initial={{ pathLength: 0 }}
+          initial={reduce ? false : { pathLength: 0 }}
           whileInView={{ pathLength: 1 }}
-          viewport={{ once: true, margin: "-60px" }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }}
         />
         {/* Traveling pulse — always rendered so SSR and client match;

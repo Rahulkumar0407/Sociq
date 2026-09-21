@@ -32,9 +32,9 @@ export default function SceneDiscovery() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 w-full mb-10 sm:mb-14">
         {/* Left: statement */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={reduce ? false : { opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={MOTION_TIERS.medium}
           className="lg:col-span-7"
         >
@@ -54,9 +54,9 @@ export default function SceneDiscovery() {
 
         {/* Right: plain explanation, bottom-aligned */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={reduce ? false : { opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={{ ...MOTION_TIERS.medium, delay: 0.1 }}
           className="lg:col-span-5 flex items-end"
         >
@@ -81,7 +81,7 @@ export default function SceneDiscovery() {
               onMouseEnter={() => setSelected(idx)}
               onFocus={() => setSelected(idx)}
               onClick={() => setSelected(idx)}
-              initial={{ opacity: 0, y: 16 }}
+              initial={reduce ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: isActive ? 1 : 0.62, y: 0 }}
               transition={{ ...MOTION_TIERS.medium, delay: idx * 0.06 }}
               className="w-full flex items-baseline gap-5 sm:gap-8 py-5 sm:py-6 border-t border-[#8A2E5E]/12 dark:border-white/10 last:border-b text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4664D]/60 rounded-sm"

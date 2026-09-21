@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { MOTION_TIERS } from "@/app/components/ui/sociq-primitives";
@@ -26,6 +26,7 @@ const NODE_COORDS = [
 ];
 
 export default function SceneLoopAndCta() {
+  const reduce = useReducedMotion();
   return (
     <section
       id="scene-loop"
@@ -34,9 +35,9 @@ export default function SceneLoopAndCta() {
       {/* ─── Part 1: The continuing loop ─── */}
       <div className="max-w-3xl mb-10 sm:mb-14">
         <motion.span
-          initial={{ opacity: 0, y: 10 }}
+          initial={reduce ? false : { opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={MOTION_TIERS.fast}
           className="flex items-center gap-3 text-xs font-body font-bold tracking-[0.22em] uppercase text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-5"
         >
@@ -45,9 +46,9 @@ export default function SceneLoopAndCta() {
         </motion.span>
 
         <motion.h2
-          initial={{ opacity: 0, y: 16, filter: "blur(10px)" }}
+          initial={reduce ? false : { opacity: 0, y: 16, filter: "blur(10px)" }}
           whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          viewport={{ once: true }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={MOTION_TIERS.medium}
           className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl lg:text-7xl text-[var(--land-ink)] dark:text-[var(--land-ink)]"
         >
@@ -61,9 +62,9 @@ export default function SceneLoopAndCta() {
         </motion.h2>
 
         <motion.p
-          initial={{ opacity: 0, y: 14 }}
+          initial={reduce ? false : { opacity: 0, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={{ ...MOTION_TIERS.medium, delay: 0.1 }}
           className="font-body text-base sm:text-lg text-[var(--land-soft)] dark:text-[var(--land-soft)] font-normal leading-relaxed text-pretty max-w-xl mt-5"
         >
@@ -73,9 +74,9 @@ export default function SceneLoopAndCta() {
 
       {/* Loop figure */}
       <motion.div
-        initial={{ opacity: 0 }}
+        initial={reduce ? false : { opacity: 0 }}
         whileInView={{ opacity: 1 }}
-        viewport={{ once: true, margin: "-80px" }}
+        viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.8 }}
         className="w-full max-w-4xl mx-auto"
       >
@@ -101,9 +102,9 @@ export default function SceneLoopAndCta() {
             strokeOpacity="0.25"
             strokeWidth="10"
             strokeLinecap="round"
-            initial={{ pathLength: 0 }}
+            initial={reduce ? false : { pathLength: 0 }}
             whileInView={{ pathLength: 1 }}
-            viewport={{ once: true }}
+            viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: 2, ease: [0.16, 1, 0.3, 1] }}
           />
           <motion.path
@@ -112,9 +113,9 @@ export default function SceneLoopAndCta() {
             strokeOpacity="0.18"
             strokeWidth="10"
             strokeLinecap="round"
-            initial={{ pathLength: 0 }}
+            initial={reduce ? false : { pathLength: 0 }}
             whileInView={{ pathLength: 1 }}
-            viewport={{ once: true }}
+            viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: 2, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
           />
           {/* Main fold */}
@@ -123,9 +124,9 @@ export default function SceneLoopAndCta() {
             stroke="url(#sociq-loop-grad)"
             strokeWidth="3"
             strokeLinecap="round"
-            initial={{ pathLength: 0 }}
+            initial={reduce ? false : { pathLength: 0 }}
             whileInView={{ pathLength: 1 }}
-            viewport={{ once: true }}
+            viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: 2.2, ease: [0.16, 1, 0.3, 1] }}
           />
           {/* Traveling pulse — always rendered so SSR and client match;
@@ -175,9 +176,9 @@ export default function SceneLoopAndCta() {
 
       {/* ─── What happens next ─── */}
       <motion.ol
-        initial={{ opacity: 0, y: 16 }}
+        initial={reduce ? false : { opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-60px" }}
+        viewport={{ once: true, amount: 0.15 }}
         transition={MOTION_TIERS.medium}
         className="w-full max-w-4xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-4 mt-12 sm:mt-16"
         aria-label="What happens next"
@@ -202,9 +203,9 @@ export default function SceneLoopAndCta() {
 
       {/* ─── Part 2: closing invitation ─── */}
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
+        initial={reduce ? false : { opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
+        viewport={{ once: true, amount: 0.15 }}
         transition={MOTION_TIERS.medium}
         className="text-center max-w-3xl mx-auto flex flex-col items-center pt-14 sm:pt-20"
       >

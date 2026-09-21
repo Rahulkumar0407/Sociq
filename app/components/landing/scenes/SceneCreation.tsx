@@ -1,10 +1,11 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { MOTION_TIERS, SociqFlowPath } from "@/app/components/ui/sociq-primitives";
 import { landingCreation } from "@/content/landing";
 
 export default function SceneCreation() {
+  const reduce = useReducedMotion();
   return (
     <section
       id="scene-posts"
@@ -43,9 +44,9 @@ export default function SceneCreation() {
       <div className="max-w-4xl mx-auto flex flex-col items-center w-full text-center">
         {/* Stage 1: raw idea */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={reduce ? false : { opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={MOTION_TIERS.medium}
         >
           <p className="font-body font-normal text-xl sm:text-2xl text-[var(--land-ink)] dark:text-[var(--land-ink)] leading-snug text-pretty">
@@ -60,9 +61,9 @@ export default function SceneCreation() {
 
         {/* Stage 2: the lens */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
+          initial={reduce ? false : { opacity: 0, scale: 0.96 }}
           whileInView={{ opacity: 1, scale: 1 }}
-          viewport={{ once: true, margin: "-60px" }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={MOTION_TIERS.medium}
         >
           <p className="text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-soft)] mb-3">
@@ -77,9 +78,9 @@ export default function SceneCreation() {
 
         {/* Stage 3: the finished thought — type as image, no box */}
         <motion.div
-          initial={{ opacity: 0, y: 24, filter: "blur(12px)" }}
+          initial={reduce ? false : { opacity: 0, y: 24, filter: "blur(12px)" }}
           whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          viewport={{ once: true, margin: "-60px" }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={MOTION_TIERS.slow}
           className="w-full text-center relative"
         >

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import { MOTION_TIERS, SociqPostPreview } from "@/app/components/ui/sociq-primitives";
 import { landingPublishing } from "@/content/landing";
 
 export default function ScenePublishing() {
+  const reduce = useReducedMotion();
   const [approved, setApproved] = useState(false);
   const [working, setWorking] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -34,9 +35,9 @@ export default function ScenePublishing() {
     >
       <div className="max-w-3xl mb-10 sm:mb-14">
         <motion.span
-          initial={{ opacity: 0, y: 10 }}
+          initial={reduce ? false : { opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={MOTION_TIERS.fast}
           className="flex items-center gap-3 text-xs font-body font-bold tracking-[0.22em] uppercase text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-5"
         >
@@ -45,9 +46,9 @@ export default function ScenePublishing() {
         </motion.span>
 
         <motion.h2
-          initial={{ opacity: 0, y: 16, filter: "blur(10px)" }}
+          initial={reduce ? false : { opacity: 0, y: 16, filter: "blur(10px)" }}
           whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          viewport={{ once: true }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={MOTION_TIERS.medium}
           className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl lg:text-7xl text-[var(--land-ink)] dark:text-[var(--land-ink)]"
         >
@@ -61,9 +62,9 @@ export default function ScenePublishing() {
         </motion.h2>
 
         <motion.p
-          initial={{ opacity: 0, y: 14 }}
+          initial={reduce ? false : { opacity: 0, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={{ ...MOTION_TIERS.medium, delay: 0.1 }}
           className="font-body text-base sm:text-lg text-[var(--land-soft)] dark:text-[var(--land-soft)] font-normal leading-relaxed text-pretty max-w-xl mt-5"
         >
@@ -73,7 +74,7 @@ export default function ScenePublishing() {
 
       {/* The origin thought */}
       <motion.div
-        initial={{ opacity: 0, y: 12 }}
+        initial={reduce ? false : { opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={MOTION_TIERS.medium}
@@ -92,9 +93,9 @@ export default function ScenePublishing() {
         {landingPublishing.channels.map((channel, idx) => (
           <motion.div
             key={channel.platform}
-            initial={{ opacity: 0, y: 24 }}
+            initial={reduce ? false : { opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-60px" }}
+            viewport={{ once: true, amount: 0.15 }}
             transition={{ ...MOTION_TIERS.medium, delay: idx * 0.08 }}
             className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 py-10 sm:py-12 border-t border-[#8A2E5E]/12 dark:border-white/10 last:border-b"
           >
@@ -146,7 +147,7 @@ export default function ScenePublishing() {
                 aria-label={`Character usage ${channel.limit}`}
               >
                 <motion.div
-                  initial={{ scaleX: 0 }}
+                  initial={reduce ? false : { scaleX: 0 }}
                   whileInView={{ scaleX: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
@@ -161,9 +162,9 @@ export default function ScenePublishing() {
 
       {/* ─── Approval: the handoff, made tangible ─── */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={reduce ? false : { opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-60px" }}
+        viewport={{ once: true, amount: 0.15 }}
         transition={MOTION_TIERS.medium}
         className="max-w-5xl mx-auto w-full mt-16 sm:mt-24 border-t border-[#8A2E5E]/12 dark:border-white/10 pt-10 sm:pt-12"
       >
@@ -224,9 +225,9 @@ export default function ScenePublishing() {
                 )}
               </button>
             ) : (
-              <motion.p
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
+            <motion.p
+              initial={reduce ? false : { opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
                 className="inline-flex items-center gap-2 text-sm font-body font-bold text-emerald-600 dark:text-emerald-400"
               >
                 <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">

@@ -29,7 +29,7 @@ export default function HeroSection() {
     >
       {/* Micro label */}
       <motion.p
-        initial={{ opacity: 0 }}
+        initial={reduce ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ ...MOTION_TIERS.fast, delay: 0.05 }}
         className="text-sm font-body font-normal text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-6"
@@ -39,7 +39,7 @@ export default function HeroSection() {
 
       {/* Statement headline — one accent word */}
       <motion.h1
-        initial={{ opacity: 0, y: 28, filter: "blur(12px)" }}
+        initial={reduce ? false : { opacity: 0, y: 28, filter: "blur(12px)" }}
         animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
         transition={{ ...MOTION_TIERS.medium, delay: 0.12 }}
         className="font-display font-bold sociq-display-xl text-[clamp(3rem,9vw,7rem)] text-[var(--land-ink)] dark:text-[var(--land-ink)] max-w-6xl"
@@ -57,7 +57,7 @@ export default function HeroSection() {
       {/* Sub + definition + living line */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-end w-full z-10 mt-10 sm:mt-14">
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={reduce ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...MOTION_TIERS.medium, delay: 0.3 }}
           className="lg:col-span-5 flex flex-col items-start max-w-xl"
@@ -105,7 +105,7 @@ export default function HeroSection() {
 
         {/* Right: the living line — SOCIQ at work, as typography */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={reduce ? false : { opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...MOTION_TIERS.slow, delay: 0.45 }}
           className="lg:col-span-7 lg:pl-8 lg:border-l lg:border-[#8A2E5E]/15 dark:lg:border-white/10"
@@ -116,7 +116,7 @@ export default function HeroSection() {
             <AnimatePresence mode="wait">
               <motion.span
                 key={`phase-${lineIndex}`}
-                initial={{ opacity: 0 }}
+                initial={reduce ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.3 }}
@@ -129,7 +129,7 @@ export default function HeroSection() {
             <AnimatePresence mode="wait">
               <motion.p
                 key={`line-${lineIndex}`}
-                initial={{ opacity: 0, y: 18, filter: "blur(8px)" }}
+                initial={reduce ? false : { opacity: 0, y: 18, filter: "blur(8px)" }}
                 animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                 exit={{ opacity: 0, y: -14, filter: "blur(6px)" }}
                 transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}

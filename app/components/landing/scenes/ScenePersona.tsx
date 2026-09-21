@@ -1,10 +1,11 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { MOTION_TIERS } from "@/app/components/ui/sociq-primitives";
 import { landingPersona } from "@/content/landing";
 
 export default function ScenePersona() {
+  const reduce = useReducedMotion();
   return (
     <section
       id="scene-persona"
@@ -13,9 +14,9 @@ export default function ScenePersona() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 w-full">
         {/* Left: the idea */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={reduce ? false : { opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
+          viewport={{ once: true, amount: 0.15 }}
           transition={MOTION_TIERS.medium}
           className="lg:col-span-5 flex flex-col items-start justify-center max-w-xl"
         >
@@ -50,9 +51,9 @@ export default function ScenePersona() {
             {landingPersona.voice.map((word, i) => (
               <motion.p
                 key={word}
-                initial={{ opacity: 0, y: 30, filter: "blur(10px)" }}
+                initial={reduce ? false : { opacity: 0, y: 30, filter: "blur(10px)" }}
                 whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                viewport={{ once: true, margin: "-60px" }}
+                viewport={{ once: true, amount: 0.15 }}
                 transition={{ ...MOTION_TIERS.medium, delay: 0.12 + i * 0.12 }}
                 className="font-body font-bold tracking-tight text-[clamp(1.75rem,4.5vw,3rem)] text-[var(--land-ink)] dark:text-[var(--land-ink)]"
               >
@@ -61,9 +62,9 @@ export default function ScenePersona() {
             ))}
 
             <motion.div
-              initial={{ opacity: 0 }}
+              initial={reduce ? false : { opacity: 0 }}
               whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
+              viewport={{ once: true, amount: 0.15 }}
               transition={{ ...MOTION_TIERS.medium, delay: 0.5 }}
               className="mt-8 pt-6 border-t border-[#8A2E5E]/15 dark:border-white/10"
             >

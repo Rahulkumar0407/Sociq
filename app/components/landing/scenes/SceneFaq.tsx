@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Plus } from "lucide-react";
 import { MOTION_TIERS, SociqFlowPath } from "@/app/components/ui/sociq-primitives";
 import { landingFaq } from "@/content/landing";
 
 export default function SceneFaq() {
+  const reduce = useReducedMotion();
   const [open, setOpen] = useState<number | null>(0);
 
   return (
@@ -19,9 +20,9 @@ export default function SceneFaq() {
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-32">
             <motion.span
-              initial={{ opacity: 0, y: 10 }}
+              initial={reduce ? false : { opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
+              viewport={{ once: true, amount: 0.15 }}
               transition={MOTION_TIERS.fast}
               className="flex items-center gap-3 text-xs font-body font-bold tracking-[0.22em] uppercase text-[var(--land-soft)] dark:text-[var(--land-accent)] mb-5"
             >
@@ -30,9 +31,9 @@ export default function SceneFaq() {
             </motion.span>
 
             <motion.h2
-              initial={{ opacity: 0, y: 16, filter: "blur(10px)" }}
+              initial={reduce ? false : { opacity: 0, y: 16, filter: "blur(10px)" }}
               whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              viewport={{ once: true }}
+              viewport={{ once: true, amount: 0.15 }}
               transition={MOTION_TIERS.medium}
               className="font-display font-bold sociq-display-lg text-4xl sm:text-6xl text-[var(--land-ink)] dark:text-[var(--land-ink)]"
             >
@@ -54,9 +55,9 @@ export default function SceneFaq() {
             return (
               <motion.div
                 key={item.q}
-                initial={{ opacity: 0, y: 16 }}
+                initial={reduce ? false : { opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
+                viewport={{ once: true, amount: 0.15 }}
                 transition={{ ...MOTION_TIERS.medium, delay: idx * 0.05 }}
                 className="border-t border-[#8A2E5E]/12 dark:border-white/10 last:border-b"
               >
