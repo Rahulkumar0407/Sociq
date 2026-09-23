@@ -1,7 +1,7 @@
 "use client";
 
 import { SociqLoader } from "./ui/sociq-loader";
-import SociqAtmosphereBackground from "./ui/sociq-atmosphere-background";
+import SolarFlareCanvas from "./ui/SolarFlareCanvas";
 import LandingNavbar from "./landing/LandingNavbar";
 import HeroSection from "./landing/HeroSection";
 import ScenePersona from "./landing/scenes/ScenePersona";
@@ -11,31 +11,34 @@ import ScenePublishing from "./landing/scenes/ScenePublishing";
 import SceneLoopAndCta from "./landing/scenes/SceneLoopAndCta";
 import SceneFaq from "./landing/scenes/SceneFaq";
 import LandingFooter from "./landing/LandingFooter";
+import { LandingFlowProvider } from "./landing/LandingFlowContext";
 
 export default function LandingPage() {
   return (
-    <div className="relative min-h-screen bg-background text-foreground selection:bg-[#FFC24B] selection:text-[#2B0F20] font-sans antialiased overflow-x-hidden transition-colors duration-200">
-      {/* Brand Loader */}
-      <SociqLoader duration={700} />
+    <div className="relative min-h-screen bg-[#FFF6DE] dark:bg-[#0B0D12] text-[#2B0F20] dark:text-[#FFF6DE] selection:bg-[#FFC24B] selection:text-[#2B0F20] font-sans antialiased overflow-x-hidden transition-colors duration-200">
+      {/* Brand Identity Loader */}
+      <SociqLoader duration={600} />
 
-      {/* Page-Wide Living Solar Flare Atmosphere (Feral-style gradient field) */}
-      <SociqAtmosphereBackground className="fixed inset-0 z-0 opacity-95 dark:opacity-20" />
+      {/* GPU WebGL Procedural Living Solar Flare Bands Background */}
+      <SolarFlareCanvas className="fixed inset-0 z-0 opacity-100 dark:opacity-40" />
 
-      {/* Floating Glass Pill Navigation */}
+      {/* Floating Tactical Integrated Navbar */}
       <LandingNavbar />
 
-      {/* Product story */}
-      <main className="flex flex-col w-full">
+      {/* Main Living Product Story (Persona -> Discovery -> Creation -> Distribution -> Control) */}
+      <LandingFlowProvider>
+      <main className="relative z-10 flex flex-col w-full">
         <HeroSection />
         <ScenePersona />
         <SceneDiscovery />
         <SceneCreation />
         <ScenePublishing />
-        <SceneLoopAndCta />
         <SceneFaq />
+        <SceneLoopAndCta />
       </main>
+      </LandingFlowProvider>
 
-      {/* Clean Quiet Footer */}
+      {/* Restrained Editorial Footer */}
       <LandingFooter />
     </div>
   );

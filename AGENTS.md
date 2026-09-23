@@ -14,6 +14,29 @@ This file establishes the canonical engineering, architectural, and frontend des
 
 ---
 
+## ABSOLUTE SAFETY RULES
+
+1. **NEVER run database migrations or schema deployment commands.**
+   - Never run `npx prisma migrate`, `prisma migrate`, `supabase migration`, `supabase db push`, or any equivalent command.
+   - Never reset, apply, deploy, generate, or modify database migrations as part of an autonomous task.
+   - If a task requires a migration or schema deployment, stop before executing it and tell me exactly what must be run manually.
+
+2. **NEVER run `git push` in any form.**
+   - Never run `git push`, `git push --force`, `git push --force-with-lease`, or any equivalent.
+   - Never push through scripts, npm commands, shell aliases, MCP tools, APIs, or any other indirect mechanism.
+   - Git read-only commands such as `git status`, `git diff`, `git log`, `git branch`, and `git show` are allowed.
+   - Commits are allowed only when explicitly requested, but commits must NEVER be pushed.
+
+3. **These restrictions apply even when Antigravity is running in YOLO / `--dangerously-skip-permissions` mode.**
+
+4. **Do not attempt to bypass or work around these restrictions using equivalent or indirect commands.**
+
+5. **Before executing a potentially destructive or irreversible command, verify that it does not violate these rules.**
+
+6. **When a prohibited operation is required, do everything else that can safely be completed, then clearly report the blocked operation and the exact manual action required.**
+
+---
+
 ## 1. MANDATORY AGENT READING & WORKFLOW PROTOCOL
 
 Before proposing, modifying, or creating any code in this repository:

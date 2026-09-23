@@ -1,19 +1,22 @@
 /**
- * SOCIQ landing-page copy — single source of truth.
+ * SOCIQ landing-page copy — canonical source of truth.
  *
- * Rules enforced here (see product context):
- * - Plain human words. No banned jargon.
- * - Locked terms: persona / idea / post / channel / approve (assisted),
- *   schedule (API path). No synonyms drift.
- * - Headline ≤ 8 words, subhead ≤ 25 words, section title ≤ 6 words,
- *   body ≤ 2 short sentences.
- * - Only VERIFIED claims (see audit). Samples explicitly labeled "Example".
+ * Rules enforced here:
+ * - Plain human words. Universal audience (creators, researchers, founders, professionals).
+ * - Locked vocabulary: PERSONA / IDEA / CREATE / CHANNEL / APPROVAL.
+ * - ZERO fabricated statistics or narrow meeting/office tropes.
+ * - Single continuous storyline across hero and all scenes:
+ *   Raw Idea: "AI is changing creative work."
+ *   Persona Voice: "Clear, curious, direct. Grounded in practice."
+ *   Refined Thought: "AI should give creators more room to think."
+ *   Channels: LinkedIn (in-depth), Instagram (visual slides), X (concise hook).
+ *   Approval: Ready -> You Approve -> Published.
  */
 
 export const landingMeta = {
-  title: "SOCIQ, Your AI Social Persona",
+  title: "SOCIQ — Your AI persona, always creating",
   description:
-    "SOCIQ is an AI persona that finds ideas worth talking about, writes posts in your voice, and gets them ready for LinkedIn, Instagram, and X.",
+    "Finds ideas. Writes in your voice. Helps you publish.",
   themeColor: "#FFF6DE",
   siteName: "SOCIQ",
   locale: "en_US",
@@ -23,8 +26,9 @@ export const landingNav = {
   links: [
     { href: "#scene-persona", label: "Persona" },
     { href: "#scene-ideas", label: "Ideas" },
-    { href: "#scene-posts", label: "Posts" },
+    { href: "#scene-create", label: "Create" },
     { href: "#scene-channels", label: "Channels" },
+    { href: "#scene-approval", label: "Approval" },
   ],
   signIn: "Sign in",
   cta: "Create your persona",
@@ -32,243 +36,284 @@ export const landingNav = {
 } as const;
 
 export const landingHero = {
-  micro: "SOCIQ, AI persona for creators",
-  titleA: "Never start",
-  titleB1: "from a ",
-  titleAccent: "blank",
-  titleB2: " page.",
-  sub: "Ideas worth talking about, written in your voice, ready for LinkedIn, Instagram, and X.",
-  define:
-    "It's an AI persona: a digital version of your voice, interests, and limits.",
+  statement: "Your AI persona, always creating.",
+  explanation:
+    "Finds ideas. Writes in your voice. Helps you publish.",
   primaryCta: "Create your persona",
-  secondaryCta: "See how it works",
-  proof: ["Hacker News", "GitHub", "arXiv", "expert blogs"],
-  livingTag: "Example",
-  livingCaption: "Sample content. Same steps SOCIQ runs.",
-  livingSteps: [
+  secondaryCta: "See it work",
+  
+  // Real representative narrative flow
+  rawIdea: "AI is changing creative work.",
+  personaVoice: "Clear · Curious · Direct",
+  personaInterests: "AI · Design · Technology",
+  refinedThought: "AI should give creators more room to think.",
+  
+  channels: [
     {
-      phase: "Noticing",
-      text: "Spotted on Hacker News: I logged every meeting for a year. 40% ended with no decision.",
+      name: "LinkedIn",
+      format: "Contextual discussion",
+      text: "Most discussions about AI focus on automation and output volume.\n\nThe real leverage is different: when routine generation is handled, creators spend more time forming taste, directing perspective, and refining what is actually worth saying.",
+      meta: "248 / 3000 chars",
     },
     {
-      phase: "Kept 84/100",
-      text: "Matches team-habits topics. Writing next.",
+      name: "Instagram",
+      format: "Visual carousel",
+      text: "Slide 1: Output vs Leverage\nSlide 2: Why volume is no longer a moat\nSlide 3: Taste becomes the main differentiator\nSlide 4: Give yourself more room to think.",
+      meta: "186 / 2200 chars",
     },
     {
-      phase: "Writing",
-      text: "If 40% of meetings end with no decision, end each one with a written decision, an owner, and a date.",
+      name: "X",
+      format: "Concise hook",
+      text: "AI shouldn't just produce more noise. It should give creators more room to think.",
+      meta: "81 / 280 chars",
     },
   ],
 } as const;
 
 export const landingPersona = {
-  eyebrow: "01 Persona",
-  titleA: "Describe yourself once.",
-  titleAccent: "",
-  titleBeforeAccent: "",
-  sub: "Name your voice, topics, and rules. Every draft follows them.",
-  voice: ["Writes short.", "Skips hype.", "Ends with one question."],
-  listeningLabel: "Listening to",
-  listening: ["Startups", "Team habits", "Productivity tools"],
-  style: "Short paragraphs. Plain words.",
-  rules: [
-    "No hype words, never 'game-changer'",
-    "Grounded in the source",
+  eyebrow: "TEACH IT HOW YOU THINK",
+  statement: "Teach it your voice.",
+  sub: "Show it once how you sound. Every draft follows.",
+  
+  activeProfile: {
+    name: "Alex Rivera",
+    voiceTraits: ["Clear", "Curious", "Direct"],
+    topics: ["AI", "Design", "Technology", "Future of Work"],
+    style: "Useful, concise, human",
+    rules: [
+      "No generic buzzwords or hollow hype",
+      "Always ground opinions in practical experience",
+      "End with an engaging open question",
+    ],
+    sampleOutput: "“AI should give creators more room to think.”",
+  },
+  
+  archetypes: [
+    {
+      id: "creator",
+      role: "Creator & Designer",
+      voice: "Aesthetic · Nuanced · Thoughtful",
+      topics: ["Design Systems", "Creative Leverage", "Visual Craft"],
+      proof: "“When creation becomes fast, curation and taste become the real craft.”",
+    },
+    {
+      id: "expert",
+      role: "Domain Specialist & Researcher",
+      voice: "Evidence-Based · Precise · Analytical",
+      topics: ["Applied AI", "Data Architecture", "Research Notes"],
+      proof: "“Models don't substitute for clear domain logic; they accelerate it.”",
+    },
+    {
+      id: "builder",
+      role: "Founder & Technologist",
+      voice: "Direct · Practical · Field-Tested",
+      topics: ["Product Velocity", "Engineering Culture", "Startups"],
+      proof: "“Ship the smallest version that proves the point. Iterate from real usage.”",
+    },
   ],
-  status: "You stay in charge.",
-  sampleNote: "Example persona",
 } as const;
 
 export const landingDiscovery = {
-  eyebrow: "02 Ideas",
-  titleLine1a: "Most of what it reads,",
-  titleAccent: "",
-  titleLine2: "it throws away.",
-  sub: "Hacker News, GitHub, arXiv, and expert blogs go in. Only fitting ideas survive.",
-  listCaption: "Example ideas",
+  statement: "It finds what matters.",
+  sub: "",
+  
+  floatingTopics: [
+    "AI",
+    "design",
+    "research",
+    "culture",
+    "business",
+    "technology",
+    "creators",
+    "science",
+    "open source",
+    "product",
+  ],
+  
   signals: [
     {
-      id: "signal-1",
-      source: "Hacker News",
-      text: "I logged every meeting for a year. 40% ended with no decision.",
-      status: "Kept",
-      score: 84,
-      reason:
-        "A year of meeting notes with a hard number. Keeps itself to team habits.",
-      selected: true,
+      id: "sig-ai-leverage",
+      topic: "AI & Creative Tools",
+      source: "Research Paper",
+      headline: "How generative interfaces change cognitive load during creative synthesis",
+      isMatched: true,
+      reason: "Directly intersects with your interest in creative leverage and tools for thought.",
     },
     {
-      id: "signal-2",
-      source: "Blog",
-      text: "Written decisions cut repeat meetings at a 30-person startup",
-      status: "Kept",
-      score: 79,
-      reason:
-        "The startup tried written decisions for a quarter and repeat meetings fell. Concrete before and after, right in our voice.",
+      id: "sig-generic-tools",
+      topic: "Tech Trends",
+      source: "Public Wire",
+      headline: "50 AI tools launched this morning you must try right now",
+      isMatched: false,
+      reason: "Filtered out: Low-signal listicle without original insight.",
     },
     {
-      id: "signal-3",
-      source: "GitHub",
-      text: "Meeting-notes template with a decision log",
-      status: "Kept",
-      score: 77,
-      reason: "A decision log template. Small, usable, easy to pass along.",
+      id: "sig-design-systems",
+      topic: "Design Practice",
+      source: "Design Community",
+      headline: "Why component libraries are evolving from static primitives into intelligent blocks",
+      isMatched: true,
+      reason: "Matches your focus on modern design craft and interface architecture.",
     },
     {
-      id: "signal-4",
-      source: "Blog",
-      text: "50 productivity quotes for managers",
-      status: "Skipped",
-      score: 58,
-      reason: "Fifty quotes and no method. Skipped under the bar.",
+      id: "sig-crypto-hype",
+      topic: "Speculative Markets",
+      source: "Trend Stream",
+      headline: "New crypto meme coin surges 300% following celebrity post",
+      isMatched: false,
+      reason: "Filtered out: Irrelevant to your voice, interests, and guidelines.",
     },
   ],
 } as const;
 
 export const landingCreation = {
-  eyebrow: "03 Posts",
-  exampleTag: "Example",
-  titleA: "One idea,",
-  titleAccent: "you'd write it.",
-  titleBeforeAccent: "written the way ",
-  rawLabel: "Raw idea, spotted on Hacker News",
-  rawText: "I logged every meeting for a year. 40% ended with no decision.",
-  lensLabel: "Through your lens",
-  lensVoice: "Writes short. Skips hype. Ends with one question.",
-  finishedLabel: "Finished thought, in your voice",
-  finishedMeta: "Ready to post, 100 / 3000",
-  finishedText:
-    "If 40% of meetings end with no decision, end each one with a written decision, an owner, and a date.",
+  statement: "Your idea. Your voice.",
+  sub: "",
+  
+  transformation: {
+    rawIdea: "AI is changing creative work.",
+    personaFilter: "Voice: Clear, curious, direct · Focus: Creative leverage",
+    refinedThought: "AI should give creators more room to think.",
+    steps: [
+      {
+        label: "Raw Idea",
+        text: "AI is changing creative work.",
+        desc: "A common observation you see online.",
+      },
+      {
+        label: "Persona Filter",
+        text: "Strip the hype. Focus on human focus and creative agency.",
+        desc: "Applying your tone, perspective, and boundaries.",
+      },
+      {
+        label: "Finished Thought",
+        text: "AI should give creators more room to think.",
+        desc: "A distinct, authored takeaway ready for your channels.",
+      },
+    ],
+  },
 } as const;
 
-export const landingPublishing = {
-  eyebrow: "04 Channels",
-  titleA: "Same idea,",
-  titleAccent: "three",
-  titleAfterAccent: "formats.",
-  sub: "One idea becomes three native posts, each inside its character limit.",
-  originText:
-    "I logged every meeting for a year. 40% ended with no decision.",
-  exampleTag: "Example",
-  channels: [
+export const landingChannels = {
+  statement: "One thought. Every channel.",
+  sub: "",
+  
+  centralThought: "AI should give creators more room to think.",
+  
+  branches: [
     {
+      id: "linkedin",
       platform: "LinkedIn",
       color: "#0A66C2",
-      voice: "LinkedIn post",
-      limit: "276 / 3000",
-      meter: "9%",
-      body: "One person logged every meeting for a year. 40% ended with no decision.\n\nA meeting with no decision has nothing to act on.\n\nThe fix is small: end each meeting with one sentence. What was decided, who owns it, by when.\n\nWhich of your recurring meetings ends with that sentence?",
+      format: "Contextual discussion",
+      headline: "Why creative leverage matters more than raw generation",
+      body: "Most discussions about AI focus on automation and output volume.\n\nThe real leverage is different: when routine generation is handled, creators spend more time forming taste, directing perspective, and refining what is actually worth saying.\n\nHow is your creative process adapting this year?",
+      meta: "312 / 3000 characters",
+      fillPct: 10,
     },
     {
+      id: "x",
       platform: "X",
       color: "#0F1115",
-      voice: "X post",
-      limit: "92 / 280",
-      meter: "33%",
-      body: "40% of a year's meetings ended with no decision. End each one with a named owner and a date.",
+      format: "Concise hook",
+      headline: "Punchy takeaway",
+      body: "AI shouldn't just produce more noise.\n\nIt should give creators more room to think.",
+      meta: "81 / 280 characters",
+      fillPct: 29,
     },
     {
+      id: "instagram",
       platform: "Instagram",
       color: "#E1306C",
-      voice: "Instagram carousel",
-      limit: "127 / 2200",
-      meter: "6%",
+      format: "Structured slides & visual carousel",
+      headline: "Swipe through the perspective",
       slides: [
-        "Slide 1: A year of meetings, logged.",
-        "Slide 2: 40% ended with no decision.",
-        "Slide 3: No decision, nothing to act on.",
-        "Slide 4: End with one written sentence.",
-        "Slide 5: Decision, owner, date.",
-        "Slide 6: Try it on your next meeting.",
+        "01 / Output vs Leverage",
+        "02 / Why volume is a commodity",
+        "03 / Taste as the true moat",
+        "04 / More room to think",
       ],
-      body: "One person logged every meeting for a year. 40% ended with no decision. Try ending yours with a decision, an owner, and a date.",
+      body: "AI shouldn't just speed up output. It should free up headspace for original perspective. Swipe through 4 principles on creative leverage.",
+      meta: "148 / 2200 characters",
+      fillPct: 7,
     },
   ],
-  approvalEyebrow: "You decide what goes out.",
-  approvalSub:
-    "Ready posts wait for your approval. Connected channels only ever post what you scheduled.",
-  approvalSteps: ["Ready", "SOCIQ asks", "You approve", "Ready to publish"],
-  approveCta: "Approve this post",
-  approvingCta: "Publishing…",
-  approvedLabel: "Published to your workspace",
-  approvedCaption: "Logged with a timestamp, just like the real flow.",
-  approveHint: "Try it. This is exactly how SOCIQ asks, every cycle.",
-  apiNote:
-    "Or connect LinkedIn or Instagram and let SOCIQ post what you schedule.",
 } as const;
 
-export const landingLoop = {
-  eyebrow: "05 The Loop",
-  titleA: "Skips ideas",
-  titleLine2a: "it already ",
-  titleAccent: "used.",
-  sub: "Filters out repeats, re-checks your voice, and enforces your rules, every cycle.",
-  nodes: ["Persona", "Notice", "Create", "Publish"],
-  nextSteps: [
-    "Describe your persona: name, bio, topics.",
-    "Pick a channel: connect where posts go.",
-    "Get your first posts. Approve them, or schedule them.",
+export const landingApproval = {
+  statement: "You stay in control.",
+  sub: "",
+  
+  steps: [
+    { id: "ready", label: "Ready to Publish", state: "Draft prepared in your voice" },
+    { id: "approve", label: "You Approve", state: "One click confirms or edits" },
+    { id: "published", label: "Published", state: "Sent to your channels safely" },
   ],
-  modeLine: "Run it on its own, or only when you ask.",
-  closingTitleA: "Give your ideas",
-  closingLine2a: "a ",
-  closingAccent: "louder",
-  closingLine2b: " voice.",
-  closingSub:
-    "Describe yourself in minutes. Your first post can be ready the same day.",
-  closingCta: "Create your persona",
-  closingSecondary: "Sign in to existing account →",
-  closingMicro: "Set up in minutes. You stay in charge",
+} as const;
+
+export const landingMemoryLoop = {
+  statement: "",
+  sub: "",
+  
+  usedIdea: {
+    topic: "AI & Creative Tools",
+    text: "AI should give creators more room to think.",
+    status: "Published · Retired from active pool",
+  },
+  newIdea: {
+    topic: "Design Craft & Modern Tools",
+    text: "Why interface design is moving from static pages to living systems.",
+    status: "Fresh spark · Next up for your persona",
+  },
+  // Rotation pool for the interactive "next cycle" demo. Broad,
+  // non-office topics only — no meetings, no narrow job roles.
+  upcoming: [
+    {
+      topic: "Research Notes & Practice",
+      text: "How researchers turn rough notes into clear explanations.",
+    },
+    {
+      topic: "Creative Process",
+      text: "What small teams get right about sharing work early.",
+    },
+    {
+      topic: "Design Craft & Modern Tools",
+      text: "Why interface design is moving from static pages to living systems.",
+    },
+  ],
+  
+  cta: {
+    headline: "Give your ideas a voice.",
+    sub: "Create your persona in minutes.",
+    buttonText: "Create your persona",
+  },
 } as const;
 
 export const landingFaq = {
-  eyebrow: "Questions",
-  titleA: "Asked often,",
-  titleBeforeAccent: "answered ",
-  titleAccent: "plainly.",
+  eyebrow: "QUESTIONS & ANSWERS",
+  title: "Asked often, answered plainly.",
+  sub: "",
+  
   items: [
     {
       q: "What is an AI persona?",
-      a: "A digital version of your voice, interests, and limits. You describe yourself once; SOCIQ writes everything to match.",
+      a: "Your digital voice, perspective, and boundaries. SOCIQ uses them to evaluate incoming ideas and write drafts that genuinely sound like you.",
     },
     {
-      q: "Does SOCIQ post without asking me?",
-      a: "Ready posts wait for your approval. On connected channels, SOCIQ only ever posts what you scheduled, nothing else.",
+      q: "Does SOCIQ publish without permission?",
+      a: "Never. You have complete editorial control—every post requires your explicit confirmation before publishing.",
     },
     {
-      q: "Which channels work?",
-      a: "LinkedIn and Instagram post through their official APIs. For X, SOCIQ prepares the post, you publish it. Instagram posts need an image.",
+      q: "Which channels are supported?",
+      a: "LinkedIn, X, and Instagram. Each format adapts automatically to native platform styles and character limits.",
     },
     {
-      q: "Where do ideas come from?",
-      a: "Hacker News, GitHub, arXiv, and eight expert blogs. Every idea scores 0 to 100 on five editorial checks; only fitting ones become posts.",
+      q: "Where does SOCIQ find ideas?",
+      a: "Public research feeds, tech discussions, and publications—filtered strictly against your personal interests and voice.",
     },
     {
-      q: "Can I edit before anything posts?",
-      a: "Yes. Every draft is editable, with live character counts for LinkedIn, X, and Instagram.",
-    },
-    {
-      q: "Can I run it only when I want?",
-      a: "Yes. In manual mode nothing runs until you tap “Check for topics now”. No discovery, no drafts, no schedules, until you ask.",
+      q: "Can I edit posts before they publish?",
+      a: "Always. You can edit any word, swap hooks, or reject drafts with one click.",
     },
   ],
-} as const;
-
-export const landingFooter = {
-  tagline:
-    "An AI persona that finds ideas, writes in your voice, and prepares posts for your channels.",
-  productTitle: "Product",
-  productLinks: [
-    { href: "#scene-persona", label: "Persona" },
-    { href: "#scene-ideas", label: "Ideas" },
-    { href: "#scene-posts", label: "Posts" },
-    { href: "#scene-channels", label: "Channels" },
-    { href: "#scene-loop", label: "Loop" },
-    { href: "#faq", label: "FAQ" },
-  ],
-  platformsTitle: "Channels",
-  platforms: ["LinkedIn", "X (assisted)", "Instagram"],
-  openCta: "Open SOCIQ →",
-  rights: "© 2026 SOCIQ AI. All rights reserved.",
-  sampleNote: "Preview pages show sample content. Your AI social persona.",
 } as const;

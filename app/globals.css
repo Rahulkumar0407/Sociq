@@ -81,16 +81,16 @@
 /* ─── Font Utility Classes (Clash Display + Satoshi) ────────────────────── */
 .font-display {
   font-family: var(--sociq-font-display, "Clash Display", -apple-system, BlinkMacSystemFont, sans-serif);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.005em;
+  word-spacing: 0.08em;
 }
 
 /* Display tiers — read type tokens so scale cannot drift.
-   Negative tracking lives ONLY here (all tier text renders >= 40px);
-   word-spacing opens word gaps so large words never visually merge. */
+   Balanced tracking and open word-spacing so large display type never visually collides. */
 .sociq-display-xl {
   line-height: var(--sociq-lh-xl);
-  letter-spacing: var(--sociq-tr-xl);
-  word-spacing: 0.06em;
+  letter-spacing: -0.01em;
+  word-spacing: 0.12em;
   text-wrap: balance;
   font-kerning: normal;
   text-rendering: optimizeLegibility;
@@ -116,6 +116,24 @@
 
 .font-body {
   font-family: var(--sociq-font-body, "Satoshi", -apple-system, BlinkMacSystemFont, sans-serif);
+}
+
+/* Thought luminosity — text-shadow (paint-only, no filter layer) replaces
+   expensive drop-shadow filters on large landing display type. */
+.sociq-thought {
+  text-shadow: 0 1px 24px rgba(138, 46, 94, 0.14);
+}
+
+.dark .sociq-thought {
+  text-shadow: 0 1px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Mobile: fewer simultaneous moving elements (§35). SignalField also hides
+   trailing topics at the component level; this guards any other field. */
+@media (max-width: 640px) {
+  .sociq-idea-tag:nth-child(n + 7) {
+    display: none;
+  }
 }
 
 .font-mono-tech {
@@ -251,6 +269,24 @@ body {
   100% {
     background-position: 200% 0;
   }
+}
+
+/* Idea-field atmospheric drift — slow buoyant float so the topic cloud
+   feels like a living signal field rather than a static pill row.
+   Amplitude stays small (±4px) to avoid layout or readability cost. */
+@keyframes sociq-idea-drift {
+  from {
+    transform: translateY(-4px);
+  }
+  to {
+    transform: translateY(4px);
+  }
+}
+
+.sociq-idea-tag {
+  display: inline-block;
+  animation: sociq-idea-drift 6s ease-in-out infinite alternate;
+  will-change: transform;
 }
 
 /* ─── SOCIQ Solar Flare living background ─────────────────────────────────
