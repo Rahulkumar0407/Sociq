@@ -14,6 +14,7 @@ import type {
   IMediaAsset,
   IMembership,
   IPersona,
+  IPersonaStory,
   IPost,
   IPublication,
   ISocialAccount,
@@ -43,6 +44,7 @@ interface Snapshot {
   publications?: IPublication[];
   personas?: IPersona[];
   workspaceInterests?: IWorkspaceInterest[];
+  personaStories?: IPersonaStory[];
   automationJobs?: IAutomationJob[];
   socialAccounts?: ISocialAccount[];
 }
@@ -99,6 +101,7 @@ export class MemoryBackend implements StorageBackend {
   private publications: IPublication[] = [];
   private personas: IPersona[] = [];
   private workspaceInterests: IWorkspaceInterest[] = [];
+  private personaStories: IPersonaStory[] = [];
   private automationJobs: IAutomationJob[] = [];
   private socialAccounts: ISocialAccount[] = [];
   private filePath: string | null = null;
@@ -135,6 +138,7 @@ export class MemoryBackend implements StorageBackend {
         this.publications = snap.publications ?? [];
         this.personas = snap.personas ?? [];
         this.workspaceInterests = snap.workspaceInterests ?? [];
+        this.personaStories = snap.personaStories ?? [];
         this.automationJobs = snap.automationJobs ?? [];
         this.socialAccounts = snap.socialAccounts ?? [];
         for (const state of snap.agentStates ?? []) {
@@ -154,6 +158,7 @@ export class MemoryBackend implements StorageBackend {
         this.publications.forEach((pub) => this.reviveDates(pub as unknown as Record<string, unknown>));
         this.personas.forEach((per) => this.reviveDates(per as unknown as Record<string, unknown>));
         this.workspaceInterests.forEach((wi) => this.reviveDates(wi as unknown as Record<string, unknown>));
+        this.personaStories.forEach((s) => this.reviveDates(s as unknown as Record<string, unknown>));
         this.automationJobs.forEach((job) => this.reviveDates(job as unknown as Record<string, unknown>));
         this.socialAccounts.forEach((sa) => this.reviveDates(sa as unknown as Record<string, unknown>));
       } catch {
@@ -215,6 +220,7 @@ export class MemoryBackend implements StorageBackend {
         publications: this.publications,
         personas: this.personas,
         workspaceInterests: this.workspaceInterests,
+        personaStories: this.personaStories,
         automationJobs: this.automationJobs,
         socialAccounts: this.socialAccounts,
       };
@@ -903,6 +909,60 @@ export class MemoryBackend implements StorageBackend {
     const scoped = requireWorkspaceId(workspaceId);
     this.workspaceInterests = this.workspaceInterests.filter(
       (wi) => !(wi._id === id && wi.workspaceId === scoped),
+    );
+    this.persist();
+  }
+
+  /* --------------------------------------------------------------------------
+     PERSONA STORY BANK (LinkedIn Intelligence Phase 1)
+     -------------------------------------------------------------------------- */
+
+  async listStories(workspaceId: string): Promise<IPersonaStory[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const out = this.personaStories.filter((s) => s.workspaceId === scoped);
+    out.sort((a, b) => +new Date(b.createdAt!) - +new Date(a.createdAt!));
+    return out.map((item) => ({ ...item, tags: [...item.tags] }));
+  }
+
+  async createStory(
+    workspaceId: string,
+    story: Omit<IPersonaStory, "_id" | "createdAt" | "updatedAt">,
+  ): Promise<IPersonaStory> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const now = new Date();
+    const created: IPersonaStory = {
+      _id: randomUUID(),
+      ...story,
+      workspaceId: scoped,
+      tags: [...(story.tags || [])],
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.personaStories.push(created);
+    this.persist();
+    return { ...created, tags: [...created.tags] };
+  }
+
+  async updateStory(
+    workspaceId: string,
+    id: string,
+    update: Omit<Partial<IPersonaStory>, "_id" | "workspaceId" | "createdAt" | "updatedAt">,
+  ): Promise<IPersonaStory> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const existing = this.personaStories.find(
+      (s) => s._id === id && s.workspaceId === scoped,
+    );
+    if (!existing) throw new Error("Story not found.");
+    Object.assign(existing, update, { workspaceId: scoped, updatedAt: new Date() });
+    if (update.tags !== undefined) existing.tags = [...update.tags];
+    this.persist();
+    return { ...existing, tags: [...existing.tags] };
+  }
+
+  async deleteStory(workspaceId: string, id: string): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    this.personaStories = this.personaStories.filter(
+      (s) => !(s._id === id && s.workspaceId === scoped),
     );
     this.persist();
   }

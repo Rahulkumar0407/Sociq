@@ -53,7 +53,10 @@ export async function POST(req: NextRequest) {
   const workspaceId = await resolveWorkspaceId(req);
   if (workspaceId) {
     const result = await runAutonomousCycle(workspaceId);
-    return Response.json({ scope: "workspace", workspaceId, ...result });
+    return Response.json(
+      { scope: "workspace", workspaceId, ...result },
+      { status: result.status === "error" ? 503 : 200 },
+    );
   }
 
   const results = await runAutonomousCycleForAllWorkspaces();

@@ -37,8 +37,11 @@
     /* Dashboard-specific */
     --dash-sidebar-w: 240px;
     --dash-content-max: 1120px;
-    --dash-bg: #FFF9EB;
-    --dash-sidebar-bg: #F9EED4;
+    /* Dashboard veils — neutral + translucent so the flare breathes behind
+       chrome. Never solid yellow. */
+    --dash-bg: rgba(247, 246, 243, 0.82);
+    --dash-sidebar-bg: rgba(250, 249, 246, 0.6);
+    --dash-surface-solid: #FCFBF9;
     --dash-divider: rgba(138, 46, 94, 0.10);
     --dash-text-primary: #2B0F20;
     --dash-text-secondary: #6E3855;
@@ -68,9 +71,11 @@
     --electric-indigo: #6B6BFF;
     --deep-surface: #0B0D12;
 
-    /* Dashboard-specific dark */
-    --dash-bg: #08090D;
-    --dash-sidebar-bg: #0C0E14;
+    /* Dashboard-specific dark — translucent so dim flare currents read
+       behind chrome while text contrast stays dominant. */
+    --dash-bg: rgba(8, 9, 13, 0.86);
+    --dash-sidebar-bg: rgba(12, 14, 20, 0.62);
+    --dash-surface-solid: #121620;
     --dash-divider: rgba(255, 255, 255, 0.05);
     --dash-text-primary: #F0F2F5;
     --dash-text-secondary: #8A91A4;
@@ -78,11 +83,24 @@
   }
 }
 
-/* ─── Font Utility Classes (Clash Display + Satoshi) ────────────────────── */
 .font-display {
-  font-family: var(--sociq-font-display, "Clash Display", -apple-system, BlinkMacSystemFont, sans-serif);
+  font-family: var(--sociq-font-display, var(--font-geist-sans, "Geist", sans-serif));
   letter-spacing: -0.005em;
   word-spacing: 0.08em;
+}
+
+.sociq-landing {
+  --sociq-font-display: var(--font-geist-sans, "Geist", sans-serif);
+  --sociq-font-body: var(--font-geist-sans, "Geist", sans-serif);
+  --sociq-font-mono: var(--font-geist-mono, "Geist Mono", monospace);
+  --sociq-font-editorial: var(--font-instrument-serif, "Instrument Serif", Georgia, serif);
+}
+
+.sociq-editorial {
+  font-family: var(--sociq-font-editorial);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  word-spacing: 0.02em;
 }
 
 /* Display tiers — read type tokens so scale cannot drift.
@@ -115,7 +133,7 @@
 }
 
 .font-body {
-  font-family: var(--sociq-font-body, "Satoshi", -apple-system, BlinkMacSystemFont, sans-serif);
+  font-family: var(--sociq-font-body, var(--font-geist-sans, "Geist", sans-serif));
 }
 
 /* Thought luminosity — text-shadow (paint-only, no filter layer) replaces
@@ -128,8 +146,49 @@
   text-shadow: 0 1px 24px rgba(0, 0, 0, 0.45);
 }
 
-/* Mobile: fewer simultaneous moving elements (§35). SignalField also hides
-   trailing topics at the component level; this guards any other field. */
+.sociq-object {
+  position: relative;
+  border: 1px solid rgba(138, 46, 94, 0.16);
+  border-radius: var(--sociq-radius-3xl);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%),
+    rgba(255, 253, 247, 0.42);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    var(--sociq-shadow-soft),
+    0 0 0 1px rgba(255, 255, 255, 0.35) inset,
+    0 24px 70px -24px rgba(255, 194, 75, 0.35);
+}
+
+.dark .sociq-object {
+  border-color: rgba(255, 246, 222, 0.14);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 194, 75, 0.1), rgba(255, 194, 75, 0) 55%),
+    rgba(255, 246, 222, 0.045);
+  box-shadow:
+    0 24px 60px -12px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 246, 222, 0.06) inset,
+    0 24px 80px -24px rgba(244, 102, 77, 0.28);
+}
+
+.sociq-object-core {
+  border: 1px solid rgba(138, 46, 94, 0.18);
+  border-radius: var(--sociq-radius-2xl);
+  background: rgba(255, 253, 247, 0.6);
+  box-shadow:
+    var(--sociq-shadow-md),
+    0 12px 40px -16px rgba(255, 194, 75, 0.4);
+}
+
+.dark .sociq-object-core {
+  border-color: rgba(255, 246, 222, 0.16);
+  background: rgba(255, 246, 222, 0.06);
+  box-shadow:
+    0 16px 40px -12px rgba(0, 0, 0, 0.55),
+    0 12px 44px -16px rgba(244, 102, 77, 0.3);
+}
+
 @media (max-width: 640px) {
   .sociq-idea-tag:nth-child(n + 7) {
     display: none;
@@ -142,14 +201,13 @@
 
 html {
   scroll-behavior: smooth;
-  /* Never synthesize bold/italic — use only loaded font faces. */
   font-synthesis: none;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--sociq-font-body, "Satoshi", sans-serif);
+  font-family: var(--sociq-font-body, var(--font-geist-sans, "Geist", sans-serif));
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
@@ -210,6 +268,102 @@ body {
 }
 
 /* ─── Keyframes ──────────────────────────────────── */
+
+.sociq-glare-hover {
+  position: relative;
+  isolation: isolate;
+}
+
+.sociq-glare-hover-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(240px circle at var(--glare-x, 50%) var(--glare-y, 35%), rgba(255, 194, 75, 0.15), transparent 68%);
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.sociq-glare-hover:hover .sociq-glare-hover-sheen,
+.sociq-glare-hover:focus-within .sociq-glare-hover-sheen {
+  opacity: 1;
+}
+
+.sociq-glare-hover > :not(.sociq-glare-hover-sheen) {
+  position: relative;
+  z-index: 1;
+}
+
+.sociq-spotlight-card {
+  --spot-x: 50%;
+  --spot-y: 35%;
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  transform-style: preserve-3d;
+}
+
+.sociq-spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(260px circle at var(--spot-x) var(--spot-y), rgba(255, 194, 75, 0.18), transparent 68%);
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.sociq-spotlight-card:hover::before,
+.sociq-spotlight-card:focus-visible::before,
+.sociq-spotlight-card[data-active="true"]::before {
+  opacity: 1;
+}
+
+.sociq-spotlight-card > .relative {
+  transform: perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sociq-shimmer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.sociq-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: -30% -45%;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 246, 222, 0.28) 50%, transparent 62%);
+  transform: translateX(-120%);
+  animation: sociq-shimmer 3.8s ease-in-out infinite;
+}
+
+@keyframes sociq-shimmer {
+  0%, 42% {
+    transform: translateX(-120%);
+  }
+  68%, 100% {
+    transform: translateX(120%);
+  }
+}
+
+@media (max-width: 767px) {
+  .sociq-spotlight-card > .relative {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sociq-spotlight-card > .relative,
+  .sociq-spotlight-card::before,
+  .sociq-glare-hover-sheen,
+  .sociq-shimmer::after {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+}
 
 @keyframes sociq-pulse {
   0%, 100% {
@@ -287,6 +441,12 @@ body {
   display: inline-block;
   animation: sociq-idea-drift 6s ease-in-out infinite alternate;
   will-change: transform;
+}
+
+/* Offscreen pause — toggled via IntersectionObserver so the signal field
+   only animates while the viewer is looking at it. No visual change. */
+.sociq-paused .sociq-idea-tag {
+  animation-play-state: paused;
 }
 
 /* ─── SOCIQ Solar Flare living background ─────────────────────────────────
@@ -422,6 +582,10 @@ body {
 
 /* Respect user motion preferences */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {

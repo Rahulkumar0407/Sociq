@@ -160,7 +160,7 @@ export default function SocialAccountsModal({
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="relative w-full max-w-xl bg-[var(--dash-bg)] text-[var(--dash-text-primary)] border border-[var(--dash-divider)] rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] outline-hidden"
+        className="relative w-full max-w-xl bg-[var(--dash-surface-solid)] text-[var(--dash-text-primary)] border border-[var(--dash-divider)] rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] outline-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

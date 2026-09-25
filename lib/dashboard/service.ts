@@ -7,7 +7,14 @@
  */
 
 import type { FeedPost, StatusView, TopicView, ActivityItem } from "@/app/types";
-import type { IPersona, ISocialAccount, IWorkspaceInterest, IPublication, SocialPlatform } from "@/lib/types";
+import type {
+  IPersona,
+  ISocialAccount,
+  IWorkspaceInterest,
+  IPublication,
+  IGeneratedContentResponse,
+  SocialPlatform,
+} from "@/lib/types";
 
 // ─────────────────────────────────────────────────────────────
 // Types
@@ -51,10 +58,7 @@ export interface EngineRunResult {
 
 export interface GenerateResult {
   success: boolean;
-  data?: {
-    canonical?: { idea: string; content: string; contentId?: string };
-    variants?: Record<string, { text: string; platform: string; id?: string }>;
-  };
+  data?: IGeneratedContentResponse;
   error?: string;
 }
 
@@ -408,14 +412,24 @@ export async function runAutonomousEngine(
 // Content Generation (Studio)
 // ─────────────────────────────────────────────────────────────
 
-export async function generateContent(idea: string): Promise<GenerateResult> {
+export async function generateContent(
+  idea: string,
+  opts?: { hookStyle?: string },
+): Promise<GenerateResult> {
   try {
     const res = await fetch("/api/content/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idea }),
+      body: JSON.stringify({
+        idea,
+        generationConfig: opts?.hookStyle ? { hookStyle: opts.hookStyle } : undefined,
+      }),
     });
-    const data = await res.json();
+    const data = (await res.json()) as {
+      success?: boolean;
+      data?: IGeneratedContentResponse;
+      error?: string;
+    };
     return { success: data.success ?? false, data: data.data, error: data.error };
   } catch {
     return { success: false, error: "Content generation failed. Please try again." };

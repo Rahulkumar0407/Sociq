@@ -10,7 +10,7 @@ interface ThemeToggleProps {
 
 const emptySubscribe = () => () => {};
 
-export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
+export function SwitchButton({ className = "" }: ThemeToggleProps) {
   const { resolvedTheme, setTheme } = useTheme();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -108,3 +108,5 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
     </button>
   );
 }
+
+export default SwitchButton;

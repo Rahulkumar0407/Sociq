@@ -376,7 +376,7 @@ export default function CalendarTab({
               ref={rescheduleModalRef}
               tabIndex={-1}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-[var(--dash-sidebar-bg)] border border-[var(--dash-divider)] rounded-3xl p-6 shadow-2xl flex flex-col gap-5 outline-hidden"
+              className="w-full max-w-md bg-[var(--dash-surface-solid)] border border-[var(--dash-divider)] rounded-3xl p-6 shadow-2xl flex flex-col gap-5 outline-hidden"
             >
               <div className="flex items-center justify-between border-b border-[var(--dash-divider)] pb-3">
                 <div className="flex items-center gap-2">

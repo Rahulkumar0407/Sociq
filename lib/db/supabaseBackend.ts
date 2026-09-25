@@ -14,6 +14,7 @@ import type {
   IMediaAsset,
   IMembership,
   IPersona,
+  IPersonaStory,
   IPost,
   IPublication,
   ISocialAccount,
@@ -264,6 +265,19 @@ interface WorkspaceInterestRow {
   created_at: string;
 }
 
+interface PersonaStoryRow {
+  id: string;
+  workspace_id: string;
+  category: string;
+  title: string;
+  detail: string;
+  metrics: string | null;
+  tags: string[] | null;
+  is_public: boolean | null;
+  created_at: string;
+  updated_at: string;
+}
+
 
 /* ------------------------------- mappers ---------------------------------- */
 function mapProfile(r: ProfileRow): IUser {
@@ -505,6 +519,21 @@ function mapWorkspaceInterest(r: WorkspaceInterestRow): IWorkspaceInterest {
     keyword: r.keyword,
     sourceType: r.source_type,
     createdAt: new Date(r.created_at),
+  };
+}
+
+function mapPersonaStory(r: PersonaStoryRow): IPersonaStory {
+  return {
+    _id: r.id,
+    workspaceId: r.workspace_id,
+    category: r.category as IPersonaStory["category"],
+    title: r.title,
+    detail: r.detail,
+    metrics: r.metrics ?? undefined,
+    tags: r.tags ?? [],
+    isPublic: r.is_public ?? false,
+    createdAt: new Date(r.created_at),
+    updatedAt: new Date(r.updated_at),
   };
 }
 
@@ -1401,6 +1430,7 @@ export class SupabaseBackend implements StorageBackend {
 
   private static personasMemory = new Map<string, IPersona>();
   private static interestsMemory = new Map<string, IWorkspaceInterest[]>();
+  private static storiesMemory = new Map<string, IPersonaStory[]>();
 
   async getPersona(workspaceId: string): Promise<IPersona | null> {
     const scoped = requireWorkspaceId(workspaceId);
@@ -1573,6 +1603,121 @@ export class SupabaseBackend implements StorageBackend {
     SupabaseBackend.interestsMemory.set(
       scoped,
       list.filter((i) => i._id !== id),
+    );
+  }
+
+  /* --------------------------------------------------------------------------
+     PERSONA STORY BANK (LinkedIn Intelligence Phase 1)
+     -------------------------------------------------------------------------- */
+
+  async listStories(workspaceId: string): Promise<IPersonaStory[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    try {
+      const { data, error } = await this.client
+        .from("persona_stories")
+        .select()
+        .eq("workspace_id", scoped)
+        .order("created_at", { ascending: false });
+      if (!error && data) return (data as PersonaStoryRow[]).map(mapPersonaStory);
+    } catch {
+      // Fall through to memory
+    }
+    return [...(SupabaseBackend.storiesMemory.get(scoped) || [])];
+  }
+
+  async createStory(
+    workspaceId: string,
+    story: Omit<IPersonaStory, "_id" | "createdAt" | "updatedAt">,
+  ): Promise<IPersonaStory> {
+    const scoped = requireWorkspaceId(workspaceId);
+    assertWorkspaceMatch(scoped, story.workspaceId);
+    const now = new Date();
+    const row = {
+      workspace_id: scoped,
+      category: story.category,
+      title: story.title,
+      detail: story.detail,
+      metrics: story.metrics ?? null,
+      tags: story.tags ?? [],
+      is_public: story.isPublic ?? false,
+    };
+    try {
+      const { data, error } = await this.client
+        .from("persona_stories")
+        .insert(row)
+        .select()
+        .single();
+      if (!error && data) return mapPersonaStory(data as PersonaStoryRow);
+    } catch {
+      // Fall through to memory
+    }
+    const created: IPersonaStory = {
+      _id: (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : Math.random().toString(36).slice(2)),
+      ...story,
+      workspaceId: scoped,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const list = SupabaseBackend.storiesMemory.get(scoped) || [];
+    list.unshift(created);
+    SupabaseBackend.storiesMemory.set(scoped, list);
+    return { ...created };
+  }
+
+  async updateStory(
+    workspaceId: string,
+    id: string,
+    update: Omit<Partial<IPersonaStory>, "_id" | "workspaceId" | "createdAt" | "updatedAt">,
+  ): Promise<IPersonaStory> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const row: Record<string, unknown> = {};
+    if (update.category !== undefined) row.category = update.category;
+    if (update.title !== undefined) row.title = update.title;
+    if (update.detail !== undefined) row.detail = update.detail;
+    if (update.metrics !== undefined) row.metrics = update.metrics ?? null;
+    if (update.tags !== undefined) row.tags = update.tags;
+    if (update.isPublic !== undefined) row.is_public = update.isPublic;
+    try {
+      const { data, error } = await this.client
+        .from("persona_stories")
+        .update(row)
+        .eq("id", id)
+        .eq("workspace_id", scoped)
+        .select()
+        .single();
+      if (!error && data) return mapPersonaStory(data as PersonaStoryRow);
+    } catch {
+      // Fall through to memory
+    }
+    const list = SupabaseBackend.storiesMemory.get(scoped) || [];
+    const idx = list.findIndex((s) => s._id === id);
+    if (idx === -1) throw new Error("Story not found.");
+    const updated: IPersonaStory = {
+      ...list[idx],
+      ...update,
+      workspaceId: scoped,
+      updatedAt: new Date(),
+    };
+    list[idx] = updated;
+    SupabaseBackend.storiesMemory.set(scoped, list);
+    return { ...updated };
+  }
+
+  async deleteStory(workspaceId: string, id: string): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    try {
+      await this.client
+        .from("persona_stories")
+        .delete()
+        .eq("id", id)
+        .eq("workspace_id", scoped);
+    } catch {
+      // Fall through to memory
+    }
+    const list = SupabaseBackend.storiesMemory.get(scoped) || [];
+    SupabaseBackend.storiesMemory.set(
+      scoped,
+      list.filter((s) => s._id !== id),
     );
   }
 

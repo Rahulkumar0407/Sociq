@@ -1,22 +1,14 @@
 /**
- * SOCIQ landing-page copy — canonical source of truth.
+ * SOCIQ landing-page copy — concise orientation for the product story.
  *
- * Rules enforced here:
- * - Plain human words. Universal audience (creators, researchers, founders, professionals).
- * - Locked vocabulary: PERSONA / IDEA / CREATE / CHANNEL / APPROVAL.
- * - ZERO fabricated statistics or narrow meeting/office tropes.
- * - Single continuous storyline across hero and all scenes:
- *   Raw Idea: "AI is changing creative work."
- *   Persona Voice: "Clear, curious, direct. Grounded in practice."
- *   Refined Thought: "AI should give creators more room to think."
- *   Channels: LinkedIn (in-depth), Instagram (visual slides), X (concise hook).
- *   Approval: Ready -> You Approve -> Published.
+ * The rendered page carries the explanation through the living objects:
+ * idea → discover → shape in your voice → distribute → remember.
  */
 
 export const landingMeta = {
-  title: "SOCIQ — Your AI persona, always creating",
+  title: "SOCIQ — Your ideas. Always moving.",
   description:
-    "Finds ideas. Writes in your voice. Helps you publish.",
+    "SOCIQ turns what you know into a consistent digital presence.",
   themeColor: "#FFF6DE",
   siteName: "SOCIQ",
   locale: "en_US",
@@ -24,191 +16,185 @@ export const landingMeta = {
 
 export const landingNav = {
   links: [
-    { href: "#scene-persona", label: "Persona" },
-    { href: "#scene-ideas", label: "Ideas" },
-    { href: "#scene-create", label: "Create" },
-    { href: "#scene-channels", label: "Channels" },
-    { href: "#scene-approval", label: "Approval" },
+    { href: "#product", label: "Product" },
+    { href: "#how-it-works", label: "Flow" },
   ],
   signIn: "Sign in",
-  cta: "Create your persona",
+  cta: "Build your SOCIQ",
   loginHref: "/auth/login",
+  watchHref: "#how-it-works",
 } as const;
 
 export const landingHero = {
-  statement: "Your AI persona, always creating.",
+  eyebrow: "SOCIQ",
+  statement: "Your ideas. Always moving.",
   explanation:
-    "Finds ideas. Writes in your voice. Helps you publish.",
-  primaryCta: "Create your persona",
-  secondaryCta: "See it work",
-  
-  // Real representative narrative flow
-  rawIdea: "AI is changing creative work.",
+    "SOCIQ turns what you know into a consistent digital presence.",
+  primaryCta: "Build your SOCIQ",
+  secondaryCta: "Watch it work",
+  rawIdea: "I keep seeing developers spend more time choosing tools than actually building.",
   personaVoice: "Clear · Curious · Direct",
-  personaInterests: "AI · Design · Technology",
-  refinedThought: "AI should give creators more room to think.",
-  
+  personaInterests: "Builder · Systems · People",
+  refinedThought: "The tool is not the work. The decision is.",
   channels: [
     {
       name: "LinkedIn",
       format: "Contextual discussion",
-      text: "Most discussions about AI focus on automation and output volume.\n\nThe real leverage is different: when routine generation is handled, creators spend more time forming taste, directing perspective, and refining what is actually worth saying.",
-      meta: "248 / 3000 chars",
+      text: "The tool is not the work. The decision is.\n\nWhen the path is clear, building gets easier. That is the part worth carrying forward.",
+      meta: "Long form",
     },
     {
       name: "Instagram",
       format: "Visual carousel",
-      text: "Slide 1: Output vs Leverage\nSlide 2: Why volume is no longer a moat\nSlide 3: Taste becomes the main differentiator\nSlide 4: Give yourself more room to think.",
-      meta: "186 / 2200 chars",
+      text: "01 / Less choosing\n02 / More building\n03 / Keep the decision",
+      meta: "3 frames",
     },
     {
       name: "X",
       format: "Concise hook",
-      text: "AI shouldn't just produce more noise. It should give creators more room to think.",
+      text: "The tool is not the work. The decision is.",
       meta: "81 / 280 chars",
     },
   ],
 } as const;
 
 export const landingPersona = {
-  eyebrow: "TEACH IT HOW YOU THINK",
-  statement: "Teach it your voice.",
-  sub: "Show it once how you sound. Every draft follows.",
-  
+  eyebrow: "VOICE",
+  statement: "Your voice.",
+  sub: "Different people. One system.",
   activeProfile: {
     name: "Alex Rivera",
     voiceTraits: ["Clear", "Curious", "Direct"],
-    topics: ["AI", "Design", "Technology", "Future of Work"],
+    topics: ["Builders", "Systems", "People"],
     style: "Useful, concise, human",
     rules: [
-      "No generic buzzwords or hollow hype",
-      "Always ground opinions in practical experience",
-      "End with an engaging open question",
+      "Keep the useful part",
+      "Make it specific",
+      "Leave room for a decision",
     ],
-    sampleOutput: "“AI should give creators more room to think.”",
+    sampleOutput: "The tool is not the work. The decision is.",
   },
-  
   archetypes: [
     {
       id: "creator",
-      role: "Creator & Designer",
-      voice: "Aesthetic · Nuanced · Thoughtful",
-      topics: ["Design Systems", "Creative Leverage", "Visual Craft"],
-      proof: "“When creation becomes fast, curation and taste become the real craft.”",
+      role: "Creator",
+      voice: "Clear · Curious · Direct",
+      topics: ["Ideas", "Craft", "Culture"],
+      proof: "The tool is not the work. The decision is.",
     },
     {
       id: "expert",
-      role: "Domain Specialist & Researcher",
-      voice: "Evidence-Based · Precise · Analytical",
-      topics: ["Applied AI", "Data Architecture", "Research Notes"],
-      proof: "“Models don't substitute for clear domain logic; they accelerate it.”",
+      role: "Engineer",
+      voice: "Precise · Practical · Grounded",
+      topics: ["Systems", "Research", "Reliability"],
+      proof: "Make the mechanism visible. Then make the choice easier.",
     },
     {
       id: "builder",
-      role: "Founder & Technologist",
-      voice: "Direct · Practical · Field-Tested",
-      topics: ["Product Velocity", "Engineering Culture", "Startups"],
-      proof: "“Ship the smallest version that proves the point. Iterate from real usage.”",
+      role: "Founder",
+      voice: "Direct · Useful · Human",
+      topics: ["Products", "Teams", "Momentum"],
+      proof: "Build the smallest thing that teaches you something real.",
     },
+  ],
+  audiences: [
+    { label: "Founder", archetypeId: "builder" },
+    { label: "Creator", archetypeId: "creator" },
+    { label: "Student", archetypeId: "expert" },
+    { label: "Operator", archetypeId: "builder" },
+    { label: "Engineer", archetypeId: "expert" },
   ],
 } as const;
 
 export const landingDiscovery = {
-  statement: "It finds what matters.",
-  sub: "",
-  
+  statement: "Find what matters.",
+  sub: "100 signals → 1 useful signal",
   floatingTopics: [
-    "AI",
-    "design",
-    "research",
-    "culture",
-    "business",
-    "technology",
-    "creators",
-    "science",
-    "open source",
-    "product",
+    "GitHub",
+    "Research",
+    "Industry",
+    "Product",
+    "Open source",
+    "Design",
+    "Culture",
+    "Builders",
   ],
-  
   signals: [
     {
-      id: "sig-ai-leverage",
-      topic: "AI & Creative Tools",
-      source: "Research Paper",
-      headline: "How generative interfaces change cognitive load during creative synthesis",
+      id: "sig-decision",
+      topic: "Build vs choose",
+      source: "Research",
+      headline: "What changes when tool choice stops being the bottleneck",
       isMatched: true,
-      reason: "Directly intersects with your interest in creative leverage and tools for thought.",
+      reason: "Matches your focus on building and decisions.",
     },
     {
-      id: "sig-generic-tools",
-      topic: "Tech Trends",
-      source: "Public Wire",
-      headline: "50 AI tools launched this morning you must try right now",
+      id: "sig-tools",
+      topic: "Tech trends",
+      source: "Public wire",
+      headline: "Ten new tools you should try before lunch",
       isMatched: false,
-      reason: "Filtered out: Low-signal listicle without original insight.",
+      reason: "Noise: no useful point to carry forward.",
     },
     {
-      id: "sig-design-systems",
-      topic: "Design Practice",
-      source: "Design Community",
-      headline: "Why component libraries are evolving from static primitives into intelligent blocks",
+      id: "sig-runtime",
+      topic: "Open source",
+      source: "GitHub",
+      headline: "A smaller runtime for faster feedback loops",
       isMatched: true,
-      reason: "Matches your focus on modern design craft and interface architecture.",
+      reason: "Matches your systems lens.",
     },
     {
-      id: "sig-crypto-hype",
-      topic: "Speculative Markets",
-      source: "Trend Stream",
-      headline: "New crypto meme coin surges 300% following celebrity post",
+      id: "sig-hype",
+      topic: "Trend stream",
+      source: "Industry",
+      headline: "The next viral shortcut for every team",
       isMatched: false,
-      reason: "Filtered out: Irrelevant to your voice, interests, and guidelines.",
+      reason: "Noise: trend without a durable idea.",
     },
   ],
 } as const;
 
 export const landingCreation = {
-  statement: "Your idea. Your voice.",
-  sub: "",
-  
+  statement: "Make it yours.",
+  sub: "One thought. Three expressions.",
   transformation: {
-    rawIdea: "AI is changing creative work.",
-    personaFilter: "Voice: Clear, curious, direct · Focus: Creative leverage",
-    refinedThought: "AI should give creators more room to think.",
+    rawIdea: "I keep seeing developers spend more time choosing tools than actually building.",
+    personaFilter: "Voice: Clear, curious, direct · Focus: Build vs choose",
+    refinedThought: "The tool is not the work. The decision is.",
     steps: [
       {
-        label: "Raw Idea",
-        text: "AI is changing creative work.",
-        desc: "A common observation you see online.",
+        label: "Raw",
+        text: "I keep seeing developers spend more time choosing tools than actually building.",
+        desc: "An observation.",
       },
       {
-        label: "Persona Filter",
-        text: "Strip the hype. Focus on human focus and creative agency.",
-        desc: "Applying your tone, perspective, and boundaries.",
+        label: "Voice",
+        text: "Keep the useful part. Make the decision clear.",
+        desc: "A point of view.",
       },
       {
-        label: "Finished Thought",
-        text: "AI should give creators more room to think.",
-        desc: "A distinct, authored takeaway ready for your channels.",
+        label: "Ready",
+        text: "The tool is not the work. The decision is.",
+        desc: "A thought worth carrying forward.",
       },
     ],
   },
 } as const;
 
 export const landingChannels = {
-  statement: "One thought. Every channel.",
-  sub: "",
-  
-  centralThought: "AI should give creators more room to think.",
-  
+  statement: "Everywhere you belong.",
+  sub: "One thought. Three expressions.",
+  centralThought: "The tool is not the work. The decision is.",
   branches: [
     {
       id: "linkedin",
       platform: "LinkedIn",
       color: "#0A66C2",
       format: "Contextual discussion",
-      headline: "Why creative leverage matters more than raw generation",
-      body: "Most discussions about AI focus on automation and output volume.\n\nThe real leverage is different: when routine generation is handled, creators spend more time forming taste, directing perspective, and refining what is actually worth saying.\n\nHow is your creative process adapting this year?",
-      meta: "312 / 3000 characters",
+      headline: "A useful point, with room to think",
+      body: "The tool is not the work. The decision is.\n\nWhen the path is clear, building gets easier.",
+      meta: "Long form",
       fillPct: 10,
     },
     {
@@ -217,7 +203,7 @@ export const landingChannels = {
       color: "#0F1115",
       format: "Concise hook",
       headline: "Punchy takeaway",
-      body: "AI shouldn't just produce more noise.\n\nIt should give creators more room to think.",
+      body: "The tool is not the work. The decision is.",
       meta: "81 / 280 characters",
       fillPct: 29,
     },
@@ -226,66 +212,65 @@ export const landingChannels = {
       platform: "Instagram",
       color: "#E1306C",
       format: "Structured slides & visual carousel",
-      headline: "Swipe through the perspective",
-      slides: [
-        "01 / Output vs Leverage",
-        "02 / Why volume is a commodity",
-        "03 / Taste as the true moat",
-        "04 / More room to think",
-      ],
-      body: "AI shouldn't just speed up output. It should free up headspace for original perspective. Swipe through 4 principles on creative leverage.",
-      meta: "148 / 2200 characters",
+      headline: "Three frames",
+      slides: ["01 / Less choosing", "02 / More building", "03 / Keep the decision"],
+      body: "A small idea, made visual.",
+      meta: "3 frames",
       fillPct: 7,
     },
   ],
 } as const;
 
+export const landingCapabilities = [
+  { id: "voice", label: "Voice", title: "Write like you.", description: "Your tone, your rhythm.", accent: "plum" },
+  { id: "discovery", label: "Discovery", title: "Find what matters.", description: "Signals worth your attention.", accent: "amber" },
+  { id: "creation", label: "Creation", title: "Make it yours.", description: "One idea, shaped well.", accent: "coral" },
+  { id: "channels", label: "Channels", title: "Adapt everywhere.", description: "Different places, one thought.", accent: "plum" },
+  { id: "memory", label: "Memory", title: "Build on it.", description: "What you said matters.", accent: "emerald" },
+  { id: "control", label: "Control", title: "You decide.", description: "You decide what goes out.", accent: "amber" },
+] as const;
+
 export const landingApproval = {
   statement: "You stay in control.",
-  sub: "",
-  
+  sub: "A human check before anything goes out.",
   steps: [
-    { id: "ready", label: "Ready to Publish", state: "Draft prepared in your voice" },
-    { id: "approve", label: "You Approve", state: "One click confirms or edits" },
+    { id: "ready", label: "Ready", state: "Draft prepared in your voice" },
+    { id: "approve", label: "Approve", state: "You decide what goes out" },
     { id: "published", label: "Published", state: "Sent to your channels safely" },
   ],
 } as const;
 
 export const landingMemoryLoop = {
-  statement: "",
-  sub: "",
-  
+  statement: "It remembers.",
+  sub: "Your ideas build on each other.",
   usedIdea: {
-    topic: "AI & Creative Tools",
-    text: "AI should give creators more room to think.",
+    topic: "Build vs choose",
+    text: "The tool is not the work. The decision is.",
     status: "Published · Retired from active pool",
   },
   newIdea: {
-    topic: "Design Craft & Modern Tools",
-    text: "Why interface design is moving from static pages to living systems.",
+    topic: "Systems & practice",
+    text: "Make the mechanism visible. Then make the choice easier.",
     status: "Fresh spark · Next up for your persona",
   },
-  // Rotation pool for the interactive "next cycle" demo. Broad,
-  // non-office topics only — no meetings, no narrow job roles.
   upcoming: [
     {
-      topic: "Research Notes & Practice",
-      text: "How researchers turn rough notes into clear explanations.",
+      topic: "Research & practice",
+      text: "Make the mechanism visible. Then make the choice easier.",
     },
     {
-      topic: "Creative Process",
-      text: "What small teams get right about sharing work early.",
+      topic: "Teams & tools",
+      text: "The best system leaves more room for judgment.",
     },
     {
-      topic: "Design Craft & Modern Tools",
-      text: "Why interface design is moving from static pages to living systems.",
+      topic: "Builders & momentum",
+      text: "Build the smallest thing that teaches you something real.",
     },
   ],
-  
   cta: {
-    headline: "Give your ideas a voice.",
-    sub: "Create your persona in minutes.",
-    buttonText: "Create your persona",
+    headline: "Ready to be known for what you know?",
+    sub: "Build your SOCIQ",
+    buttonText: "Build your SOCIQ",
   },
 } as const;
 
@@ -317,3 +302,4 @@ export const landingFaq = {
     },
   ],
 } as const;
+

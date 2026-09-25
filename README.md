@@ -56,4 +56,4 @@ npm run db:verify      # Remote Supabase table and column verification
 - **Framework**: Next.js 16.3.1 (Turbopack, React 19)
 - **Database & Auth**: Supabase PostgreSQL + Supabase SSR Auth + Row Level Security (RLS)
 - **Styling**: Tailwind CSS + Framer Motion + Three.js Neural Visualizer
-- **LLM / AI**: Google Gemini via `@google/genai`
+- **LLM / AI**: Google Gemini via the server-side `v1beta/generateContent` REST API

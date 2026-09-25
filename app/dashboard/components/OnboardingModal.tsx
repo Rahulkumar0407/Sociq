@@ -293,7 +293,7 @@ export default function OnboardingModal({
       aria-labelledby="onboarding-modal-title"
     >
       <div
-        className="relative w-full max-w-xl bg-[var(--dash-bg)] text-[var(--dash-text-primary)] border border-[var(--dash-divider)] rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        className="relative w-full max-w-xl bg-[var(--dash-surface-solid)] text-[var(--dash-text-primary)] border border-[var(--dash-divider)] rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Progress Bar */}

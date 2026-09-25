@@ -7,7 +7,7 @@ import { ArrowLeft, AlertCircle } from "lucide-react";
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 import SociqLogo from "@/app/components/ui/SociqLogo";
 import ThemeToggle from "@/app/components/ui/ThemeToggle";
-import AnimatedAtmosphere from "@/app/components/ui/animated-atmosphere";
+import SolarFlareCanvas from "@/app/components/ui/SolarFlareCanvas";
 import BlurFade from "@/app/components/ui/BlurFade";
 
 export function SociqAuth() {
@@ -70,9 +70,9 @@ export function SociqAuth() {
   };
 
   return (
-    <div className="relative min-h-screen h-screen w-screen max-h-screen overflow-hidden select-none bg-[#F8F9FC] dark:bg-[#080A0F] text-slate-900 dark:text-white flex flex-col justify-between p-6 sm:p-8 lg:px-12 lg:py-8 transition-colors duration-500">
-      {/* Full-Screen Atmospheric Background with Floating Blurred Gradients */}
-      <AnimatedAtmosphere />
+    <div className="relative min-h-screen h-screen w-screen max-h-screen overflow-hidden select-none bg-[#FFF6DE] dark:bg-[#0B0D12] text-[var(--land-ink)] flex flex-col justify-between p-6 sm:p-8 lg:px-12 lg:py-8 transition-colors duration-200">
+      {/* Same living Solar Flare environment, moderate/subtle expression */}
+      <SolarFlareCanvas className="fixed inset-0 z-0 opacity-75 dark:opacity-30" />
 
       {/* TOP BAR: Minimal Branding & Subtle Controls Floating on Canvas */}
       <header className="relative w-full max-w-7xl mx-auto flex items-center justify-between z-20">
@@ -92,7 +92,7 @@ export function SociqAuth() {
             <ThemeToggle />
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-[#667085] dark:text-slate-400 hover:text-slate-950 dark:hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 text-[var(--land-soft)] hover:text-[var(--land-ink)] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Home</span>
@@ -106,7 +106,7 @@ export function SociqAuth() {
         {/* 1. SOCIQ Logo Mark */}
         <BlurFade delay={0} yOffset={8}>
           <div className="mb-5 flex justify-center">
-            <div className="w-12 h-12 flex items-center justify-center filter drop-shadow-[0_4px_16px_rgba(91,91,247,0.25)]">
+            <div className="w-12 h-12 flex items-center justify-center filter drop-shadow-[0_4px_16px_rgba(244,102,77,0.3)]">
               <SociqLogo variant="mark" size="md" />
             </div>
           </div>
@@ -114,14 +114,14 @@ export function SociqAuth() {
 
         {/* 2. Eyebrow */}
         <BlurFade delay={0.1} yOffset={8}>
-          <span className="inline-block font-mono text-[11px] font-bold tracking-[0.22em] text-[#5B5BF7] dark:text-[#818cf8] uppercase mb-3">
+          <span className="inline-block font-mono text-[11px] font-bold tracking-[0.22em] text-[#F4664D] uppercase mb-3">
             WELCOME TO SOCIQ
           </span>
         </BlurFade>
 
         {/* 3. Heading (Staggered 2-Line Editorial Animation) */}
         <BlurFade delay={0.18} yOffset={10}>
-          <h1 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-semibold sm:font-bold tracking-[-0.04em] leading-[0.98] text-slate-950 dark:text-white mb-4">
+          <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.25rem] font-bold tracking-[-0.02em] leading-[0.98] text-[var(--land-ink)] mb-4">
             Create once.<br />
             Stay relevant.
           </h1>
@@ -129,8 +129,8 @@ export function SociqAuth() {
 
         {/* 4. Description */}
         <BlurFade delay={0.28} yOffset={10}>
-          <p className="text-sm sm:text-base text-[#667085] dark:text-slate-300/80 font-normal leading-relaxed max-w-sm mx-auto mb-8">
-            Your autonomous content engine for discovering, creating and publishing across every channel.
+          <p className="font-body text-sm sm:text-base text-[var(--land-soft)] font-normal leading-relaxed max-w-sm mx-auto mb-8">
+            Your AI persona, always creating.
           </p>
         </BlurFade>
 
@@ -163,7 +163,7 @@ export function SociqAuth() {
             type="button"
             onClick={handleGoogleAuth}
             disabled={loading || checkingAuth}
-            className="group relative h-14 w-full max-w-[340px] rounded-full bg-white/75 hover:bg-white/95 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-900/10 hover:border-slate-900/20 dark:border-white/15 dark:hover:border-white/30 text-slate-950 dark:text-white px-6 text-sm font-semibold tracking-wide backdrop-blur-xl shadow-lg shadow-slate-900/5 dark:shadow-black/20 transition-all duration-200 flex items-center justify-center gap-3 hover:scale-[0.98] active:scale-[0.96] active:translate-y-[1px] disabled:cursor-not-allowed disabled:opacity-60 overflow-hidden"
+            className="group relative h-14 w-full max-w-[340px] rounded-full bg-white/70 hover:bg-white/90 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-[#8A2E5E]/15 hover:border-[#8A2E5E]/30 dark:border-white/15 dark:hover:border-white/30 text-[var(--land-ink)] px-6 text-sm font-semibold tracking-wide backdrop-blur-xl shadow-lg shadow-[#8A2E5E]/10 dark:shadow-black/20 transition-all duration-200 flex items-center justify-center gap-3 hover:scale-[0.98] active:scale-[0.96] active:translate-y-[1px] disabled:cursor-not-allowed disabled:opacity-60 overflow-hidden"
             aria-label="Continue with Google"
           >
             {/* Subtle Glass Button Inner Highlight Reflection */}
@@ -207,7 +207,7 @@ export function SociqAuth() {
             type="button"
             onClick={handleDevLogin}
             disabled={loading || checkingAuth}
-            className="w-full max-w-[340px] py-2.5 px-4 rounded-full bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 text-[12px] font-mono font-medium text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-all border border-[var(--dash-divider)] flex items-center justify-center gap-2"
+            className="w-full max-w-[340px] py-2.5 px-4 rounded-full bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-[12px] font-mono font-medium text-[var(--land-soft)] hover:text-[var(--land-ink)] transition-all border border-[#8A2E5E]/15 dark:border-white/15 flex items-center justify-center gap-2"
           >
             <span>Developer / Demo Workspace Access →</span>
           </button>
@@ -215,21 +215,21 @@ export function SociqAuth() {
 
         {/* 6. Support Text */}
         <BlurFade delay={0.50} yOffset={8}>
-          <span className="block text-[11px] font-mono text-[#667085] dark:text-slate-400 mt-3">
+          <span className="block text-[11px] font-mono text-[var(--land-soft)] mt-3">
             Secure authentication powered by Supabase
           </span>
         </BlurFade>
 
         {/* 7. Signature SOCIQ Phrase */}
         <BlurFade delay={0.56} yOffset={8}>
-          <div className="mt-8 text-[10px] tracking-[0.22em] font-mono text-[#5B5BF7] dark:text-[#818cf8] uppercase select-none">
+          <div className="mt-8 text-[10px] tracking-[0.22em] font-mono text-[var(--land-accent)] uppercase select-none">
             CREATE &bull; ADAPT &bull; PUBLISH &bull; AUTOMATE
           </div>
         </BlurFade>
       </main>
 
       {/* FLOATING FOOTER TEXT (Direct on Canvas) */}
-      <footer className="relative w-full max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-slate-900/45 dark:text-white/40 uppercase tracking-wider z-20">
+      <footer className="relative w-full max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-[var(--land-soft)] uppercase tracking-wider z-20">
         <span>&copy; 2026 SOCIQ</span>
         <span>AUTONOMOUS SOCIAL ENGINE</span>
       </footer>

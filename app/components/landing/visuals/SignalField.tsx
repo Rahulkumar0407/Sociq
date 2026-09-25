@@ -1,7 +1,7 @@
 "use client";
 
-import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import BlurFade from "@/app/components/ui/BlurFade";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 export interface DiscoverySignal {
   id: string;
@@ -18,117 +18,103 @@ interface SignalFieldProps {
   onSelect: (id: string) => void;
 }
 
-/**
- * SignalField — an atmospheric field of ideas, not cards.
- *
- * Floating typographic signals drift on compositor-only CSS. Selecting one
- * raises it to the center (scale + blur resolve, transform/opacity only)
- * while the rest recede into a quiet list. The selected signal is the
- * input to creation — THIS IDEA becomes THIS POST.
- */
+const nodePositions = [
+  { left: "12%", top: "22%" },
+  { left: "78%", top: "16%" },
+  { left: "83%", top: "76%" },
+  { left: "16%", top: "80%" },
+] as const;
+const subscribeToNothing = () => () => {};
+const getMountedSnapshot = () => true;
+const getServerMountedSnapshot = () => false;
+
 export default function SignalField({ topics, signals, selectedId, onSelect }: SignalFieldProps) {
-  const reduce = useReducedMotion();
-  const selected = signals.find((s) => s.id === selectedId) ?? signals[0];
+  const prefersReduced = useReducedMotion();
+  const mounted = useSyncExternalStore(subscribeToNothing, getMountedSnapshot, getServerMountedSnapshot);
+  const [offscreen, setOffscreen] = useState(false);
+  const fieldRef = useRef<HTMLDivElement | null>(null);
+  const reduce = mounted && !!prefersReduced;
+  const d = (n: number) => (reduce ? 0 : n);
+  const selected = signals.find((signal) => signal.id === selectedId) ?? signals[0];
+
+  useEffect(() => {
+    const element = fieldRef.current;
+    if (!element || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setOffscreen(!entry.isIntersecting), { threshold: 0 });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  if (!selected) return null;
 
   return (
-    <div>
-      {/* Drifting typographic field */}
-      <div className="flex flex-wrap gap-x-2 gap-y-1 items-baseline" aria-hidden="true">
-        {topics.map((topic, i) => {
-          const strong = i % 3 === 0;
-          return (
-            <span
-              key={topic}
-              style={
-                reduce
-                  ? undefined
-                  : {
-                      animationDelay: `${(i % 5) * 0.7}s`,
-                      animationDuration: `${5 + (i % 4) * 1.3}s`,
-                    }
-              }
-              className={`sociq-idea-tag px-2 py-0.5 font-mono-tech transition-transform duration-200 hover:scale-110 cursor-default ${
-                strong
-                  ? "text-[13px] text-[var(--land-ink)] font-bold"
-                  : "text-[11px] text-[var(--land-soft)] opacity-70"
-              } ${i >= 6 ? "max-sm:hidden" : ""}`}
-            >
-              {topic}
-            </span>
-          );
-        })}
+    <div ref={fieldRef} data-gsap-scene="discovery" data-gsap-object className={offscreen ? "sociq-paused relative min-h-[360px] w-full" : "relative min-h-[360px] w-full"}>
+      <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full text-[#8A2E5E]/30 dark:text-[#FFC24B]/25">
+        <path data-flow-thread d="M50 50C36 43 25 33 12 22" fill="none" stroke="currentColor" strokeWidth="0.7" strokeDasharray="280" strokeDashoffset="280" />
+        <path data-flow-thread d="M50 50C64 42 73 29 78 16" fill="none" stroke="currentColor" strokeWidth="0.7" strokeDasharray="280" strokeDashoffset="280" />
+        <path data-flow-thread d="M50 50C65 58 75 68 83 76" fill="none" stroke="currentColor" strokeWidth="0.7" strokeDasharray="280" strokeDashoffset="280" />
+        <path data-flow-thread d="M50 50C35 59 26 70 16 80" fill="none" stroke="currentColor" strokeWidth="0.7" strokeDasharray="280" strokeDashoffset="280" />
+        <circle cx="50" cy="50" r="23" fill="none" stroke="currentColor" strokeWidth="0.5" strokeDasharray="1 5" />
+        <circle cx="50" cy="50" r="8" fill="none" stroke="currentColor" strokeWidth="0.7" />
+      </svg>
+
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[var(--land-soft)]">
+        {topics.slice(0, 4).map((topic, index) => (
+          <span key={topic} className={`absolute ${index === 0 ? "left-[3%] top-[4%]" : index === 1 ? "right-[5%] top-[5%]" : index === 2 ? "bottom-[5%] left-[5%]" : "bottom-[4%] right-[4%]"}`}>
+            {topic}
+          </span>
+        ))}
       </div>
 
-      {/* The selected signal, risen to the center */}
-      <BlurFade yOffset={16} className="mt-8 sm:mt-10 max-w-4xl">
+      <div className="absolute left-1/2 top-1/2 z-10 w-[min(68%,390px)] -translate-x-1/2 -translate-y-1/2 text-center">
         <AnimatePresence mode="wait">
           <motion.div
             key={selected.id}
-            initial={reduce ? false : { opacity: 0, y: 20, scale: 0.98, filter: "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-            exit={reduce ? undefined : { opacity: 0, y: -12, scale: 0.99, filter: "blur(4px)" }}
-            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: d(18), filter: "blur(5px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: d(-12), filter: "blur(4px)" }}
+            transition={{ duration: d(0.4), ease: [0.16, 1, 0.3, 1] }}
           >
-            <p className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-[var(--land-soft)]">
+            <p className="font-mono-tech text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--land-soft)]">
               {selected.source} · {selected.topic}
             </p>
-            <p className="sociq-thought mt-2 font-display font-bold text-2xl sm:text-4xl text-[var(--land-ink)] leading-snug">
+            <p className="sociq-thought mt-3 font-display text-2xl font-medium leading-tight text-[var(--land-ink)] sm:text-3xl">
               “{selected.headline}”
             </p>
-            <p
-              className={`mt-3 font-mono-tech text-xs tracking-wide font-semibold flex items-center gap-1.5 ${
-                selected.isMatched ? "text-[#10B981]" : "text-[var(--land-soft)]"
-              }`}
-            >
-              {selected.isMatched ? (
-                <>
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
-                  <span>Matches your persona</span>
-                </>
-              ) : (
-                <span>Filtered as noise</span>
-              )}
+            <p className={`mt-3 font-mono-tech text-[11px] font-semibold ${selected.isMatched ? "text-[#047857] dark:text-[#34D399]" : "text-[var(--land-soft)]"}`}>
+              {selected.isMatched ? "Matches your persona" : "Filtered as noise"}
             </p>
           </motion.div>
         </AnimatePresence>
-      </BlurFade>
+      </div>
 
-      {/* The receded field — quiet rows; selecting raises one to the center */}
-      <div className="mt-8 border-t border-[#8A2E5E]/15 dark:border-white/15">
-        {signals.map((sig) => {
-          const isSelected = sig.id === selected.id;
+      <div className="absolute inset-0" role="group" aria-label="Choose a discovery signal">
+        {signals.map((signal, index) => {
+          const position = nodePositions[index % nodePositions.length];
+          const active = signal.id === selected.id;
           return (
-            <button
-              key={sig.id}
+            <motion.button
+              key={signal.id}
               type="button"
-              onClick={() => onSelect(sig.id)}
-              aria-pressed={isSelected}
-              className={`w-full flex items-baseline gap-3 py-3 border-b border-[#8A2E5E]/10 dark:border-white/10 text-left transition-opacity duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4664D] rounded-sm ${
-                isSelected ? "opacity-100" : "opacity-45 hover:opacity-90"
-              }`}
+              onClick={() => onSelect(signal.id)}
+              aria-pressed={active}
+              aria-label={`${signal.source}: ${signal.headline}`}
+              whileTap={reduce ? undefined : { scale: 0.96 }}
+              className={`absolute flex min-h-[44px] max-w-[145px] -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full px-2.5 py-2 text-left transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4664D] ${active ? "opacity-100" : "opacity-55 hover:opacity-100"}`}
+              style={position}
             >
-              <span
-                aria-hidden="true"
-                className={`mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0 ${
-                  isSelected ? "bg-[#10B981]" : "bg-[var(--land-soft)]"
-                }`}
-              />
-              <span
-                className={`font-body leading-snug ${
-                  isSelected
-                    ? "font-bold text-[var(--land-ink)] text-sm sm:text-base"
-                    : "text-[var(--land-soft)] text-xs sm:text-sm"
-                }`}
-              >
-                {sig.headline}
+              <span className={`h-2 w-2 shrink-0 rounded-full ${active ? "bg-[#10B981]" : signal.isMatched ? "bg-[#F4664D]" : "bg-[var(--land-soft)]"}`} />
+              <span className={`font-mono-tech text-[10px] uppercase leading-tight tracking-[0.1em] ${active ? "font-bold text-[var(--land-ink)]" : "text-[var(--land-soft)]"}`}>
+                {signal.source}
               </span>
-              <span className="ml-auto pl-4 flex-shrink-0 font-mono-tech text-[10px] uppercase tracking-widest text-[var(--land-soft)] hidden sm:inline">
-                {sig.isMatched ? "Kept" : "Noise"}
-              </span>
-            </button>
+            </motion.button>
           );
         })}
       </div>
+
+      <p className="absolute bottom-0 left-1/2 w-full -translate-x-1/2 text-center font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[var(--land-soft)]">
+        Tap a node to carry it forward
+      </p>
     </div>
   );
 }

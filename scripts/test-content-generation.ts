@@ -162,19 +162,19 @@ async function main(): Promise<void> {
   assert(!genResult.content.canonicalText?.includes("#"), "Canonical text is platform-neutral");
 
   // Verify ContentVariants
-  assert(genResult.variants.length === 3, "Generates exactly 3 variants for 3 requested platforms");
+  assert(Object.keys(genResult.variants).length === 3, "Generates exactly 3 keyed variants for 3 requested platforms");
 
-  const linkedinVar = genResult.variants.find((v) => v.platform === "linkedin");
+  const linkedinVar = genResult.variants.linkedin;
   assert(!!linkedinVar, "LinkedIn variant is generated");
   assert(linkedinVar?.format === "linkedin_post", "LinkedIn variant has format 'linkedin_post'");
   assert(Boolean(linkedinVar?.text.includes("#")), "LinkedIn variant includes platform hashtags");
 
-  const xVar = genResult.variants.find((v) => v.platform === "x");
+  const xVar = genResult.variants.x;
   assert(!!xVar, "X variant is generated");
   assert(xVar?.format === "x_post", "X variant has format 'x_post'");
   assert((xVar?.characterCount ?? 0) <= 280, "X variant is concise (<280 chars)");
 
-  const instaVar = genResult.variants.find((v) => v.platform === "instagram");
+  const instaVar = genResult.variants.instagram;
   assert(!!instaVar, "Instagram variant is generated");
   assert(instaVar?.format === "instagram_caption", "Instagram variant has format 'instagram_caption'");
 

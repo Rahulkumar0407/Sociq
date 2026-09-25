@@ -1,6 +1,10 @@
 import type { IPost, ITopic, IPersona } from "@/lib/types";
 import type { ResearchData } from "@/lib/agent/research";
-import { generateLLMResponse, isLLMAvailable } from "@/lib/llm/client";
+import {
+  generateLLMResponse,
+  isLLMAvailable,
+  LLMModelUnavailableError,
+} from "@/lib/llm/client";
 import { buildPersonaSystemPrompt, buildWriterPrompt } from "@/lib/llm/prompts";
 import { truncate, wrapUntrusted } from "@/lib/agent/text";
 
@@ -47,8 +51,11 @@ export async function generatePost(
         sources: [topic.url],
         persona: personaName,
       };
-    } catch {
-      // fall through to heuristic
+    } catch (error) {
+      if (error instanceof LLMModelUnavailableError) {
+        throw error;
+      }
+      // Other generation failures fall through to the deterministic writer.
     }
   }
 

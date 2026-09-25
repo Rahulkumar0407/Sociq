@@ -143,46 +143,72 @@ void main() {
 
   vec3 col;
 
-  if (u_is_dark > 0.5) {
-    float k1 = smoothstep(0.18, 0.55, flow);
-    float k2 = smoothstep(0.42, 0.78, flow);
-    float k3 = smoothstep(0.68, 0.96, flow);
+  // Light field — the verified light-mode flow, math untouched.
+  vec3 lightCol = C_CREAM;
 
-    col = mix(C_DARK_BG, C_DARK_PLUM, k1 * 0.90);
-    col = mix(col, C_DARK_CORAL, k2 * 0.75);
-    col = mix(col, C_DARK_AMBER, k3 * 0.60);
-  } else {
-    // Cream is the base; pigments drift through as large airy currents.
-    // Periodic bands + the overlapping secondary current guarantee warm
-    // chromatic areas at every moment — the field breathes but never
-    // converges to plain cream. Strengths stay restrained for readability.
-    col = C_CREAM;
+  // Band weights (anti-yellow balance): amber runs NARROWER but stronger
+  // so it reads as saturated light currents instead of a broad pale wash;
+  // coral and plum run WIDER so at least one current of each stays on
+  // screen through the whole migration cycle. Periodic coverage preserved.
+  float amberA = band(flow, 0.60, 0.12);
+  float coralA = band(flow + 0.38, 0.60, 0.17);
+  float plumA  = band(flow + 0.70, 0.55, 0.13);
+  float amberB = band(flowB, 0.55, 0.11);
+  float coralB = band(flowB + 0.41, 0.58, 0.15);
+  float plumB  = band(flowB + 0.70, 0.55, 0.11);
 
-    float amberA = band(flow, 0.60, 0.15);
-    float coralA = band(flow + 0.38, 0.60, 0.12);
-    float plumA  = band(flow + 0.70, 0.55, 0.08);
-    float amberB = band(flowB, 0.55, 0.13);
-    float coralB = band(flowB + 0.41, 0.58, 0.10);
+  float amberM = max(amberA, amberB * 0.70);
+  float coralM = max(coralA, coralB * 0.70);
+  float plumM  = max(plumA, plumB * 0.70);
 
-    float amberM = max(amberA, amberB * 0.70);
-    float coralM = max(coralA, coralB * 0.70);
-    float plumM  = plumA;
+  amberM *= 0.72 + 0.28 * sin(r.y * 4.0 + t * 0.6);
+  coralM *= 0.65 + 0.35 * cos(q.x * 4.5 - t * 0.7 + s);
+  plumM  *= 0.55 + 0.30 * sin(r.x * 5.0 + t * 0.5);
 
-    amberM *= 0.72 + 0.28 * sin(r.y * 4.0 + t * 0.6);
-    coralM *= 0.65 + 0.35 * cos(q.x * 4.5 - t * 0.7 + s);
-    plumM  *= 0.55 + 0.30 * sin(r.x * 5.0 + t * 0.5);
+  lightCol = mix(lightCol, C_AMBER, clamp(amberM * 0.68, 0.0, 0.72));
+  lightCol = mix(lightCol, C_CORAL, clamp(coralM * 0.52, 0.0, 0.60));
+  lightCol = mix(lightCol, C_PLUM,  clamp(plumM * 0.42, 0.0, 0.50));
 
-    col = mix(col, C_AMBER, clamp(amberM * 0.55, 0.0, 0.62));
-    col = mix(col, C_CORAL, clamp(coralM * 0.44, 0.0, 0.52));
-    col = mix(col, C_PLUM,  clamp(plumM * 0.30, 0.0, 0.38));
+  // Luminance floor: faint warp-modulated warmth, never flat, never loud.
+  // Kept deliberately low so cream stays luminous without yellowing.
+  float floorWarm = 0.02 + 0.03 * r.y;
+  lightCol = mix(lightCol, C_AMBER, clamp(floorWarm, 0.0, 0.05));
 
-    // Luminance floor: faint warp-modulated warmth, never flat, never loud.
-    float floorWarm = 0.03 + 0.04 * r.y;
-    col = mix(col, C_AMBER, clamp(floorWarm, 0.0, 0.07));
+  float crest = pow(smoothstep(0.55, 0.75, r.y), 2.0);
+  lightCol += vec3(0.06, 0.04, 0.02) * crest;
 
-    float crest = pow(smoothstep(0.55, 0.75, r.y), 2.0);
-    col += vec3(0.06, 0.04, 0.02) * crest;
-  }
+  // Dark field — deep Inked Violet/plum atmospheric base with subdued
+  // moving amber, coral and cream currents. SAME flow coordinates, wave
+  // deformation, time progression and periodic band coverage as light —
+  // only the color response differs. Broad soft bands guarantee currents
+  // stay on screen through the whole migration cycle: no flat brown.
+  float dAmberA = band(flow + 0.10, 0.60, 0.18);
+  float dAmberB = band(flowB + 0.05, 0.55, 0.16);
+  float dCoralA = band(flow + 0.48, 0.60, 0.19);
+  float dCoralB = band(flowB + 0.51, 0.58, 0.17);
+  float dCreamA = band(flow + 0.80, 0.62, 0.05);
+  float dCreamB = band(flowB + 0.82, 0.60, 0.045);
+
+  float dAmber = max(dAmberA, dAmberB * 0.70);
+  float dCoral = max(dCoralA, dCoralB * 0.70);
+  float dCream = max(dCreamA, dCreamB * 0.70);
+
+  dAmber *= 0.70 + 0.30 * sin(r.y * 4.0 + t * 0.6);
+  dCoral *= 0.72 + 0.28 * cos(q.x * 4.5 - t * 0.7 + s);
+
+  // Spatially modulated plum base — deep glass, never a flat fill.
+  float dBase = 0.45 + 0.35 * sin(r.x * 3.0 + t * 0.5 + q.y * 2.0 + s * 0.5);
+
+  vec3 darkCol = mix(C_DARK_BG, C_DARK_PLUM, clamp(dBase, 0.0, 1.0));
+  darkCol = mix(darkCol, C_CORAL, clamp(dCoral * 0.62, 0.0, 0.66));
+  darkCol = mix(darkCol, C_AMBER, clamp(dAmber * 0.64, 0.0, 0.68));
+  darkCol = mix(darkCol, C_CREAM, clamp(dCream * 0.50, 0.0, 0.45));
+
+  // Theme crossfade: u_is_dark eases toward 0/1 in the frame loop, so a
+  // light→dark toggle melts between fields instead of cutting. mix() with
+  // 0.0/1.0 returns its endpoint exactly, so both modes stay bit-identical
+  // to the verified single-mode renders at rest.
+  col = mix(lightCol, darkCol, smoothstep(0.0, 1.0, u_is_dark));
 
   float vig = smoothstep(1.6, 0.4, length((st - 0.5) * vec2(aspect, 1.0)));
   col = mix(col, col * (0.96 + 0.04 * vig), 0.5);
@@ -270,14 +296,24 @@ export function SolarFlareCanvas({
     const scrollRef = { current: window.scrollY || 0 };
     const hiddenRef = { current: document.hidden };
     const lastDrawRef = { current: 0 };
+    // Theme crossfade position: eases toward the live theme every drawn
+    // frame (~0.5s melt), so toggling never flashes or cuts the field.
+    const darkMixRef = {
+      current: document.documentElement.classList.contains("dark") ? 1.0 : 0.0,
+    };
     const startTime = performance.now();
     let animationFrameId = 0;
 
-    const isMobile = window.matchMedia("(max-width: 768px)").matches;
     // Reduced internal resolution, upscaled via CSS. The fluid field is
     // low-frequency by design, so half resolution stays beautiful at ~1/4
     // pixels — comfortable headroom for integrated GPUs and weak devices.
-    const RES_SCALE = isMobile ? 0.45 : 0.5;
+    // Recomputed on every resize so rotation, zoom and responsive testing
+    // always land on the tier matching the live viewport.
+    function resScaleForWidth(w: number): number {
+      if (w < 768) return 0.45; // phones: reduced
+      if (w < 1280) return 0.5; // tablets / small laptops: moderate-full
+      return 0.5; // desktop: full
+    }
 
     const handleScroll = () => {
       scrollRef.current = window.scrollY || 0;
@@ -286,8 +322,9 @@ export function SolarFlareCanvas({
 
     function resize() {
       if (!canvas || !gl) return;
-      const displayWidth = Math.max(2, Math.floor(window.innerWidth * RES_SCALE));
-      const displayHeight = Math.max(2, Math.floor(window.innerHeight * RES_SCALE));
+      const scale = resScaleForWidth(window.innerWidth);
+      const displayWidth = Math.max(2, Math.floor(window.innerWidth * scale));
+      const displayHeight = Math.max(2, Math.floor(window.innerHeight * scale));
 
       if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
         canvas.width = displayWidth;
@@ -306,8 +343,12 @@ export function SolarFlareCanvas({
 
     function drawFrame(elapsed: number) {
       if (!gl || !canvas) return;
-      const isDark = document.documentElement.classList.contains("dark") ? 1.0 : 0.0;
-      gl.uniform1f(uIsDarkLoc, isDark);
+      const target = document.documentElement.classList.contains("dark") ? 1.0 : 0.0;
+      // Ease the theme uniform toward its target; snap when close so the
+      // loop rests at an exact endpoint (bit-identical to single-mode).
+      const next = darkMixRef.current + (target - darkMixRef.current) * 0.08;
+      darkMixRef.current = Math.abs(target - next) < 0.002 ? target : next;
+      gl.uniform1f(uIsDarkLoc, darkMixRef.current);
       gl.uniform2f(uResolutionLoc, canvas.width, canvas.height);
       gl.uniform1f(uScrollLoc, scrollRef.current);
       gl.uniform1f(uTimeLoc, elapsed);
@@ -324,15 +365,25 @@ export function SolarFlareCanvas({
       animationFrameId = requestAnimationFrame(render);
     }
 
+    let themeObs: MutationObserver | null = null;
     if (reduceMotion) {
-      // Single static frame — frozen living flow, zero ongoing cost.
+      // Single static frame — frozen living flow, zero ongoing cost. A
+      // class observer re-renders it on theme toggle so reduced-motion
+      // users never sit on a stale-theme frame.
+      darkMixRef.current = document.documentElement.classList.contains("dark") ? 1.0 : 0.0;
       drawFrame(12.0);
+      themeObs = new MutationObserver(() => {
+        darkMixRef.current = document.documentElement.classList.contains("dark") ? 1.0 : 0.0;
+        drawFrame(12.0);
+      });
+      themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     } else {
       animationFrameId = requestAnimationFrame(render);
     }
 
     return () => {
       cancelAnimationFrame(animationFrameId);
+      if (themeObs) themeObs.disconnect();
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", handleScroll);
       document.removeEventListener("visibilitychange", handleVisibilityChange);

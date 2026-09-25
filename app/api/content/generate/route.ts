@@ -7,6 +7,11 @@ import {
 } from "@/lib/auth/context";
 import { connectToDatabase } from "@/lib/db/connect";
 import { generateContentFromIdea } from "@/lib/content/generator";
+import {
+  LLMModelUnavailableError,
+  LLMUnavailableError,
+} from "@/lib/llm/client";
+import { getSafeErrorMessage } from "@/lib/utils/errors";
 import type { IGenerateContentRequest } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -55,18 +60,27 @@ export async function POST(req: Request) {
     } catch (genError) {
       const msg = (genError as Error)?.message || "Content generation failed.";
       const isClientError = msg.includes("Invalid generation request");
+      const isModelUnavailable = genError instanceof LLMModelUnavailableError;
+      const isLLMUnavailable = genError instanceof LLMUnavailableError;
+
       return Response.json(
-        { success: false, error: msg },
-        { status: isClientError ? 400 : 500 },
+        {
+          success: false,
+          error: getSafeErrorMessage(genError, "Content generation failed."),
+          ...(isModelUnavailable ? { code: "GEMINI_MODEL_UNAVAILABLE" } : {}),
+        },
+        { status: isClientError ? 400 : isLLMUnavailable ? 503 : 500 },
       );
     }
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();
 
-    const msg = (error as Error)?.message || "Internal server error";
     return Response.json(
-      { success: false, error: `Internal Server Error: ${msg}` },
+      {
+        success: false,
+        error: getSafeErrorMessage(error, "Internal server error."),
+      },
       { status: 500 },
     );
   }

@@ -1,6 +1,10 @@
 import type { ITopic } from "@/lib/types";
 import { fetchText } from "@/lib/agent/http";
-import { generateLLMResponse, isLLMAvailable } from "@/lib/llm/client";
+import {
+  generateLLMResponse,
+  isLLMAvailable,
+  LLMModelUnavailableError,
+} from "@/lib/llm/client";
 import { BYTE_PERSONA_SYSTEM_PROMPT, RESEARCH_SYNTHESIS_PROMPT_TEMPLATE } from "@/lib/llm/prompts";
 import { stripHtml, truncate, wrapUntrusted } from "@/lib/agent/text";
 
@@ -66,7 +70,10 @@ export async function performDeepResearch(
         if (parsed.codeSnippets?.length) {
           codeSnippets.push(...parsed.codeSnippets.slice(0, 3).map((c) => truncate(c, 600)));
         }
-      } catch {
+      } catch (error) {
+        if (error instanceof LLMModelUnavailableError) {
+          throw error;
+        }
         keyTakeaways = heuristicTakeaways(fullText);
       }
     } else {

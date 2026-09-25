@@ -18,7 +18,16 @@ import {
 import { generateContent } from "@/lib/dashboard/service";
 import { getPlatformConfig } from "@/lib/publication/platforms";
 import { REMINDER_OFFSET_PRESETS } from "@/lib/publication/lifecycle";
-import type { IPublication, IContentVariant, IContent, IMediaAsset, SocialPlatform, DeliveryMode, ISocialAccount } from "@/lib/types";
+import type {
+  IPublication,
+  IContentVariant,
+  IContentVariantMap,
+  IContent,
+  IMediaAsset,
+  SocialPlatform,
+  DeliveryMode,
+  ISocialAccount,
+} from "@/lib/types";
 import { useModalA11y } from "@/app/hooks/useModalA11y";
 import FadeIn from "./FadeIn";
 
@@ -38,10 +47,13 @@ export default function StudioTab({
   // ─── Freeform Generator State ─────────────────────────────
   const [prompt, setPrompt] = useState(initialPrompt);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [hookStyle, setHookStyle] = useState<string>("auto");
   const [output, setOutput] = useState<{
-    canonicalIdea?: string;
+    canonicalText?: string;
     contentId?: string;
-    variants?: Record<string, { id?: string; text: string; platform: SocialPlatform }>;
+    quality?: { passed: boolean; rewrote: boolean } | null;
+    hookFormulaId?: string;
+    variants: IContentVariantMap;
   } | null>(null);
 
   // ─── Assisted Publishing / Pre-filled State ───────────────
@@ -146,50 +158,34 @@ export default function StudioTab({
     setErrorMessage(null);
 
     try {
-      const result = await generateContent(prompt);
+      const result = await generateContent(prompt, { hookStyle });
 
       if (result.success && result.data) {
-        const v = result.data.variants ?? {};
+        const content = result.data.content;
+        const canonicalText = content?.canonicalText?.trim();
+        const metadata = content?.metadata;
+        const gate = metadata?.qualityGate as
+          | { passed?: unknown; rewrote?: unknown }
+          | undefined;
+        const hookFormulaId = typeof metadata?.hookFormulaId === "string"
+          ? metadata.hookFormulaId
+          : undefined;
+
+        if (!canonicalText) {
+          setErrorMessage("The generated canonical thought is unavailable.");
+        }
+
         setOutput({
-          canonicalIdea: result.data.canonical?.idea || prompt,
-          contentId: result.data.canonical?.contentId,
-          variants: {
-            linkedin: {
-              id: v.linkedin?.id,
-              text: v.linkedin?.text || "Optimized long-form thought leadership variant.",
-              platform: "linkedin",
-            },
-            x: {
-              id: v.x?.id,
-              text: v.x?.text || "Concise punchy insight with maximum reach.",
-              platform: "x",
-            },
-            instagram: {
-              id: v.instagram?.id,
-              text: v.instagram?.text || "Visual carousel slide breakdown.",
-              platform: "instagram",
-            },
-          },
+          canonicalText,
+          contentId: content?._id,
+          quality: gate && typeof gate.passed === "boolean"
+            ? { passed: gate.passed, rewrote: gate.rewrote === true }
+            : null,
+          hookFormulaId,
+          variants: result.data.variants ?? {},
         });
       } else {
-        // Fallback realistic synthesis
-        setOutput({
-          canonicalIdea: prompt,
-          variants: {
-            linkedin: {
-              text: `The next wave of software systems isn't just about faster models—it's about deterministic agency.\n\n1. Context grounding over parameter scale\n2. Real-time multi-agent consensus\n3. Self-healing tool execution\n\nHow is your organization adapting its engineering workflow?`,
-              platform: "linkedin",
-            },
-            x: {
-              text: `AI agents are no longer experimental wrappers—they are autonomous production pipelines.\n\n3 critical focus areas for 2026:\n- Persistent state graphs\n- Zero-trust tool execution\n- Real-time consensus loops`,
-              platform: "x",
-            },
-            instagram: {
-              text: `SLIDE 1: Why Autonomous Content Engines Matter\nSLIDE 2: From Passive Tools to Active Creators\nSLIDE 3: The Architecture of Next-Gen Systems\n\n#SoftwareEngineering #AIAgents #SystemsDesign`,
-              platform: "instagram",
-            },
-          },
-        });
+        setErrorMessage(result.error || "Content generation unavailable.");
       }
     } catch {
       setErrorMessage("Content synthesis encountered an error.");
@@ -332,7 +328,7 @@ export default function StudioTab({
           contentVariantId: schedulingVariant.variantId || undefined,
           text: exactText,
           customText: exactText,
-          idea: output?.canonicalIdea || prompt,
+           idea: output?.canonicalText || prompt,
           platform: schedulingVariant.platform,
           scheduledAt: targetDate.toISOString(),
           deliveryMode,
@@ -627,6 +623,32 @@ export default function StudioTab({
               <span className="text-[11px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-tertiary)]">
                 Tone & Voice Engine
               </span>
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="hook-style"
+                  className="text-[11px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-tertiary)]"
+                >
+                  Hook style
+                </label>
+                <select
+                  id="hook-style"
+                  value={hookStyle}
+                  onChange={(e) => setHookStyle(e.target.value)}
+                  disabled={isGenerating}
+                  className="text-[11px] font-[var(--font-geist-mono),monospace] bg-black/[0.03] dark:bg-white/[0.04] border border-[var(--dash-divider)] rounded-full px-2.5 py-1 text-[var(--dash-text-secondary)] focus:outline-none focus:border-[var(--accent)] disabled:opacity-50 cursor-pointer"
+                >
+                  <option value="auto">Automatic</option>
+                  <option value="observation-implication">Observation → Implication</option>
+                  <option value="contrarian-reasoning">Contrarian → Reasoning</option>
+                  <option value="problem-cause-lesson">Problem → Cause → Lesson</option>
+                  <option value="before-change-result">Before → Change → Result</option>
+                  <option value="receipt-insight">Receipt → Insight</option>
+                  <option value="mistake-mechanism-lesson">Mistake → Lesson</option>
+                  <option value="claim-evidence-conclusion">Claim → Evidence</option>
+                  <option value="earned-observation">Earned Observation</option>
+                  <option value="myth-correction">Belief → Correction</option>
+                  <option value="question-earned">Earned Question</option>
+                </select>
               <button
                 type="submit"
                 disabled={isGenerating || !prompt.trim()}
@@ -644,6 +666,7 @@ export default function StudioTab({
                   </>
                 )}
               </button>
+              </div>
             </div>
           </div>
         </form>
@@ -655,22 +678,41 @@ export default function StudioTab({
             <div className="p-5 rounded-2xl bg-black/[0.015] dark:bg-white/[0.02] border border-[var(--dash-divider)]">
               <div className="flex items-center justify-between mb-2 text-[10px] font-[var(--font-geist-mono),monospace] font-bold">
                 <span className="text-[var(--accent)] tracking-wider uppercase">Topic Angle</span>
-                <span className="text-emerald-600 dark:text-emerald-400">READY</span>
+                {output.quality && !output.quality.passed ? (
+                  <span className="text-amber-600 dark:text-amber-400">NEEDS A QUICK REVIEW</span>
+                ) : output.quality ? (
+                  <span className="text-emerald-600 dark:text-emerald-400">WRITTEN IN YOUR VOICE</span>
+                ) : (
+                  <span className="text-emerald-600 dark:text-emerald-400">READY</span>
+                )}
               </div>
-              <p className="text-[14px] font-medium text-[var(--dash-text-primary)] leading-relaxed">
-                {output.canonicalIdea}
-              </p>
+              {output.hookFormulaId && (
+                <p className="mb-2 text-[10px] font-[var(--font-geist-mono),monospace] uppercase tracking-wider text-[var(--dash-text-tertiary)]">
+                  Hook: {output.hookFormulaId}
+                </p>
+              )}
+              {output.canonicalText ? (
+                <p className="text-[14px] font-medium text-[var(--dash-text-primary)] leading-relaxed">
+                  {output.canonicalText}
+                </p>
+              ) : (
+                <p role="status" className="text-[13px] text-[var(--dash-text-tertiary)]">
+                  Canonical thought unavailable.
+                </p>
+              )}
             </div>
 
             {/* Platform Variants */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {[
-                { label: "LinkedIn", key: "linkedin", data: output.variants?.linkedin },
-                { label: "X Post", key: "x", data: output.variants?.x },
-                { label: "Instagram", key: "instagram", data: output.variants?.instagram },
-              ].map((item) => {
-                const pConfig = getPlatformConfig(item.key as SocialPlatform);
-                const text = item.data?.text || "";
+              {([
+                { label: "LinkedIn", key: "linkedin" },
+                { label: "X Post", key: "x" },
+                { label: "Instagram", key: "instagram" },
+              ] as const).map((item) => {
+                const pConfig = getPlatformConfig(item.key);
+                const variant = output.variants[item.key];
+                const text = variant?.text ?? "";
+                const isAvailable = Boolean(text.trim());
 
                 return (
                   <div
@@ -683,41 +725,53 @@ export default function StudioTab({
                           {item.label}
                         </span>
                         <span className="text-[10px] text-[var(--dash-text-tertiary)] font-[var(--font-geist-mono),monospace]">
-                          Editable draft
+                          {isAvailable ? "Editable draft" : "Unavailable"}
                         </span>
                       </div>
-                      <textarea
-                        rows={6}
-                        value={text}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setOutput((prev) => {
-                            if (!prev || !prev.variants) return prev;
-                            return {
-                              ...prev,
-                              variants: {
-                                ...prev.variants,
-                                [item.key]: {
-                                  ...prev.variants[item.key],
-                                  text: val,
+                      {isAvailable ? (
+                        <textarea
+                          rows={6}
+                          value={text}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setOutput((prev) => {
+                              if (!prev) return prev;
+                              const current = prev.variants[item.key];
+                              if (!current) return prev;
+                              return {
+                                ...prev,
+                                variants: {
+                                  ...prev.variants,
+                                  [item.key]: {
+                                    ...current,
+                                    text: val,
+                                  },
                                 },
-                              },
-                            };
-                          });
-                        }}
-                        placeholder={`Draft for ${item.label}...`}
-                        className="w-full bg-black/[0.02] dark:bg-white/[0.02] border border-transparent focus:border-[var(--dash-divider)] rounded-xl p-2.5 text-[12px] text-[var(--dash-text-primary)] resize-none leading-relaxed font-sans focus:outline-hidden transition-colors"
-                        aria-label={`${item.label} post variant content`}
-                      />
+                              };
+                            });
+                          }}
+                          placeholder={`Draft for ${item.label}...`}
+                          className="w-full bg-black/[0.02] dark:bg-white/[0.02] border border-transparent focus:border-[var(--dash-divider)] rounded-xl p-2.5 text-[12px] text-[var(--dash-text-primary)] resize-none leading-relaxed font-sans focus:outline-hidden transition-colors"
+                          aria-label={`${item.label} post variant content`}
+                        />
+                      ) : (
+                        <div
+                          role="status"
+                          aria-live="polite"
+                          className="min-h-24 rounded-xl border border-dashed border-[var(--dash-divider)] p-3 text-[12px] leading-relaxed text-[var(--dash-text-tertiary)]"
+                        >
+                          Variant unavailable. Generate again to create this platform draft.
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex flex-col gap-2 pt-2 border-t border-[var(--dash-divider)]">
                       <div className="flex items-center justify-between">
-                        {/* Copy Button */}
                         <button
                           type="button"
+                          disabled={!isAvailable}
                           onClick={() => copyToClipboard(text, item.key)}
-                          className="flex items-center gap-1.5 text-[11px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-primary)] font-semibold hover:opacity-80 transition-opacity"
+                          className="flex items-center gap-1.5 text-[11px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-primary)] font-semibold hover:opacity-80 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           {copiedKey === item.key ? (
                             <>
@@ -732,17 +786,17 @@ export default function StudioTab({
                           )}
                         </button>
 
-                        {/* Schedule Button */}
                         <button
                           type="button"
+                          disabled={!isAvailable}
                           onClick={() =>
                             openScheduleModal({
-                              variantId: item.data?.id,
-                              platform: item.key as SocialPlatform,
+                              variantId: variant?._id,
+                              platform: item.key,
                               text,
                             })
                           }
-                          className="flex items-center gap-1.5 text-[11px] font-[var(--font-geist-mono),monospace] text-[var(--accent)] font-semibold hover:opacity-80 transition-opacity"
+                          className="flex items-center gap-1.5 text-[11px] font-[var(--font-geist-mono),monospace] text-[var(--accent)] font-semibold hover:opacity-80 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <Calendar className="w-3.5 h-3.5" />
                           <span>Schedule</span>
@@ -768,7 +822,7 @@ export default function StudioTab({
               ref={scheduleModalRef}
               tabIndex={-1}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-[var(--dash-sidebar-bg)] border border-[var(--dash-divider)] rounded-3xl p-6 shadow-2xl flex flex-col gap-5 outline-hidden"
+              className="w-full max-w-md bg-[var(--dash-surface-solid)] border border-[var(--dash-divider)] rounded-3xl p-6 shadow-2xl flex flex-col gap-5 outline-hidden"
             >
               <div className="flex items-center justify-between border-b border-[var(--dash-divider)] pb-3">
                 <div className="flex items-center gap-2">

@@ -1,5 +1,10 @@
 import type { EditorialScore, ITopic, IPersona } from "@/lib/types";
-import { generateLLMResponse, isLLMAvailable, LLMUnavailableError } from "@/lib/llm/client";
+import {
+  generateLLMResponse,
+  isLLMAvailable,
+  LLMModelUnavailableError,
+  LLMUnavailableError,
+} from "@/lib/llm/client";
 import {
   buildEditorialJudgePrompt,
   buildPersonaSystemPrompt,
@@ -161,6 +166,9 @@ export async function evaluateTopic(
       rationale: parsed.rationale ?? "No rationale provided.",
     };
   } catch (err) {
+    if (err instanceof LLMModelUnavailableError) {
+      throw err;
+    }
     if (err instanceof LLMUnavailableError) {
       const h = heuristicJudge(topic, persona, interests);
       return {

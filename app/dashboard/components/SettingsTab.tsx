@@ -10,6 +10,7 @@ import { getPlatformConfig } from "@/lib/publication/platforms";
 import { timeAgo } from "@/app/components/format";
 import FadeIn from "./FadeIn";
 import SocialAccountsModal from "./SocialAccountsModal";
+import StoryBankSection from "./StoryBankSection";
 import { disconnectSocialAccount } from "@/lib/dashboard/service";
 
 interface SettingsTabProps {
@@ -464,7 +465,7 @@ export default function SettingsTab({
                   className="px-3.5 py-2 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-[var(--dash-divider)] text-[13px] text-[var(--dash-text-primary)] focus:outline-hidden focus:border-[var(--accent)] transition-colors"
                 >
                   {TONE_OPTIONS.map((t) => (
-                    <option key={t} value={t} className="bg-[var(--dash-bg)] text-[var(--dash-text-primary)]">
+                    <option key={t} value={t} className="bg-[var(--dash-surface-solid)] text-[var(--dash-text-primary)]">
                       {t}
                     </option>
                   ))}
@@ -481,7 +482,7 @@ export default function SettingsTab({
                   className="px-3.5 py-2 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-[var(--dash-divider)] text-[13px] text-[var(--dash-text-primary)] focus:outline-hidden focus:border-[var(--accent)] transition-colors"
                 >
                   {STYLE_OPTIONS.map((s) => (
-                    <option key={s} value={s} className="bg-[var(--dash-bg)] text-[var(--dash-text-primary)]">
+                    <option key={s} value={s} className="bg-[var(--dash-surface-solid)] text-[var(--dash-text-primary)]">
                       {s}
                     </option>
                   ))}
@@ -660,7 +661,10 @@ export default function SettingsTab({
           </div>
         </section>
 
-        {/* ─── 3. Connected Social Accounts ────────────────────── */}
+        {/* ─── 3. Story Bank ───────────────────────────────── */}
+        <StoryBankSection />
+
+        {/* ─── 4. Connected Social Accounts ────────────────────── */}
         <section className="flex flex-col gap-4 pt-6 border-t border-[var(--dash-divider)]">
           <div className="flex items-center justify-between">
             <div className="flex flex-col gap-1">
@@ -884,7 +888,7 @@ export default function SettingsTab({
           onAccountsChange={reloadData}
         />
 
-        {/* ─── 4. Operating Mode & Automation Engine ─────────── */}
+        {/* ─── 5. Operating Mode & Automation Engine ─────────── */}
         <section className="flex flex-col gap-4 pt-6 border-t border-[var(--dash-divider)]">
           <h3 className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold text-[var(--dash-text-tertiary)] uppercase tracking-[0.15em]">
             AUTOMATION

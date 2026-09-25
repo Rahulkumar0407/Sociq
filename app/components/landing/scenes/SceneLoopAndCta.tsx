@@ -1,57 +1,46 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import ShimmerButton from "../primitives/ShimmerButton";
 import { landingMemoryLoop, landingNav } from "@/content/landing";
+import { useLandingFlow } from "../LandingFlowContext";
 import MemoryFlow from "../visuals/MemoryFlow";
-import BlurFade from "@/app/components/ui/BlurFade";
 
-/**
- * Memory + CTA — the loop demonstrates itself, then one minimal line
- * resolves the story. No explanatory prose anywhere in this section.
- */
 export default function SceneLoopAndCta() {
+  const { signal, refinedThought, approved } = useLandingFlow();
   const pool = landingMemoryLoop.upcoming;
   const [freshIdx, setFreshIdx] = useState(0);
-  const [retired, setRetired] = useState<{ topic: string; text: string }>({
-    topic: landingMemoryLoop.usedIdea.topic,
-    text: landingMemoryLoop.usedIdea.text,
-  });
+  const [cycledRetired, setCycledRetired] = useState<{ topic: string; text: string } | null>(null);
   const fresh = pool[freshIdx % pool.length];
+  const retired = cycledRetired ?? (approved ? { topic: signal.topic, text: refinedThought } : landingMemoryLoop.usedIdea);
 
   const runNextCycle = () => {
-    setRetired({ topic: fresh.topic, text: fresh.text });
-    setFreshIdx((i) => (i + 1) % pool.length);
+    setCycledRetired({ topic: fresh.topic, text: fresh.text });
+    setFreshIdx((index) => (index + 1) % pool.length);
   };
 
   return (
-    <section
-      id="scene-loop"
-      className="relative mx-auto w-full max-w-[1360px] px-4 sm:px-6 lg:px-12 py-12 sm:py-16 scroll-mt-28"
-    >
+    <section id="memory" className="relative mx-auto w-full max-w-[1280px] scroll-mt-28 px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+      <div className="mb-10 sm:mb-14">
+        <p className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-[#8A2E5E] dark:text-[#FFC24B]">07 / Remember</p>
+        <h2 className="sociq-display-lg mt-3 font-display text-3xl font-medium leading-tight text-[var(--land-ink)] sm:text-4xl">{landingMemoryLoop.statement}</h2>
+        <p className="mt-3 font-body text-sm text-[var(--land-soft)]">{landingMemoryLoop.sub}</p>
+      </div>
+
       <MemoryFlow retired={retired} fresh={fresh} onNext={runNextCycle} />
 
-      {/* CTA — minimal typography in the open field */}
-      <BlurFade yOffset={12}>
-        <div className="mt-20 sm:mt-28 text-center flex flex-col items-center max-w-3xl mx-auto">
-          <h3 className="sociq-display-lg font-display font-bold text-3xl sm:text-5xl text-[var(--land-ink)] leading-[1.08]">
-            {landingMemoryLoop.cta.headline}
-          </h3>
-          <p className="mt-4 font-body text-sm sm:text-base text-[var(--land-soft)] leading-relaxed">
-            {landingMemoryLoop.cta.sub}
-          </p>
-          <div className="mt-7">
-            <Link
-              href={landingNav.loginHref}
-              className="px-9 py-4 rounded-full font-body text-sm font-bold text-white bg-[#8A2E5E] hover:bg-[#72234c] dark:bg-[#FFC24B] dark:text-[#2B0F20] dark:hover:bg-[#ffcd6b] shadow-2xl shadow-[#8A2E5E]/30 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC24B] inline-flex items-center gap-2.5"
-            >
-              <span>{landingMemoryLoop.cta.buttonText}</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
+      <div data-gsap-scene="cta" className="mt-20 flex flex-col items-center text-center sm:mt-28">
+        <p className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-[#8A2E5E] dark:text-[#FFC24B]">SOCIQ</p>
+        <h3 className="sociq-display-lg sociq-editorial mt-3 max-w-3xl text-4xl leading-[1.02] text-[var(--land-ink)] sm:text-5xl">{landingMemoryLoop.cta.headline}</h3>
+        <p className="mt-4 max-w-md font-body text-sm leading-relaxed text-[var(--land-soft)] sm:text-base">{landingMemoryLoop.cta.sub}</p>
+        <div className="mt-7">
+          <ShimmerButton href={landingNav.loginHref} ariaLabel="Build your SOCIQ" className="rounded-xl">
+            <span>{landingMemoryLoop.cta.buttonText}</span>
+            <ArrowRight className="h-4 w-4" />
+          </ShimmerButton>
         </div>
-      </BlurFade>
+      </div>
     </section>
   );
 }

@@ -48,6 +48,14 @@ export async function executeAutonomousCycleForWorkspace(
   try {
     // 2. Run the unified persona-driven pipeline
     const cycleResult = await runAutonomousCycle(workspaceId, store);
+    if (!cycleResult.success) {
+      return {
+        workspaceId,
+        status: "failed",
+        cycleSummary: cycleResult,
+        error: cycleResult.message || "Autonomous cycle execution failed.",
+      };
+    }
 
     // 3. Check for any scheduled publications that need automated reminder queueing
     const duePubs = await store.listPublications(workspaceId, { status: "scheduled" });

@@ -259,6 +259,8 @@ export interface IContentVariant {
   updatedAt?: Date;
 }
 
+export type IContentVariantMap = Partial<Record<SocialPlatform, IContentVariant>>;
+
 /**
  * MediaAsset — Image/video/document asset associated with content.
  */
@@ -347,6 +349,8 @@ export interface IGenerationConfig {
   style?: string;
   language?: string;
   instructions?: string;
+  /** Hook structure selector: "auto" (default) or a hookFormulas.ts formula id. */
+  hookStyle?: string;
 }
 
 export interface ISourceContext {
@@ -369,7 +373,7 @@ export interface IGenerateContentRequest {
 export interface IGeneratedContentResponse {
   idea: IContentIdea;
   content: IContent;
-  variants: IContentVariant[];
+  variants: IContentVariantMap;
 }
 
 /* ==========================================================================
@@ -398,6 +402,42 @@ export interface IWorkspaceInterest {
   keyword: string;
   sourceType?: string;
   createdAt?: Date;
+}
+
+/* ==========================================================================
+   PERSONA STORY BANK (LinkedIn Intelligence Phase 1)
+   User-provided facts only — never LLM-generated biography. Every row is
+   workspace-scoped and RLS-protected (see 0010_persona_stories.sql).
+   ========================================================================== */
+
+export type StoryCategory =
+  | "RECEIPT"
+  | "SHIPPED"
+  | "TURNING_POINT"
+  | "SCAR"
+  | "POSITION"
+  | "ANECDOTE";
+
+export const STORY_CATEGORIES: readonly StoryCategory[] = [
+  "RECEIPT",
+  "SHIPPED",
+  "TURNING_POINT",
+  "SCAR",
+  "POSITION",
+  "ANECDOTE",
+] as const;
+
+export interface IPersonaStory {
+  _id?: string;
+  workspaceId: string;
+  category: StoryCategory;
+  title: string;
+  detail: string;
+  metrics?: string;
+  tags: string[];
+  isPublic?: boolean;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 /* ==========================================================================

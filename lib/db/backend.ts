@@ -11,6 +11,7 @@ import type {
   IMediaAsset,
   IMembership,
   IPersona,
+  IPersonaStory,
   IPost,
   IPublication,
   ISocialAccount,
@@ -204,6 +205,23 @@ export interface StorageBackend {
     sourceType?: string,
   ): Promise<IWorkspaceInterest>;
   removeInterest(workspaceId: string, id: string): Promise<void>;
+
+  /* --------------------------------------------------------------------------
+     PERSONA STORY BANK (LinkedIn Intelligence Phase 1)
+     User-provided facts only. Every method is explicitly workspace-scoped.
+     -------------------------------------------------------------------------- */
+
+  listStories(workspaceId: string): Promise<IPersonaStory[]>;
+  createStory(
+    workspaceId: string,
+    story: Omit<IPersonaStory, "_id" | "createdAt" | "updatedAt">,
+  ): Promise<IPersonaStory>;
+  updateStory(
+    workspaceId: string,
+    id: string,
+    update: Omit<Partial<IPersonaStory>, "_id" | "workspaceId" | "createdAt" | "updatedAt">,
+  ): Promise<IPersonaStory>;
+  deleteStory(workspaceId: string, id: string): Promise<void>;
 
   /* --------------------------------------------------------------------------
      AUTOMATION ENGINE & JOBS (Phase 3)

@@ -1,26 +1,24 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, RotateCcw } from "lucide-react";
+import AITextLoading from "../primitives/AITextLoading";
+import GlareHover from "../primitives/GlareHover";
 
 interface ThoughtTransformerProps {
   raw: string;
   filterLine: string;
   final: string;
-  /** Small mono label shown while working from the visitor's discovery pick. */
   chainLabel?: string | null;
+  processing?: boolean;
 }
 
-/**
- * ThoughtTransformer — the sentence visibly transforms.
- *
- * Each stage renders its own word flow with per-word position / scale /
- * opacity / blur interpolation — never a block crossfade. RAW compresses
- * and dims under the VOICE filter, then reforms as the FINAL thought with
- * staggered word birth; words shared with the raw idea ("AI") resolve
- * with extra emphasis. Spine progress uses scaleY (transform-only).
- */
+type Stage = 0 | 1 | 2;
+const subscribeToNothing = () => () => {};
+const getMountedSnapshot = () => true;
+const getServerMountedSnapshot = () => false;
+
 function wordsOf(text: string): string[] {
   return text.split(" ").filter(Boolean);
 }
@@ -29,244 +27,185 @@ function stem(word: string): string {
   return word.toLowerCase().replace(/[^a-z]/g, "");
 }
 
-export default function ThoughtTransformer({ raw, filterLine, final, chainLabel }: ThoughtTransformerProps) {
-  const reduce = useReducedMotion();
-  const [stage, setStage] = useState<0 | 1 | 2>(2);
+export default function ThoughtTransformer({ raw, filterLine, final, chainLabel, processing = false }: ThoughtTransformerProps) {
+  const prefersReduced = useReducedMotion();
+  const mounted = useSyncExternalStore(subscribeToNothing, getMountedSnapshot, getServerMountedSnapshot);
+  const [stage, setStage] = useState<Stage>(2);
   const [replaying, setReplaying] = useState(false);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-
+  const sectionRef = useRef<HTMLDivElement | null>(null);
+  const timers = useRef<number[]>([]);
+  const playedOnce = useRef(false);
+  const reduce = mounted && !!prefersReduced;
+  const d = (n: number) => (reduce ? 0 : n);
   const rawWords = wordsOf(raw);
   const finalWords = wordsOf(final);
-  const shared = new Set(rawWords.map(stem).filter((s) => finalWords.map(stem).includes(s)));
+  const shared = new Set(rawWords.map(stem).filter((word) => finalWords.map(stem).includes(word)));
+  const labels = ["Raw", "Voice", "Ready"] as const;
+
+  const clearTimers = () => {
+    timers.current.forEach((timer) => window.clearTimeout(timer));
+    timers.current = [];
+  };
 
   useEffect(() => {
-    return () => {
-      if (timer.current) clearInterval(timer.current);
-    };
+    return clearTimers;
   }, []);
 
+  useEffect(() => {
+    const element = sectionRef.current;
+    if (!element || typeof IntersectionObserver === "undefined" || reduce) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting || playedOnce.current) return;
+        playedOnce.current = true;
+        clearTimers();
+        setStage(0);
+        timers.current.push(window.setTimeout(() => setStage(1), 1100));
+        timers.current.push(window.setTimeout(() => setStage(2), 2200));
+        observer.disconnect();
+      },
+      { threshold: 0.35 }
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [reduce]);
+
   const replay = () => {
-    if (timer.current) clearInterval(timer.current);
+    clearTimers();
     if (reduce) {
       setStage(2);
       return;
     }
     setReplaying(true);
     setStage(0);
-    let next = 0;
-    timer.current = setInterval(() => {
-      next += 1;
-      if (next >= 2) {
-        if (timer.current) clearInterval(timer.current);
+    timers.current.push(window.setTimeout(() => setStage(1), 1100));
+    timers.current.push(
+      window.setTimeout(() => {
         setStage(2);
         setReplaying(false);
-        return;
-      }
-      setStage(next as 0 | 1 | 2);
-    }, 1500);
+      }, 2200)
+    );
   };
 
-  const pickStage = (s: 0 | 1 | 2) => {
-    if (timer.current) {
-      clearInterval(timer.current);
-      setReplaying(false);
-    }
-    setStage(s);
+  const pickStage = (nextStage: Stage) => {
+    clearTimers();
+    setReplaying(false);
+    setStage(nextStage);
   };
-
-  const labels = ["Raw", "Voice", "Ready"] as const;
 
   return (
-    <div className="max-w-4xl">
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#8A2E5E]/15 dark:border-white/15">
+    <div ref={sectionRef} data-gsap-scene="shape" data-gsap-object className="max-w-4xl">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#8A2E5E]/15 pb-4 dark:border-white/15">
         {chainLabel ? (
-          <span className="text-xs font-mono-tech uppercase tracking-widest text-[var(--land-soft)]">
-            Working from your discovery field · <strong className="text-[var(--land-ink)]">{chainLabel}</strong>
-          </span>
+          <p className="font-mono-tech text-xs uppercase tracking-[0.14em] text-[var(--land-soft)]">
+            Carrying <strong className="text-[var(--land-ink)]">{chainLabel}</strong> forward
+          </p>
         ) : (
-          <span />
+          <p className="font-mono-tech text-xs uppercase tracking-[0.14em] text-[var(--land-soft)]">One thought / three states</p>
         )}
         <button
           type="button"
           onClick={replay}
           disabled={replaying}
-          className="flex items-center gap-1.5 text-xs font-mono-tech text-[var(--land-soft)] hover:text-[var(--land-ink)] cursor-pointer disabled:opacity-50 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4664D] rounded-sm"
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded px-1 py-1 font-mono-tech text-xs text-[var(--land-soft)] transition-colors hover:text-[var(--land-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4664D] disabled:cursor-default disabled:opacity-50"
         >
-          <RotateCcw className={`w-3.5 h-3.5 ${replaying ? "animate-spin motion-reduce:hidden" : ""}`} />
+          <RotateCcw className={`h-3.5 w-3.5 ${replaying ? "motion-safe:animate-spin" : ""}`} />
           <span>{replaying ? "Transforming…" : "Replay"}</span>
         </button>
       </div>
 
-      <ol className="mt-8 relative pl-8 sm:pl-10">
-        {/* Spine + progress fill: scaleY transform, origin-top — no layout */}
-        <span aria-hidden="true" className="absolute left-[9px] sm:left-[11px] top-3 bottom-6 w-px bg-[#8A2E5E]/15 dark:bg-white/10" />
-        <motion.span
-          aria-hidden="true"
-          className="absolute left-[9px] sm:left-[11px] top-3 bottom-6 w-px bg-[#10B981] origin-top"
-          initial={false}
-          animate={{ scaleY: stage / 2 }}
-          transition={{ duration: reduce ? 0 : 0.6, ease: [0.16, 1, 0.3, 1] }}
-        />
+      <div className="relative mt-7 min-h-[300px] border-y border-[#8A2E5E]/10 py-7 dark:border-white/10 sm:min-h-[340px] sm:py-9">
+        <div aria-hidden="true" className="absolute bottom-7 left-1/2 top-7 w-px -translate-x-1/2 bg-gradient-to-b from-[#FFC24B]/60 via-[#F4664D]/35 to-[#8A2E5E]/10 dark:to-white/10 sm:bottom-9 sm:top-9" data-flow-thread />
+        <div className="relative z-10 grid gap-8 sm:gap-10">
+          <motion.div animate={{ opacity: stage === 0 ? 1 : 0.78, y: stage === 0 ? 0 : d(-4) }} transition={{ duration: d(0.45), ease: [0.16, 1, 0.3, 1] }} className="grid gap-2 sm:grid-cols-[110px_1fr] sm:items-start sm:gap-6">
+            <span className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--land-ink)]">Raw signal</span>
+            <p className="font-display text-2xl font-medium leading-snug text-[var(--land-ink)] sm:text-3xl">
+              <WordFlow words={rawWords} shared={shared} reduce={reduce} stageKey="raw" />
+            </p>
+          </motion.div>
 
-        {labels.map((label, idx) => {
-          const s = idx as 0 | 1 | 2;
-          const isDone = idx < stage;
-          const isActive = idx === stage;
-          const isUpcoming = idx > stage;
-          return (
-            <li key={label} className="relative pb-8 last:pb-0">
-              <span
-                aria-hidden="true"
-                className={`absolute -left-8 sm:-left-10 top-1 flex w-5 h-5 items-center justify-center rounded-full border text-[10px] font-mono-tech font-bold transition-colors ${
-                  isDone
-                    ? "bg-[#10B981] border-[#10B981] text-white"
-                    : isActive
-                      ? "bg-[#8A2E5E] border-[#8A2E5E] text-white dark:bg-[#FFC24B] dark:border-[#FFC24B] dark:text-[#2B0F20]"
-                      : "bg-transparent border-[#8A2E5E]/30 dark:border-white/20 text-[var(--land-soft)]"
-                }`}
-              >
-                {isDone ? <Check className="w-3 h-3" /> : <span>{idx + 1}</span>}
-              </span>
+          <motion.div animate={{ opacity: stage === 1 ? 1 : 0.78, y: stage === 1 ? 0 : d(4) }} transition={{ duration: d(0.45), ease: [0.16, 1, 0.3, 1] }} className="grid gap-2 sm:grid-cols-[110px_1fr] sm:items-start sm:gap-6">
+            <span className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.2em] text-[#8A2E5E] dark:text-[#FFC24B]">Voice filter</span>
+            <p className="border-l-2 border-[#F4664D]/50 pl-3 font-mono-tech text-sm leading-relaxed text-[var(--land-ink)]">{filterLine}</p>
+          </motion.div>
 
-              <button
-                type="button"
-                onClick={() => pickStage(s)}
-                aria-current={isActive ? "step" : undefined}
-                className="text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4664D] rounded-lg"
-              >
-                <span
-                  className={`text-[11px] font-mono-tech uppercase tracking-[0.18em] ${
-                    isUpcoming
-                      ? "text-[var(--land-soft)] opacity-50"
-                      : idx === 0
-                        ? "text-[var(--land-soft)]"
-                        : idx === 1
-                          ? "text-[#F4664D]"
-                          : "text-[#10B981]"
-                  }`}
-                >
-                  {label}
-                </span>
-              </button>
-
-              {/* Persistent word flow — words interpolate, blocks never crossfade */}
-              {(isActive || isDone) && (
-                <div className="pt-2 overflow-hidden">
-                  {idx === 0 && (
-                    <p
-                      className={`font-display leading-snug ${
-                        isActive
-                          ? "font-medium text-2xl sm:text-4xl text-[var(--land-soft)]"
-                          : "font-medium text-base sm:text-lg text-[var(--land-soft)] opacity-80"
-                      }`}
-                    >
-                      <WordFlow
-                        words={rawWords}
-                        shared={shared}
-                        dim={!isActive}
-                        stageKey={`raw-${isActive ? "open" : "done"}`}
-                      />
-                    </p>
-                  )}
-                  {idx === 1 && (
-                    <div className={isActive ? "pt-1 max-w-3xl" : "pt-1"}>
-                      <AnimatePresence initial={false}>
-                        {isActive && (
-                          <motion.p
-                            key="filter-line"
-                            initial={reduce ? false : { opacity: 0, y: 10, filter: "blur(4px)" }}
-                            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                            exit={reduce ? undefined : { opacity: 0, y: -8, filter: "blur(4px)" }}
-                            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                            className="font-mono-tech text-[var(--land-ink)] border-l-2 border-[#F4664D]/50 pl-3 text-sm"
-                          >
-                            {filterLine}
-                          </motion.p>
-                        )}
-                      </AnimatePresence>
-                      {!isActive && (
-                        <p className="font-mono-tech text-[var(--land-ink)] border-l-2 border-[#F4664D]/50 pl-3 text-xs opacity-80">
-                          {filterLine}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                  {idx === 2 && (
-                    <div className="max-w-4xl">
-                      <p className="sociq-thought font-display font-bold text-3xl sm:text-5xl text-[var(--land-ink)] leading-tight">
-                        <WordFlow
-                          words={finalWords}
-                          shared={shared}
-                          dim={false}
-                          stageKey={`final-${isActive ? "open" : "settled"}`}
-                          emphasizeShared
-                        />
-                      </p>
-                      {isActive && (
-                        <motion.p
-                          initial={reduce ? false : { opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          transition={{ duration: 0.4, delay: 0.4 }}
-                          className="mt-4 inline-flex items-center gap-1.5 text-xs font-mono-tech tracking-wide text-[#10B981] font-semibold"
-                        >
-                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                          Written in your voice
-                        </motion.p>
-                      )}
-                    </div>
-                  )}
+          <motion.div animate={{ opacity: stage === 2 ? 1 : 0.78, y: stage === 2 ? 0 : d(4) }} transition={{ duration: d(0.45), ease: [0.16, 1, 0.3, 1] }} className="grid gap-2 sm:grid-cols-[110px_1fr] sm:items-start sm:gap-6">
+            <span className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.2em] text-[#047857] dark:text-[#34D399]">Ready to carry</span>
+            <GlareHover className="min-h-[92px] rounded-xl p-2 -m-2 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
+              {processing ? (
+                <div className="flex min-h-[92px] items-center">
+                  <AITextLoading active />
                 </div>
+              ) : (
+                <>
+                  <p className="sociq-thought font-display text-3xl font-medium leading-tight text-[var(--land-ink)] sm:text-4xl">
+                    <WordFlow words={finalWords} shared={shared} reduce={reduce} stageKey="final" emphasizeShared />
+                  </p>
+                  <AnimatePresence>
+                    {stage === 2 && (
+                      <motion.p initial={{ opacity: 0, y: d(6) }} animate={{ opacity: 1, y: 0 }} transition={{ duration: d(0.35), delay: d(0.3), ease: [0.16, 1, 0.3, 1] }} className="mt-3 inline-flex items-center gap-1.5 font-mono-tech text-[11px] font-semibold text-[#047857] dark:text-[#34D399]">
+                        <Check className="h-3.5 w-3.5" />
+                        Written in your voice
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
+                </>
               )}
-            </li>
+            </GlareHover>
+          </motion.div>
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center justify-center gap-2" role="group" aria-label="Thought transformation states">
+        {labels.map((label, index) => {
+          const nextStage = index as Stage;
+          const active = nextStage === stage;
+          return (
+            <button
+              key={label}
+              type="button"
+              onClick={() => pickStage(nextStage)}
+              aria-current={active ? "step" : undefined}
+              className={`min-h-[36px] rounded-full px-3 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.18em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4664D] ${active ? "text-[var(--land-ink)]" : "text-[var(--land-soft)] opacity-60 hover:opacity-100"}`}
+            >
+              {active ? "● " : ""}{label}
+            </button>
           );
         })}
-      </ol>
+      </div>
     </div>
   );
 }
 
-/** Word-level flow: each word births with y + scale + blur; shared words persist. */
 function WordFlow({
   words,
   shared,
-  dim,
+  reduce,
   stageKey,
   emphasizeShared = false,
 }: {
   words: string[];
   shared: Set<string>;
-  dim: boolean;
+  reduce: boolean;
   stageKey: string;
   emphasizeShared?: boolean;
 }) {
-  const reduce = useReducedMotion();
-  // Identical DOM/text in both branches (explicit inter-word spaces, same
-  // motion.span elements with initial={false} when reduced) so SSR
-  // hydration never sees a text mismatch — only animation differs.
+  const d = (n: number) => (reduce ? 0 : n);
   return (
     <>
-      {words.map((w, i) => {
-        const isShared = emphasizeShared && shared.has(stem(w));
+      {words.map((word, index) => {
+        const isShared = emphasizeShared && shared.has(stem(word));
         return (
-          <Fragment key={`${stageKey}-${stem(w)}-${i}`}>
+          <Fragment key={`${stageKey}-${stem(word)}-${index}`}>
             <motion.span
-              initial={reduce ? false : { opacity: 0, y: 14, scale: 0.96, filter: "blur(5px)" }}
-              animate={{
-                opacity: dim ? 0.55 : 1,
-                y: 0,
-                scale: isShared ? 1.05 : 1,
-                filter: "blur(0px)",
-              }}
-              transition={{
-                duration: reduce ? 0 : 0.45,
-                delay: 0.04 + i * 0.045,
-                ease: [0.16, 1, 0.3, 1],
-              }}
+              initial={{ opacity: 0, y: 14, scale: 0.96, filter: "blur(5px)" }}
+              animate={{ opacity: 1, y: 0, scale: isShared ? 1.05 : 1, filter: "blur(0px)" }}
+              transition={{ duration: d(0.45), delay: d(0.04 + index * 0.045), ease: [0.16, 1, 0.3, 1] }}
               className={`inline-block will-change-transform ${isShared ? "text-[var(--land-ink)]" : ""}`}
             >
-              {w}
+              {word}
             </motion.span>
-            {i < words.length - 1 ? " " : null}
+            {index < words.length - 1 ? " " : null}
           </Fragment>
         );
       })}

@@ -23,6 +23,7 @@ import {
 } from "@/lib/dashboard/service";
 
 // Components
+import SolarFlareCanvas from "@/app/components/ui/SolarFlareCanvas";
 import DashboardSidebar, { type TabType } from "./components/DashboardSidebar";
 import DashboardHeader from "./components/DashboardHeader";
 import PersonaCommandCard from "./components/PersonaCommandCard";
@@ -358,8 +359,12 @@ function DashboardContent() {
 
   return (
     <div className="min-h-screen h-screen bg-[var(--dash-bg)] text-[var(--dash-text-primary)] flex flex-col md:flex-row transition-colors duration-200 font-sans antialiased overflow-hidden selection:bg-[var(--accent)] selection:text-white">
+      {/* Same Solar Flare environment, moderate expression: the neutral
+          translucent veils above let currents move behind sidebar + content
+          without ever competing with dense product text. */}
+      <SolarFlareCanvas className="fixed inset-0 z-0 opacity-60 dark:opacity-25" />
       {/* ─── Mobile Header ───────────────────────────────────── */}
-      <header className="md:hidden flex items-center justify-between px-5 py-4 border-b border-[var(--dash-divider)] bg-[var(--dash-sidebar-bg)] z-30 shrink-0">
+      <header className="md:hidden flex items-center justify-between px-5 py-4 border-b border-[var(--dash-divider)] bg-[var(--dash-sidebar-bg)] backdrop-blur-xl z-30 shrink-0">
         <Link href="/" className="hover:opacity-85 transition-opacity">
           <SociqLogo variant="full" size="sm" />
         </Link>
@@ -392,7 +397,7 @@ function DashboardContent() {
       {/* ─── Main Command Center Content ─────────────────────── */}
       <main
         ref={mainRef}
-        className="flex-1 flex flex-col overflow-y-auto overflow-x-hidden relative dash-scroll"
+        className="flex-1 flex flex-col overflow-y-auto overflow-x-hidden relative z-10 dash-scroll"
       >
         {/* Mode Confirmation Toast */}
         {modeToast && (

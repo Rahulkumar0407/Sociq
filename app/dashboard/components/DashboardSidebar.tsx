@@ -90,7 +90,7 @@ export default function DashboardSidebar({
       <aside
         className={`
           fixed md:relative z-50 top-0 left-0 h-full w-[240px] shrink-0
-          bg-[var(--dash-sidebar-bg)]
+          bg-[var(--dash-sidebar-bg)] backdrop-blur-xl
           border-r border-[var(--dash-divider)]
           flex flex-col justify-between p-5
           transition-transform duration-300 ease-out

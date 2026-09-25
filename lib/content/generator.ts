@@ -1,11 +1,17 @@
 import type {
   IContentVariant,
+  IContentVariantMap,
   IGenerateContentRequest,
   IGeneratedContentResponse,
   SocialPlatform,
 } from "@/lib/types";
 import type { StorageBackend } from "@/lib/db/backend";
-import { generateLLMResponse, isLLMAvailable } from "@/lib/llm/client";
+import {
+  generateLLMResponse,
+  isLLMAvailable,
+  LLMModelUnavailableError,
+  LLMUnavailableError,
+} from "@/lib/llm/client";
 import {
   buildContentGenerationPrompt,
   CONTENT_GENERATOR_SYSTEM_PROMPT,
@@ -16,6 +22,16 @@ import {
   validateGenerationRequest,
   type ValidatedGeneratedOutput,
 } from "@/lib/content/validator";
+import {
+  retrieveRelevantStories,
+  recentlyUsedStoryIds,
+} from "@/lib/content/stories";
+import { selectHookFormula } from "@/lib/content/hookFormulas";
+import {
+  runQualityGate,
+  buildQualityRewritePrompt,
+  type GateResult,
+} from "@/lib/content/qualityGate";
 import { truncate } from "@/lib/agent/text";
 
 function sanitizeErrorMessage(err: unknown): string {
@@ -192,6 +208,35 @@ export async function generateContentFromIdea(params: {
       instructions: req.generationConfig?.instructions || (persona?.rules?.length ? persona.rules.join("; ") : undefined),
     };
 
+    // LinkedIn Intelligence context: retrieve 1-2 relevant verified stories
+    // (never the whole bank) and select ONE hook structure. Resolved for
+    // both LLM and deterministic paths so metadata stays consistent.
+    let retrievedStories: Awaited<ReturnType<typeof retrieveRelevantStories>> = [];
+    // selectHookFormula always returns a formula (falls back to default).
+    let gateResult: GateResult | null = null;
+    let gateRewrote = false;
+    try {
+      const excluded = await recentlyUsedStoryIds(backend, workspaceId);
+      retrievedStories = await retrieveRelevantStories(
+        backend,
+        workspaceId,
+        {
+          idea: `${req.title || ""} ${req.idea} ${req.description || ""}`,
+          expertise: persona?.expertise,
+          excludeIds: excluded,
+        },
+        2,
+      );
+    } catch {
+      retrievedStories = [];
+    }
+    const hookFormula = selectHookFormula({
+      idea: `${req.title || ""} ${req.idea}`,
+      expertise: persona?.expertise,
+      storyCategories: retrievedStories.map((r) => r.story.category),
+      hookStyle: req.generationConfig?.hookStyle,
+    });
+
     if (isLLMAvailable() && !forceDeterministic) {
       const prompt = buildContentGenerationPrompt({
         idea: req.idea,
@@ -200,6 +245,17 @@ export async function generateContentFromIdea(params: {
         platforms: req.platforms,
         sourceContext: req.sourceContext,
         generationConfig: mergedConfig,
+        stories: retrievedStories.map((r) => ({
+          title: r.story.title,
+          detail: r.story.detail,
+          metrics: r.story.metrics,
+          category: r.story.category,
+        })),
+        hookFormula: {
+          name: hookFormula.name,
+          openingPattern: hookFormula.openingPattern,
+          progression: hookFormula.progression,
+        },
       });
 
       const personaSystemInstruction = persona
@@ -228,9 +284,72 @@ export async function generateContentFromIdea(params: {
         throw new Error(`AI output validation failed: ${outputValidation.error}`);
       }
       generatedOutput = outputValidation.data;
+
+      // Pre-publish quality gate on the LinkedIn variant (first variant
+      // fallback). GOOD DRAFT -> untouched. PROBLEMATIC DRAFT -> one
+      // targeted rewrite, accepted only when strictly better.
+      const gateTarget =
+        generatedOutput.variants.find((v) => v.platform === "linkedin") ??
+        generatedOutput.variants[0];
+      if (gateTarget) {
+        const gateInput = {
+          text: gateTarget.text,
+          platform: gateTarget.platform,
+          idea: req.idea,
+          stories: retrievedStories.map((r) => r.story),
+          hookFormula,
+        };
+        gateResult = runQualityGate(gateInput);
+        if (gateResult.needsRewrite) {
+          try {
+            const rewritePrompt = buildQualityRewritePrompt({
+              text: gateTarget.text,
+              platform: gateTarget.platform,
+              issues: gateResult.issues,
+              voice: mergedConfig.tone,
+            });
+            const rewritten = (await generateLLMResponse(
+              rewritePrompt,
+              personaSystemInstruction,
+              false,
+            )).trim();
+            if (rewritten.length > 20) {
+              const recheck = runQualityGate({ ...gateInput, text: rewritten });
+              const highs = (r: GateResult) =>
+                r.issues.filter((i) => i.severity === "high").length;
+              const mediums = (r: GateResult) =>
+                r.issues.filter((i) => i.severity === "medium").length;
+              if (
+                highs(recheck) < highs(gateResult) ||
+                (highs(recheck) === 0 && mediums(recheck) < mediums(gateResult))
+              ) {
+                gateTarget.text = rewritten;
+                gateTarget.characterCount = rewritten.length;
+                gateResult = recheck;
+                gateRewrote = true;
+              }
+            }
+          } catch (rewriteError) {
+            if (rewriteError instanceof LLMModelUnavailableError) {
+              throw rewriteError;
+            }
+            // Other rewrite failures are best-effort; the original draft stands.
+          }
+        }
+      }
     } else {
       // Fallback deterministic generation for offline/test environments
       generatedOutput = generateDeterministicContent(req.idea, req.title, req.platforms);
+      const gateTarget =
+        generatedOutput.variants.find((v) => v.platform === "linkedin") ??
+        generatedOutput.variants[0];
+      if (gateTarget) {
+        gateResult = runQualityGate({
+          text: gateTarget.text,
+          platform: gateTarget.platform,
+          idea: req.idea,
+        });
+      }
     }
 
     // 5. Update Content to "ready"
@@ -242,11 +361,23 @@ export async function generateContentFromIdea(params: {
         summary: generatedOutput.canonical.summary,
         generationConfig: req.generationConfig,
         generatedAt: new Date().toISOString(),
+        usedStoryIds: retrievedStories
+          .map((r) => r.story._id)
+          .filter((id): id is string => !!id),
+        hookFormulaId: hookFormula?.id,
+        qualityGate: gateResult
+          ? {
+              passed: gateResult.passed,
+              issueCodes: gateResult.issues.map((i) => i.code),
+              rewrote: gateRewrote,
+            }
+          : undefined,
       },
     });
 
     // 6. Create ContentVariants
     const variants: IContentVariant[] = [];
+    const variantMap: IContentVariantMap = {};
     for (const v of generatedOutput.variants) {
       const variant = await backend.createContentVariant(workspaceId, {
         workspaceId,
@@ -259,6 +390,7 @@ export async function generateContentFromIdea(params: {
         metadata: v.metadata,
       });
       variants.push(variant);
+      variantMap[variant.platform] = variant;
     }
 
     // 7. Log completion activity
@@ -278,7 +410,7 @@ export async function generateContentFromIdea(params: {
     return {
       idea,
       content: updatedContent,
-      variants,
+      variants: variantMap,
     };
   } catch (error) {
     const sanitizedError = sanitizeErrorMessage(error);
@@ -305,6 +437,9 @@ export async function generateContentFromIdea(params: {
       },
     });
 
+    if (error instanceof LLMUnavailableError) {
+      throw error;
+    }
     throw new Error(`Content generation failed: ${sanitizedError}`);
   }
 }
