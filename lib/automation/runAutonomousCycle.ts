@@ -57,10 +57,14 @@ export async function executeAutonomousCycleForWorkspace(
       };
     }
 
-    // 3. Check for any scheduled publications that need automated reminder queueing
+    // 3. Recover reminder jobs for scheduled publications whose reminder time
+    //    has passed. The comparison used to be `reminderAt > now`, which
+    //    enqueued reminders for the FUTURE and skipped the ones actually due
+    //    — the exact inverse of the intent, so a due reminder was silently
+    //    dropped until some later cycle happened to notice.
     const duePubs = await store.listPublications(workspaceId, { status: "scheduled" });
     for (const pub of duePubs) {
-      if (pub._id && pub.reminderAt && pub.reminderAt.getTime() > now.getTime()) {
+      if (pub._id && pub.reminderAt && pub.reminderAt.getTime() <= now.getTime()) {
         await enqueueReminderJob(workspaceId, pub._id, pub.reminderAt, store);
       }
     }

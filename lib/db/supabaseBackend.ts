@@ -33,7 +33,7 @@ import type {
   TopicSource,
   TopicStatus,
 } from "@/lib/types";
-import type { CreateUserInput, StorageBackend } from "@/lib/db/backend";
+import { STALE_JOB_LOCK_MS, type CreateUserInput, type StorageBackend } from "@/lib/db/backend";
 
 function requireWorkspaceId(workspaceId: string): string {
   if (!workspaceId?.trim()) {
@@ -239,6 +239,18 @@ interface PublicationRow {
   metadata: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
+  // Columns added by migration 0011_linkedin_production.sql. Optional in the
+  // type because the migration is applied manually and may not be present in
+  // a given environment — see `hasOperationIdColumn`.
+  operation_id?: string | null;
+  timezone?: string | null;
+  started_at?: string | null;
+  next_retry_at?: string | null;
+  last_error_code?: string | null;
+  last_error_message?: string | null;
+  publish_latency_ms?: number | null;
+  external_post_urn?: string | null;
+  permalink?: string | null;
 }
 
 interface PersonaRow {
@@ -488,6 +500,9 @@ function mapPublication(r: PublicationRow): IPublication {
     externalUrl: (r as any).external_url ?? undefined,
     errorMessage: r.error_message ?? undefined,
     attemptCount: r.attempt_count,
+    // Fall back to the JSONB copy when the dedicated column is absent
+    // (migration 0011 not yet applied), so behaviour is identical either way.
+    timezone: r.timezone ?? (r.metadata?.timezone as string | undefined) ?? undefined,
     metadata: r.metadata ?? undefined,
     createdAt: new Date(r.created_at),
     updatedAt: new Date(r.updated_at),
@@ -555,6 +570,38 @@ function fail(context: string, error: { message: string } | null): never {
  */
 export class SupabaseBackend implements StorageBackend {
   constructor(private readonly client: SupabaseClient) {}
+
+  /**
+   * Cached result of "does `publications` have the columns migration 0011
+   * adds?". `null` = not yet probed.
+   *
+   * WHY THIS EXISTS: migration 0011 creates `operation_id` and
+   * `publications_workspace_operation_unique`, but the application never wrote
+   * `operation_id` — everything went to the `metadata` JSONB. A unique index
+   * over a column that is NULL on every row is filtered out by its own
+   * `WHERE operation_id is not null` predicate, so it enforced nothing and
+   * duplicate prevention rested entirely on an in-process check.
+   *
+   * 0011 is applied MANUALLY (agents must never run migrations), so the
+   * column may or may not exist. Rather than assume, probe once and degrade
+   * to the JSONB copy when absent — identical behaviour, no crash.
+   */
+  private hasOperationIdColumn: boolean | null = null;
+
+  private async supportsOperationColumns(): Promise<boolean> {
+    if (this.hasOperationIdColumn !== null) return this.hasOperationIdColumn;
+    try {
+      const { data, error } = await this.client
+        .from("publications")
+        .select("operation_id")
+        .limit(1);
+      // A missing column surfaces as an error, not as an empty result.
+      this.hasOperationIdColumn = !error;
+    } catch {
+      this.hasOperationIdColumn = false;
+    }
+    return this.hasOperationIdColumn;
+  }
 
   async init(): Promise<void> {
     // Connection is stateless (HTTP/PostgREST). Nothing to initialize.
@@ -1292,6 +1339,18 @@ export class SupabaseBackend implements StorageBackend {
       metadata: pub.metadata ?? null,
     };
 
+    // Write the dedicated columns when the schema has them, so the unique
+    // index in migration 0011 has something to enforce. When it does not, the
+    // JSONB copy in `metadata` remains the single source and behaviour is
+    // unchanged.
+    if (await this.supportsOperationColumns()) {
+      const metaOperationId = (pub.metadata as Record<string, unknown> | undefined)?.operationId;
+      if (typeof metaOperationId === "string" && metaOperationId.trim()) {
+        payload.operation_id = metaOperationId.trim();
+      }
+      if (pub.timezone) payload.timezone = pub.timezone;
+    }
+
     const { data, error } = await this.client
       .from("publications")
       .insert(payload)
@@ -1320,6 +1379,7 @@ export class SupabaseBackend implements StorageBackend {
     workspaceId: string,
     id: string,
     update: Omit<Partial<IPublication>, "workspaceId" | "contentVariantId">,
+    options?: { expectedStatus?: PublicationStatus | PublicationStatus[] },
   ): Promise<IPublication> {
     const scoped = requireWorkspaceId(workspaceId);
     const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
@@ -1331,6 +1391,15 @@ export class SupabaseBackend implements StorageBackend {
     if (update.status !== undefined) row.status = update.status;
     if (update.scheduledAt !== undefined)
       row.scheduled_at = update.scheduledAt ? new Date(update.scheduledAt).toISOString() : null;
+    if (update.timezone !== undefined) row.timezone = update.timezone;
+    // Keep the indexed column aligned with the JSONB copy. Only written when
+    // the column exists, so a pre-0011 database is unaffected.
+    if (update.metadata !== undefined) {
+      const metaOperationId = (update.metadata as Record<string, unknown>)?.operationId;
+      if (typeof metaOperationId === "string" && metaOperationId.trim() && (await this.supportsOperationColumns())) {
+        row.operation_id = metaOperationId.trim();
+      }
+    }
     if (update.reminderAt !== undefined)
       row.reminder_at = update.reminderAt ? new Date(update.reminderAt).toISOString() : null;
     if (update.readyAt !== undefined)
@@ -1347,15 +1416,31 @@ export class SupabaseBackend implements StorageBackend {
     if (update.attemptCount !== undefined) row.attempt_count = update.attemptCount;
     if (update.metadata !== undefined) row.metadata = update.metadata;
 
-    const { data, error } = await this.client
+    let query = this.client
       .from("publications")
       .update(row)
       .eq("id", id)
-      .eq("workspace_id", scoped)
-      .select()
-      .single();
-    if (error || !data) fail("updatePublication", error);
-    return mapPublication(data as PublicationRow);
+      .eq("workspace_id", scoped);
+
+    // Compare-and-set. Without this predicate the write is a blind overwrite:
+    // a worker transitioning `scheduled -> publishing` can silently undo a
+    // cancel that landed a moment earlier, and a cancelled post then publishes
+    // anyway. `.select()` returning zero rows is the lost race, not an error.
+    if (options?.expectedStatus) {
+      const allowed = Array.isArray(options.expectedStatus)
+        ? options.expectedStatus
+        : [options.expectedStatus];
+      query = query.in("status", allowed);
+    }
+
+    const { data, error } = await query.select();
+    if (error) fail("updatePublication", error);
+    if (!Array.isArray(data) || data.length === 0) {
+      throw new Error(
+        `updatePublication: no row matched for ${id}. The publication's status changed concurrently; refusing the stale write.`,
+      );
+    }
+    return mapPublication(data[0] as PublicationRow);
   }
 
   async listPublicationsByVariant(
@@ -1403,6 +1488,11 @@ export class SupabaseBackend implements StorageBackend {
     return (data as PublicationRow[]).map(mapPublication);
   }
 
+  /**
+   * Publications whose reminder instant has arrived. Includes `missed`, the
+   * non-terminal state a publication is parked in when its enqueue failed, so
+   * the reminder sweep can adopt it instead of leaving it stranded.
+   */
   async getPublicationsReadyForReminder(
     now: Date,
     workspaceId?: string,
@@ -1411,7 +1501,8 @@ export class SupabaseBackend implements StorageBackend {
     let query = this.client
       .from("publications")
       .select()
-      .eq("status", "scheduled")
+      .in("status", ["scheduled", "missed"])
+      .not("reminder_at", "is", null)
       .lte("reminder_at", iso)
       .order("reminder_at", { ascending: true });
 
@@ -1422,6 +1513,86 @@ export class SupabaseBackend implements StorageBackend {
     const { data, error } = await query;
     if (error) fail("getPublicationsReadyForReminder", error);
     return (data as PublicationRow[]).map(mapPublication);
+  }
+
+  /**
+   * Recovery path. Publications that are due (or overdue) and have no active
+   * execution record. Covers three real failures:
+   *   - the enqueue that follows publication creation failed, leaving a
+   *     scheduled publication with no execution record at all;
+   *   - the worker was down when the schedule came due (a missed schedule);
+   *   - the row is missing the timestamp its own enqueue branch keys on, so
+   *     the branch never matched and nothing was ever armed.
+   *
+   * ALL delivery modes are included. This used to filter
+   * `delivery_mode = 'api'`, which combined with an assisted publication that
+   * had no reminder_at to make assisted posts invisible to every worker path:
+   * they stayed `scheduled` indefinitely. The active-job check below uses the
+   * job type the delivery mode is actually driven by.
+   */
+  async listPublicationsDueForPublish(
+    now: Date,
+    workspaceId?: string,
+  ): Promise<IPublication[]> {
+    const iso = now.toISOString();
+    let query = this.client
+      .from("publications")
+      .select()
+      .in("status", ["scheduled", "missed"])
+      .not("scheduled_at", "is", null)
+      .lte("scheduled_at", iso)
+      .order("scheduled_at", { ascending: true })
+      .limit(200);
+    if (workspaceId) query = query.eq("workspace_id", workspaceId);
+
+    const { data, error } = await query;
+    if (error) fail("listPublicationsDueForPublish", error);
+    const rows = (data as PublicationRow[]).map(mapPublication);
+
+    // Exactly-one-execution-record: drop anything already owned by a live job.
+    // Checked in memory because the partial unique index only guards inserts,
+    // not this read.
+    const out: IPublication[] = [];
+    for (const pub of rows) {
+      if (!pub._id) continue;
+      const jobType = pub.deliveryMode === "assisted" ? "reminder" : "publish";
+      const active = await this.hasActiveJobForPublication(pub.workspaceId, pub._id, jobType);
+      if (!active) out.push(pub);
+    }
+    return out;
+  }
+
+  async getActiveJobsForPublication(
+    workspaceId: string,
+    publicationId: string,
+  ): Promise<IAutomationJob[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { data, error } = await this.client
+      .from("automation_jobs")
+      .select()
+      .eq("workspace_id", scoped)
+      .eq("publication_id", publicationId)
+      .in("status", ["queued", "processing"]);
+    if (error) fail("getActiveJobsForPublication", error);
+    return (data as AutomationJobRow[]).map(mapAutomationJob);
+  }
+
+  async hasActiveJobForPublication(
+    workspaceId: string,
+    publicationId: string,
+    jobType: JobType,
+  ): Promise<boolean> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { data, error } = await this.client
+      .from("automation_jobs")
+      .select("id")
+      .eq("workspace_id", scoped)
+      .eq("publication_id", publicationId)
+      .eq("job_type", jobType)
+      .in("status", ["queued", "processing"])
+      .limit(1);
+    if (error) fail("hasActiveJobForPublication", error);
+    return Array.isArray(data) && data.length > 0;
   }
 
   /* --------------------------------------------------------------------------
@@ -1753,34 +1924,55 @@ export class SupabaseBackend implements StorageBackend {
     workerId: string,
     batchSize = 10,
     workspaceId?: string,
+    jobTypes?: JobType[],
   ): Promise<IAutomationJob[]> {
-    // 1. Try atomic PostgreSQL stored procedure with FOR UPDATE SKIP LOCKED
+    // 1. Try atomic PostgreSQL stored procedure with FOR UPDATE SKIP LOCKED.
+    //    This is the authoritative claim: a single UPDATE ... RETURNING whose
+    //    CTE holds row locks for the whole statement, so two concurrent
+    //    workers cannot select the same row.
     try {
       const { data, error } = await this.client.rpc("claim_automation_jobs", {
         p_worker_id: workerId,
         p_batch_size: batchSize,
         p_workspace_id: workspaceId || null,
+        // Filtered by type so a dispatcher that cannot service a type never
+        // steals it. Ignored by the pre-migration RPC signature.
+        p_job_types: jobTypes && jobTypes.length > 0 ? jobTypes : null,
       });
 
       if (!error && Array.isArray(data)) {
-        return (data as AutomationJobRow[]).map(mapAutomationJob);
+        const rows = data as AutomationJobRow[];
+        if (!jobTypes || jobTypes.length === 0) {
+          return rows.map(mapAutomationJob);
+        }
+        // The installed RPC may predate p_job_types and ignore it, so the
+        // filter is re-applied here rather than trusted.
+        return rows.filter((r) => jobTypes.includes(r.job_type as JobType)).map(mapAutomationJob);
       }
     } catch {
       // Fall through to fallback query
     }
 
-    // 2. Fallback query if RPC is not available in local test environment
-    const nowIso = new Date().toISOString();
+    // 2. Fallback when the RPC is unavailable (local/test environments).
+    //    Mirrors the RPC's due predicate INCLUDING stale-lock recovery — the
+    //    old fallback only looked at `queued`, so a job stranded in
+    //    `processing` by a crashed worker was never reclaimed when the RPC
+    //    could not resolve.
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const staleBeforeIso = new Date(now.getTime() - STALE_JOB_LOCK_MS).toISOString();
     let query = this.client
       .from("automation_jobs")
       .select()
-      .eq("status", "queued")
-      .lte("run_at", nowIso)
+      .or(`and(status.eq.queued,run_at.lte.${nowIso}),and(status.eq.processing,locked_at.lt.${staleBeforeIso})`)
       .order("run_at", { ascending: true })
       .limit(batchSize);
 
     if (workspaceId) {
       query = query.eq("workspace_id", workspaceId);
+    }
+    if (jobTypes && jobTypes.length > 0) {
+      query = query.in("job_type", jobTypes);
     }
 
     const { data: candidates, error: findErr } = await query;
@@ -1789,7 +1981,15 @@ export class SupabaseBackend implements StorageBackend {
 
     const claimed: IAutomationJob[] = [];
     for (const c of candidates as AutomationJobRow[]) {
-      const { data: updated, error: claimErr } = await this.client
+      // P0 §10: the fallback used to guard every claim with
+      // `.eq("status", "queued")`, so a stale `processing` row was selected
+      // above and then matched zero rows here — a crashed worker's job was
+      // NEVER reclaimed when the RPC was unavailable. Guard per candidate
+      // state instead, re-checking the lease at write time so a lock another
+      // worker legitimately refreshed in the meantime is not stolen.
+      const isStaleCandidate =
+        (c.status as string) === "processing" && c.locked_at && c.locked_at < staleBeforeIso;
+      let claimQuery = this.client
         .from("automation_jobs")
         .update({
           status: "processing",
@@ -1799,22 +1999,25 @@ export class SupabaseBackend implements StorageBackend {
           attempts: (c.attempts || 0) + 1,
           updated_at: nowIso,
         })
-        .eq("id", c.id)
-        .eq("status", "queued") // Optimistic lock guard
-        .select()
-        .single();
+        .eq("id", c.id);
+      claimQuery = isStaleCandidate
+        ? claimQuery.eq("status", "processing").lt("locked_at", staleBeforeIso)
+        : claimQuery.eq("status", "queued");
+      const { data: updated, error: claimErr } = await claimQuery.select();
 
-      if (!claimErr && updated) {
-        claimed.push(mapAutomationJob(updated as AutomationJobRow));
+      // `.single()` would ERROR on the zero-row case, silently hiding the
+      // lost race. `.select()` + length check distinguishes the two outcomes.
+      if (!claimErr && Array.isArray(updated) && updated.length > 0) {
+        claimed.push(mapAutomationJob(updated[0] as AutomationJobRow));
       }
     }
 
     return claimed;
   }
 
-  async completeAutomationJob(jobId: string): Promise<IAutomationJob> {
+  async completeAutomationJob(jobId: string, workerId?: string): Promise<IAutomationJob> {
     const nowIso = new Date().toISOString();
-    const { data, error } = await this.client
+    let query = this.client
       .from("automation_jobs")
       .update({
         status: "completed",
@@ -1823,12 +2026,18 @@ export class SupabaseBackend implements StorageBackend {
         locked_by: null,
         updated_at: nowIso,
       })
-      .eq("id", jobId)
-      .select()
-      .single();
+      .eq("id", jobId);
 
-    if (error || !data) fail("completeAutomationJob", error);
-    return mapAutomationJob(data as AutomationJobRow);
+    // Lock guard: a worker may only complete a job it still holds, so a slow
+    // worker cannot mark a job done that a faster one already redelivered.
+    if (workerId) query = query.eq("locked_by", workerId);
+
+    const { data, error } = await query.select();
+    if (error) fail("completeAutomationJob", error);
+    if (!Array.isArray(data) || data.length === 0) {
+      throw new Error(`completeAutomationJob: job ${jobId} is not held by ${workerId || "this worker"}.`);
+    }
+    return mapAutomationJob(data[0] as AutomationJobRow);
   }
 
   async failAutomationJob(
@@ -1836,11 +2045,12 @@ export class SupabaseBackend implements StorageBackend {
     errorMsg: string,
     nextRunAt?: Date,
     isDeadLetter = false,
+    workerId?: string,
   ): Promise<IAutomationJob> {
     const nowIso = new Date().toISOString();
     const status: JobStatus = isDeadLetter ? "dead_letter" : "queued";
 
-    const { data, error } = await this.client
+    let query = this.client
       .from("automation_jobs")
       .update({
         status,
@@ -1851,12 +2061,18 @@ export class SupabaseBackend implements StorageBackend {
         locked_by: null,
         updated_at: nowIso,
       })
-      .eq("id", jobId)
-      .select()
-      .single();
+      .eq("id", jobId);
 
-    if (error || !data) fail("failAutomationJob", error);
-    return mapAutomationJob(data as AutomationJobRow);
+    // Lock guard: only the holder may fail (or dead-letter) the job, so a
+    // slow worker cannot kill a job another worker has already rescheduled.
+    if (workerId) query = query.eq("locked_by", workerId);
+
+    const { data, error } = await query.select();
+    if (error) fail("failAutomationJob", error);
+    if (!Array.isArray(data) || data.length === 0) {
+      throw new Error(`failAutomationJob: job ${jobId} is not held by ${workerId || "this worker"}.`);
+    }
+    return mapAutomationJob(data[0] as AutomationJobRow);
   }
 
   async getAutomationJob(workspaceId: string, jobId: string): Promise<IAutomationJob | null> {
@@ -1907,10 +2123,15 @@ export class SupabaseBackend implements StorageBackend {
     if (error) fail("cancelAutomationJobsForPublication", error);
   }
 
-  async updateAutomationJobTiming(workspaceId: string, publicationId: string, newRunAt: Date): Promise<void> {
+  async updateAutomationJobTiming(
+    workspaceId: string,
+    publicationId: string,
+    newRunAt: Date,
+    jobType?: JobType,
+  ): Promise<void> {
     const scoped = requireWorkspaceId(workspaceId);
     const nowIso = new Date().toISOString();
-    const { error } = await this.client
+    let query = this.client
       .from("automation_jobs")
       .update({
         run_at: newRunAt.toISOString(),
@@ -1920,6 +2141,12 @@ export class SupabaseBackend implements StorageBackend {
       .eq("publication_id", publicationId)
       .in("status", ["queued", "processing"]);
 
+    // Without a job_type filter, rescheduling the publish time also drags the
+    // REMINDER job along, which silently suppresses the reminder the user
+    // asked to keep.
+    if (jobType) query = query.eq("job_type", jobType);
+
+    const { error } = await query;
     if (error) fail("updateAutomationJobTiming", error);
   }
 
@@ -2192,6 +2419,15 @@ export class SupabaseBackend implements StorageBackend {
       if (update.status !== undefined) updateRow.status = update.status;
       if (update.publishingSupported !== undefined) updateRow.publishing_supported = update.publishingSupported;
       if (update.metadata !== undefined) updateRow.metadata = update.metadata;
+      if (update.encryptedAccessToken !== undefined)
+        updateRow.encrypted_access_token = update.encryptedAccessToken;
+      if (update.encryptedRefreshToken !== undefined)
+        updateRow.encrypted_refresh_token = update.encryptedRefreshToken || null;
+      if (update.tokenExpiresAt !== undefined)
+        updateRow.token_expires_at = update.tokenExpiresAt
+          ? new Date(update.tokenExpiresAt as unknown as string | Date).toISOString()
+          : null;
+      if (update.scopes !== undefined) updateRow.scopes = update.scopes;
 
       const { data, error } = await this.client
         .from("social_accounts")
@@ -2208,18 +2444,32 @@ export class SupabaseBackend implements StorageBackend {
 
       if (data) {
         const r = data as Record<string, unknown>;
+        const username = r.username as string | undefined;
+        const accountName = r.account_name as string | undefined;
         return {
           _id: r.id as string,
           workspaceId: r.workspace_id as string,
           platform: r.platform as SocialPlatform,
-          accountHandle: r.account_handle as string,
-          displayName: (r.display_name as string) || (r.account_handle as string),
-          avatarUrl: r.avatar_url as string | undefined,
+          accountHandle:
+            (username
+              ? String(username).startsWith("@")
+                ? String(username)
+                : `@${username}`
+              : accountName) || "@unknown",
+          displayName: accountName || username || "Unknown",
+          accountId: (r.account_id as string) || undefined,
+          accountName: accountName || undefined,
+          username: username || undefined,
+          avatarUrl: (r.avatar_url as string) || undefined,
           isActive: Boolean(r.is_active),
           status: (r.status as import("@/lib/types").SocialAccountStatus) || "connected",
           publishingSupported: Boolean(r.publishing_supported ?? true),
-          connectedAt: r.connected_at ? new Date(r.connected_at as string) : undefined,
-          lastSyncedAt: r.last_synced_at ? new Date(r.last_synced_at as string) : undefined,
+          scopes: (r.scopes as string[]) || undefined,
+          encryptedAccessToken: (r.encrypted_access_token as string) || undefined,
+          encryptedRefreshToken: (r.encrypted_refresh_token as string) || undefined,
+          tokenExpiresAt: r.token_expires_at ? new Date(r.token_expires_at as string) : undefined,
+          connectedAt: r.created_at ? new Date(r.created_at as string) : undefined,
+          lastSyncedAt: r.updated_at ? new Date(r.updated_at as string) : undefined,
           metadata: r.metadata as Record<string, unknown> | undefined,
           createdAt: r.created_at ? new Date(r.created_at as string) : undefined,
           updatedAt: r.updated_at ? new Date(r.updated_at as string) : undefined,

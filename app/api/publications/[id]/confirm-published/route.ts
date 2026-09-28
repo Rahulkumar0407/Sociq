@@ -48,6 +48,20 @@ export async function POST(
       userPublishedAt: now,
     });
 
+    // Cancel the pending job. This route is ALSO the human resolution path for
+    // a publication parked in `reconciling` ("I published this myself"), so
+    // leaving a queued publish job behind would let the worker re-send it and
+    // create the duplicate the user just avoided by publishing manually. The
+    // cancel route already did this; confirm-published did not.
+    try {
+      await store.cancelAutomationJobsForPublication(workspaceId, id);
+    } catch (err) {
+      console.error(
+        `[confirm-published] publication ${id} confirmed but its jobs could not be cancelled:`,
+        err,
+      );
+    }
+
     // Log publication confirmation activity
     await store.saveActivity(workspaceId, {
       workspaceId,

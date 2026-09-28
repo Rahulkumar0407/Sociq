@@ -19,6 +19,7 @@ import type {
   IUser,
   IWorkspace,
   IWorkspaceInterest,
+  JobType,
   PublicationStatus,
   SocialPlatform,
   TopicStatus,
@@ -27,6 +28,23 @@ import type {
 /** Input for creating a profile/user. `_id` may be provided to bind the record
  * to an existing Supabase auth.users id (profiles.id === auth.users.id). */
 export type CreateUserInput = Omit<IUser, "createdAt" | "updatedAt">;
+
+/**
+ * Lease length for a claimed automation job. A job left in `processing` for
+ * longer than this is considered abandoned (the worker crashed or was killed)
+ * and may be re-claimed.
+ *
+ * Lives here, in the contract module, because THREE implementations must agree
+ * on the value: the SQL `claim_automation_jobs` RPC, the Supabase JS fallback,
+ * and the in-memory store. When they drift, behaviour depends on which code
+ * path happens to run — which is exactly the class of bug this pass is fixing.
+ * Migration 0012 redefines the RPC with `interval '15 minutes'`; the constant
+ * and the SQL must be changed together or behaviour depends on which code path
+ * runs. 15 minutes (not 10) because the LinkedIn publish call is now hard
+ * bounded at 30s, so a lease can only be reached by a genuinely dead worker —
+ * and a FALSE reclaim is what duplicates a post.
+ */
+export const STALE_JOB_LOCK_MS = 15 * 60 * 1000;
 
 export interface StorageBackend {
   init(): Promise<void>;
@@ -166,6 +184,15 @@ export interface StorageBackend {
     workspaceId: string,
     id: string,
     update: Omit<Partial<IPublication>, "workspaceId" | "contentVariantId">,
+    /**
+     * Compare-and-set guard. When provided, the write only applies if the
+     * stored status is in this list. This is what stops a worker's
+     * `scheduled -> publishing` write from clobbering a cancel that landed
+     * microseconds earlier (a cancelled post must never publish).
+     * Implementations return the row, or throw / return null on conflict —
+     * callers must treat "not applied" as a lost race, not as success.
+     */
+    options?: { expectedStatus?: PublicationStatus | PublicationStatus[] },
   ): Promise<IPublication>;
   listPublicationsByVariant(
     workspaceId: string,
@@ -183,6 +210,33 @@ export interface StorageBackend {
     now: Date,
     workspaceId?: string,
   ): Promise<IPublication[]>;
+  /**
+   * API-delivery publications whose scheduled time has arrived and which have
+   * no active job. This is the recovery path: it re-adopts publications whose
+   * enqueue failed at creation, and publications whose worker was down when
+   * the schedule came due (missed schedules). Never discards them.
+   */
+  listPublicationsDueForPublish(
+    now: Date,
+    workspaceId?: string,
+  ): Promise<IPublication[]>;
+  /**
+   * Active (queued/processing) jobs for a publication, for the same
+   * de-duplication purpose.
+   */
+  getActiveJobsForPublication(
+    workspaceId: string,
+    publicationId: string,
+  ): Promise<IAutomationJob[]>;
+  /**
+   * True when a job of this type already exists for the publication in an
+   * active state. Used to enforce "exactly one execution record".
+   */
+  hasActiveJobForPublication(
+    workspaceId: string,
+    publicationId: string,
+    jobType: JobType,
+  ): Promise<boolean>;
 
   /* --------------------------------------------------------------------------
      PERSONA & WORKSPACE INTERESTS (Phase 1)
@@ -234,18 +288,37 @@ export interface StorageBackend {
     workerId: string,
     batchSize?: number,
     workspaceId?: string,
+    /** Restrict claiming to these job types. Used so a dispatcher that cannot
+     *  handle a type never steals it. */
+    jobTypes?: JobType[],
   ): Promise<IAutomationJob[]>;
-  completeAutomationJob(jobId: string): Promise<IAutomationJob>;
+  /**
+   * `workerId` is REQUIRED. A worker must only be able to complete or fail a
+   * job it currently holds the lock on; otherwise a slow worker's job can be
+   * marked done (or dead-lettered) by a different worker mid-flight.
+   */
+  completeAutomationJob(jobId: string, workerId?: string): Promise<IAutomationJob>;
   failAutomationJob(
     jobId: string,
     error: string,
     nextRunAt?: Date,
     isDeadLetter?: boolean,
+    workerId?: string,
   ): Promise<IAutomationJob>;
   getAutomationJob(workspaceId: string, jobId: string): Promise<IAutomationJob | null>;
   getActiveAutonomousJob(workspaceId: string): Promise<IAutomationJob | null>;
   cancelAutomationJobsForPublication(workspaceId: string, publicationId: string): Promise<void>;
-  updateAutomationJobTiming(workspaceId: string, publicationId: string, newRunAt: Date): Promise<void>;
+  /**
+   * Move the existing execution record for a publication to a new time.
+   * `jobType` scopes the move: without it a reschedule also drags the
+   * REMINDER job along and silently suppresses the reminder.
+   */
+  updateAutomationJobTiming(
+    workspaceId: string,
+    publicationId: string,
+    newRunAt: Date,
+    jobType?: JobType,
+  ): Promise<void>;
   getAutomationStats(workspaceId: string): Promise<IAutomationStats>;
   setWorkspaceAutomationMode(
     workspaceId: string,

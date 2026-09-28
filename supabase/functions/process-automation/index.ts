@@ -108,10 +108,27 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // 4. Atomically claim queued jobs using PostgreSQL stored procedure
+    // 4. Atomically claim queued jobs using PostgreSQL stored procedure.
+    //
+    // CRITICAL FIX: this function has branches for `reminder`,
+    // `notification` and `autonomous_cycle` and NONE for `publish`. It used to
+    // claim every job type, so a claimed `publish` job fell straight through
+    // to "mark completed" at the bottom of the loop — the job was marked done
+    // and the post was NEVER published. Scheduled publishing was silently dead
+    // on this path.
+    //
+    // Two independent guards, because the first depends on a migration having
+    // been applied:
+    //   (a) ask the RPC for only the types this function can service
+    //       (needs migration 0012's `p_job_types` parameter);
+    //   (b) re-check the type after claiming and RELEASE anything else back to
+    //       `queued` rather than completing it.
+    // Guard (b) alone is enough to fix the bug; (a) avoids the churn.
+    const HANDLED_JOB_TYPES = ["reminder", "notification", "autonomous_cycle"];
     const { data: claimed, error: claimErr } = await supabase.rpc("claim_automation_jobs", {
       p_worker_id: workerId,
       p_batch_size: 10,
+      p_job_types: HANDLED_JOB_TYPES,
     });
 
     if (claimErr) {
@@ -208,6 +225,28 @@ Deno.serve(async (req: Request) => {
             .from("agent_state")
             .update({ last_run_at: nowIso, updated_at: nowIso })
             .eq("workspace_id", job.workspace_id);
+        }
+
+        // Guard (b): a job type this function cannot service must be put back
+        // on the queue untouched, NOT marked completed. The app dispatcher
+        // (/api/cron/publish) owns publishing, and it checks publication status
+        // before sending, so re-queueing is safe.
+        if (!HANDLED_JOB_TYPES.includes(job.job_type)) {
+          await supabase
+            .from("automation_jobs")
+            .update({
+              status: "queued",
+              locked_at: null,
+              locked_by: null,
+              started_at: null,
+              // Undo the attempt this claim consumed, so releasing does not
+              // burn one of the job's retry budgets.
+              attempts: Math.max(0, (job.attempts || 1) - 1),
+              last_error: `released by process-automation: job type '${job.job_type}' is not handled here`,
+              updated_at: nowIso,
+            })
+            .eq("id", job.id);
+          continue;
         }
 
         // Mark completed

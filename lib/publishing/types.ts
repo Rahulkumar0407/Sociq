@@ -26,7 +26,16 @@ export interface PublishResult {
   platform: SocialPlatform;
   publishedAt: Date;
   externalPostId?: string;
+  /** Canonical LinkedIn URN (e.g. urn:li:share:... / urn:li:post:...). */
+  externalPostUrn?: string;
   externalUrl?: string;
+  /** Usable permalink (https://www.linkedin.com/feed/update/...). */
+  permalink?: string;
+  errorCode?: string;
+  retryable?: boolean;
+  verified?: boolean;
+  operationId?: string;
+  latencyMs?: number;
   error?: {
     code: string;
     message: string;

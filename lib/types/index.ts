@@ -33,6 +33,10 @@ export type ActivityEvent =
   | "publication_api_published"
   | "publication_publish_failed"
   | "publication_retry_scheduled"
+  /** A due publication with no active job was re-adopted (missed schedule / failed enqueue). */
+  | "publication_recovered"
+  /** A scheduled publish was not executed; the browser is not responsible for it. */
+  | "publication_missed"
   | "notification_sent"
   | "user_published"
   | "publication_confirmed"
@@ -291,6 +295,7 @@ export type PublicationStatus =
   | "cancelled"
   | "queued"
   | "publishing"
+  | "reconciling"
   | "published"
   | "failed";
 
@@ -308,15 +313,30 @@ export interface IPublication {
   status: PublicationStatus;
   deliveryMode?: DeliveryMode;
   scheduledAt?: Date;
-  reminderAt?: Date;
-  readyAt?: Date;
-  publishedAt?: Date;
-  userPublishedAt?: Date;
-  cancelledAt?: Date;
+  /**
+   * IANA zone the schedule was entered in (e.g. "Europe/London"), or "UTC"
+   * for an absolute instant. `scheduledAt` is always the canonical absolute
+   * instant the engine compares; this records the user's INTENT so the entry
+   * can be audited and re-displayed, and so a naive local value is never
+   * silently reinterpreted in the server's zone.
+   */
+  timezone?: string;
+  reminderAt?: Date | null;
+  /**
+   * Explicitly nullable so a value can be CLEARED. `undefined` means "leave
+   * alone" in every storage backend, so passing `undefined` to clear a field
+   * silently does nothing — which is how a rescheduled publication kept a
+   * stale `readyAt`.
+   */
+  readyAt?: Date | null;
+  publishedAt?: Date | null;
+  userPublishedAt?: Date | null;
+  cancelledAt?: Date | null;
   socialAccountId?: string;
   externalPostId?: string;
   externalUrl?: string;
-  errorMessage?: string;
+  /** Nullable so a resolved error can be cleared. See `readyAt`. */
+  errorMessage?: string | null;
   attemptCount?: number;
   metadata?: Record<string, unknown>;
   createdAt?: Date;

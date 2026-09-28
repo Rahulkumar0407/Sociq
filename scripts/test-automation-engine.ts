@@ -96,19 +96,30 @@ async function main() {
   // ─── 4. Exponential Backoff Calculation & Retries ──────────
   console.log("4. Testing Exponential Backoff Calculation & Retries...");
 
-  // Verify backoff ladder: 60s, 300s, 900s, 1800s, dead letter
-  const r1 = calculateNextRetry(1, 5, new Date(1000000));
+  // Verify backoff ladder: 60s, 300s, 900s, 1800s, dead letter.
+  //
+  // `calculateNextRetry` applies FULL JITTER (50-100% of the base delay) so
+  // concurrent failures do not retry in lockstep against rate limits. These
+  // assertions therefore pin `jitterSeed: 1` (the 100% end of the range) to
+  // get the base value. Without the seed this test asserted 60s against a
+  // function that returns 30-60s, so it failed most runs.
+  const r1 = calculateNextRetry(1, 5, new Date(1000000), 1);
   assert(r1.isDeadLetter === false, "Attempt 1 is not dead letter");
   assert(r1.delaySeconds === 60, "Attempt 1 retry delay is 60s (1 min)");
 
-  const r2 = calculateNextRetry(2, 5, new Date(1000000));
+  const r2 = calculateNextRetry(2, 5, new Date(1000000), 1);
   assert(r2.delaySeconds === 300, "Attempt 2 retry delay is 300s (5 min)");
 
-  const r3 = calculateNextRetry(3, 5, new Date(1000000));
+  const r3 = calculateNextRetry(3, 5, new Date(1000000), 1);
   assert(r3.delaySeconds === 900, "Attempt 3 retry delay is 900s (15 min)");
 
-  const r4 = calculateNextRetry(4, 5, new Date(1000000));
+  const r4 = calculateNextRetry(4, 5, new Date(1000000), 1);
   assert(r4.delaySeconds === 1800, "Attempt 4 retry delay is 1800s (30 min)");
+
+  // Jitter must actually shorten the delay (the 50% floor), which is the
+  // property the ladder above pins the top of.
+  const jittered = calculateNextRetry(1, 5, new Date(1000000), 0);
+  assert(jittered.delaySeconds === 30, "Full jitter floors at 50% of the base delay");
 
   const r5 = calculateNextRetry(5, 5, new Date(1000000));
   assert(r5.isDeadLetter === true, "Attempt 5 (maxAttempts) transitions to dead letter");

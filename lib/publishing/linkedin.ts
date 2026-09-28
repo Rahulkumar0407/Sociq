@@ -1,123 +1,172 @@
 import { DeliveryMode, SocialPlatform } from "@/lib/types";
-import { decryptSecret } from "@/lib/security/encryption";
 import { PublishInput, PublishResult, SocialPublisher } from "./types";
+import {
+  buildLinkedInHeaders,
+  buildLinkedInPermalink,
+  classifyLinkedInStatus,
+  extractPostUrnFromHeaders,
+  LINKEDIN_POSTS_ENDPOINT,
+  verifyLinkedInPost,
+} from "@/lib/social/linkedin/client";
+import { resolveAuthorUrn } from "@/lib/social/linkedin/identity";
+import {
+  LinkedInTokenError,
+  getValidLinkedInAccessToken,
+} from "@/lib/social/linkedin/tokens";
+import { getOperationId } from "@/lib/publication/idempotency";
+import {
+  DEFAULT_PUBLISH_TIMEOUT_MS,
+  ProviderTimeoutError,
+  fetchWithHardTimeout,
+} from "@/lib/publishing/http";
 
 export interface LinkedInPublisherOptions {
   apiBaseUrl?: string;
   fetchFn?: typeof fetch;
+  /**
+   * Hard ceiling on the publish call. Bounded because an unbounded fetch can
+   * hold the job lock until the 10-minute stale-lock reclaim fires, at which
+   * point a second worker re-sends the post and LinkedIn gets two copies.
+   */
+  timeoutMs?: number;
+  /** Injected token store (defaults to a no-op that skips rotation). */
+  tokenStore?: {
+    updateSocialAccount?: (
+      workspaceId: string,
+      id: string,
+      update: Record<string, unknown>,
+    ) => Promise<unknown>;
+  };
 }
 
+export const LINKEDIN_CHAR_LIMIT = 3000;
+
+function fail(
+  code: string,
+  message: string,
+  retryable: boolean,
+  operationId?: string,
+  rawError?: unknown,
+): PublishResult {
+  return {
+    success: false,
+    platform: "linkedin",
+    publishedAt: new Date(),
+    errorCode: code,
+    retryable,
+    operationId,
+    error: { code, message, retryable, rawError },
+  };
+}
+
+/**
+ * Production LinkedIn publisher around POST /rest/posts (member text posts, P0).
+ *
+ * Server-side inputs only: the caller passes a workspace-scoped `account`
+ * loaded from encrypted storage. Author identity is resolved server-side and
+ * never trusted from client bodies.
+ */
 export class LinkedInPublisher implements SocialPublisher {
   readonly platform: SocialPlatform = "linkedin";
   readonly deliveryMode: DeliveryMode = "api";
-  private apiBaseUrl: string;
+  private endpoint: string;
   private fetchFn: typeof fetch;
+  private timeoutMs: number;
+  private tokenStore: LinkedInPublisherOptions["tokenStore"];
 
   constructor(options?: LinkedInPublisherOptions) {
-    this.apiBaseUrl = options?.apiBaseUrl || process.env.LINKEDIN_API_BASE_URL || "https://api.linkedin.com";
+    const base = (options?.apiBaseUrl || process.env.LINKEDIN_API_BASE_URL || "").trim();
+    this.endpoint = base
+      ? `${base.replace(/\/$/, "")}/rest/posts`
+      : LINKEDIN_POSTS_ENDPOINT;
     this.fetchFn = options?.fetchFn || fetch;
+    this.timeoutMs = options?.timeoutMs ?? DEFAULT_PUBLISH_TIMEOUT_MS;
+    this.tokenStore = options?.tokenStore;
   }
 
   async publish(input: PublishInput): Promise<PublishResult> {
-    const { content, account, media } = input;
+    const started = Date.now();
+    const { content, account, media, workspaceId } = input;
+    const operationId =
+      input.idempotencyKey || getOperationId({ _id: input.publicationId, metadata: input.metadata });
 
-    // 1. Validation: Content presence and length
+    // 1. Text validation (deterministic — no LLM).
     if (!content || !content.trim()) {
-      return {
-        success: false,
-        platform: this.platform,
-        publishedAt: new Date(),
-        error: {
-          code: "VALIDATION_FAILED",
-          message: "LinkedIn post content cannot be empty.",
-          retryable: false,
-        },
-      };
+      return fail(
+        "VALIDATION_FAILED",
+        "LinkedIn post content cannot be empty.",
+        false,
+        operationId,
+      );
+    }
+    if (content.length > LINKEDIN_CHAR_LIMIT) {
+      return fail(
+        "CONTENT_TOO_LONG",
+        `Content exceeds LinkedIn's 3,000 character limit (current: ${content.length}).`,
+        false,
+        operationId,
+      );
     }
 
-    if (content.length > 3000) {
-      return {
-        success: false,
-        platform: this.platform,
-        publishedAt: new Date(),
-        error: {
-          code: "CONTENT_TOO_LONG",
-          message: `Content exceeds LinkedIn's 3,000 character limit (current: ${content.length}).`,
-          retryable: false,
-        },
-      };
-    }
-
-    // 2. Validation: Media check
+    // 2. P0 supports TEXT only. Media paths are intentionally rejected with a
+    // clear message until the Images/Videos adapters land (P1) — never silently dropped.
     if (media && media.items.length > 0) {
-      // Validate supported media types
-      for (const item of media.items) {
-        if (!["image", "video"].includes(item.type)) {
-          return {
-            success: false,
-            platform: this.platform,
-            publishedAt: new Date(),
-            error: {
-              code: "UNSUPPORTED_MEDIA",
-              message: `LinkedIn does not support media type: ${item.type}.`,
-              retryable: false,
-            },
-          };
-        }
+      const unsupported = media.items.find((i) => i.type !== "image" && i.type !== "video");
+      if (unsupported) {
+        return fail(
+          "UNSUPPORTED_MEDIA",
+          "This media type is not yet supported for LinkedIn publishing. Text-only publishing is available.",
+          false,
+          operationId,
+        );
       }
+      return fail(
+        "MEDIA_NOT_YET_SUPPORTED",
+        "LinkedIn image/video publishing is not enabled yet. Please publish text for now.",
+        false,
+        operationId,
+      );
     }
 
-    // 3. Token Decryption
+    // 3. Resolve a valid access token through the single token service
+    // (expiry window + refresh + race-safe rotation).
     let accessToken: string;
     try {
-      if (!account.encryptedAccessToken) {
-        return {
-          success: false,
-          platform: this.platform,
-          publishedAt: new Date(),
-          error: {
-            code: "MISSING_TOKEN",
-            message: "No access token configured for this LinkedIn account. Please reconnect.",
-            retryable: false,
-          },
-        };
+      const store = this.tokenStore ?? {
+        updateSocialAccount: async () => undefined,
+      };
+      const res = await getValidLinkedInAccessToken(
+        store as never,
+        workspaceId,
+        account,
+        { fetchFn: this.fetchFn },
+      );
+      accessToken = res.accessToken;
+    } catch (err) {
+      if (err instanceof LinkedInTokenError) {
+        return fail(err.code, err.message, err.retryable, operationId);
       }
-      accessToken = decryptSecret(account.encryptedAccessToken);
-    } catch (err: any) {
-      return {
-        success: false,
-        platform: this.platform,
-        publishedAt: new Date(),
-        error: {
-          code: "AUTH_DECRYPTION_FAILED",
-          message: "Failed to decrypt LinkedIn credentials. Please reconnect your account.",
-          retryable: false,
-          rawError: err.message,
-        },
-      };
+      return fail(
+        "MISSING_TOKEN",
+        "LinkedIn needs to be reconnected.",
+        false,
+        operationId,
+      );
     }
 
-    // 4. Check token expiration
-    if (account.tokenExpiresAt && new Date(account.tokenExpiresAt) < new Date()) {
-      return {
-        success: false,
-        platform: this.platform,
-        publishedAt: new Date(),
-        error: {
-          code: "TOKEN_EXPIRED",
-          message: "LinkedIn access token has expired. Please reconnect your account.",
-          retryable: false,
-        },
-      };
+    // 4. Canonical author identity (server-side, never from client body).
+    let authorUrn: string;
+    try {
+      authorUrn = resolveAuthorUrn(account);
+    } catch {
+      return fail(
+        "MISSING_AUTHOR_IDENTITY",
+        "LinkedIn needs to be reconnected.",
+        false,
+        operationId,
+      );
     }
 
-    // 5. Build author URN
-    // If account.accountId is an integer or string without URN prefix, prepend urn:li:person:
-    const authorUrn = account.accountId?.startsWith("urn:li:")
-      ? account.accountId
-      : `urn:li:person:${account.accountId || account.username}`;
-
-    // 6. Build request payload according to LinkedIn REST Community Management API
     const payload: Record<string, unknown> = {
       author: authorUrn,
       commentary: content,
@@ -131,112 +180,91 @@ export class LinkedInPublisher implements SocialPublisher {
       isReshareDisabledByAuthor: false,
     };
 
-    const endpoint = `${this.apiBaseUrl}/rest/posts`;
-
     try {
-      const response = await this.fetchFn(endpoint, {
-        method: "POST",
-        headers: {
-          "LinkedIn-Version": process.env.LINKEDIN_API_VERSION || "202601",
-          "X-Restli-Protocol-Version": "2.0.0",
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
+      // Bounded on purpose: an unbounded fetch can hang until the job's
+      // 10-minute lock is stolen, and the thief re-publishes. A timeout turns
+      // that hang into an AMBIGUOUS_PUBLISH we can reconcile instead.
+      const response = await fetchWithHardTimeout(
+        this.fetchFn,
+        this.endpoint,
+        {
+          method: "POST",
+          headers: buildLinkedInHeaders(accessToken),
+          body: JSON.stringify(payload),
         },
-        body: JSON.stringify(payload),
-      });
+        this.timeoutMs,
+      );
 
       if (response.status === 201) {
-        // Post created successfully
-        // LinkedIn returns the post URN in the x-restli-id response header
-        const postUrn = response.headers.get("x-restli-id") || response.headers.get("x-linkedin-id") || `urn:li:post:${Date.now()}`;
-        const canonicalUrl = `https://www.linkedin.com/feed/update/${encodeURIComponent(postUrn)}`;
+        const postUrn =
+          extractPostUrnFromHeaders(response.headers) ||
+          // Fallback only when the provider omits the header; keyed by
+          // operation so retries stay idempotent in our own records.
+          `urn:li:post:${operationId}`;
+        const permalink = buildLinkedInPermalink(postUrn);
+        const publishedAt = new Date();
+
+        // Best-effort verification where read access allows it.
+        let verified: boolean | undefined;
+        try {
+          const check = await verifyLinkedInPost(postUrn, accessToken, this.fetchFn);
+          verified = check.verified || undefined;
+        } catch {
+          verified = undefined;
+        }
 
         return {
           success: true,
           platform: this.platform,
-          publishedAt: new Date(),
+          publishedAt,
           externalPostId: postUrn,
-          externalUrl: canonicalUrl,
+          externalPostUrn: postUrn,
+          externalUrl: permalink,
+          permalink,
+          verified,
+          operationId,
+          latencyMs: Date.now() - started,
         };
       }
 
-      // Handle non-201 responses
-      const responseText = await response.text();
-      let errorData: any = {};
+      const responseText = await response.text().catch(() => "");
+      let providerMessage = "";
       try {
-        errorData = JSON.parse(responseText);
+        const parsed = responseText ? JSON.parse(responseText) : {};
+        providerMessage =
+          parsed?.message || parsed?.error?.message || parsed?.serviceErrorCode || "";
       } catch {
-        errorData = { raw: responseText };
+        providerMessage = "";
       }
 
-      if (response.status === 429) {
-        const retryAfter = response.headers.get("retry-after");
-        return {
-          success: false,
-          platform: this.platform,
-          publishedAt: new Date(),
-          error: {
-            code: "RATE_LIMITED",
-            message: `LinkedIn rate limit exceeded. ${retryAfter ? `Retry after ${retryAfter}s.` : ""}`,
-            retryable: true,
-            rawError: errorData,
-          },
-        };
-      }
-
-      if (response.status === 401) {
-        return {
-          success: false,
-          platform: this.platform,
-          publishedAt: new Date(),
-          error: {
-            code: "AUTH_EXPIRED",
-            message: "LinkedIn authorization expired or revoked. Please reconnect your account.",
-            retryable: false,
-            rawError: errorData,
-          },
-        };
-      }
-
-      if (response.status === 403) {
-        return {
-          success: false,
-          platform: this.platform,
-          publishedAt: new Date(),
-          error: {
-            code: "PERMISSION_DENIED",
-            message: "LinkedIn posting permission denied or insufficient scope. Please reconnect your account.",
-            retryable: false,
-            rawError: errorData,
-          },
-        };
-      }
-
-      const isRetryable = response.status >= 500 && response.status <= 599;
-
-      return {
-        success: false,
-        platform: this.platform,
-        publishedAt: new Date(),
-        error: {
-          code: `HTTP_${response.status}`,
-          message: errorData.message || `LinkedIn API request failed with status ${response.status}.`,
-          retryable: isRetryable,
-          rawError: errorData,
-        },
-      };
-    } catch (networkErr: any) {
-      return {
-        success: false,
-        platform: this.platform,
-        publishedAt: new Date(),
-        error: {
-          code: "NETWORK_ERROR",
-          message: `Failed to connect to LinkedIn API: ${networkErr.message}`,
-          retryable: true,
-          rawError: networkErr,
-        },
-      };
+      const classified = classifyLinkedInStatus(response.status, providerMessage);
+      const retryAfter = response.headers.get("retry-after");
+      return fail(
+        classified.code,
+        retryAfter && classified.code === "RATE_LIMITED"
+          ? `${classified.userMessage} Retry after ${retryAfter}s.`
+          : classified.userMessage,
+        classified.retryable,
+        operationId,
+      );
+    } catch (networkErr) {
+      // Ambiguous: transport died — LinkedIn may already have accepted, and a
+      // timeout is the strongest version of that case because the request was
+      // fully sent and we never learned the outcome. The dispatcher parks
+      // this in `reconciling` and must NOT re-send blindly.
+      const isTimeout =
+        networkErr instanceof ProviderTimeoutError ||
+        (networkErr as { name?: string })?.name === "AbortError";
+      const msg = (networkErr as Error)?.message || "network failure";
+      return fail(
+        "AMBIGUOUS_PUBLISH",
+        isTimeout
+          ? "LinkedIn did not confirm publication before the request timed out. We'll reconcile before retrying."
+          : "LinkedIn did not confirm publication. We'll reconcile before retrying.",
+        true,
+        operationId,
+        { transport: msg, timeout: isTimeout, timeoutMs: this.timeoutMs },
+      );
     }
   }
 }

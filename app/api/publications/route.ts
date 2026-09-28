@@ -7,7 +7,8 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
-import { computeReminderAt, DEFAULT_REMINDER_OFFSET_MINUTES } from "@/lib/publication/lifecycle";
+import { DEFAULT_REMINDER_OFFSET_MINUTES } from "@/lib/publication/lifecycle";
+import { resolveSchedule, ScheduleTimeError } from "@/lib/publication/timezone";
 import { enqueuePublishJob, enqueueReminderJob } from "@/lib/automation/queue";
 import type { IPublication, PublicationStatus, SocialPlatform } from "@/lib/types";
 
@@ -62,6 +63,13 @@ export async function POST(req: NextRequest) {
       contentId?: string;
       platform?: SocialPlatform;
       scheduledAt?: string;
+      /**
+       * IANA zone the `scheduledAt` wall-clock is expressed in. Required only
+       * when `scheduledAt` carries no UTC offset. See lib/publication/timezone.
+       */
+      timezone?: string;
+      publishNow?: boolean;
+      socialAccountId?: string;
       reminderOffsetMinutes?: number;
       deliveryMode?: "assisted" | "api";
       text?: string;
@@ -140,26 +148,85 @@ export async function POST(req: NextRequest) {
     let reminderAt: Date | undefined;
     let initialStatus: PublicationStatus = "draft";
 
-    if (body.scheduledAt) {
-      scheduledAt = new Date(body.scheduledAt);
-      if (isNaN(scheduledAt.getTime())) {
+    // Ownership-verified social account binding (server checks existence below).
+    let socialAccountId: string | undefined;
+    if (body.socialAccountId) {
+      const owned = await store.getSocialAccount(workspaceId, body.socialAccountId).catch(() => null);
+      if (!owned || owned.platform !== platform) {
         return Response.json(
-          { success: false, error: "Invalid scheduledAt date format." },
+          { success: false, error: "Selected social account was not found for this platform." },
           { status: 400 },
         );
       }
-      if (scheduledAt.getTime() <= Date.now()) {
-        return Response.json(
-          { success: false, error: "Scheduled time must be in the future." },
-          { status: 400 },
-        );
-      }
+      socialAccountId = owned._id;
+    }
 
-      const offsetMinutes = body.reminderOffsetMinutes ?? DEFAULT_REMINDER_OFFSET_MINUTES;
-      reminderAt = computeReminderAt(scheduledAt, offsetMinutes);
+    const publishNow = body.publishNow === true && deliveryMode === "api" && !body.scheduledAt;
+
+    // §3 TIMEZONE: resolve to an unambiguous absolute instant BEFORE anything
+    // is persisted. A naive local datetime is rejected unless the caller names
+    // the IANA zone it is in, instead of being silently reinterpreted in the
+    // server's zone.
+    let scheduleTimezone = "UTC";
+
+    if (body.scheduledAt) {
+      let resolved;
+      try {
+        resolved = resolveSchedule(
+          body.scheduledAt,
+          body.timezone,
+          new Date(),
+          body.reminderOffsetMinutes ?? DEFAULT_REMINDER_OFFSET_MINUTES,
+        );
+      } catch (err) {
+        const code = err instanceof ScheduleTimeError ? err.code : "INVALID_FORMAT";
+        return Response.json(
+          { success: false, error: (err as Error).message, code },
+          { status: code === "MISSING_TIMEZONE" || code === "INVALID_TIMEZONE" ? 400 : 400 },
+        );
+      }
+      scheduledAt = resolved.instant;
+      reminderAt = resolved.reminderAt;
+      scheduleTimezone = resolved.timezone;
+      initialStatus = "scheduled";
+    } else if (publishNow) {
+      // NOW: publish-now and scheduled are genuinely the same queue path with
+      // different run times. "Now" is simply a schedule whose instant has
+      // arrived, so the database stays the source of truth and there is no
+      // client timer. It deliberately BYPASSES the future check — the whole
+      // point of publishNow is that the time is now.
+      scheduledAt = new Date();
       initialStatus = "scheduled";
     }
 
+    // §6 EXACTLY ONE EXECUTION RECORD. A duplicate submission (double-click,
+    // retried request, two tabs) must not create a second scheduled
+    // publication for the same variant + account, because each would get its
+    // own job and the post could go out twice.
+    if (initialStatus === "scheduled") {
+      const existing = await store.listPublicationsByVariant(workspaceId, variantId!);
+      const activeDuplicate = existing.find(
+        (p) =>
+          (p.status === "scheduled" ||
+            p.status === "publishing" ||
+            p.status === "reconciling" ||
+            p.status === "ready_to_publish") &&
+          (p.socialAccountId || undefined) === (socialAccountId || undefined),
+      );
+      if (activeDuplicate) {
+        return Response.json(
+          {
+            success: false,
+            error: "An active publication already exists for this post and account.",
+            code: "DUPLICATE_PUBLICATION",
+            publicationId: activeDuplicate._id,
+          },
+          { status: 409 },
+        );
+      }
+    }
+
+    const operationId = `pub_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
     const pub = await store.createPublication(workspaceId, {
       workspaceId,
       contentId: body.contentId || variant.contentId,
@@ -168,9 +235,19 @@ export async function POST(req: NextRequest) {
       deliveryMode,
       status: initialStatus,
       scheduledAt,
+      // MUST be persisted. `reminderAt` is the execution time for assisted
+      // publications, and both the assisted enqueue below and the worker's
+      // due-publication query read it back off the row. It used to be computed
+      // and then dropped: `reminderAt` was absent from this payload, so the
+      // column stayed NULL, the assisted enqueue branch never matched, and the
+      // post sat `scheduled` forever with no execution record at all.
+      reminderAt,
+      timezone: initialStatus === "scheduled" ? scheduleTimezone : undefined,
+      socialAccountId,
       metadata: {
         ...body.metadata,
         customEditedText: exactText || undefined,
+        operationId,
       },
     });
 
@@ -189,16 +266,78 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Enqueue corresponding automation job
+    // Enqueue corresponding automation job.
+    //
+    // The two writes are not transactional, so a failure here used to leave a
+    // `scheduled` publication with NO execution record, swallowed by a
+    // console.warn. Nothing re-scanned for it, so the post silently never
+    // published. The publication is now marked `missed` — an explicit,
+    // non-terminal state the recovery sweep adopts on the next worker tick —
+    // rather than looking healthy while being unreachable.
     if (initialStatus === "scheduled" && pub._id) {
+      // `armed` is asserted, not assumed. A `try` block whose condition simply
+      // does not match completes without throwing, so "no exception" used to
+      // look like success while nothing had been scheduled — which is exactly
+      // how an assisted post ended up `scheduled` with zero execution records.
+      let armed = false;
+      let armFailure: unknown = null;
       try {
         if (pub.deliveryMode === "api" && pub.scheduledAt) {
           await enqueuePublishJob(workspaceId, pub._id, pub.scheduledAt, store);
+          armed = true;
         } else if (pub.deliveryMode === "assisted" && pub.reminderAt) {
           await enqueueReminderJob(workspaceId, pub._id, pub.reminderAt, store);
+          armed = true;
         }
       } catch (queueErr) {
-        console.warn("Failed to enqueue automation job for publication:", queueErr);
+        armFailure = queueErr;
+        console.error(
+          `[publications] enqueue failed for publication ${pub._id}; ` +
+            `marking missed so the recovery sweep can adopt it.`,
+          queueErr,
+        );
+      }
+
+      if (!armed) {
+        // Either the enqueue threw, or no branch matched because the row is
+        // missing the timestamp that branch keys on. Both mean the same thing:
+        // nothing will ever run this publication. Park it in `missed`, the
+        // non-terminal state the recovery sweep adopts, instead of leaving it
+        // looking healthy while being unreachable.
+        const detail =
+          armFailure !== null
+            ? (armFailure as Error)?.message?.slice(0, 300) || "enqueue failed"
+            : `no execution record could be created (deliveryMode=${pub.deliveryMode}, ` +
+              `scheduledAt=${pub.scheduledAt ? "set" : "null"}, reminderAt=${pub.reminderAt ? "set" : "null"})`;
+        try {
+          await store.updatePublication(
+            workspaceId,
+            pub._id,
+            {
+              status: "missed",
+              errorMessage:
+                "[ENQUEUE_FAILED] Could not create the execution job. It will be retried by the scheduler.",
+              metadata: {
+                ...((pub.metadata as Record<string, unknown>) || {}),
+                lastErrorCode: "ENQUEUE_FAILED",
+                lastErrorMessage: detail,
+              },
+            },
+            { expectedStatus: ["scheduled"] },
+          );
+          await store.saveActivity(workspaceId, {
+            workspaceId,
+            timestamp: new Date(),
+            event: "publication_missed",
+            postId: pub._id,
+            metadata: { publicationId: pub._id, reason: "ENQUEUE_FAILED", detail },
+          });
+        } catch (markErr) {
+          console.error(
+            `[publications] could not mark publication ${pub._id} as missed:`,
+            markErr,
+          );
+        }
       }
     }
 

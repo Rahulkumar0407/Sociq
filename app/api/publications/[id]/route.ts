@@ -116,7 +116,97 @@ export async function PUT(
       });
     }
 
-    const updated = await store.updatePublication(workspaceId, id, body);
+    // Security: server-owned publishing proof is never writable from the client.
+    // Status changes must follow the lifecycle; provider ids/URLs are set only
+    // by the worker after a confirmed LinkedIn response.
+    //
+    // P0 §4/§18: the server owns ALL state transitions. A client must not be
+    // able to drive status (e.g. scheduled -> missed -> api_published would
+    // forge a publish with no provider proof), move the schedule (that would
+    // bypass timezone validation AND leave the execution job at the old time —
+    // use the reschedule route), or write timestamps/proof/worker fields.
+    // The dashboard's only legitimate PUT use is in-place text edits
+    // (metadata.customEditedText), which keeps working: only server-owned keys
+    // are pinned, everything else passes through.
+    const {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      externalPostId: _dropExternalId,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      externalUrl: _dropExternalUrl,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      socialAccountId: _dropAccount,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      attemptCount: _dropAttempts,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      publishedAt: _dropPublishedAt,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      userPublishedAt: _dropUserPublishedAt,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      cancelledAt: _dropCancelledAt,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      readyAt: _dropReadyAt,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      scheduledAt: _dropScheduledAt,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      timezone: _dropTimezone,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      reminderAt: _dropReminderAt,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      errorMessage: _dropErrorMessage,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      status: _dropStatus,
+      ...clientWritable
+    } = body;
+    if (body.status !== undefined && body.status !== existing.status) {
+      return Response.json(
+        {
+          success: false,
+          error: `Publication status cannot be changed via this endpoint (use cancel / reschedule / confirm-published). Cannot change status from '${existing.status}' to '${body.status}'.`,
+          code: "INVALID_TRANSITION",
+        },
+        { status: 400 },
+      );
+    }
+    // Pin server-owned metadata keys to the stored values so a forged body
+    // (operationId swap, needsReconciliation clearing, provider URN/permalink
+    // injection, latency tampering) is neutralized while the client's own keys
+    // (customEditedText, mediaUrl, …) still persist.
+    if (clientWritable.metadata !== undefined && existing.metadata) {
+      const SERVER_METADATA_KEYS = [
+        "operationId",
+        "externalPostUrn",
+        "externalPostId",
+        "permalink",
+        "externalUrl",
+        "needsReconciliation",
+        "reconcileStartedAt",
+        "reconciledAt",
+        "reconciledPublishedAt",
+        "reconciliationCheckedAt",
+        "lastErrorCode",
+        "lastErrorMessage",
+        "publishStartedAt",
+        "actualStartedAt",
+        "scheduledAtCanonical",
+        "scheduleTimezone",
+        "scheduleDelayMs",
+        "publishLatencyMs",
+        "verified",
+      ] as const;
+      const incomingMeta = (clientWritable.metadata as Record<string, unknown>) || {};
+      const existingMeta = (existing.metadata as Record<string, unknown>) || {};
+      const pinned: Record<string, unknown> = { ...incomingMeta };
+      for (const key of SERVER_METADATA_KEYS) {
+        if (key in existingMeta) {
+          pinned[key] = existingMeta[key];
+        } else {
+          delete pinned[key];
+        }
+      }
+      clientWritable.metadata = pinned;
+    }
+
+    const updated = await store.updatePublication(workspaceId, id, clientWritable);
     return Response.json({ success: true, publication: updated });
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();

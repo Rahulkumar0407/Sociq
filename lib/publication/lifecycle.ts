@@ -10,12 +10,28 @@ const VALID_TRANSITIONS: Record<PublicationStatus, PublicationStatus[]> = {
   ready_to_publish: ["user_published", "scheduled", "missed", "cancelled"],
   user_published: [], // Terminal published state
   api_published: [],  // Terminal published state
-  missed: ["scheduled", "cancelled"],
+  // `missed` is non-terminal: it is where a publication waits to be adopted
+  // by the recovery sweep (failed enqueue, or a schedule that came due while
+  // no worker was running). It must be able to reach `publishing` directly,
+  // because the worker claims the job and publishes without an intervening
+  // `scheduled` write, and `ready_to_publish` because an adopted ASSISTED
+  // publication is advanced by the reminder sweep / reminder job, which is
+  // exactly what `missed -> ready_to_publish` is.
+  missed: [
+    "scheduled",
+    "ready_to_publish",
+    "publishing",
+    "reconciling",
+    "api_published",
+    "failed",
+    "cancelled",
+  ],
   cancelled: [],      // Terminal cancelled state
 
   // Legacy status support:
   queued: ["scheduled", "publishing", "published", "failed", "cancelled"],
-  publishing: ["published", "failed", "cancelled"],
+  publishing: ["published", "api_published", "failed", "cancelled", "scheduled", "reconciling", "publishing"],
+  reconciling: ["api_published", "publishing", "scheduled", "failed", "cancelled"],
   published: [],
   failed: ["queued", "scheduled", "cancelled"],
 };

@@ -22,13 +22,18 @@ export function calculateNextRetry(
   attempts: number,
   maxAttempts: number = DEFAULT_MAX_ATTEMPTS,
   now: Date = new Date(),
+  jitterSeed?: number,
 ): RetryCalculation {
   if (attempts >= maxAttempts) {
     return { isDeadLetter: true, delaySeconds: 0 };
   }
 
   const delayIdx = Math.min(attempts - 1, RETRY_DELAYS_SECONDS.length - 1);
-  const delaySeconds = RETRY_DELAYS_SECONDS[Math.max(0, delayIdx)];
+  const baseSeconds = RETRY_DELAYS_SECONDS[Math.max(0, delayIdx)];
+  // Full jitter: randomize 50–100% of the base delay so concurrent failures
+  // do not retry in lockstep against LinkedIn rate limits.
+  const rand = typeof jitterSeed === "number" ? jitterSeed : Math.random();
+  const delaySeconds = Math.max(1, Math.round(baseSeconds * (0.5 + rand * 0.5)));
   const nextRunAt = new Date(now.getTime() + delaySeconds * 1000);
 
   return {

@@ -23,11 +23,18 @@ import type {
   IWorkspace,
   IWorkspaceInterest,
   JobStatus,
+  JobType,
   PublicationStatus,
   SocialPlatform,
   TopicStatus,
 } from "@/lib/types";
-import type { CreateUserInput, StorageBackend } from "@/lib/db/backend";
+import {
+  STALE_JOB_LOCK_MS,
+  type CreateUserInput,
+  type StorageBackend,
+} from "@/lib/db/backend";
+
+export { STALE_JOB_LOCK_MS };
 
 interface Snapshot {
   users?: IUser[];
@@ -751,6 +758,7 @@ export class MemoryBackend implements StorageBackend {
     workspaceId: string,
     id: string,
     update: Omit<Partial<IPublication>, "workspaceId" | "contentVariantId">,
+    options?: { expectedStatus?: PublicationStatus | PublicationStatus[] },
   ): Promise<IPublication> {
     const scoped = requireWorkspaceId(workspaceId);
     const existing = this.publications.find(
@@ -758,6 +766,18 @@ export class MemoryBackend implements StorageBackend {
     );
     if (!existing) {
       throw new Error(`Publication not found for id: ${id}`);
+    }
+    // Compare-and-set: refuse the write if the stored status moved since the
+    // caller read it. Mirrors the Supabase `.in("status", ...)` guard.
+    if (options?.expectedStatus) {
+      const allowed = Array.isArray(options.expectedStatus)
+        ? options.expectedStatus
+        : [options.expectedStatus];
+      if (!allowed.includes(existing.status)) {
+        throw new Error(
+          `Publication ${id} is '${existing.status}', expected one of [${allowed.join(", ")}]. Refusing stale write.`,
+        );
+      }
     }
     Object.assign(existing, {
       ...update,
@@ -805,19 +825,93 @@ export class MemoryBackend implements StorageBackend {
     return opts?.limit ? out.slice(0, opts.limit) : out;
   }
 
+  /**
+   * Publications whose reminder instant has arrived. Includes `missed`, the
+   * non-terminal state a publication is parked in when its enqueue failed, so
+   * the reminder sweep can adopt it instead of leaving it stranded.
+   */
   async getPublicationsReadyForReminder(
     now: Date,
     workspaceId?: string,
   ): Promise<IPublication[]> {
     const nowTime = now.getTime();
-    let out = this.publications.filter((item) => {
-      if (item.status !== "scheduled") return false;
+    const dueReminders = this.publications.filter((item) => {
+      if (item.status !== "scheduled" && item.status !== "missed") return false;
       if (workspaceId && item.workspaceId !== workspaceId) return false;
       if (!item.reminderAt) return false;
       return new Date(item.reminderAt).getTime() <= nowTime;
     });
-    out.sort((a, b) => +new Date(a.reminderAt!) - +new Date(b.reminderAt!));
-    return out.map((item) => ({ ...item }));
+    dueReminders.sort((a, b) => +new Date(a.reminderAt!) - +new Date(b.reminderAt!));
+    return dueReminders.map((item) => ({ ...item }));
+  }
+
+  /**
+   * Publications that are due (or overdue) and have no active execution
+   * record. This is the recovery path for an enqueue that failed at creation,
+   * a schedule whose worker was down when it came due, and a row missing the
+   * timestamp its own enqueue branch keys on.
+   *
+   * ALL delivery modes are included. This used to filter
+   * `deliveryMode !== "api"`, which combined with an assisted publication
+   * whose reminderAt was never persisted to make assisted posts invisible to
+   * every worker path — they stayed `scheduled` indefinitely. The
+   * active-job check uses the job type the delivery mode is driven by.
+   */
+  async listPublicationsDueForPublish(
+    now: Date,
+    workspaceId?: string,
+  ): Promise<IPublication[]> {
+    const nowTime = now.getTime();
+    const dueList = this.publications.filter((item) => {
+      // `missed` is included deliberately: it is the state a publication is
+      // parked in when its enqueue failed or a schedule came due with no
+      // worker. It is non-terminal precisely so this sweep can adopt it.
+      if (item.status !== "scheduled" && item.status !== "missed") return false;
+      if (workspaceId && item.workspaceId !== workspaceId) return false;
+      if (!item.scheduledAt) return false;
+      if (new Date(item.scheduledAt).getTime() > nowTime) return false;
+      // Exactly-one-execution-record: a queued/processing job already owns it.
+      const ownedJobType = item.deliveryMode === "assisted" ? "reminder" : "publish";
+      const hasActiveJob = this.automationJobs.some(
+        (j) =>
+          j.publicationId === item._id &&
+          j.jobType === ownedJobType &&
+          (j.status === "queued" || j.status === "processing"),
+      );
+      return !hasActiveJob;
+    });
+    dueList.sort((a, b) => +new Date(a.scheduledAt!) - +new Date(b.scheduledAt!));
+    return dueList.map((item) => ({ ...item }));
+  }
+
+  async getActiveJobsForPublication(
+    workspaceId: string,
+    publicationId: string,
+  ): Promise<IAutomationJob[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    return this.automationJobs
+      .filter(
+        (j) =>
+          j.workspaceId === scoped &&
+          j.publicationId === publicationId &&
+          (j.status === "queued" || j.status === "processing"),
+      )
+      .map((j) => ({ ...j }));
+  }
+
+  async hasActiveJobForPublication(
+    workspaceId: string,
+    publicationId: string,
+    jobType: JobType,
+  ): Promise<boolean> {
+    const scoped = requireWorkspaceId(workspaceId);
+    return this.automationJobs.some(
+      (j) =>
+        j.workspaceId === scoped &&
+        j.publicationId === publicationId &&
+        j.jobType === jobType &&
+        (j.status === "queued" || j.status === "processing"),
+    );
   }
 
   /* --------------------------------------------------------------------------
@@ -998,13 +1092,25 @@ export class MemoryBackend implements StorageBackend {
     workerId: string,
     batchSize = 10,
     workspaceId?: string,
+    jobTypes?: JobType[],
   ): Promise<IAutomationJob[]> {
     const now = new Date();
+    const staleBefore = new Date(now.getTime() - STALE_JOB_LOCK_MS);
     const eligible = this.automationJobs
       .filter((j) => {
-        if (j.status !== "queued") return false;
-        if (j.runAt.getTime() > now.getTime()) return false;
+        // Due: run_at has arrived. Uses an absolute comparison against `now`
+        // — no rounding, no tolerance window, so a job can never be claimed
+        // early.
+        const due = j.runAt.getTime() <= now.getTime();
+        const isQueued = j.status === "queued";
+        // Stale-lock recovery, matching the SQL RPC: a job stuck in
+        // `processing` past the lease is re-claimable so a crashed worker
+        // cannot strand it forever.
+        const isStaleLock = j.status === "processing" && !!j.lockedAt && j.lockedAt < staleBefore;
+        if (!isQueued && !isStaleLock) return false;
+        if (!due && !isStaleLock) return false;
         if (workspaceId && j.workspaceId !== workspaceId) return false;
+        if (jobTypes && jobTypes.length > 0 && !jobTypes.includes(j.jobType)) return false;
         return true;
       })
       .sort((a, b) => a.runAt.getTime() - b.runAt.getTime())
@@ -1025,10 +1131,16 @@ export class MemoryBackend implements StorageBackend {
     return claimed;
   }
 
-  async completeAutomationJob(jobId: string): Promise<IAutomationJob> {
+  async completeAutomationJob(jobId: string, workerId?: string): Promise<IAutomationJob> {
     const now = new Date();
     const job = this.automationJobs.find((j) => j._id === jobId);
     if (!job) throw new Error(`Automation job ${jobId} not found.`);
+    // Lock guard: a worker may only finish a job it still holds.
+    if (workerId && job.lockedBy && job.lockedBy !== workerId) {
+      throw new Error(
+        `Automation job ${jobId} is locked by ${job.lockedBy}, not ${workerId}. Refusing to complete.`,
+      );
+    }
 
     job.status = "completed";
     job.completedAt = now;
@@ -1045,10 +1157,18 @@ export class MemoryBackend implements StorageBackend {
     errorMsg: string,
     nextRunAt?: Date,
     isDeadLetter = false,
+    workerId?: string,
   ): Promise<IAutomationJob> {
     const now = new Date();
     const job = this.automationJobs.find((j) => j._id === jobId);
     if (!job) throw new Error(`Automation job ${jobId} not found.`);
+    // Lock guard: a worker may only fail a job it still holds, so a slow
+    // worker cannot dead-letter work another worker has already redelivered.
+    if (workerId && job.lockedBy && job.lockedBy !== workerId) {
+      throw new Error(
+        `Automation job ${jobId} is locked by ${job.lockedBy}, not ${workerId}. Refusing to fail.`,
+      );
+    }
 
     job.status = isDeadLetter ? "dead_letter" : "queued";
     job.failedAt = now;
@@ -1084,6 +1204,11 @@ export class MemoryBackend implements StorageBackend {
       if (j.workspaceId === scoped && j.publicationId === publicationId && (j.status === "queued" || j.status === "processing")) {
         j.status = "dead_letter";
         j.lastError = "Publication cancelled by user.";
+        // Release the claim so a stale lock can never resurrect the job:
+        // the worker re-checks publication status before sending, and the
+        // Supabase backend clears these too. Keep the two stores in step.
+        j.lockedAt = undefined;
+        j.lockedBy = undefined;
         j.updatedAt = now;
         modified = true;
       }
@@ -1091,16 +1216,25 @@ export class MemoryBackend implements StorageBackend {
     if (modified) this.persist();
   }
 
-  async updateAutomationJobTiming(workspaceId: string, publicationId: string, newRunAt: Date): Promise<void> {
+  async updateAutomationJobTiming(
+    workspaceId: string,
+    publicationId: string,
+    newRunAt: Date,
+    jobType?: JobType,
+  ): Promise<void> {
     const scoped = requireWorkspaceId(workspaceId);
     const now = new Date();
     let modified = false;
     for (const j of this.automationJobs) {
-      if (j.workspaceId === scoped && j.publicationId === publicationId && (j.status === "queued" || j.status === "processing")) {
-        j.runAt = newRunAt;
-        j.updatedAt = now;
-        modified = true;
-      }
+      if (j.workspaceId !== scoped || j.publicationId !== publicationId) continue;
+      if (j.status !== "queued" && j.status !== "processing") continue;
+      // Without a jobType filter, rescheduling a publication also drags the
+      // REMINDER job along with it, which silently suppresses the reminder
+      // the user asked to keep.
+      if (jobType && j.jobType !== jobType) continue;
+      j.runAt = newRunAt;
+      j.updatedAt = now;
+      modified = true;
     }
     if (modified) this.persist();
   }

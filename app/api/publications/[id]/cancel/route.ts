@@ -46,15 +46,52 @@ export async function POST(
     assertValidTransition(existing.status, "cancelled");
 
     const now = new Date();
-    const updated = await store.updatePublication(workspaceId, id, {
-      status: "cancelled",
-      cancelledAt: now,
-    });
+    // Compare-and-set against the status we just validated.
+    //
+    // THE RACE THIS CLOSES: a worker reads the publication as `scheduled`, then
+    // a cancel lands, then the worker writes `status: "publishing"`. That write
+    // is a blind overwrite, so it erases `cancelled` and the post publishes
+    // anyway — the user cancelled and got a public post. With the predicate the
+    // worker's write is rejected (it aborts) OR this write is rejected (the
+    // worker already published), and the caller gets a truthful 409 instead of
+    // a false success.
+    let updated;
+    try {
+      updated = await store.updatePublication(
+        workspaceId,
+        id,
+        { status: "cancelled", cancelledAt: now },
+        { expectedStatus: [existing.status] },
+      );
+    } catch (casErr) {
+      const current = await store.getPublicationById(workspaceId, id);
+      return Response.json(
+        {
+          success: false,
+          error:
+            "The publication changed state while cancelling. It may already be publishing — refresh to see the current status.",
+          code: "CONFLICT",
+          status: current?.status,
+        },
+        { status: 409 },
+      );
+    }
 
-    // Cancel any active publish or reminder automation jobs for this publication (Requirement 20)
-    await store.cancelAutomationJobsForPublication(workspaceId, id).catch((err) => {
-      console.warn(`[cancel/route] Failed to cancel automation jobs for pub ${id}:`, err);
-    });
+    // Cancel any active publish or reminder automation jobs. Not best-effort
+    // any more: if this fails the publication says `cancelled` while a queued
+    // job still exists, and the worker would still pick it up. The status write
+    // is the authority (the worker re-checks it), but the divergence is logged
+    // as an error rather than swallowed.
+    try {
+      await store.cancelAutomationJobsForPublication(workspaceId, id);
+    } catch (err) {
+      console.error(
+        `[cancel/route] publication ${id} is cancelled but its jobs could not be cancelled. ` +
+          `The worker re-checks publication status before sending, so this will not publish, ` +
+          `but the job row needs cleanup.`,
+        err,
+      );
+    }
 
     await store.saveActivity(workspaceId, {
       workspaceId,
