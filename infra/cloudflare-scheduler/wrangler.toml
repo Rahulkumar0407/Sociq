@@ -1,0 +1,19 @@
+name = "sociq-scheduler"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+
+# Exactly one trigger. Cloudflare cron expressions are evaluated in UTC.
+[triggers]
+crons = ["* * * * *"]
+
+# Non-secret configuration only. Replace <vercel-production-domain> with the
+# production hostname Vercel serves /api on, then deploy.
+#
+# CRON_SECRET is deliberately NOT stored here — it must be a secret value:
+#   npx wrangler secret put CRON_SECRET
+#
+# Nothing about Supabase belongs in this file. The Worker reaches the database
+# only indirectly, through the application endpoint it calls.
+[vars]
+SCHEDULER_URL = "https://<vercel-production-domain>/api/cron/publish"
+REMINDER_URL = "https://<vercel-production-domain>/api/publications/reminders/process"

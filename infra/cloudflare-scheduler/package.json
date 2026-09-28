@@ -1,0 +1,13 @@
+{
+  "name": "sociq-cloudflare-scheduler",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Free Cloudflare Worker cron trigger for the SOCIQ scheduler endpoint. Contains no application logic.",
+  "scripts": {
+    "test": "node --test",
+    "deploy": "wrangler deploy",
+    "put-secret": "wrangler secret put CRON_SECRET",
+    "tail": "wrangler tail"
+  }
+}
