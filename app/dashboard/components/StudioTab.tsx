@@ -37,6 +37,106 @@ interface StudioTabProps {
   onNavigateToCalendar?: () => void;
 }
 
+interface PressureTestOutput {
+  canonicalText?: string;
+  quality?: { passed: boolean; rewrote: boolean } | null;
+  hookFormulaId?: string;
+  variants: IContentVariantMap;
+}
+
+interface PressureTestResult {
+  supporter: string[];
+  skeptic: string[];
+  operator: string[];
+  nextStep: string;
+}
+
+/**
+ * 1B — Pressure-test: a deterministic, read-only rehearsal row.
+ *
+ * Derived entirely from the already-generated output (quality flag, hook id,
+ * variant texts, real platform budgets). No LLM call, no API, no persistence.
+ * Recomputes on every render so variant edits are reflected immediately.
+ * Copy is careful by design: figures are "confirm they're yours", never an
+ * accusation, because user-provided numbers are trusted input.
+ */
+export function getPressureTest(output: PressureTestOutput): PressureTestResult {
+  const platforms = [
+    { label: "LinkedIn", key: "linkedin" },
+    { label: "X", key: "x" },
+    { label: "Instagram", key: "instagram" },
+  ] as const;
+
+  const available = platforms.filter((p) => Boolean(output.variants[p.key]?.text?.trim()));
+  const missing = platforms.filter((p) => !Boolean(output.variants[p.key]?.text?.trim()));
+
+  const supporter: string[] = [];
+  if (output.quality && !output.quality.passed) {
+    supporter.push("Flagged for a quick review — that is the gate working, not failing.");
+  } else if (output.quality) {
+    supporter.push("Passed the writing gate in your voice.");
+  } else {
+    supporter.push("Draft ready for review.");
+  }
+  if (output.hookFormulaId) {
+    supporter.push(`Hook structure: ${output.hookFormulaId}.`);
+  }
+  supporter.push(
+    available.length === 3
+      ? "All 3 platform drafts generated."
+      : `${available.length} of 3 platform drafts generated.`,
+  );
+
+  const skeptic: string[] = [];
+  const over: string[] = [];
+  const near: string[] = [];
+  for (const p of available) {
+    const text = output.variants[p.key]?.text ?? "";
+    const config = getPlatformConfig(p.key);
+    if (text.length > config.charLimit) over.push(p.label);
+    else if (text.length > config.warnThreshold) near.push(p.label);
+  }
+  if (output.quality && !output.quality.passed) {
+    skeptic.push("Give this one a read before scheduling.");
+  }
+  if (over.length > 0) {
+    skeptic.push(`Over budget on ${over.join(", ")} — trim before scheduling.`);
+  }
+  if (near.length > 0) {
+    skeptic.push(`Near the limit on ${near.join(", ")}.`);
+  }
+  const allText = [output.canonicalText ?? "", ...available.map((p) => output.variants[p.key]?.text ?? "")].join(" ");
+  if (/\d/.test(allText)) {
+    skeptic.push("Contains figures — confirm they are yours or sourced.");
+  }
+  if (skeptic.length === 0) {
+    skeptic.push("Nothing flagged. Budgets hold.");
+  }
+
+  const operator: string[] = [];
+  for (const p of platforms) {
+    const text = output.variants[p.key]?.text ?? "";
+    const config = getPlatformConfig(p.key);
+    if (!text.trim()) {
+      operator.push(`${p.label}: missing — generate again.`);
+    } else {
+      operator.push(`${p.label}: ${text.length}/${config.charLimit}.`);
+    }
+  }
+  operator.push("Instagram needs an image at publish time.");
+
+  const nextStep =
+    over.length > 0
+      ? "Trim the over-budget draft first."
+      : missing.length > 0
+        ? `Generate the missing ${missing.map((p) => p.label).join(", ")} draft, then schedule.`
+        : output.quality && !output.quality.passed
+          ? "Review, then schedule."
+          : "Ready to schedule.";
+
+  return { supporter, skeptic, operator, nextStep };
+}
+
 export default function StudioTab({
   initialPrompt = "",
   publicationId = null,
@@ -807,6 +907,51 @@ export default function StudioTab({
                 );
               })}
             </div>
+
+            {/* Pressure-test — read-only rehearsal, derived from the output above */}
+            {(() => {
+              const test = getPressureTest(output);
+              const cards = [
+                { title: "Supporter", lines: test.supporter },
+                { title: "Skeptic", lines: test.skeptic },
+                { title: "Operator", lines: test.operator },
+              ];
+              return (
+                <section
+                  aria-label="Pressure-test: rehearsal before scheduling"
+                  className="p-5 rounded-2xl bg-black/[0.015] dark:bg-white/[0.02] border border-[var(--dash-divider)]"
+                >
+                  <div className="flex items-center justify-between mb-4 text-[10px] font-[var(--font-geist-mono),monospace] font-bold">
+                    <span className="text-[var(--accent)] tracking-wider uppercase">Pressure-test</span>
+                    <span className="text-[var(--dash-text-tertiary)] tracking-wider uppercase">
+                      Read-only · before you schedule
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {cards.map((card) => (
+                      <div key={card.title} className="flex flex-col gap-2">
+                        <span className="text-[10px] font-[var(--font-geist-mono),monospace] uppercase font-bold text-[var(--dash-text-secondary)]">
+                          {card.title}
+                        </span>
+                        <ul className="flex flex-col gap-1.5">
+                          {card.lines.map((line, i) => (
+                            <li
+                              key={i}
+                              className="text-[12px] leading-relaxed text-[var(--dash-text-primary)]"
+                            >
+                              {line}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-4 pt-3 border-t border-[var(--dash-divider)] text-[12px] font-medium text-[var(--dash-text-secondary)]">
+                    Next: {test.nextStep}
+                  </p>
+                </section>
+              );
+            })()}
           </div>
         )}
 

@@ -27,32 +27,22 @@ const ideas = [
   {
     label: "A new idea",
     detail: "Fresh enough to explore",
-    x: "14%",
-    y: "20%",
   },
   {
     label: "A change people feel",
     detail: "Already moving through the world",
-    x: "70%",
-    y: "14%",
   },
   {
     label: "A better way to work",
     detail: "A useful shift in everyday life",
-    x: "49%",
-    y: "52%",
   },
   {
     label: "A story from your day",
     detail: "Something only you could tell",
-    x: "20%",
-    y: "69%",
   },
   {
     label: "Something worth sharing",
     detail: "Quietly gathering momentum",
-    x: "75%",
-    y: "72%",
   },
 ] as const;
 
@@ -169,15 +159,15 @@ function HeroEngine({ idea }: { idea: (typeof ideas)[number] }) {
   ];
 
   return (
-    <div className="hero-engine relative min-h-[390px] overflow-hidden rounded-[24px] border border-[#8A2E5E]/18 bg-[#FFFDF7]/42 p-4 shadow-[0_35px_90px_-50px_rgba(43,15,32,0.7)] backdrop-blur-xl dark:border-white/12 dark:bg-[#21131B]/56 sm:min-h-[470px] sm:p-7">
+    <div className="hero-engine relative min-h-[390px] overflow-hidden rounded-[24px] border border-[#8A2E5E]/18 bg-[#FFFDF7]/42 p-4 shadow-[0_35px_90px_-50px_rgba(43,15,32,0.7)] backdrop-blur-xl dark:border-white/12 dark:bg-[#140B12]/56 sm:min-h-[470px] sm:p-7">
       <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.28),transparent_42%),linear-gradient(315deg,rgba(255,194,75,0.12),transparent_55%)] dark:bg-[linear-gradient(135deg,rgba(255,194,75,0.1),transparent_42%),linear-gradient(315deg,rgba(244,102,77,0.08),transparent_55%)]" />
       <div className="relative z-10 flex items-center justify-between gap-4 border-b border-[#8A2E5E]/10 pb-4 dark:border-white/10">
         <div>
           <SectionLabel>Example run / SOCIQ is working</SectionLabel>
           <p className="mt-2 text-sm text-[#6E3855] dark:text-[#F4DDBB]">One idea, moving through the whole system.</p>
         </div>
-        <span className="sociq-live-dot inline-flex shrink-0 items-center gap-2 rounded-full border border-[#10B981]/25 bg-[#10B981]/10 px-3 py-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-[0.12em] text-[#047857] dark:text-[#A7F3D0]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" /> running
+        <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#FFC24B]/40 bg-[#FFC24B]/10 px-3 py-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-[0.12em] text-[#8A2E5E] dark:border-[#FFC24B]/30 dark:text-[#FFC24B]">
+          <span className="sociq-live-dot h-1.5 w-1.5 rounded-full bg-[#F4664D]" /> running
         </span>
       </div>
 
@@ -195,11 +185,16 @@ function HeroEngine({ idea }: { idea: (typeof ideas)[number] }) {
           <div className="mt-5 flex items-center gap-2 text-[12px] text-[#F4DDBB]"><span className="h-1.5 w-1.5 rounded-full bg-[#34D399]" /> written in your voice <ArrowRight className="ml-auto h-4 w-4 text-[#FFC24B]" aria-hidden="true" /></div>
         </motion.div>
         {channels.map((channel) => (
-          <motion.span key={channel.label} animate={{ y: [0, -4, 0] }} transition={{ duration: 5 + channel.label.length / 2, repeat: Infinity, ease: "easeInOut" }} className={`hero-channel absolute ${channel.className} rounded-full border border-[#8A2E5E]/14 bg-[#FFFDF7]/70 px-3 py-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-[0.12em] text-[#8A2E5E] shadow-[0_12px_30px_-20px_rgba(43,15,32,0.7)] backdrop-blur-md dark:border-white/12 dark:bg-white/[0.08] dark:text-[#FFC24B]`}>{channel.label}</motion.span>
+          <motion.span key={channel.label} aria-hidden="true" animate={{ y: [0, -4, 0] }} transition={{ duration: 5 + channel.label.length / 2, repeat: Infinity, ease: "easeInOut", delay: channel.label.length % 3 }} className={`hero-channel absolute hidden sm:block ${channel.className} rounded-full border border-[#8A2E5E]/14 bg-[#FFFDF7]/70 px-3 py-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-[0.12em] text-[#8A2E5E] shadow-[0_12px_30px_-20px_rgba(43,15,32,0.7)] backdrop-blur-md dark:border-white/12 dark:bg-white/[0.08] dark:text-[#FFC24B]`}>{channel.label}</motion.span>
+        ))}
+      </div>
+      <div className="relative z-10 mt-3 flex flex-wrap justify-center gap-2 sm:hidden" aria-hidden="true">
+        {channels.map((channel) => (
+          <span key={channel.label} className="rounded-full border border-[#8A2E5E]/14 bg-[#FFFDF7]/70 px-3 py-1.5 font-mono-tech text-[10px] font-bold uppercase tracking-[0.12em] text-[#8A2E5E] dark:border-white/12 dark:bg-white/[0.08] dark:text-[#FFC24B]">{channel.label}</span>
         ))}
       </div>
       <div className="relative z-10 flex items-center justify-between gap-3 border-t border-[#8A2E5E]/10 pt-4 text-[12px] text-[#6E3855] dark:border-white/10 dark:text-[#F4DDBB]
-      "><span className="font-mono-tech text-[11px] uppercase tracking-[0.12em]"><strong className="text-[#8A2E5E] dark:text-[#FFC24B]">20</strong> considered → <strong className="text-[#8A2E5E] dark:text-[#FFC24B]">1</strong> kept</span><span className="sociq-calligraphy text-[1.2rem] text-[#8A2E5E] dark:text-[#FFC24B]">kept with care</span></div>
+      "><span className="font-mono-tech text-[11px] uppercase tracking-[0.12em]"><strong className="text-[#8A2E5E] dark:text-[#FFC24B]">20</strong> considered → <strong className="text-[#8A2E5E] dark:text-[#FFC24B]">1</strong> kept</span><span className="text-[12px] font-medium text-[#6E3855] dark:text-[#F4DDBB]">kept with care</span></div>
     </div>
   );
 }
@@ -212,6 +207,8 @@ function IdeaField({
   onSelect: (index: number) => void;
 }) {
   const activeIdea = ideas[selected];
+  const [threshold, setThreshold] = useState(ACCEPT_THRESHOLD);
+  const keptCount = landingCandidates.filter((c) => c.score >= threshold).length;
 
   return (
     <div className="relative overflow-hidden rounded-[24px] border border-[#8A2E5E]/16 bg-[#2B0F20]/[0.96] p-5 text-[#FFF6DE] shadow-[0_35px_90px_-45px_rgba(43,15,32,0.9)] sm:p-7">
@@ -219,12 +216,12 @@ function IdeaField({
       <div className="relative z-10 flex flex-col gap-5 border-b border-[#FFF6DE]/12 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <SectionLabel dark>Example run / discovery</SectionLabel>
-          <h2 className="sociq-editorial mt-3 max-w-[14ch] text-[clamp(2.2rem,4.5vw,3.75rem)] leading-[0.98]">The field is looking for a thread.</h2>
+          <h2 className="sociq-editorial mt-3 max-w-[16ch] text-[clamp(2.2rem,4.5vw,3.75rem)] leading-[0.98]">The field is looking for a thread.</h2>
         </div>
         <div className="flex shrink-0 items-center gap-4 font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F4DDBB]">
           <span><strong className="text-[#FFC24B]">20</strong> considered</span>
           <span className="h-1 w-1 rounded-full bg-[#F4664D]" />
-          <span><strong className="text-[#FFC24B]">1</strong> kept</span>
+          <span aria-live="polite"><strong className="text-[#FFC24B]">{keptCount}</strong> kept</span>
         </div>
       </div>
 
@@ -255,16 +252,16 @@ function IdeaField({
               <p className="mt-3 max-w-[30ch] text-sm leading-[1.55] text-[#6E3855]">{activeIdea.detail}. This is the thread SOCIQ is deciding whether to keep.</p>
             </motion.div>
           </AnimatePresence>
-          <div className="relative mt-5 flex items-center justify-between border-t border-[#8A2E5E]/12 pt-4 text-[12px] text-[#6E3855]"><span>Focus is sharpening</span><span className="sociq-calligraphy text-[1.35rem] text-[#8A2E5E]">look closer</span></div>
+          <div className="relative mt-5 flex items-center justify-between border-t border-[#8A2E5E]/12 pt-4 text-[12px] text-[#6E3855]"><span>Focus is sharpening</span><span className="text-[12px] font-medium">look closer</span></div>
         </motion.div>
 
         <div className="flex flex-col justify-between rounded-[20px] border border-[#F4664D]/25 bg-[#F4664D]/[0.09] p-5">
           <div><p className="font-mono-tech text-[11px] font-bold uppercase tracking-[0.16em] text-[#FFC24B]">Why it stays</p><p className="mt-4 text-[15px] leading-[1.55] text-[#FFF6DE]">It has a real change inside it, not just a headline.</p></div>
-          <div className="mt-6"><div className="flex items-end justify-between"><span className="text-[12px] text-[#F4DDBB]">keep threshold</span><strong className="sociq-editorial text-4xl text-[#FFC24B]">{ACCEPT_THRESHOLD}</strong></div><div className="mt-2 h-1.5 rounded-full bg-[#FFF6DE]/15"><motion.div initial={{ width: 0 }} animate={{ width: "75%" }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className="h-full rounded-full bg-[#FFC24B]" /></div><button type="button" onClick={() => onSelect(selected)} className="sociq-cta mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-[#FFC24B] px-4 text-sm font-bold text-[#2B0F20] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFF6DE]/25">Bring this idea forward <ArrowRight className="sociq-cta-arrow h-4 w-4" aria-hidden="true" /></button></div>
+          <div className="mt-6"><div className="flex items-end justify-between"><label htmlFor="landing-threshold" className="text-[12px] text-[#F4DDBB]">keep threshold</label><strong className="sociq-editorial text-4xl text-[#FFC24B]" aria-live="polite">{threshold}</strong></div><input id="landing-threshold" type="range" min={0} max={100} step={1} value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} className="sociq-range mt-2 w-full" aria-label="Accept threshold, drag to test how many of 20 candidates survive" aria-valuetext={`${threshold}, ${keptCount} of 20 kept`} /><div className="mt-2 h-1.5 rounded-full bg-[#FFF6DE]/15"><motion.div animate={{ width: `${threshold}%` }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="h-full rounded-full bg-[#FFC24B]" /></div><p className="mt-3 text-[12px] leading-[1.5] text-[#F4DDBB]" aria-live="polite">{keptCount} of 20 survive at {threshold}. Representative cycle.</p><a href="#angles" className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-[#FFC24B] px-4 text-sm font-bold text-[#2B0F20] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFF6DE]/25">Bring this idea forward <ArrowRight className="h-4 w-4" aria-hidden="true" /></a></div>
         </div>
       </div>
 
-      <div className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#FFF6DE]/12 pt-4 text-[12px] text-[#F4DDBB]"><span>Choose a thread to see why it matters.</span><span className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#FFC24B]">{ACCEPT_THRESHOLD} to keep</span></div>
+      <div className="relative z-10 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#FFF6DE]/12 pt-4 text-[12px] text-[#F4DDBB]"><span>Drag the threshold to test the gate.</span><span className="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#FFC24B]" aria-live="polite">{threshold} to keep · {keptCount}/20</span></div>
     </div>
   );
 }
@@ -282,7 +279,7 @@ function AngleField({
         <div>
           <SectionLabel tone="quiet">Choosing what matters</SectionLabel>
           <h2 className="sociq-editorial mt-4 max-w-[10ch] text-[clamp(2.3rem,4vw,3.75rem)] leading-[0.96]">
-            Then it <span className="sociq-calligraphy font-normal">chooses.</span>
+            Then it chooses.
           </h2>
         </div>
       </div>
@@ -295,7 +292,7 @@ function AngleField({
               type="button"
               onClick={() => onSelect(index)}
               whileHover={{ y: -3 }}
-              animate={{ scale: active ? 1.015 : 1, opacity: active ? 1 : 0.72 }}
+              animate={{ scale: active ? 1.015 : 1, opacity: active ? 1 : 0.85 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               className={`min-h-[190px] rounded-[20px] border p-5 text-left transition-shadow focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F4664D]/20 ${active ? "border-[#F4664D]/60 bg-[#2B0F20] text-[#FFF6DE] shadow-[0_20px_50px_-25px_rgba(244,102,77,0.7)]" : "border-[#8A2E5E]/12 bg-[#FFFDF7]/72 text-[#2B0F20] dark:border-white/10 dark:bg-white/[0.05] dark:text-[#FFF6DE]"}`}
             >
@@ -304,7 +301,7 @@ function AngleField({
               >
                 0{index + 1}
               </span>
-              <p className="sociq-editorial mt-8 text-[clamp(1.45rem,2.6vw,2.15rem)] leading-[1.02]">
+              <p className="sociq-editorial mt-5 text-[clamp(1.45rem,2.6vw,2.15rem)] leading-[1.02]">
                 {angle.label}
               </p>
               <p
@@ -332,7 +329,7 @@ function WritingObject({ angleIndex, idea }: { angleIndex: number; idea: (typeof
         <div>
           <SectionLabel dark>Now it writes</SectionLabel>
           <h2 className="sociq-editorial mt-4 max-w-[10ch] text-[clamp(2.4rem,5vw,4.25rem)] leading-[0.96]">
-            The idea becomes <span className="sociq-calligraphy font-normal">a post.</span>
+            The idea becomes a post.
           </h2>
           <p className="mt-5 max-w-[30ch] text-[15px] leading-[1.6] text-[#F4DDBB]">
             One thought grows into something you could actually share.
@@ -340,10 +337,10 @@ function WritingObject({ angleIndex, idea }: { angleIndex: number; idea: (typeof
           <button
             type="button"
             onClick={() => setExpanded((value) => !value)}
-            className="sociq-cta mt-6 inline-flex min-h-11 w-fit items-center gap-2 rounded-[12px] border border-[#FFF6DE]/20 px-4 font-body text-sm font-semibold text-[#FFF6DE] transition-colors hover:border-[#FFC24B]/70 hover:text-[#FFC24B] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFF6DE]/20"
+            className="mt-6 inline-flex min-h-11 w-fit items-center gap-2 rounded-[12px] border border-[#FFF6DE]/20 px-4 font-body text-sm font-semibold text-[#FFF6DE] transition-colors hover:border-[#FFC24B]/70 hover:text-[#FFC24B] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFF6DE]/20"
           >
             {expanded ? "Show the idea" : "Watch it grow"}
-            <ArrowRight className="sociq-cta-arrow h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
         <div className="relative flex items-center justify-center">
@@ -360,9 +357,7 @@ function WritingObject({ angleIndex, idea }: { angleIndex: number; idea: (typeof
             layout
             className={`sociq-editorial mt-5 ${expanded ? "text-[clamp(1.55rem,3.4vw,2.6rem)] leading-[1.05]" : "text-[clamp(1.45rem,2.6vw,2rem)] leading-[1.12]"}`}
           >
-            {expanded
-              ? `The useful shift is not just ${idea.label.toLowerCase()}. It is ${copy.toLowerCase()}`
-              : idea.label}
+            {expanded ? `${idea.label}. ${copy}` : idea.label}
           </motion.p>
           {expanded && (
             <motion.div
@@ -388,7 +383,7 @@ function CheckMoment() {
       <div>
         <SectionLabel tone="quiet">A second look</SectionLabel>
         <h2 className="sociq-editorial mt-4 max-w-[9ch] text-[clamp(2.5rem,5vw,4.25rem)] leading-[0.96]">
-          Before it <span className="sociq-calligraphy font-normal">reaches you.</span>
+          Before it reaches you.
         </h2>
         <p className="mt-5 max-w-[28ch] text-[15px] leading-[1.6] text-[#6E3855] dark:text-[#F4DDBB]">
           SOCIQ looks for the part that sounds certain before it lets you see
@@ -443,7 +438,7 @@ function CheckMoment() {
                 <button
                   type="button"
                   onClick={() => setChecked(true)}
-                  className="sociq-cta mt-7 inline-flex min-h-11 items-center gap-2 rounded-[12px] bg-[#FFC24B] px-4 font-body text-sm font-bold text-[#2B0F20] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFF6DE]/25"
+                  className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-[12px] bg-[#FFC24B] px-4 font-body text-sm font-bold text-[#2B0F20] transition-colors hover:bg-[#FFD47A] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFF6DE]/25"
                 >
                   Check the sentence{" "}
                   <Search className="h-4 w-4" aria-hidden="true" />
@@ -468,14 +463,19 @@ function PlatformMoment() {
       <div className="relative z-10 flex flex-col gap-5 border-b border-[#8A2E5E]/12 pb-5 sm:flex-row sm:items-end sm:justify-between dark:border-white/10">
         <div>
           <SectionLabel>One idea / three native versions</SectionLabel>
-          <h2 className="sociq-editorial mt-3 max-w-[12ch] text-[clamp(2.35rem,5vw,4.25rem)] leading-[0.97]">Made for wherever <span className="sociq-calligraphy font-normal">you post.</span></h2>
+          <h2 className="sociq-editorial mt-3 max-w-[12ch] text-[clamp(2.35rem,5vw,4.25rem)] leading-[0.97]">Made for wherever you post.</h2>
           <p className="sociq-calligraphy mt-2 text-[1.4rem] text-[#8A2E5E] dark:text-[#FFC24B]">Same thought. Different body.</p>
         </div>
         <div className="sociq-underline-tabs flex gap-1" role="tablist" aria-label="Platform preview">
-          {(Object.keys(platforms) as Platform[]).map((item) => {
+          {(Object.keys(platforms) as Platform[]).map((item, index, list) => {
             const on = platform === item;
             return (
-              <button key={item} type="button" role="tab" aria-selected={on} onClick={() => setPlatform(item)} className={`relative min-h-11 px-4 font-body text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4664D] ${on ? "text-[#2B0F20] dark:text-[#FFF6DE]" : "text-[#966981] hover:text-[#2B0F20] dark:text-[#8A91A4] dark:hover:text-[#FFF6DE]"}`}>{item}{on ? (<motion.span layoutId="platform-underline" className="absolute inset-x-3 -bottom-px h-[2px] bg-[#8A2E5E] dark:bg-[#FFC24B]" transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} />) : null}</button>
+              <button key={item} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} onClick={() => setPlatform(item)} onKeyDown={(event) => {
+                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+                event.preventDefault();
+                const delta = event.key === "ArrowRight" ? 1 : -1;
+                setPlatform(list[(index + delta + list.length) % list.length]);
+              }} className={`relative min-h-11 px-4 font-body text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4664D] ${on ? "text-[#2B0F20] dark:text-[#FFF6DE]" : "text-[#966981] hover:text-[#2B0F20] dark:text-[#8A91A4] dark:hover:text-[#FFF6DE]"}`}>{item}{on ? (<motion.span layoutId="platform-underline" className="absolute inset-x-3 -bottom-px h-[2px] bg-[#8A2E5E] dark:bg-[#FFC24B]" transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} />) : null}</button>
             );
           })}
         </div>
@@ -487,12 +487,12 @@ function PlatformMoment() {
           <div className="hidden border-t border-[#8A2E5E]/12 pt-4 text-[13px] leading-[1.5] text-[#6E3855] dark:border-white/10 dark:text-[#F4DDBB] lg:block">SOCIQ keeps the meaning. The channel decides the shape.</div>
         </div>
 
-        <div className={`relative overflow-hidden rounded-[20px] border p-4 sm:p-6 ${isInstagram ? "border-[#E1306C]/30 bg-[#2B0F20] text-[#FFF6DE]" : isX ? "border-[#2B0F20]/18 bg-[#FFFDF7] text-[#2B0F20] dark:border-white/12 dark:bg-[#21131B] dark:text-[#FFF6DE]" : "border-[#0077B5]/20 bg-[#FFFDF7] text-[#2B0F20] dark:border-white/12 dark:bg-[#21131B] dark:text-[#FFF6DE]"}`}>
+        <div className={`relative overflow-hidden rounded-[20px] border p-4 sm:p-6 ${isInstagram ? "border-[#E1306C]/30 bg-[#2B0F20] text-[#FFF6DE]" : isX ? "border-[#2B0F20]/18 bg-[#FFFDF7] text-[#2B0F20] dark:border-white/12 dark:bg-[#140B12] dark:text-[#FFF6DE]" : "border-[#0077B5]/20 bg-[#FFFDF7] text-[#2B0F20] dark:border-white/12 dark:bg-[#140B12] dark:text-[#FFF6DE]"}`}>
           <AnimatePresence mode="wait">
             <motion.div key={platform} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }} className="relative min-h-[275px]">
               <div className={`flex items-center justify-between border-b pb-4 ${isInstagram ? "border-[#FFF6DE]/15" : "border-[#8A2E5E]/10 dark:border-white/10"}`}><span className={`font-mono-tech text-[11px] font-bold uppercase tracking-[0.16em] ${isInstagram ? "text-[#FFC24B]" : "text-[#8A2E5E] dark:text-[#FFC24B]"}`}>{current.tag}</span><span className={`text-[12px] ${isInstagram ? "text-[#F4DDBB]" : "text-[#966981] dark:text-[#F4DDBB]"}`}>example post</span></div>
               <div className={`mt-6 ${isInstagram ? "mx-auto max-w-[22rem] text-center" : isX ? "max-w-[34rem]" : "max-w-[38rem]"}`}>
-                <p className={`sociq-editorial whitespace-pre-line ${isInstagram ? "text-[clamp(2rem,4.5vw,3.5rem)] leading-[0.96] text-[#FFF6DE]" : isX ? "text-[clamp(1.8rem,3.5vw,2.8rem)] leading-[1.02]" : "text-[clamp(1.7rem,3vw,2.6rem)] leading-[1.04]"}`}>{isInstagram ? current.title : current.title}</p>
+                <p className={`sociq-editorial whitespace-pre-line ${isInstagram ? "text-[clamp(2rem,4.5vw,3.5rem)] leading-[0.96] text-[#FFF6DE]" : isX ? "text-[clamp(1.8rem,3.5vw,2.8rem)] leading-[1.02]" : "text-[clamp(1.7rem,3vw,2.6rem)] leading-[1.04]"}`}>{current.title}</p>
                 <p className={`mt-5 text-sm leading-[1.6] ${isInstagram ? "text-[#F4DDBB]" : "text-[#6E3855] dark:text-[#F4DDBB]"}`}>{current.copy}</p>
               </div>
               <div className={`absolute bottom-0 left-0 right-0 border-t pt-4 ${isInstagram ? "border-[#FFF6DE]/15" : "border-[#8A2E5E]/10 dark:border-white/10"}`}><div className={`flex items-center justify-between gap-4 text-[12px] ${isInstagram ? "text-[#F4DDBB]" : "text-[#6E3855] dark:text-[#F4DDBB]"}`}><span>{current.used} / {current.budget} characters</span><span className="font-mono-tech text-[11px] font-bold uppercase tracking-[0.12em] text-[#10B981]">ready</span></div><div className={`mt-2 h-1.5 overflow-hidden rounded-full ${isInstagram ? "bg-[#FFF6DE]/15" : "bg-[#8A2E5E]/10 dark:bg-white/10"}`}><motion.div initial={{ width: 0 }} animate={{ width: `${Math.round((current.used / current.budget) * 100)}%` }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className="h-full rounded-full bg-gradient-to-r from-[#F4664D] to-[#FFC24B]" /></div></div>
@@ -513,7 +513,7 @@ function StoryMoment() {
         <div>
           <SectionLabel tone="quiet">Your story</SectionLabel>
           <h2 className="sociq-editorial mt-4 max-w-[9ch] text-[clamp(2.5rem,5vw,4.25rem)] leading-[0.96]">
-            It <span className="sociq-calligraphy font-normal">remembers</span> what matters.
+            It remembers what matters.
           </h2>
           <p className="mt-5 max-w-[28ch] text-[15px] leading-[1.6] text-[#6E3855] dark:text-[#F4DDBB]">
             Your own experiences give the next post somewhere real to come from.
@@ -528,7 +528,7 @@ function StoryMoment() {
               opacity: stored ? 0.6 : 1,
             }}
             transition={{ type: "spring", stiffness: 90, damping: 18 }}
-            className="relative max-w-[17rem] rounded-[20px] border border-[#8A2E5E]/18 bg-[#FFFDF7] p-5 shadow-[0_22px_50px_-28px_rgba(43,15,32,0.6)] dark:border-white/10 dark:bg-[#21131B] dark:shadow-[0_22px_50px_-28px_rgba(0,0,0,0.65)] lg:absolute lg:left-0 lg:top-0"
+            className="relative max-w-[17rem] rounded-[20px] border border-[#8A2E5E]/18 bg-[#FFFDF7] p-5 shadow-[0_22px_50px_-28px_rgba(43,15,32,0.6)] dark:border-white/10 dark:bg-[#140B12] dark:shadow-[0_22px_50px_-28px_rgba(0,0,0,0.65)] lg:absolute lg:left-0 lg:top-0"
           >
             <p className="font-mono-tech text-[11px] font-bold uppercase tracking-[0.16em] text-[#8A2E5E] dark:text-[#FFC24B]">
               your story
@@ -559,10 +559,10 @@ function StoryMoment() {
             <button
               type="button"
               onClick={() => setConnected((value) => !value)}
-              className="sociq-cta mt-5 inline-flex min-h-11 items-center gap-2 rounded-[12px] bg-[#FFC24B] px-3 text-xs font-bold text-[#2B0F20] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF6DE]"
+              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-[12px] bg-[#FFC24B] px-3 text-xs font-bold text-[#2B0F20] transition-colors hover:bg-[#FFD47A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFF6DE]"
             >
               {connected ? "Added to draft" : "Use in this post"}
-              <ArrowRight className="sociq-cta-arrow h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </motion.div>
           <div
@@ -586,7 +586,7 @@ function ApprovalMoment() {
         <div>
           <SectionLabel dark>Ready when you are</SectionLabel>
           <h2 className="sociq-editorial mt-4 max-w-[9ch] text-[clamp(2.5rem,5vw,4.25rem)] leading-[0.96]">
-            You still get the <span className="sociq-calligraphy font-normal">final say.</span>
+            You still get the final say.
           </h2>
           <p className="mt-5 max-w-[28ch] text-[15px] leading-[1.6] text-[#F4DDBB]">
             SOCIQ does the repeating work. You decide what goes out.
@@ -602,7 +602,7 @@ function ApprovalMoment() {
       <div className="relative z-10 mt-9 rounded-[20px] border border-[#FFF6DE]/15 bg-[#140B12]/65 p-4 sm:p-6">
         <div className="mb-6 flex w-fit rounded-[12px] border border-[#FFF6DE]/12 bg-[#FFF6DE]/[0.05] p-1" role="group" aria-label="Publishing mode">
           <button type="button" onClick={() => setDeliveryMode("review")} className={`min-h-11 rounded-[10px] px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC24B]/25 ${deliveryMode === "review" ? "bg-[#FFF6DE] text-[#2B0F20]" : "text-[#F4DDBB] hover:text-[#FFF6DE]"}`}>Review first</button>
-          <button type="button" onClick={() => setDeliveryMode("autopilot")} className={`min-h-11 rounded-[10px] px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC24B]/25 ${deliveryMode === "autopilot" ? "bg-[#FFC24B] text-[#2B0F20]" : "text-[#F4DDBB] hover:text-[#FFF6DE]"}`}>Autopilot</button>
+          <button type="button" onClick={() => setDeliveryMode("autopilot")} className={`min-h-11 rounded-[10px] px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC24B]/25 ${deliveryMode === "autopilot" ? "bg-[#FFF6DE] text-[#2B0F20]" : "text-[#F4DDBB] hover:text-[#FFF6DE]"}`}>Autopilot</button>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4">
             <span className="font-mono-tech text-[11px] font-bold uppercase tracking-[0.16em] text-[#FFC24B]">
@@ -693,7 +693,7 @@ export default function LandingPage() {
       <div aria-hidden="true" className="noise-overlay" />
       <a className="sociq-skip-link" href="#main-content">Skip to content</a>
       <header
-            className={`fixed left-1/2 top-4 z-40 flex w-[calc(100%-2rem)] max-w-[1180px] -translate-x-1/2 items-center justify-between rounded-[16px] px-4 py-3 transition-all duration-500 sm:top-5 sm:w-[calc(100%-4rem)] sm:px-5 ${navSolid ? "border border-[#8A2E5E]/16 bg-[#FFF6DE]/82 shadow-[0_16px_40px_-24px_rgba(43,15,32,0.7)] backdrop-blur-xl dark:border-white/12 dark:bg-[#21131B]/86" : "border border-[#8A2E5E]/10 bg-[#FFF6DE]/58 shadow-[0_12px_30px_-24px_rgba(43,15,32,0.35)] backdrop-blur-lg dark:border-white/10 dark:bg-[#21131B]/64"}`}
+            className={`fixed left-1/2 top-4 z-40 flex w-[calc(100%-2rem)] max-w-[1180px] -translate-x-1/2 items-center justify-between rounded-[16px] px-4 py-3 transition-all duration-500 sm:top-5 sm:w-[calc(100%-4rem)] sm:px-5 ${navSolid ? "border border-[#8A2E5E]/16 bg-[#FFF6DE]/82 shadow-[0_16px_40px_-24px_rgba(43,15,32,0.7)] backdrop-blur-xl dark:border-white/12 dark:bg-[#140B12]/86" : "border border-[#8A2E5E]/10 bg-[#FFF6DE]/58 shadow-[0_12px_30px_-24px_rgba(43,15,32,0.35)] backdrop-blur-lg dark:border-white/10 dark:bg-[#140B12]/64"}`}
       >
         <Link
           href="#main-content"
@@ -739,13 +739,13 @@ export default function LandingPage() {
             aria-label={menuOpen ? "Close navigation" : "Open navigation"}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((value) => !value)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#8A2E5E]/15 bg-[#FFF6DE]/70 text-[#2B0F20] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F4664D]/25 dark:border-white/12 dark:bg-[#21131B]/70 dark:text-[#FFF6DE] md:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#8A2E5E]/15 bg-[#FFF6DE]/70 text-[#2B0F20] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F4664D]/25 dark:border-white/12 dark:bg-[#140B12]/70 dark:text-[#FFF6DE] md:hidden"
           >
             {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
         {menuOpen && (
-          <nav className="absolute inset-x-0 top-[calc(100%+0.5rem)] rounded-[16px] border border-[#8A2E5E]/15 bg-[#FFF6DE]/92 p-2 shadow-[0_20px_50px_-25px_rgba(43,15,32,0.6)] backdrop-blur-xl dark:border-white/12 dark:bg-[#21131B]/94 md:hidden" aria-label="Mobile navigation">
+          <nav className="absolute inset-x-0 top-[calc(100%+0.5rem)] rounded-[16px] border border-[#8A2E5E]/15 bg-[#FFF6DE]/92 p-2 shadow-[0_20px_50px_-25px_rgba(43,15,32,0.6)] backdrop-blur-xl dark:border-white/12 dark:bg-[#140B12]/94 md:hidden" aria-label="Mobile navigation">
             <a href="#find" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center rounded-[12px] px-3 text-sm font-semibold text-[#2B0F20] hover:bg-[#F4664D]/10 dark:text-[#FFF6DE]">How it works</a>
             <a href="#memory" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center rounded-[12px] px-3 text-sm font-semibold text-[#2B0F20] hover:bg-[#F4664D]/10 dark:text-[#FFF6DE]">Your voice</a>
             <a href="#control" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center rounded-[12px] px-3 text-sm font-semibold text-[#2B0F20] hover:bg-[#F4664D]/10 dark:text-[#FFF6DE]">Your control</a>
@@ -764,10 +764,10 @@ export default function LandingPage() {
                 </span>
                 SOCIQ / live
               </div>
-              <h1 className="sociq-editorial mt-6 max-w-[10ch] text-[clamp(3rem,7vw,6.5rem)] leading-[0.9] tracking-[-0.02em]">
+              <h1 className="sociq-editorial mt-6 max-w-[12ch] text-[clamp(3rem,7vw,6.5rem)] leading-[0.9] tracking-[-0.035em]">
                 Never wonder what to <span className="sociq-calligraphy font-normal">post</span> next.
               </h1>
-              <p className="mt-7 max-w-[33ch] text-base leading-[1.6] text-[#6E3855] dark:text-[#F4DDBB] sm:text-[18px]">
+              <p className="mt-7 max-w-[33ch] text-base leading-[1.6] text-[#3D1529] dark:text-[#F4DDBB] sm:text-[18px]">
                 SOCIQ finds what is worth saying, writes it in your voice, then
                 adapts it for Instagram, X, and LinkedIn. You stay in control.
               </p>
@@ -781,7 +781,7 @@ export default function LandingPage() {
                 </Link>
                 <a
                   href="#find"
-                  className="sociq-cta inline-flex min-h-11 items-center gap-2 rounded-[12px] border border-[#8A2E5E]/16 bg-[#FFFDF7]/55 px-4 font-body text-sm font-semibold hover:border-[#F4664D]/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F4664D]/20 dark:border-white/12 dark:bg-white/[0.04]"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[12px] border border-[#8A2E5E]/16 bg-[#FFFDF7]/55 px-4 font-body text-sm font-semibold transition-colors hover:border-[#F4664D]/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F4664D]/20 dark:border-white/12 dark:bg-white/[0.04]"
                 >
                   See it working{" "}
                   <ArrowDown className="h-4 w-4" aria-hidden="true" />
@@ -801,7 +801,7 @@ export default function LandingPage() {
             <IdeaField selected={selectedIdea} onSelect={setSelectedIdea} />
           </Reveal>
         </section>
-        <section className="mx-auto max-w-[1180px] px-4 pb-24 sm:px-8 sm:pb-32">
+        <section id="angles" className="mx-auto max-w-[1180px] scroll-mt-24 px-4 pb-24 sm:px-8 sm:pb-32">
           <Reveal>
             <AngleField selected={selectedAngle} onSelect={setSelectedAngle} />
           </Reveal>
@@ -838,7 +838,7 @@ export default function LandingPage() {
           </Reveal>
         </section>
         <section className="mx-auto max-w-[1180px] px-4 pb-32 sm:px-8 sm:pb-44">
-          <Reveal mode="blur" className="text-center">
+          <Reveal mode="up" className="text-center">
             <p className="font-mono-tech text-[11px] font-bold uppercase tracking-[0.18em] text-[#8A2E5E] dark:text-[#FFC24B]">
               And while you get on with your day
             </p>
@@ -859,7 +859,7 @@ export default function LandingPage() {
           </Reveal>
         </section>
       </main>
-      <footer className="relative z-10 overflow-hidden border-t border-[#8A2E5E]/12 bg-[#2B0F20] px-4 py-14 text-[#FFF6DE] sm:px-8 sm:py-20">
+      <footer className="relative z-10 overflow-hidden border-t border-[#8A2E5E]/12 bg-[#2B0F20]/95 px-4 py-14 text-[#FFF6DE] backdrop-blur-xl sm:px-8 sm:py-20">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_20%,rgba(255,194,75,0.18),transparent_28%),radial-gradient(circle_at_18%_80%,rgba(244,102,77,0.18),transparent_30%)]" />
         <div className="relative mx-auto max-w-[1180px]">
           <div className="grid gap-10 lg:grid-cols-[1fr_auto] lg:items-end">
@@ -868,7 +868,7 @@ export default function LandingPage() {
                 Your ideas. Your voice. Your final say.
               </SectionLabel>
               <h2 className="sociq-editorial mt-5 max-w-[14ch] text-[clamp(2.6rem,5.5vw,5rem)] leading-[0.96]">
-                Keep your presence <span className="sociq-calligraphy font-normal text-[#FFC24B]">moving.</span>
+                Keep your presence moving.
               </h2>
             </div>
             <Link

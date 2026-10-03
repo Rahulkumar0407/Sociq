@@ -372,7 +372,7 @@ body {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 40;
+  z-index: 30;
   opacity: 0.02;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
 }
@@ -948,7 +948,7 @@ body {
   left: 0;
   right: 0;
   bottom: -4px;
-  height: 1px;
+  height: 2px;
   background: currentColor;
   opacity: 0;
   transform: scaleX(0.6);
@@ -957,7 +957,7 @@ body {
 }
 
 .sociq-nav-link:hover::after {
-  opacity: 0.55;
+  opacity: 1;
   transform: scaleX(1);
 }
 
