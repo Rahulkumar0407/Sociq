@@ -32,6 +32,14 @@ export const LINKEDIN_UNAVAILABLE_MESSAGE =
   "LinkedIn connection is temporarily unavailable because the integration is not configured.";
 
 /**
+ * Centralized LinkedIn REST API version. Defaults to 202609; override with
+ * LINKEDIN_API_VERSION only for a controlled migration.
+ */
+export function getLinkedInApiVersion(): string {
+  return (process.env.LINKEDIN_API_VERSION || "202609").trim() || "202609";
+}
+
+/**
  * Validates LinkedIn OAuth environment configuration server-side.
  * Never exposes secrets or raw environment variable names in error messages.
  */

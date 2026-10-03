@@ -20,6 +20,7 @@ export async function GET() {
     await store.init();
 
     const accounts = await store.listSocialAccounts(workspaceId);
+    const now = Date.now();
     const sanitized = accounts.map(({ encryptedAccessToken, encryptedRefreshToken, ...rest }) => {
       const hasApi = Boolean(encryptedAccessToken);
       let status = rest.status;
@@ -27,12 +28,20 @@ export async function GET() {
       if (status === "connected" && !hasApi) {
         status = "assisted_profile";
       }
+      // Expiry-aware health without mutating storage: a connected account
+      // whose token is past expiry (and has no refresh path surfaced) reads expired.
+      const expiresAt = rest.tokenExpiresAt ? new Date(rest.tokenExpiresAt).getTime() : NaN;
+      if (status === "connected" && hasApi && !Number.isNaN(expiresAt) && expiresAt <= now) {
+        status = "expired";
+      }
+      const needsReconnect = status === "attention_required" || status === "expired";
       return {
         ...rest,
         status,
         hasApiAuth: hasApi,
         authType: hasApi ? ("oauth" as const) : ("assisted" as const),
         publishingSupported: hasApi && status !== "attention_required" && status !== "expired",
+        needsReconnect,
       };
     });
     return Response.json({

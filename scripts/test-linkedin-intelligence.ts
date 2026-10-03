@@ -169,9 +169,27 @@ async function main(): Promise<void> {
     text: "Most teams measure deployment speed. Few measure how fast they recover.\n\nWe cut our API p99 from 420ms to 90ms by replacing N+1 queries with a batched loader.\n\nRecovery speed is the metric that actually protects weekends.",
     platform: "linkedin",
     idea: "deployment recovery speed",
+    stories: [{
+      workspaceId: WS,
+      category: "RECEIPT",
+      title: "Cut API p99 latency",
+      detail: "Replaced N+1 queries with a batched loader.",
+      metrics: "420ms to 90ms",
+      tags: [],
+    }],
   });
   assert(good.passed && !good.needsRewrite, "good draft passes with no rewrite");
   assert(good.issues.length === 0, "good draft has zero issues");
+
+  const fabricated = runQualityGate({
+    text: "We cut our API p99 from 420ms to 90ms with a batched loader.\n\nSmall change, massive outcome for our customers this quarter.",
+    platform: "linkedin",
+    idea: "latency improvements in general",
+  });
+  assert(
+    fabricated.issues.some((i) => i.code === "possible-fabricated-experience"),
+    "ungrounded first-person achievement claim flagged without a story",
+  );
 
   const placeholder = runQualityGate({
     text: "We achieved [INSERT METRIC] with our new [Your Company] platform. TODO: add details.",
@@ -250,6 +268,13 @@ async function main(): Promise<void> {
   assert(brief.includes("[placeholder-text]"), "brief names the failing check codes");
   assert(brief.includes("keep all facts and numbers exactly as written"), "brief forbids inventing facts");
   assert(brief.includes("Return ONLY the rewritten draft text"), "brief demands text-only output (no second JSON parse)");
+  const backingBrief = buildQualityRewritePrompt({
+    text: "We cut latency 90% for every team this quarter.",
+    platform: "linkedin",
+    issues: [{ code: "unsupported-claim", pass: "semantic", severity: "medium", message: "Unbacked." }],
+    voice: "direct",
+  });
+  assert(backingBrief.includes("EXCEPT the flagged unbacked"), "brief carves flagged numbers out of keep-facts for backing issues");
 
   console.log(`\n${passed} passed, ${failed} failed.`);
   if (failed > 0) process.exit(1);

@@ -7,10 +7,11 @@ import type {
 } from "@/lib/types";
 import type { StorageBackend } from "@/lib/db/backend";
 import {
-  generateLLMResponse,
+  generateStructured,
   isLLMAvailable,
   LLMModelUnavailableError,
   LLMUnavailableError,
+  type LLMGenerateResult,
 } from "@/lib/llm/client";
 import {
   buildContentGenerationPrompt,
@@ -27,6 +28,27 @@ import {
   recentlyUsedStoryIds,
 } from "@/lib/content/stories";
 import { selectHookFormula } from "@/lib/content/hookFormulas";
+import { selectAngle, type AngleSelection } from "@/lib/content/angles";
+import {
+  buildEvidence,
+  formatEvidenceForPrompt,
+  evidenceFactCount,
+  type Evidence,
+} from "@/lib/content/evidence";
+import {
+  analyzeProvenance,
+  summarizeProvenance,
+} from "@/lib/content/provenance";
+import {
+  runSemanticRerank,
+  getRerankMode,
+  type ShadowRerankResult,
+} from "@/lib/content/semanticRerank";
+import {
+  classifyAngleConfidence,
+  shouldRerank,
+  type AngleConfidence,
+} from "@/lib/content/angleConfidence";
 import {
   runQualityGate,
   buildQualityRewritePrompt,
@@ -39,6 +61,62 @@ function sanitizeErrorMessage(err: unknown): string {
   const msg = (err as Error)?.message || String(err);
   // Strip out API keys or url parameters from error messages if any
   return msg.replace(/key=[a-zA-Z0-9_\-]+/gi, "key=[REDACTED]").slice(0, 300);
+}
+
+/**
+ * Models sometimes emit literal control characters (raw newlines, tabs) inside
+ * JSON strings, which is invalid JSON and would fail the whole generation.
+ * Escaped sequences are backslash pairs and pass through untouched; only
+ * literal C0 controls are folded to spaces (harmless in prose).
+ */
+export function sanitizeModelJson(slice: string): string {
+  // Fold every C0 control (char codes 0-31: raw newlines, tabs, NUL, …) to a
+  // space. Written as an explicit code-point loop so no escape sequence in
+  // this source line can ever be misread; escaped JSON sequences (backslash
+  // pairs) pass through untouched and structural whitespace stays valid.
+  return slice
+    .split("")
+    .map((ch) => (ch.charCodeAt(0) < 32 ? " " : ch))
+    .join("");
+}
+
+/**
+ * Compact a raw research dump into a bounded context block.
+ * Keeps the head (key claims) + a tail sample, capped at ~1500 chars, so the
+ * writer grounds on signal without paying for a full page dump every call.
+ */
+export function compactResearchText(raw: string, maxChars = 1500): string {
+  const text = (raw || "").trim().replace(/\s+\n/g, "\n");
+  if (text.length <= maxChars) return text;
+  const head = text.slice(0, 1000);
+  const tail = text.slice(-400);
+  return `${head}\n…[compacted ${text.length - 1400} chars]…\n${tail}`;
+}
+
+/**
+ * Load recent LinkedIn variant texts (bounded) for angle-level novelty.
+ * Best-effort: returns [] on any failure. Never rejects a topic — the angle
+ * engine only uses these to prefer a genuinely new framing.
+ */
+async function loadRecentVariantTexts(
+  backend: StorageBackend,
+  workspaceId: string,
+  contents: { _id?: string }[],
+  maxContents = 4,
+  maxChars = 600,
+): Promise<string[]> {
+  const out: string[] = [];
+  for (const c of contents.slice(0, maxContents)) {
+    if (!c._id) continue;
+    try {
+      const variants = await backend.listContentVariantsByContent(workspaceId, c._id);
+      const li = variants.find((v) => v.platform === "linkedin") ?? variants[0];
+      if (li?.text) out.push(li.text.slice(0, maxChars));
+    } catch {
+      // Best-effort memory; ignore.
+    }
+  }
+  return out;
 }
 
 /**
@@ -71,13 +149,11 @@ export function generateDeterministicContent(
           format: defaultFormatForPlatform(platform),
           title: headline,
           text: [
-            `Why ${headline.toLowerCase()} matters for engineering leaders:\n`,
-            `Key breakdown:`,
-            `• ${idea}`,
-            `• Software optimizations are compounding hardware improvements.`,
-            `• What was once a high barrier to entry is becoming a baseline capability.\n`,
-            `How is your team adapting to these shifts? Let's discuss below.\n`,
-            `#AI #Engineering #Systems #Technology`,
+            `${headline}\n`,
+            `${idea}\n`,
+            `What this changes in practice: software optimizations keep compounding hardware gains, so teams should validate efficiency against production workloads before altering architecture.\n`,
+            `How are you seeing this play out in your stack?\n`,
+            `#Engineering`,
           ].join("\n"),
           characterCount: 0,
         };
@@ -144,8 +220,15 @@ export async function generateContentFromIdea(params: {
   backend: StorageBackend;
   userId?: string;
   forceDeterministic?: boolean;
+  /**
+   * Benchmark-only (§8): run the shadow reranker even when the deterministic
+   * engine is HIGH confidence, to measure the reranker's false-flip rate on
+   * strong cases. Never set this in production; it only adds a shadow
+   * observation and can never change the production winner.
+   */
+  forceShadow?: boolean;
 }): Promise<IGeneratedContentResponse> {
-  const { workspaceId, request, backend, userId, forceDeterministic } = params;
+  const { workspaceId, request, backend, userId, forceDeterministic, forceShadow } = params;
 
   if (!workspaceId?.trim()) {
     throw new Error("A workspaceId is required to generate content.");
@@ -198,9 +281,16 @@ export async function generateContentFromIdea(params: {
 
   try {
     let generatedOutput: ValidatedGeneratedOutput;
+    const pipelineStart = Date.now();
+    const contextStart = Date.now();
 
-    // Load workspace persona to customize voice & tone
-    const persona = await backend.getPersona(workspaceId);
+    // Parallelize independent loads: persona, recently-used stories, and
+    // recent content memory (dedup). Nothing here depends on anything else.
+    const [persona, excludedStoryIds, recentContents] = await Promise.all([
+      backend.getPersona(workspaceId).catch(() => null),
+      recentlyUsedStoryIds(backend, workspaceId).catch(() => [] as string[]),
+      backend.listContents(workspaceId, { limit: 8 }).catch(() => []),
+    ]);
     const mergedConfig = {
       tone: req.generationConfig?.tone || persona?.tone || "analytical, direct, objective",
       audience: req.generationConfig?.audience || persona?.targetAudience || "Professional leaders & builders",
@@ -215,20 +305,27 @@ export async function generateContentFromIdea(params: {
     // selectHookFormula always returns a formula (falls back to default).
     let gateResult: GateResult | null = null;
     let gateRewrote = false;
+    let rewriteReason: string[] = [];
+    let recentVariantTexts: string[] = [];
     try {
-      const excluded = await recentlyUsedStoryIds(backend, workspaceId);
-      retrievedStories = await retrieveRelevantStories(
-        backend,
-        workspaceId,
-        {
-          idea: `${req.title || ""} ${req.idea} ${req.description || ""}`,
-          expertise: persona?.expertise,
-          excludeIds: excluded,
-        },
-        2,
-      );
+      const [stories, recentTexts] = await Promise.all([
+        retrieveRelevantStories(
+          backend,
+          workspaceId,
+          {
+            idea: `${req.title || ""} ${req.idea} ${req.description || ""}`,
+            expertise: persona?.expertise,
+            excludeIds: excludedStoryIds,
+          },
+          2,
+        ).catch(() => [] as Awaited<ReturnType<typeof retrieveRelevantStories>>),
+        loadRecentVariantTexts(backend, workspaceId, recentContents).catch(() => [] as string[]),
+      ]);
+      retrievedStories = stories;
+      recentVariantTexts = recentTexts;
     } catch {
       retrievedStories = [];
+      recentVariantTexts = [];
     }
     const hookFormula = selectHookFormula({
       idea: `${req.title || ""} ${req.idea}`,
@@ -237,14 +334,122 @@ export async function generateContentFromIdea(params: {
       hookStyle: req.generationConfig?.hookStyle,
     });
 
+    // Memory dedup: surface recent angles so the writer takes a NEW angle
+    // instead of repeating the same argument/hook/framing.
+    const memoryAngles = recentContents
+      .map((c) => c.title || "")
+      .filter(Boolean)
+      .slice(0, 5);
+    const noveltyHint =
+      memoryAngles.length > 0
+        ? `Recent SOCIQ angles to DIFFERENTIATE from (new angle, evidence, or implication required — do not repeat): ${memoryAngles.join(" | ")}`
+        : "";
+    const mergedInstructions = [mergedConfig.instructions, noveltyHint].filter(Boolean).join("\n");
+    const effectiveConfig = { ...mergedConfig, instructions: mergedInstructions || undefined };
+
+    // Compact research context: never pass a raw page dump. Bound the source
+    // excerpt so context stays fast and the writer grounds on claims, not noise.
+    const compactSource = req.sourceContext
+      ? {
+          ...req.sourceContext,
+          text: req.sourceContext.text ? compactResearchText(req.sourceContext.text) : undefined,
+        }
+      : undefined;
+
+    // Bounded evidence object: key facts / claims / source / uncertainty /
+    // examples / caveats. The writer grounds every factual sentence here.
+    const evidence: Evidence = buildEvidence(compactSource, req.idea);
+    const evidenceBlock = formatEvidenceForPrompt(evidence);
+
+    // Angle engine (deterministic, zero LLM): 2–4 candidates scored on persona
+    // relevance, audience usefulness, evidence, novelty vs recent posts, voice
+    // compatibility, and signal strength. Only the winner reaches the writer.
+    const angleStart = Date.now();
+    const angleSelection: AngleSelection = selectAngle({
+      idea: req.idea,
+      title: req.title,
+      description: req.description,
+      expertise: persona?.expertise,
+      audience: mergedConfig.audience,
+      rules: persona?.rules,
+      stories: retrievedStories.map((r) => r.story),
+      evidenceFacts: [...evidence.keyFacts, ...evidence.importantClaims, ...evidence.usefulExamples],
+      hasSource: Boolean(compactSource?.url || compactSource?.title),
+      recentTitles: recentContents.map((c) => c.title || "").filter(Boolean).slice(0, 8),
+      recentTexts: recentVariantTexts,
+    });
+    const angleMs = Date.now() - angleStart;
+    const contextAssemblyMs = Date.now() - contextStart;
+    // Explicit confidence profile (§4): HIGH means the deterministic winner
+    // stands on its own; AMBIGUOUS means a named set of conditions failed and
+    // the decision is worth a second opinion.
+    const angleConfidence: AngleConfidence = classifyAngleConfidence(
+      angleSelection,
+      `${req.title || ""} ${req.idea}`.trim(),
+    );
+    // Semantic rerank SHADOW ONLY (SEMANTIC_RERANK_MODE=shadow). Observes the
+    // same decision the deterministic engine just made, records its own
+    // recommendation + latency, and NEVER changes the production winner.
+    //
+    // TRIGGERED, not always-on: the reranker runs only when confidence is
+    // AMBIGUOUS. Running it on every draft would make the shadow trial
+    // indistinguishable from a production dependency and would pay ~2s and a
+    // model call on cases the deterministic engine already decides well.
+    // `forceShadow` exists for the benchmark's high-confidence CONTROL group
+    // (§8), which must run the reranker on cases that would not trigger it.
+    let semanticShadow: ShadowRerankResult | undefined;
+    const shadowRequested = getRerankMode() === "shadow";
+    const shadowTriggered = shouldRerank(angleConfidence) || Boolean(forceShadow);
+    if (shadowRequested && shadowTriggered) {
+      semanticShadow = await runSemanticRerank({
+        signalTitle: req.title || "",
+        idea: req.idea,
+        personaName: persona?.name || "author",
+        expertise: persona?.expertise || [],
+        audience: mergedConfig.audience,
+        tone: mergedConfig.tone,
+        rules: persona?.rules || [],
+        evidenceFacts: [...evidence.keyFacts, ...evidence.importantClaims, ...evidence.usefulExamples],
+        story: retrievedStories[0]
+          ? {
+              category: retrievedStories[0].story.category,
+              title: retrievedStories[0].story.title,
+              detail: retrievedStories[0].story.detail,
+              metrics: retrievedStories[0].story.metrics || undefined,
+            }
+          : null,
+        recentTitles: recentContents.map((c) => c.title || "").filter(Boolean).slice(0, 8),
+        candidates: angleSelection.candidates.map((c) => ({
+          class: c.class,
+          thesis: c.thesis,
+          whyItFits: c.whyItFits,
+        })),
+        deterministicWinner: angleSelection.winner.class,
+      });
+    }
+    let generationMs = 0;
+    let rewriteMs = 0;
+    let modelUsed = "deterministic";
+    // Provider telemetry (§14). The generator never branches on provider —
+    // these are recordings, not decisions. providerTrace carries the full
+    // per-attempt walk (secret-free by construction in the LLM layer).
+    let providerUsed: string | undefined;
+    let fallbackTriggered = false;
+    let fallbackFrom: string | undefined;
+    let fallbackReason: string | undefined;
+    let providerLatencyMs = 0;
+    let providerTrace: LLMGenerateResult["providerTrace"] = [];
+    let rewriteProvider: string | undefined;
+    let gateStart = Date.now();
+
     if (isLLMAvailable() && !forceDeterministic) {
       const prompt = buildContentGenerationPrompt({
         idea: req.idea,
         title: req.title,
         description: req.description,
         platforms: req.platforms,
-        sourceContext: req.sourceContext,
-        generationConfig: mergedConfig,
+        sourceContext: compactSource,
+        generationConfig: effectiveConfig,
         stories: retrievedStories.map((r) => ({
           title: r.story.title,
           detail: r.story.detail,
@@ -256,17 +461,34 @@ export async function generateContentFromIdea(params: {
           openingPattern: hookFormula.openingPattern,
           progression: hookFormula.progression,
         },
+        angle: { class: angleSelection.winner.class, thesis: angleSelection.winner.thesis },
+        relevance: angleSelection.relevance,
+        evidenceBlock,
       });
 
       const personaSystemInstruction = persona
         ? `${CONTENT_GENERATOR_SYSTEM_PROMPT}\n\nCreator Persona Context: You are writing on behalf of ${persona.name}. Tone: ${persona.tone}. Audience: ${persona.targetAudience || "builders"}.`
         : CONTENT_GENERATOR_SYSTEM_PROMPT;
 
-      const rawResponse = await generateLLMResponse(
-        prompt,
-        personaSystemInstruction,
-        true, // JSON mode
-      );
+      const generationStart = Date.now();
+      // Provider-neutral call: the SAME prompt goes to whichever provider
+      // serves (§10). Failover happens inside; the pipeline below (parse →
+      // validate → quality gate → conditional rewrite) runs identically.
+      const primary = await generateStructured({
+        systemPrompt: personaSystemInstruction,
+        userPrompt: prompt,
+        jsonMode: true,
+        operation: "content-generation",
+      });
+      const rawResponse = primary.text;
+      generationMs = Date.now() - generationStart;
+      modelUsed = primary.model;
+      providerUsed = primary.provider;
+      fallbackTriggered = primary.fallbackUsed;
+      fallbackFrom = primary.fallbackFrom;
+      fallbackReason = primary.fallbackReason;
+      providerLatencyMs = primary.latencyMs;
+      providerTrace = primary.providerTrace;
 
       // Extract and parse JSON
       const fenced = rawResponse.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -276,7 +498,7 @@ export async function generateContentFromIdea(params: {
       if (start === -1 || end === -1) {
         throw new Error("AI returned invalid non-JSON output.");
       }
-      const parsed = JSON.parse(jsonStr.slice(start, end + 1));
+      const parsed = JSON.parse(sanitizeModelJson(jsonStr.slice(start, end + 1)));
 
       // Validate output structure
       const outputValidation = validateGeneratedOutput(parsed);
@@ -291,6 +513,7 @@ export async function generateContentFromIdea(params: {
       const gateTarget =
         generatedOutput.variants.find((v) => v.platform === "linkedin") ??
         generatedOutput.variants[0];
+      gateStart = Date.now();
       if (gateTarget) {
         const gateInput = {
           text: gateTarget.text,
@@ -298,30 +521,52 @@ export async function generateContentFromIdea(params: {
           idea: req.idea,
           stories: retrievedStories.map((r) => r.story),
           hookFormula,
+          personaRules: persona?.rules,
+          recentTexts: recentVariantTexts,
+          evidenceFacts: [...evidence.keyFacts, ...evidence.importantClaims, ...evidence.usefulExamples],
         };
         gateResult = runQualityGate(gateInput);
         if (gateResult.needsRewrite) {
+          rewriteReason = gateResult.issues
+            .filter((i) => i.severity !== "low")
+            .map((i) => i.code);
           try {
             const rewritePrompt = buildQualityRewritePrompt({
               text: gateTarget.text,
               platform: gateTarget.platform,
               issues: gateResult.issues,
-              voice: mergedConfig.tone,
+              voice: effectiveConfig.tone,
             });
-            const rewritten = (await generateLLMResponse(
-              rewritePrompt,
-              personaSystemInstruction,
-              false,
-            )).trim();
+            const rewriteStart = Date.now();
+            // Provider-aware rewrite (§11, §12): prefer the provider that
+            // produced the draft (it already demonstrated usable output for
+            // this prompt); never return to a known-exhausted one — the
+            // failover layer skips cooling-down providers. Budget: ONE
+            // generateStructured call, which walks the chain at most once and
+            // then stops. No cascade, no loop back to the primary.
+            const rewriteResult = await generateStructured({
+              systemPrompt: personaSystemInstruction,
+              userPrompt: rewritePrompt,
+              jsonMode: false,
+              operation: "quality-rewrite",
+              preferredProvider: primary.provider,
+            });
+            const rewritten = rewriteResult.text.trim();
+            rewriteMs = Date.now() - rewriteStart;
+            rewriteProvider = rewriteResult.provider;
             if (rewritten.length > 20) {
               const recheck = runQualityGate({ ...gateInput, text: rewritten });
               const highs = (r: GateResult) =>
                 r.issues.filter((i) => i.severity === "high").length;
               const mediums = (r: GateResult) =>
                 r.issues.filter((i) => i.severity === "medium").length;
+              // A rewrite that leaks the model JSON envelope is never an
+              // improvement, regardless of the high/medium counts.
+              const rewroteEnvelope = recheck.issues.some((i) => i.code === "json-envelope");
               if (
-                highs(recheck) < highs(gateResult) ||
-                (highs(recheck) === 0 && mediums(recheck) < mediums(gateResult))
+                !rewroteEnvelope &&
+                (highs(recheck) < highs(gateResult) ||
+                  (highs(recheck) === 0 && mediums(recheck) < mediums(gateResult)))
               ) {
                 gateTarget.text = rewritten;
                 gateTarget.characterCount = rewritten.length;
@@ -348,9 +593,28 @@ export async function generateContentFromIdea(params: {
           text: gateTarget.text,
           platform: gateTarget.platform,
           idea: req.idea,
+          stories: retrievedStories.map((r) => r.story),
+          personaRules: persona?.rules,
+          recentTexts: recentVariantTexts,
+          evidenceFacts: [...evidence.keyFacts, ...evidence.importantClaims, ...evidence.usefulExamples],
         });
       }
     }
+    const qualityGateMs = Date.now() - gateStart;
+
+    // Claim provenance on the final LinkedIn text (post-rewrite when applied).
+    const finalLinkedInText =
+      generatedOutput.variants.find((v) => v.platform === "linkedin")?.text ??
+      generatedOutput.variants[0]?.text ??
+      "";
+    const claimProvenance = summarizeProvenance(
+      analyzeProvenance({
+        text: finalLinkedInText,
+        idea: req.idea,
+        evidenceFacts: [...evidence.keyFacts, ...evidence.importantClaims, ...evidence.usefulExamples],
+        stories: retrievedStories.map((r) => r.story),
+      }),
+    );
 
     // 5. Update Content to "ready"
     const updatedContent = await backend.updateContent(workspaceId, content._id!, {
@@ -361,6 +625,71 @@ export async function generateContentFromIdea(params: {
         summary: generatedOutput.canonical.summary,
         generationConfig: req.generationConfig,
         generatedAt: new Date().toISOString(),
+        modelUsed,
+        // §14 provider telemetry (additive; existing keys untouched).
+        provider: providerUsed,
+        fallbackTriggered,
+        fallbackFrom,
+        fallbackReason,
+        providerLatencyMs,
+        providerTrace,
+        rewriteProvider,
+        latencyMs: {
+          contextAssembly: contextAssemblyMs,
+          angleSelection: angleMs,
+          generation: generationMs,
+          qualityGate: qualityGateMs,
+          rewrite: rewriteMs,
+          shadowRerank: semanticShadow?.latencyMs ?? 0,
+          totalDraft: Date.now() - pipelineStart,
+        },
+        rewriteTriggered: gateRewrote,
+        rewriteReason,
+        selectedAngle: {
+          class: angleSelection.winner.class,
+          thesis: angleSelection.winner.thesis,
+          score: angleSelection.winner.scores.total,
+        },
+        // §4 confidence profile: the trigger, its dimensions and its reasons,
+        // so every shadow case is auditable without re-running selection.
+        angleConfidence: {
+          level: angleConfidence.level,
+          reasons: angleConfidence.reasons,
+          facts: angleConfidence.facts,
+        },
+        angleCoverage: {
+          eligibleSpecific: angleSelection.coverage.eligibleSpecific,
+          coverageFailure: angleSelection.coverage.coverageFailure,
+          dominantTrait: angleSelection.coverage.profile.dominantTrait,
+          evidenceLevel: angleSelection.coverage.profile.evidenceLevel,
+          audienceKind: angleSelection.coverage.profile.audienceKind,
+          expertiseMatch: angleSelection.coverage.profile.expertiseMatch,
+        },
+        // Shadow-only observation. Production winner is ALWAYS selectedAngle
+        // above; semanticShadow never feeds any downstream decision.
+        semanticShadow: semanticShadow
+          ? {
+              mode: getRerankMode(),
+              // Why the reranker ran: "trigger" (confidence was AMBIGUOUS) or
+              // "control" (forced, for the high-confidence control group).
+              reason: forceShadow && !shouldRerank(angleConfidence) ? "control" : "trigger",
+              selectedAngle: semanticShadow.selectedAngle,
+              rationale: semanticShadow.rationale,
+              confidence: semanticShadow.confidence,
+              didFlip: semanticShadow.didFlip,
+              fallback: semanticShadow.fallback,
+              error: semanticShadow.error,
+              model: semanticShadow.model,
+            }
+          : undefined,
+        angleCandidates: angleSelection.candidates.map((c) => ({
+          class: c.class,
+          total: c.scores.total,
+          scores: c.scores,
+        })),
+        relevance: angleSelection.relevance,
+        evidenceFacts: evidenceFactCount(evidence),
+        claimProvenance,
         usedStoryIds: retrievedStories
           .map((r) => r.story._id)
           .filter((id): id is string => !!id),
@@ -404,6 +733,10 @@ export async function generateContentFromIdea(params: {
         contentId: updatedContent._id,
         variantCount: variants.length,
         platforms: variants.map((v) => v.platform),
+        modelUsed,
+        selectedAngle: angleSelection.winner.class,
+        rewriteTriggered: gateRewrote,
+        latencyMs: (updatedContent.metadata as Record<string, unknown> | undefined)?.latencyMs,
       },
     });
 

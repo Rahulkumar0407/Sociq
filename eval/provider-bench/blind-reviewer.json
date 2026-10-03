@@ -1,0 +1,8 @@
+{
+  "reviewer": "human",
+  "recordedAt": "2026-09-26",
+  "set": "eval/provider-bench/blind-review.md",
+  "cases": 31,
+  "note": "Verdicts in blind-verdicts.json were recorded by a human reviewer working from the anonymized A/B options in blind-review.md, with no access to blind-review-key.json. The report reads this file to state verdict provenance; it does not affect scoring, aggregation, or any benchmark measurement. Replace this file to re-declare provenance after a different review pass.",
+  "supersedes": "An earlier LLM-judge pass is retained at blind-verdicts-llm-judge-archive.json for concordance checking only."
+}

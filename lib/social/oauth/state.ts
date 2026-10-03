@@ -83,9 +83,13 @@ export function verifyAndConsumeOAuthState(state: string): OAuthStatePayload | n
       return null; // State already consumed
     }
     consumedNonces.add(payload.nonce);
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       consumedNonces.delete(payload.nonce);
     }, STATE_MAX_AGE_MS);
+    // Never keep a worker/CLI alive just for nonce cleanup.
+    if (typeof timer === "object" && typeof (timer as { unref?: () => void }).unref === "function") {
+      (timer as { unref: () => void }).unref();
+    }
   }
 
   return payload;

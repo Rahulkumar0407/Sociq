@@ -1,0 +1,1194 @@
+{
+  "generatedAt": "2026-09-26T12:41:44.564Z",
+  "provider": "mistral",
+  "model": "mistral-medium-latest",
+  "isolation": {
+    "LLM_PROVIDER_ORDER": "mistral",
+    "LLM_DISABLED_PROVIDERS": "gemini,groq",
+    "paceMs": 0,
+    "caseCount": 36
+  },
+  "totals": {
+    "ok": 0,
+    "failed": 36,
+    "contaminated": 0,
+    "rewrites": 0,
+    "wallMs": 11028
+  },
+  "rewriteByCategory": {
+    "genericness": 0,
+    "voice": 0,
+    "unsupported-claim": 0,
+    "fabricated-experience": 0,
+    "repetition": 0,
+    "structure": 0,
+    "platform-fit": 0,
+    "other": 0
+  },
+  "cases": [
+    {
+      "id": "ai-spec-decoding",
+      "category": "ai",
+      "persona": "maya",
+      "personaName": "Maya",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 3,
+      "evidenceBlockSha": "3607251f5e840475",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426493615,
+          "headersMs": 443,
+          "bodyMs": 8,
+          "totalMs": 451,
+          "requestBytes": 8788,
+          "responseBytes": 121,
+          "promptSha": "d2851f7888f26952",
+          "promptChars": 8383,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "d2851f7888f26952",
+      "promptChars": 8383
+    },
+    {
+      "id": "ai-eval-harness",
+      "category": "ai",
+      "persona": "priya",
+      "personaName": "Priya",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "00f040eb81b02487",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426494101,
+          "headersMs": 450,
+          "bodyMs": 1,
+          "totalMs": 451,
+          "requestBytes": 8555,
+          "responseBytes": 121,
+          "promptSha": "dcb3e239d878be3c",
+          "promptChars": 8150,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "dcb3e239d878be3c",
+      "promptChars": 8150
+    },
+    {
+      "id": "ai-agent-permissions",
+      "category": "ai",
+      "persona": "dev",
+      "personaName": "Dev",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "deefe72aeddcf368",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426494559,
+          "headersMs": 298,
+          "bodyMs": 0,
+          "totalMs": 298,
+          "requestBytes": 8611,
+          "responseBytes": 121,
+          "promptSha": "0a18a02ca5110e7c",
+          "promptChars": 8205,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "0a18a02ca5110e7c",
+      "promptChars": 8205
+    },
+    {
+      "id": "ai-context-rot",
+      "category": "ai",
+      "persona": "sam",
+      "personaName": "Sam",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "74871d1372608d59",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426494869,
+          "headersMs": 296,
+          "bodyMs": 0,
+          "totalMs": 296,
+          "requestBytes": 8407,
+          "responseBytes": 121,
+          "promptSha": "5e09f076a0297c46",
+          "promptChars": 8008,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "5e09f076a0297c46",
+      "promptChars": 8008
+    },
+    {
+      "id": "se-rollback",
+      "category": "software-engineering",
+      "persona": "maya",
+      "personaName": "Maya",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 3,
+      "evidenceBlockSha": "33ff6cedbb525ba3",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426495171,
+          "headersMs": 301,
+          "bodyMs": 1,
+          "totalMs": 302,
+          "requestBytes": 8722,
+          "responseBytes": 121,
+          "promptSha": "5f108d9b7a63aa8f",
+          "promptChars": 8315,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "5f108d9b7a63aa8f",
+      "promptChars": 8315
+    },
+    {
+      "id": "se-review-latency",
+      "category": "software-engineering",
+      "persona": "sam",
+      "personaName": "Sam",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "f6a1b87f47fe045e",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426495478,
+          "headersMs": 301,
+          "bodyMs": 1,
+          "totalMs": 302,
+          "requestBytes": 8557,
+          "responseBytes": 121,
+          "promptSha": "6e3201e75869ed16",
+          "promptChars": 8153,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "6e3201e75869ed16",
+      "promptChars": 8153
+    },
+    {
+      "id": "se-incident-review",
+      "category": "software-engineering",
+      "persona": "lena",
+      "personaName": "Lena",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 3,
+      "evidenceBlockSha": "40962c50d1bc9437",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426495786,
+          "headersMs": 301,
+          "bodyMs": 0,
+          "totalMs": 301,
+          "requestBytes": 8474,
+          "responseBytes": 121,
+          "promptSha": "2803a258e734ef1a",
+          "promptChars": 8074,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "2803a258e734ef1a",
+      "promptChars": 8074
+    },
+    {
+      "id": "se-bisect",
+      "category": "software-engineering",
+      "persona": "arjun",
+      "personaName": "Arjun",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "19fe93e8c6b0f0e6",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426496095,
+          "headersMs": 401,
+          "bodyMs": 0,
+          "totalMs": 401,
+          "requestBytes": 8612,
+          "responseBytes": 121,
+          "promptSha": "deeed0f34726fbde",
+          "promptChars": 8201,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "deeed0f34726fbde",
+      "promptChars": 8201
+    },
+    {
+      "id": "dx-cli-startup",
+      "category": "developer-tools",
+      "persona": "dev",
+      "personaName": "Dev",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 3,
+      "evidenceBlockSha": "d0373dc254152c32",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426496504,
+          "headersMs": 214,
+          "bodyMs": 0,
+          "totalMs": 214,
+          "requestBytes": 8522,
+          "responseBytes": 121,
+          "promptSha": "90b8a97a45df594b",
+          "promptChars": 8117,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "90b8a97a45df594b",
+      "promptChars": 8117
+    },
+    {
+      "id": "dx-typesafe-api",
+      "category": "developer-tools",
+      "persona": "sam",
+      "personaName": "Sam",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 0,
+      "evidenceBlockSha": "18458b6a3e8b798a",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426496728,
+          "headersMs": 206,
+          "bodyMs": 0,
+          "totalMs": 206,
+          "requestBytes": 8374,
+          "responseBytes": 121,
+          "promptSha": "a07fb9a8046ac6a2",
+          "promptChars": 7976,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "a07fb9a8046ac6a2",
+      "promptChars": 7976
+    },
+    {
+      "id": "dx-flag-cleanup",
+      "category": "developer-tools",
+      "persona": "maya",
+      "personaName": "Maya",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "346c4498a2e36299",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426496945,
+          "headersMs": 222,
+          "bodyMs": 0,
+          "totalMs": 222,
+          "requestBytes": 8518,
+          "responseBytes": 121,
+          "promptSha": "0be15cefead33381",
+          "promptChars": 8110,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "0be15cefead33381",
+      "promptChars": 8110
+    },
+    {
+      "id": "dx-notebooks",
+      "category": "developer-tools",
+      "persona": "priya",
+      "personaName": "Priya",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 1,
+      "evidenceBlockSha": "355d264aac903377",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426497174,
+          "headersMs": 208,
+          "bodyMs": 1,
+          "totalMs": 209,
+          "requestBytes": 8702,
+          "responseBytes": 121,
+          "promptSha": "3b0cb639e570ca31",
+          "promptChars": 8295,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "3b0cb639e570ca31",
+      "promptChars": 8295
+    },
+    {
+      "id": "st-pricing-test",
+      "category": "startups",
+      "persona": "dev",
+      "personaName": "Dev",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 3,
+      "evidenceBlockSha": "4cd35be967cb906b",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426497387,
+          "headersMs": 250,
+          "bodyMs": 1,
+          "totalMs": 251,
+          "requestBytes": 8549,
+          "responseBytes": 121,
+          "promptSha": "1a6ff81a176fa62f",
+          "promptChars": 8144,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "1a6ff81a176fa62f",
+      "promptChars": 8144
+    },
+    {
+      "id": "st-user-interviews",
+      "category": "startups",
+      "persona": "lena",
+      "personaName": "Lena",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "7e67b8cba46b1796",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426497643,
+          "headersMs": 298,
+          "bodyMs": 1,
+          "totalMs": 299,
+          "requestBytes": 8782,
+          "responseBytes": 121,
+          "promptSha": "32f30adb2fc4af8e",
+          "promptChars": 8374,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "32f30adb2fc4af8e",
+      "promptChars": 8374
+    },
+    {
+      "id": "st-first-intern",
+      "category": "startups",
+      "persona": "arjun",
+      "personaName": "Arjun",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "b4e0eaca7a56a4c8",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426497947,
+          "headersMs": 213,
+          "bodyMs": 1,
+          "totalMs": 214,
+          "requestBytes": 8506,
+          "responseBytes": 121,
+          "promptSha": "a11ebfd897d08366",
+          "promptChars": 8098,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "a11ebfd897d08366",
+      "promptChars": 8098
+    },
+    {
+      "id": "st-infra-bill",
+      "category": "startups",
+      "persona": "maya",
+      "personaName": "Maya",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 3,
+      "evidenceBlockSha": "6448661272398ead",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426498168,
+          "headersMs": 223,
+          "bodyMs": 1,
+          "totalMs": 224,
+          "requestBytes": 8539,
+          "responseBytes": 121,
+          "promptSha": "eb8d61adaa6221ab",
+          "promptChars": 8134,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "eb8d61adaa6221ab",
+      "promptChars": 8134
+    },
+    {
+      "id": "pr-onboarding",
+      "category": "product",
+      "persona": "lena",
+      "personaName": "Lena",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "725e86488c6fafdc",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426498397,
+          "headersMs": 201,
+          "bodyMs": 1,
+          "totalMs": 202,
+          "requestBytes": 8569,
+          "responseBytes": 121,
+          "promptSha": "e21f6d117aca10e6",
+          "promptChars": 8165,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "e21f6d117aca10e6",
+      "promptChars": 8165
+    },
+    {
+      "id": "pr-empty-states",
+      "category": "product",
+      "persona": "sam",
+      "personaName": "Sam",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "948c60bf1bed967e",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426498607,
+          "headersMs": 206,
+          "bodyMs": 0,
+          "totalMs": 206,
+          "requestBytes": 8355,
+          "responseBytes": 121,
+          "promptSha": "64708771f75ae0e5",
+          "promptChars": 7956,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "64708771f75ae0e5",
+      "promptChars": 7956
+    },
+    {
+      "id": "pr-metric-move",
+      "category": "product",
+      "persona": "priya",
+      "personaName": "Priya",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 1,
+      "evidenceBlockSha": "56b3910c354ed623",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426498818,
+          "headersMs": 204,
+          "bodyMs": 0,
+          "totalMs": 204,
+          "requestBytes": 8611,
+          "responseBytes": 121,
+          "promptSha": "10b92d6a0b911502",
+          "promptChars": 8204,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "10b92d6a0b911502",
+      "promptChars": 8204
+    },
+    {
+      "id": "pr-kill-feature",
+      "category": "product",
+      "persona": "dev",
+      "personaName": "Dev",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "c32adbf370a90b27",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426499026,
+          "headersMs": 224,
+          "bodyMs": 1,
+          "totalMs": 225,
+          "requestBytes": 8479,
+          "responseBytes": 121,
+          "promptSha": "69754ae1f808b0df",
+          "promptChars": 8069,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "69754ae1f808b0df",
+      "promptChars": 8069
+    },
+    {
+      "id": "rs-replication",
+      "category": "research",
+      "persona": "priya",
+      "personaName": "Priya",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "da0a8f454858c65f",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426499262,
+          "headersMs": 214,
+          "bodyMs": 1,
+          "totalMs": 215,
+          "requestBytes": 8535,
+          "responseBytes": 121,
+          "promptSha": "605ef29463db50a1",
+          "promptChars": 8125,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "605ef29463db50a1",
+      "promptChars": 8125
+    },
+    {
+      "id": "rs-benchmark-leak",
+      "category": "research",
+      "persona": "maya",
+      "personaName": "Maya",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "a86befe5c58220e5",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426499484,
+          "headersMs": 207,
+          "bodyMs": 1,
+          "totalMs": 208,
+          "requestBytes": 8410,
+          "responseBytes": 121,
+          "promptSha": "21a87ed6e1d25890",
+          "promptChars": 8011,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "21a87ed6e1d25890",
+      "promptChars": 8011
+    },
+    {
+      "id": "rs-study-habit",
+      "category": "research",
+      "persona": "arjun",
+      "personaName": "Arjun",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "2d1dc9a474f4868b",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426499696,
+          "headersMs": 210,
+          "bodyMs": 0,
+          "totalMs": 210,
+          "requestBytes": 8612,
+          "responseBytes": 121,
+          "promptSha": "a8b8ef212f537abf",
+          "promptChars": 8206,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "a8b8ef212f537abf",
+      "promptChars": 8206
+    },
+    {
+      "id": "rs-survey-bias",
+      "category": "research",
+      "persona": "lena",
+      "personaName": "Lena",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "eb909b275e0ec7e9",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426499912,
+          "headersMs": 208,
+          "bodyMs": 1,
+          "totalMs": 209,
+          "requestBytes": 8370,
+          "responseBytes": 121,
+          "promptSha": "d6865f53c4695c40",
+          "promptChars": 7969,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "d6865f53c4695c40",
+      "promptChars": 7969
+    },
+    {
+      "id": "ed-debug-teaching",
+      "category": "education",
+      "persona": "arjun",
+      "personaName": "Arjun",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "369c403052ece3ce",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426500126,
+          "headersMs": 288,
+          "bodyMs": 0,
+          "totalMs": 288,
+          "requestBytes": 8480,
+          "responseBytes": 121,
+          "promptSha": "d04bebb7b72a4435",
+          "promptChars": 8070,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "d04bebb7b72a4435",
+      "promptChars": 8070
+    },
+    {
+      "id": "ed-docs-metric",
+      "category": "education",
+      "persona": "sam",
+      "personaName": "Sam",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 1,
+      "evidenceBlockSha": "133c119d3e202def",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426500419,
+          "headersMs": 261,
+          "bodyMs": 1,
+          "totalMs": 262,
+          "requestBytes": 8482,
+          "responseBytes": 121,
+          "promptSha": "151becf9744da38a",
+          "promptChars": 8079,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "151becf9744da38a",
+      "promptChars": 8079
+    },
+    {
+      "id": "ed-mentorship",
+      "category": "education",
+      "persona": "lena",
+      "personaName": "Lena",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 1,
+      "evidenceBlockSha": "3b869ffdd5c01cb5",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426500687,
+          "headersMs": 213,
+          "bodyMs": 0,
+          "totalMs": 213,
+          "requestBytes": 8429,
+          "responseBytes": 121,
+          "promptSha": "f7b18d8493789646",
+          "promptChars": 8029,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "f7b18d8493789646",
+      "promptChars": 8029
+    },
+    {
+      "id": "ed-grade-calibration",
+      "category": "education",
+      "persona": "priya",
+      "personaName": "Priya",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 3,
+      "evidenceBlockSha": "f6a1ff73d0781d77",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426500907,
+          "headersMs": 212,
+          "bodyMs": 1,
+          "totalMs": 213,
+          "requestBytes": 8603,
+          "responseBytes": 121,
+          "promptSha": "9221931699ea56b8",
+          "promptChars": 8194,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "9221931699ea56b8",
+      "promptChars": 8194
+    },
+    {
+      "id": "pd-deep-work",
+      "category": "productivity",
+      "persona": "sam",
+      "personaName": "Sam",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "4a0ffe08efe2537b",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426501126,
+          "headersMs": 205,
+          "bodyMs": 0,
+          "totalMs": 205,
+          "requestBytes": 8512,
+          "responseBytes": 121,
+          "promptSha": "14058e2955e4136b",
+          "promptChars": 8104,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "14058e2955e4136b",
+      "promptChars": 8104
+    },
+    {
+      "id": "pd-meeting-audit",
+      "category": "productivity",
+      "persona": "dev",
+      "personaName": "Dev",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 1,
+      "evidenceBlockSha": "43043ca8d8397f0e",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426501337,
+          "headersMs": 298,
+          "bodyMs": 1,
+          "totalMs": 299,
+          "requestBytes": 8317,
+          "responseBytes": 121,
+          "promptSha": "21fab2d7d4bece75",
+          "promptChars": 7914,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "21fab2d7d4bece75",
+      "promptChars": 7914
+    },
+    {
+      "id": "pd-note-system",
+      "category": "productivity",
+      "persona": "arjun",
+      "personaName": "Arjun",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 1,
+      "evidenceBlockSha": "5ee730178cac82ff",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426501640,
+          "headersMs": 204,
+          "bodyMs": 1,
+          "totalMs": 205,
+          "requestBytes": 8217,
+          "responseBytes": 121,
+          "promptSha": "8b21261fc3be16c4",
+          "promptChars": 7819,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "8b21261fc3be16c4",
+      "promptChars": 7819
+    },
+    {
+      "id": "pd-oncall-sleep",
+      "category": "productivity",
+      "persona": "maya",
+      "personaName": "Maya",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 3,
+      "evidenceBlockSha": "ceb21b1bb62be1a2",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426501851,
+          "headersMs": 217,
+          "bodyMs": 1,
+          "totalMs": 218,
+          "requestBytes": 8526,
+          "responseBytes": 121,
+          "promptSha": "904d7feb3cedb147",
+          "promptChars": 8121,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "904d7feb3cedb147",
+      "promptChars": 8121
+    },
+    {
+      "id": "in-regulation",
+      "category": "industry-news",
+      "persona": "lena",
+      "personaName": "Lena",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "c9f8bf404e079fda",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426502075,
+          "headersMs": 208,
+          "bodyMs": 1,
+          "totalMs": 209,
+          "requestBytes": 8330,
+          "responseBytes": 121,
+          "promptSha": "9a2e0e33ca15b6c9",
+          "promptChars": 7929,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "9a2e0e33ca15b6c9",
+      "promptChars": 7929
+    },
+    {
+      "id": "in-license-fork",
+      "category": "industry-news",
+      "persona": "dev",
+      "personaName": "Dev",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "2908cef6aa613efe",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426502289,
+          "headersMs": 207,
+          "bodyMs": 1,
+          "totalMs": 208,
+          "requestBytes": 8542,
+          "responseBytes": 121,
+          "promptSha": "d21221c6ef6948fe",
+          "promptChars": 8132,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "d21221c6ef6948fe",
+      "promptChars": 8132
+    },
+    {
+      "id": "in-hiring-data",
+      "category": "industry-news",
+      "persona": "priya",
+      "personaName": "Priya",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 1,
+      "evidenceBlockSha": "196a97cbb05d0670",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426502530,
+          "headersMs": 217,
+          "bodyMs": 1,
+          "totalMs": 218,
+          "requestBytes": 8459,
+          "responseBytes": 121,
+          "promptSha": "d9f2ccc7c81910f4",
+          "promptChars": 8053,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "d9f2ccc7c81910f4",
+      "promptChars": 8053
+    },
+    {
+      "id": "in-browser-release",
+      "category": "industry-news",
+      "persona": "sam",
+      "personaName": "Sam",
+      "angleClass": "",
+      "angleScore": 0,
+      "angleNovelty": 0,
+      "evidenceFacts": 2,
+      "evidenceBlockSha": "534bc6032c0e6d15",
+      "ok": false,
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "http": [
+        {
+          "host": "api.mistral.ai",
+          "startedAt": 1790426502752,
+          "headersMs": 210,
+          "bodyMs": 0,
+          "totalMs": 210,
+          "requestBytes": 8308,
+          "responseBytes": 121,
+          "promptSha": "f1bcbf2656fc4df0",
+          "promptChars": 7903,
+          "status": 429,
+          "readAs": "text"
+        }
+      ],
+      "promptSha": "f1bcbf2656fc4df0",
+      "promptChars": 7903
+    }
+  ],
+  "voice": [
+    {
+      "signalId": "ai-spec-decoding",
+      "provider": "mistral",
+      "successfulDrafts": 0,
+      "meanDraftDistance": null,
+      "entries": [
+        {
+          "persona": "maya",
+          "provider": "mistral",
+          "error": "LLM_SERVICE_UNAVAILABLE"
+        },
+        {
+          "persona": "dev",
+          "provider": "mistral",
+          "error": "LLM_SERVICE_UNAVAILABLE"
+        },
+        {
+          "persona": "lena",
+          "provider": "mistral",
+          "error": "LLM_SERVICE_UNAVAILABLE"
+        }
+      ]
+    },
+    {
+      "signalId": "st-pricing-test",
+      "provider": "mistral",
+      "successfulDrafts": 0,
+      "meanDraftDistance": null,
+      "entries": [
+        {
+          "persona": "dev",
+          "provider": "mistral",
+          "error": "LLM_SERVICE_UNAVAILABLE"
+        },
+        {
+          "persona": "lena",
+          "provider": "mistral",
+          "error": "LLM_SERVICE_UNAVAILABLE"
+        },
+        {
+          "persona": "arjun",
+          "provider": "mistral",
+          "error": "LLM_SERVICE_UNAVAILABLE"
+        }
+      ]
+    }
+  ]
+}

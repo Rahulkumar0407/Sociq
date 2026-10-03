@@ -1,0 +1,303 @@
+{
+  "generatedAt": "2026-09-26T13:40:08.372Z",
+  "totals": {
+    "gemini": {
+      "ok": 32,
+      "cases": 36
+    },
+    "groq": {
+      "ok": 33,
+      "cases": 36
+    },
+    "mistral": {
+      "ok": 0,
+      "cases": 36
+    },
+    "mistral-14b": {
+      "ok": 28,
+      "cases": 36
+    }
+  },
+  "results": {
+    "gemini": {
+      "leaked-provenance-label": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "placeholder-url": {
+        "count": 1,
+        "rate": 0.031,
+        "examples": [
+          "(https://example.com/survey-bias),"
+        ]
+      },
+      "orphan-trailing-label": {
+        "count": 2,
+        "rate": 0.063,
+        "examples": [
+          "CS fundamentals",
+          "Mentorship"
+        ]
+      },
+      "persona-self-intro": {
+        "count": 1,
+        "rate": 0.031,
+        "examples": [
+          "As Lena, a Product Manager, I've seen how easily teams fall into the tr"
+        ]
+      },
+      "broken-markdown": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "lowercase-hashtag": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "off-topic-bleed": {
+        "count": 1,
+        "rate": 0.031,
+        "examples": []
+      },
+      "filler-cta": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "duplicate-adjacent-sentence": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "unsupported-superlative": {
+        "count": 6,
+        "rate": 0.188,
+        "examples": []
+      }
+    },
+    "groq": {
+      "leaked-provenance-label": {
+        "count": 9,
+        "rate": 0.273,
+        "examples": [
+          "Interpretation: Notebooks remain the fastest surface for exploratory analysis, but their implicit ex",
+          "- Rightsized each instance to the smallest size that still covered the 95th‑percentile load (STORY_B",
+          "Step 4 – the profile form – caused 48% of new‑user drop‑off (RESEARCH_BACKED). By deferring that for"
+        ]
+      },
+      "placeholder-url": {
+        "count": 6,
+        "rate": 0.182,
+        "examples": [
+          "(example.com/eval-slices)",
+          "example.com/notebook-discipline).",
+          "example.com)."
+        ]
+      },
+      "orphan-trailing-label": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "persona-self-intro": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "broken-markdown": {
+        "count": 4,
+        "rate": 0.121,
+        "examples": []
+      },
+      "lowercase-hashtag": {
+        "count": 5,
+        "rate": 0.152,
+        "examples": []
+      },
+      "off-topic-bleed": {
+        "count": 4,
+        "rate": 0.121,
+        "examples": []
+      },
+      "filler-cta": {
+        "count": 5,
+        "rate": 0.152,
+        "examples": []
+      },
+      "duplicate-adjacent-sentence": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "unsupported-superlative": {
+        "count": 2,
+        "rate": 0.061,
+        "examples": []
+      }
+    },
+    "mistral": {
+      "leaked-provenance-label": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "placeholder-url": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "orphan-trailing-label": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "persona-self-intro": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "broken-markdown": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "lowercase-hashtag": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "off-topic-bleed": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "filler-cta": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "duplicate-adjacent-sentence": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "unsupported-superlative": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      }
+    },
+    "mistral-14b": {
+      "leaked-provenance-label": {
+        "count": 3,
+        "rate": 0.107,
+        "examples": [
+          "**Interpretation:** My read: Teams are specializing faster than the market can absorb. The bottlenec"
+        ]
+      },
+      "placeholder-url": {
+        "count": 2,
+        "rate": 0.071,
+        "examples": [
+          "example.com/rollback-policy*).",
+          "Review](https://example.com/mentorship-review))"
+        ]
+      },
+      "orphan-trailing-label": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "persona-self-intro": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "broken-markdown": {
+        "count": 28,
+        "rate": 1,
+        "examples": []
+      },
+      "lowercase-hashtag": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "off-topic-bleed": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "filler-cta": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "duplicate-adjacent-sentence": {
+        "count": 0,
+        "rate": 0,
+        "examples": []
+      },
+      "unsupported-superlative": {
+        "count": 1,
+        "rate": 0.036,
+        "examples": []
+      }
+    }
+  },
+  "defectMeta": [
+    {
+      "id": "leaked-provenance-label",
+      "label": "leaked internal provenance label",
+      "why": "Internal pipeline vocabulary printed in the post. The reader sees machinery, not writing."
+    },
+    {
+      "id": "placeholder-url",
+      "label": "placeholder / fabricated URL",
+      "why": "example.com is not a citation. Publishing it is a factual error the reader can check."
+    },
+    {
+      "id": "orphan-trailing-label",
+      "label": "orphan trailing label",
+      "why": "A dangling topic word on its own line — a template slot the model forgot to fill."
+    },
+    {
+      "id": "persona-self-intro",
+      "label": "persona self-introduction in body",
+      "why": "\"I'm Lena, a product manager\" is a crutch; the post should already sound like them."
+    },
+    {
+      "id": "broken-markdown",
+      "label": "stray markdown emphasis",
+      "why": "**bold** or *italic* inside a plain-text social post renders as literal asterisks."
+    },
+    {
+      "id": "lowercase-hashtag",
+      "label": "lowercase hashtag",
+      "why": "#frontend reads as a typo on LinkedIn; the convention is TitleCase."
+    },
+    {
+      "id": "off-topic-bleed",
+      "label": "off-topic domain bleed",
+      "why": "An unrelated specialism dragged into a post on a different subject reads as a hallucination."
+    },
+    {
+      "id": "filler-cta",
+      "label": "filler call-to-action",
+      "why": "\"try this quick win and you may see X improve\" is engagement bait with no information in it."
+    },
+    {
+      "id": "duplicate-adjacent-sentence",
+      "label": "near-duplicate adjacent sentence",
+      "why": "Two consecutive sentences saying the same thing is the clearest machine-writing tell."
+    },
+    {
+      "id": "unsupported-superlative",
+      "label": "unsupported superlative",
+      "why": "\"always\", \"never\", \"every\" stated as fact is the classic overclaim."
+    }
+  ]
+}

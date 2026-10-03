@@ -12,6 +12,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 This file establishes the canonical engineering, architectural, and frontend design rules for any AI agent working on the SOCIQ codebase.
 
+## PRODUCT CONTEXT
+
+Before proposing, modifying, or creating product or frontend code, read [`product.md`](./product.md). Treat it as the current canonical SOCIQ product brief and landing-page design direction alongside this file.
+
 ---
 
 ## ABSOLUTE SAFETY RULES
@@ -42,13 +46,14 @@ This file establishes the canonical engineering, architectural, and frontend des
 Before proposing, modifying, or creating any code in this repository:
 
 1. **Read `AGENTS.md` first** (this document).
-2. **Read `/design/DESIGN.md` before any frontend or UI work**.
-3. **Read `/design/tokens.css`** to inspect the semantic CSS variables.
-4. **Read `/design/components.md`** to inspect existing component contracts.
-5. **Inspect the actual source files and existing components** before writing new code.
-6. **Reuse existing components and primitives** (`GlassButton`, `GlassInput`, `PersonaCommandCard`, `SociqLogo`, `ThemeToggle`, `useModalA11y`, `MetricLine`, `FadeIn`) rather than creating duplicates.
-7. **Preserve SOCIQ's existing visual identity**. Never introduce an alien, competing design language.
-8. **DESIGN.md is the source of truth for SOCIQ's visual language** unless the user explicitly requests a deliberate redesign.
+2. **Read [`product.md`](./product.md)** for the current SOCIQ product brief and landing-page design direction.
+3. **Read `/design/DESIGN.md` before any frontend or UI work**.
+4. **Read `/design/tokens.css`** to inspect the semantic CSS variables.
+5. **Read `/design/components.md`** to inspect existing component contracts.
+6. **Inspect the actual source files and existing components** before writing new code.
+7. **Reuse existing components and primitives** (`GlassButton`, `GlassInput`, `PersonaCommandCard`, `SociqLogo`, `ThemeToggle`, `useModalA11y`, `MetricLine`, `FadeIn`) rather than creating duplicates.
+8. **Preserve SOCIQ's existing visual identity**. Never introduce an alien, competing design language.
+9. **DESIGN.md is the source of truth for SOCIQ's visual language** unless the user explicitly requests a deliberate redesign.
 
 ---
 

@@ -57,9 +57,11 @@ uniform float u_is_dark;
 
 // Canonical Solar Flare Pigment Palette
 const vec3 C_CREAM = vec3(1.000, 0.965, 0.871); // #FFF6DE
-const vec3 C_AMBER = vec3(1.000, 0.761, 0.294); // #FFC24B
-const vec3 C_CORAL = vec3(0.957, 0.400, 0.302); // #F4664D
-const vec3 C_PLUM  = vec3(0.541, 0.180, 0.369); // #8A2E5E
+const vec3 C_AMBER = vec3(1.000, 0.741, 0.349); // #FFBD59
+const vec3 C_CORAL = vec3(1.000, 0.502, 0.424); // #FF806C
+const vec3 C_ROSE  = vec3(0.875, 0.541, 0.592); // #DF8A97
+const vec3 C_PLUM  = vec3(0.655, 0.427, 0.490); // #A76D7D
+const vec3 C_DEEP  = vec3(0.263, 0.129, 0.196); // #432132
 
 // Dark mode counterparts (same hues, deep values for readability)
 const vec3 C_DARK_BG   = vec3(0.043, 0.051, 0.071); // #0B0D12
@@ -165,14 +167,19 @@ void main() {
   coralM *= 0.65 + 0.35 * cos(q.x * 4.5 - t * 0.7 + s);
   plumM  *= 0.55 + 0.30 * sin(r.x * 5.0 + t * 0.5);
 
-  lightCol = mix(lightCol, C_AMBER, clamp(amberM * 0.68, 0.0, 0.72));
-  lightCol = mix(lightCol, C_CORAL, clamp(coralM * 0.52, 0.0, 0.60));
-  lightCol = mix(lightCol, C_PLUM,  clamp(plumM * 0.42, 0.0, 0.50));
+  float roseM = max(band(flow + 0.12, 0.38, 0.28), band(flowB - 0.06, 0.46, 0.24));
+  roseM *= 0.68 + 0.32 * sin(q.y * 3.0 - t * 0.35);
+
+  lightCol = mix(lightCol, C_AMBER, clamp(amberM * 0.86, 0.0, 0.84));
+  lightCol = mix(lightCol, C_CORAL, clamp(coralM * 0.72, 0.0, 0.74));
+  lightCol = mix(lightCol, C_ROSE, clamp(roseM * 0.34, 0.0, 0.36));
+  lightCol = mix(lightCol, C_PLUM, clamp(plumM * 0.62, 0.0, 0.66));
+  lightCol = mix(lightCol, C_DEEP, clamp(plumM * roseM * 0.16, 0.0, 0.16));
 
   // Luminance floor: faint warp-modulated warmth, never flat, never loud.
   // Kept deliberately low so cream stays luminous without yellowing.
-  float floorWarm = 0.02 + 0.03 * r.y;
-  lightCol = mix(lightCol, C_AMBER, clamp(floorWarm, 0.0, 0.05));
+  float floorWarm = 0.035 + 0.045 * r.y;
+  lightCol = mix(lightCol, C_AMBER, clamp(floorWarm, 0.0, 0.08));
 
   float crest = pow(smoothstep(0.55, 0.75, r.y), 2.0);
   lightCol += vec3(0.06, 0.04, 0.02) * crest;
@@ -401,11 +408,11 @@ export function SolarFlareCanvas({
   // switches and cold loads never flash white. The opaque canvas covers it
   // from the first drawn frame on.
   const FALLBACK_BG =
-    "bg-[linear-gradient(135deg,#FFF6DE_0%,#FFC24B_45%,#F4664D_72%,#8A2E5E_120%)] dark:bg-[linear-gradient(135deg,#0B0D12_0%,#3D1530_60%,#57203a_85%,#0B0D12_100%)]";
+    "bg-[linear-gradient(135deg,#FFF4DE_0%,#FFBD59_42%,#FF806C_68%,#A76D7D_88%,#432132_125%)] dark:bg-[linear-gradient(135deg,#0B0D12_0%,#3D1530_58%,#6B3A4D_82%,#0B0D12_100%)]";
 
   return (
     <div
-      className={`pointer-events-none select-none fixed inset-0 overflow-hidden ${FALLBACK_BG} ${className}`}
+      className={`pointer-events-none select-none fixed inset-0 z-0 overflow-hidden ${FALLBACK_BG} ${className}`}
       style={opacity !== 1 ? { opacity } : undefined}
       aria-hidden="true"
     >

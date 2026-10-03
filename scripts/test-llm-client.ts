@@ -62,6 +62,21 @@ async function main(): Promise<void> {
   const originalApiKey = process.env.GEMINI_API_KEY;
   const originalModel = process.env.GEMINI_MODEL;
   const originalConsoleError = console.error;
+  // Hermetic provider env: this suite pins Gemini-only behavior. Any ambient
+  // GROQ/MISTRAL keys (or order/disabled overrides) would legitimately engage
+  // failover and change request counts, so they are shelved for the run.
+  const shelvedEnv: Record<string, string | undefined> = {};
+  for (const key of [
+    "GROQ_API_KEY",
+    "MISTRAL_API_KEY",
+    "GROQ_MODEL",
+    "MISTRAL_MODEL",
+    "LLM_PROVIDER_ORDER",
+    "LLM_DISABLED_PROVIDERS",
+  ]) {
+    shelvedEnv[key] = process.env[key];
+    delete process.env[key];
+  }
 
   try {
     process.env.GEMINI_API_KEY = "test-secret-key";
@@ -134,7 +149,10 @@ async function main(): Promise<void> {
 
     process.env.GEMINI_MODEL = "gemini-3.7-flash";
     await withMockedFetch(
-      () => Response.json({ candidates: [{ content: { parts: [{ text: "ok" }] } }] }),
+      // Valid JSON: since the failover pass, jsonMode=true requires
+      // parseable output (malformed JSON now fails over instead of leaking
+      // downstream). The thinking-level assertion is unchanged.
+      () => Response.json({ candidates: [{ content: { parts: [{ text: '{"status":"ok"}' }] } }] }),
       async (requests) => {
         await generateLLMResponse("Classify this topic", undefined, true);
         assert(
@@ -204,6 +222,10 @@ async function main(): Promise<void> {
     );
   } finally {
     console.error = originalConsoleError;
+    for (const [key, value] of Object.entries(shelvedEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
     if (originalApiKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = originalApiKey;
     if (originalModel === undefined) delete process.env.GEMINI_MODEL;

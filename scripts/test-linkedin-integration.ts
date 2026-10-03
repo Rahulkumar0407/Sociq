@@ -349,7 +349,7 @@ async function runTests() {
     );
     const headersMap = new Headers(capturedHeaders);
     assert.strictEqual(headersMap.get("Authorization"), `Bearer ${renewedToken}`);
-    assert.strictEqual(headersMap.get("LinkedIn-Version"), "202601");
+    assert.strictEqual(headersMap.get("LinkedIn-Version"), "202609");
     const body = capturedBody as { author?: string; commentary?: string; visibility?: string } | null;
     assert(body !== null);
     assert.strictEqual(body.author, "urn:li:person:li_member_987654");

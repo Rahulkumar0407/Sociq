@@ -4,6 +4,7 @@ import type {
   SocialPlatform,
 } from "@/lib/types";
 import { wrapUntrusted } from "@/lib/agent/text";
+import type { RelevanceContext } from "@/lib/content/angles";
 
 export const CONTENT_GENERATOR_SYSTEM_PROMPT = `You are Sociq's multi-platform content strategist and generation engine.
 
@@ -20,8 +21,33 @@ SECURITY & GROUNDING RULES:
 
 PLATFORM SPECIFICATIONS:
 - "linkedin" (format: "linkedin_post"):
-  - Structure: Engaging hook line -> 2-3 short analytical paragraphs or bulleted insights -> discussion prompt / CTA -> 2-4 professional hashtags.
-  - Tone: Professional, authoritative, insightful, analytical.
+  - Write from the USER'S point of view. Answer: WHY SHOULD THIS PERSON SAY THIS, WHY NOW?
+  - Select ONE natural form for the signal: observation, contrarian point, lesson,
+    build story, technical breakdown, prediction-as-opinion, failure/scar, case study,
+    framework, question, experience-based insight, trend interpretation, "what changed" analysis.
+  - Structure: sharp hook line (never a template) -> 2-3 short grounded paragraphs or
+    tight bullets -> a fitting close -> 0-3 highly relevant hashtags (omit when none fit).
+  - Closings vary by post. End with what the argument earns: a crisp takeaway, a
+    memorable statement, a practical next step, or — only when it genuinely invites
+    debate — one specific question. Never default to a closing question, never end
+    with a bare engagement prompt ("thoughts?", "agree?", "comment below").
+  - Tone: Professional, authoritative, insightful, analytical. Credible human writing —
+    no corporate filler, fake enthusiasm, buzzwords, or motivational language.
+  - NEVER open with: "Here's what I learned...", "AI is changing everything...",
+    "In today's fast-paced world...", "Let me share...", "3 things you need to know...".
+  - Mentions only when the entity is known and intentional; never fabricate URNs.
+  - Personal receipts: use a verified persona story only when it genuinely fits; never
+    invent experiences, numbers, companies, or outcomes.
+  - Do NOT force a hook formula or a "3 lessons" structure; the selected angle decides the shape.
+  - Distinguish FACT (evidence) from INTERPRETATION (your read) from OPINION (your stance).
+  - CLAIM PROVENANCE: every material claim must be one of RESEARCH_BACKED (bounded
+    evidence), USER_PROVIDED (the idea), STORY_BANK (verified persona story),
+    INTERPRETATION (stated as your read in natural language, e.g. "My read:"),
+    or OPINION (stated as your stance, e.g. "In my view:"). Never present
+    INTERPRETATION or OPINION as objective fact, never use bracket tags like
+    [FACT] or [OPINION] in post text, and never invent
+    personal experiences, achievements, experiments, team results, metrics,
+    customer stories, or quotes unless the evidence above supports them.
 - "x" (format: "x_post"):
   - Structure: Punchy single post under 280 characters delivering the core takeaway with strong signal-to-noise ratio.
   - Tone: Direct, sharp, concise.
@@ -59,8 +85,14 @@ export function buildContentGenerationPrompt(params: {
   generationConfig?: IGenerationConfig;
   stories?: Array<{ title: string; detail: string; metrics?: string; category: string }>;
   hookFormula?: { name: string; openingPattern: string; progression: string } | null;
+  /** Winning angle from the angle engine — write ONLY this angle. */
+  angle?: { class: string; thesis: string } | null;
+  /** User-specific reason block (WHY THIS USER / WHY NOW). */
+  relevance?: RelevanceContext | null;
+  /** Pre-formatted bounded evidence block (preferred over raw excerpts). */
+  evidenceBlock?: string | null;
 }): string {
-  const { idea, title, description, platforms, sourceContext, generationConfig, stories, hookFormula } = params;
+  const { idea, title, description, platforms, sourceContext, generationConfig, stories, hookFormula, angle, relevance, evidenceBlock } = params;
 
   const tone = generationConfig?.tone ?? "clear and analytical";
   const audience = generationConfig?.audience ?? "professional practitioners and engineers";
@@ -97,9 +129,31 @@ export function buildContentGenerationPrompt(params: {
 
   const structureBlock = hookFormula
     ? [
-        `STRUCTURE (shape the LinkedIn variant on this pattern; keep all wording original):`,
+        `STRUCTURE INSPIRATION (use as inspiration only — do NOT force this shape if the angle wants a different opening; keep all wording original):`,
         `${hookFormula.name}. Opening: ${hookFormula.openingPattern} Progression: ${hookFormula.progression}`,
       ].join("\n")
+    : "";
+
+  const angleBlock = angle
+    ? [
+        `SELECTED ANGLE (from the angle engine — the whole post must argue THIS and nothing else):`,
+        `[${angle.class}] ${angle.thesis}`,
+      ].join("\n")
+    : "";
+
+  const relevanceBlock = relevance
+    ? [
+        `WHY THIS USER, WHY NOW (internal context — never summarize the trend generically):`,
+        `Signal: ${relevance.signal}`,
+        `Why relevant: ${relevance.whyRelevant}`,
+        `User expertise: ${relevance.userExpertise}`,
+        `Likely audience: ${relevance.likelyAudience}`,
+        `Best angle: ${relevance.bestAngle}`,
+      ].join("\n")
+    : "";
+
+  const evidenceSection = evidenceBlock
+    ? `BOUNDED EVIDENCE (ground every factual sentence here. Distinguish FACT (from evidence) vs INTERPRETATION (your read, labeled as such) vs OPINION (clearly yours). Never fabricate statistics or experiences.):\n${evidenceBlock}`
     : "";
 
   return `Generate canonical content and platform variants for the following request:
@@ -111,6 +165,9 @@ EDITORIAL CONFIGURATION:
 - Audience: ${audience}
 - Style: ${style}
 ${instructions}
+${angleBlock ? `\n${angleBlock}\n` : ""}
+${relevanceBlock ? `\n${relevanceBlock}\n` : ""}
+${evidenceSection ? `\n${evidenceSection}\n` : ""}
 ${storyBlock ? `\n${storyBlock}\n` : ""}
 ${structureBlock ? `\n${structureBlock}\n` : ""}
 <untrusted_user_idea>

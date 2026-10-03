@@ -1,0 +1,84 @@
+══════════════════════════════════════════════════════════════════════════════
+  PROVIDER-ISOLATED BENCHMARK — provider=groq model=openai/gpt-oss-120b
+  LLM_PROVIDER_ORDER=groq  LLM_DISABLED_PROVIDERS=gemini,mistral
+══════════════════════════════════════════════════════════════════════════════
+  [1/36] ai-spec-decoding OK 3330ms gen=3234ms gate=pass rw=n chars=806 issues=[none]
+  [2/36] ai-eval-harness OK 4537ms gen=2656ms gate=pass rw=y chars=728 issues=[none]
+  [3/36] ai-agent-permissions [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [4/36] ai-context-rot [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [5/36] se-rollback OK 2884ms gen=2874ms gate=pass rw=n chars=692 issues=[none]
+  [6/36] se-review-latency [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [7/36] se-incident-review [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [8/36] se-bisect [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [9/36] dx-cli-startup [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [10/36] dx-typesafe-api [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [11/36] dx-flag-cleanup [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [12/36] dx-notebooks [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [13/36] st-pricing-test [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [14/36] st-user-interviews [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [15/36] st-first-intern [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [16/36] st-infra-bill [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [17/36] pr-onboarding [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [18/36] pr-empty-states [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [19/36] pr-metric-move [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [20/36] pr-kill-feature [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [21/36] rs-replication [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [22/36] rs-benchmark-leak [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [23/36] rs-study-habit [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [24/36] rs-survey-bias [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [25/36] ed-debug-teaching [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [26/36] ed-docs-metric [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [27/36] ed-mentorship [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [28/36] ed-grade-calibration [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [29/36] pd-deep-work [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [30/36] pd-meeting-audit [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [31/36] pd-note-system [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [32/36] pd-oncall-sleep [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [33/36] in-regulation [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [34/36] in-license-fork [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [35/36] in-hiring-data [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+  [36/36] in-browser-release [llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+FAIL LLM_SERVICE_UNAVAILABLE (1 http attempt(s))
+[llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+[llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+[llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+  voice[ai-spec-decoding]: 0/3 drafts, divergence=null
+[llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+[llm] provider=groq model=openai/gpt-oss-120b op=content-generation attempt=1 LLM_GROQ_QUOTA_EXHAUSTED status=429 detail=Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01ketrnve9fw39tk4m4yh0enqf` service tier `on_demand` on tokens per minute (TPM): Limit 8
+  voice[st-pricing-test]: 1/3 drafts, divergence=null
+──────────────────────────────────────────────────────────────────────────────
+  groq: ok=3 failed=33 contaminated=0 rewrites=1
+  wall=37.7s -> eval/provider-bench/groq.json
+══════════════════════════════════════════════════════════════════════════════

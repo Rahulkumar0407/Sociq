@@ -2,12 +2,19 @@ name = "sociq-scheduler"
 main = "src/index.js"
 compatibility_date = "2026-09-01"
 
+# This Worker has no fetch() handler — it exists only to ring the
+# `scheduled()` bell. Disabling workers.dev therefore publishes no public
+# hostname, and that is correct: there is nothing to serve over HTTP.
+# Cloudflare explicitly supports workers_dev = false for scheduled-only
+# Workers. Do not add a subdomain, custom domain, or route to satisfy a
+# deploy prompt.
+workers_dev = false
+
 # Exactly one trigger. Cloudflare cron expressions are evaluated in UTC.
 [triggers]
 crons = ["* * * * *"]
 
-# Non-secret configuration only. Replace <vercel-production-domain> with the
-# production hostname Vercel serves /api on, then deploy.
+# Non-secret configuration only.
 #
 # CRON_SECRET is deliberately NOT stored here — it must be a secret value:
 #   npx wrangler secret put CRON_SECRET
@@ -15,5 +22,5 @@ crons = ["* * * * *"]
 # Nothing about Supabase belongs in this file. The Worker reaches the database
 # only indirectly, through the application endpoint it calls.
 [vars]
-SCHEDULER_URL = "https://<vercel-production-domain>/api/cron/publish"
-REMINDER_URL = "https://<vercel-production-domain>/api/publications/reminders/process"
+SCHEDULER_URL = "https://getsociq.vercel.app/api/cron/publish"
+REMINDER_URL = "https://getsociq.vercel.app/api/publications/reminders/process"

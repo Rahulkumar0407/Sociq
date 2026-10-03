@@ -96,11 +96,161 @@
   --sociq-font-editorial: var(--font-instrument-serif, "Instrument Serif", Georgia, serif);
 }
 
+.sociq-landing::before {
+  content: "";
+  position: fixed;
+  inset: -18%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.14;
+  background:
+    radial-gradient(38% 32% at 18% 28%, rgba(244, 102, 77, 0.28), transparent 72%),
+    radial-gradient(34% 30% at 82% 42%, rgba(255, 194, 75, 0.24), transparent 72%),
+    radial-gradient(30% 28% at 58% 86%, rgba(138, 46, 94, 0.18), transparent 74%);
+  filter: blur(28px);
+  mix-blend-mode: multiply;
+  animation: sociq-atmosphere-drift 26s ease-in-out infinite alternate;
+}
+
+.sociq-live-dot {
+  animation: sociq-live-breathe 3.8s ease-in-out infinite;
+}
+
+@keyframes sociq-live-breathe {
+  0%, 100% { opacity: 0.58; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+.dark .sociq-landing::before {
+  opacity: 0.2;
+  mix-blend-mode: screen;
+}
+
+@keyframes sociq-atmosphere-drift {
+  0% { transform: translate3d(-2%, -1%, 0) scale(1); }
+  100% { transform: translate3d(2%, 1%, 0) scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sociq-landing::before,
+  .sociq-live-dot {
+    animation: none;
+  }
+}
+
+.sociq-skip-link {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  z-index: 60;
+  transform: translateY(-180%);
+  border-radius: 10px;
+  background: #2B0F20;
+  color: #FFF6DE;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition: transform 150ms ease;
+}
+
+.sociq-skip-link:focus {
+  transform: translateY(0);
+  outline: 4px solid rgba(244, 102, 77, 0.28);
+  outline-offset: 2px;
+}
+
 .sociq-editorial {
   font-family: var(--sociq-font-editorial);
-  font-weight: 400;
-  letter-spacing: -0.035em;
+  font-weight: 500;
+  font-synthesis-weight: auto;
+  letter-spacing: -0.028em;
   word-spacing: 0.02em;
+}
+
+.sociq-calligraphy {
+  font-family: var(--sociq-font-editorial);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+/* Landing headlines need a generous measure: narrow ch-based limits make
+   otherwise calm phrases break into awkward one-word stacks. */
+.sociq-landing h1,
+.sociq-landing h2 {
+  text-wrap: balance;
+}
+
+.sociq-landing h1 {
+  max-width: 16ch !important;
+  letter-spacing: -0.018em;
+}
+
+.sociq-landing h2 {
+  max-width: 19ch !important;
+  letter-spacing: -0.016em;
+}
+
+.sociq-landing .sociq-editorial {
+  text-wrap: balance;
+}
+
+.sociq-glass-surface {
+  background:
+    linear-gradient(135deg, rgba(255, 253, 247, 0.64), rgba(255, 194, 75, 0.12)),
+    rgba(255, 253, 247, 0.32);
+  border-color: rgba(138, 46, 94, 0.18);
+  box-shadow:
+    0 30px 80px -55px rgba(43, 15, 32, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+}
+
+.dark .sociq-glass-surface {
+  background:
+    linear-gradient(135deg, rgba(255, 194, 75, 0.1), rgba(244, 102, 77, 0.06)),
+    rgba(31, 17, 25, 0.58);
+  border-color: rgba(255, 246, 222, 0.14);
+  box-shadow:
+    0 30px 80px -55px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 246, 222, 0.1);
+}
+
+@media (max-width: 640px) {
+  .idea-field-nodes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    min-height: 0 !important;
+  }
+
+  .idea-field-node {
+    position: static !important;
+    inset: auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+    translate: 0 0 !important;
+    transform: none !important;
+  }
+
+  .idea-field-center {
+    display: none;
+  }
+
+  .sociq-landing h1 {
+    max-width: 13ch !important;
+  }
+
+  .sociq-landing h2 {
+    max-width: 16ch !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sociq-landing main > section:first-child > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  }
 }
 
 /* Display tiers — read type tokens so scale cannot drift.
@@ -201,6 +351,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
   font-synthesis: none;
 }
 
@@ -547,6 +698,152 @@ body {
 @media (max-width: 768px) {
   .sociq-atmosphere-grain {
     opacity: 0.07;
+  }
+}
+
+/* ─── THE HELD — hero + acts ──────────────────────────────────────────
+   The hero's only raised surface. Everything else in Act 00 is type on
+   the live Solar Flare. Kept deliberately small: a hairline warm rule,
+   a translucent cream well, and an inner highlight so the held line
+   reads as the one object with weight in a field that has none. */
+
+.sociq-held-well {
+  --held-ink: #2B0F20;
+  --held-soft: #6E3855;
+  --held-hair: rgba(43, 15, 32, 0.18);
+  --held-well: rgba(255, 250, 238, 0.52);
+  --held-edge: rgba(255, 255, 255, 0.6);
+  color: var(--held-ink);
+}
+
+.dark .sociq-held-well {
+  --held-ink: #FFF6DE;
+  --held-soft: #F4DDBB;
+  --held-hair: rgba(255, 246, 222, 0.16);
+  --held-well: rgba(20, 11, 18, 0.5);
+  --held-edge: rgba(255, 246, 222, 0.08);
+}
+
+/* The held line itself. Weight comes from the object's own darkness
+   against a luminous field, never from a glow. */
+.sociq-held-type {
+  color: var(--held-ink);
+  text-shadow: 0 1px 30px rgba(255, 250, 238, 0.55);
+  transition: color 600ms ease;
+}
+
+.dark .sociq-held-type {
+  text-shadow: 0 1px 30px rgba(0, 0, 0, 0.6);
+}
+
+/* Slow luminance breath. ~9s, barely perceptible, never a pulse. */
+@keyframes sociq-held-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.945; }
+}
+
+.sociq-held-breathe {
+  animation: sociq-held-breathe 9s ease-in-out infinite;
+}
+
+/* Act I — the funnel. Each rung loses weight as it loses count. */
+.sociq-funnel-value {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+/* Act I — the accept-threshold sieve. A real track and a real thumb, sized
+   for a 44px pointer target rather than the 16px the platform default gives
+   you. The accent lands on the thumb, which is the only thing a visitor
+   actually grabs. */
+.sociq-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sociq-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(43, 15, 32, 0.16);
+}
+
+.dark .sociq-range::-webkit-slider-runnable-track {
+  background: rgba(255, 246, 222, 0.18);
+}
+
+.sociq-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 26px;
+  width: 26px;
+  margin-top: -11px;
+  border-radius: 999px;
+  border: 1px solid rgba(43, 15, 32, 0.2);
+  background: #8a2e5e;
+  box-shadow:
+    0 8px 18px -10px rgba(67, 33, 50, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sociq-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(43, 15, 32, 0.16);
+}
+
+.dark .sociq-range::-moz-range-track {
+  background: rgba(255, 246, 222, 0.18);
+}
+
+.sociq-range::-moz-range-thumb {
+  height: 26px;
+  width: 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(43, 15, 32, 0.2);
+  background: #8a2e5e;
+  box-shadow: 0 8px 18px -10px rgba(67, 33, 50, 0.6);
+}
+
+.dark .sociq-range::-moz-range-thumb {
+  background: #ffc24b;
+}
+
+.sociq-range:hover::-webkit-slider-thumb {
+  transform: scale(1.08);
+}
+
+.sociq-range:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 4px rgba(255, 194, 75, 0.55),
+    0 8px 18px -10px rgba(67, 33, 50, 0.6);
+}
+
+.sociq-range:focus-visible {
+  outline: none;
+}
+
+/* Act V — retraction. A withdrawn word keeps its box and loses its ink,
+   so the sentence visibly shortens without reflowing the line. */
+.sociq-retracted {
+  color: transparent;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(244, 102, 77, 0.55);
+  transition: color 520ms ease, text-decoration-color 520ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sociq-held-breathe {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .sociq-held-type,
+  .sociq-retracted {
+    transition: none !important;
   }
 }
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ensureStore } from "@/lib/db/connect";
 import { encryptSecret } from "@/lib/security/encryption";
 import { verifyAndConsumeOAuthState } from "@/lib/social/oauth/state";
+import { authorUrnMetadata } from "@/lib/social/linkedin/identity";
 import {
   exchangeLinkedInCode,
   fetchLinkedInUserInfo,
@@ -96,6 +97,13 @@ export async function GET(req: NextRequest) {
         : `@${userInfo.name.replace(/\s+/g, "").toLowerCase()}`;
 
       console.log(`[OAuth Callback] Step F: Upserting social account into database for workspace=${payload.workspaceId}`);
+      // Canonical LinkedIn identity: persist the member URN once at connect
+      // time. The publish layer resolves it server-side — never from client input.
+      const existingForMeta = await store.listSocialAccounts(payload.workspaceId).catch(() => []);
+      const existingLinkedIn = existingForMeta.find(
+        (a: { platform: string; accountId?: string }) =>
+          a.platform === "linkedin" && a.accountId === userInfo.sub,
+      );
       await store.createSocialAccount(payload.workspaceId, {
         workspaceId: payload.workspaceId,
         platform: "linkedin" as SocialPlatform,
@@ -111,6 +119,7 @@ export async function GET(req: NextRequest) {
         isActive: true,
         status: "connected",
         publishingSupported: true,
+        metadata: authorUrnMetadata(userInfo.sub, existingLinkedIn?.metadata),
       });
       console.log("[OAuth Callback] Step G: Social account successfully stored in database");
 

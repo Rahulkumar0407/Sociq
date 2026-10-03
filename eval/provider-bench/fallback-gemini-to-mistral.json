@@ -1,0 +1,571 @@
+{
+  "generatedAt": "2026-09-26T13:06:14.726Z",
+  "scenario": "gemini->mistral",
+  "primary": "gemini",
+  "backup": "mistral",
+  "primaryModel": "gemini-3.5-flash-lite",
+  "backupModel": "mistral-medium-latest",
+  "order": "gemini,mistral",
+  "disabled": "gemini (API key absent for this process)",
+  "note": "The primary is unavailable; every successful case was served by the backup. Quality metrics are measured on that backup output, so they are directly comparable to the provider-isolated runs.",
+  "cases": [
+    {
+      "id": "ai-spec-decoding",
+      "category": "ai",
+      "persona": "maya",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 296,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790427975718,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "ai-eval-harness",
+      "category": "ai",
+      "persona": "priya",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 293,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790427979046,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "ai-agent-permissions",
+      "category": "ai",
+      "persona": "dev",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 269,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790427982322,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "ai-context-rot",
+      "category": "ai",
+      "persona": "sam",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 272,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790427985599,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "se-rollback",
+      "category": "software-engineering",
+      "persona": "maya",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 265,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790427988871,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "se-review-latency",
+      "category": "software-engineering",
+      "persona": "sam",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 379,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790427992255,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "se-incident-review",
+      "category": "software-engineering",
+      "persona": "lena",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 270,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790427995532,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "se-bisect",
+      "category": "software-engineering",
+      "persona": "arjun",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 270,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790427998808,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "dx-cli-startup",
+      "category": "developer-tools",
+      "persona": "dev",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 270,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790428002085,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "dx-typesafe-api",
+      "category": "developer-tools",
+      "persona": "sam",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 270,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790428005362,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "dx-flag-cleanup",
+      "category": "developer-tools",
+      "persona": "maya",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 273,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790428008639,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "dx-notebooks",
+      "category": "developer-tools",
+      "persona": "priya",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 270,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790428011915,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "st-pricing-test",
+      "category": "startups",
+      "persona": "dev",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 374,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790428015294,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "st-user-interviews",
+      "category": "startups",
+      "persona": "lena",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 274,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790428018572,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "st-first-intern",
+      "category": "startups",
+      "persona": "arjun",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 376,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790428021953,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "st-infra-bill",
+      "category": "startups",
+      "persona": "maya",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 261,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790428025219,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "pr-onboarding",
+      "category": "product",
+      "persona": "lena",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 277,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790428028504,
+          "reason": "handing off to next provider"
+        }
+      ]
+    },
+    {
+      "id": "pr-empty-states",
+      "category": "product",
+      "persona": "sam",
+      "ok": false,
+      "expectedProvider": "mistral",
+      "error": "LLM generation is temporarily unavailable. All providers failed (LLM_MISTRAL_RATE_LIMIT).",
+      "errorClass": "LLM_SERVICE_UNAVAILABLE",
+      "trace": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "attempt": 0,
+          "latencyMs": 0,
+          "outcome": "skipped",
+          "reason": "no API key configured"
+        },
+        {
+          "provider": "mistral",
+          "model": "mistral-medium-latest",
+          "attempt": 1,
+          "latencyMs": 212,
+          "outcome": "failed",
+          "errorCode": "LLM_MISTRAL_RATE_LIMIT",
+          "failureClass": "RATE_LIMIT",
+          "httpStatus": 429,
+          "cooldownUntilMs": 1790428031723,
+          "reason": "handing off to next provider"
+        }
+      ]
+    }
+  ]
+}

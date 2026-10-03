@@ -50,7 +50,9 @@ const instrumentSerif = Instrument_Serif({
 
 export default function RootLayout({
   children,
-}: LayoutProps<"/">) {
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html
       lang="en"

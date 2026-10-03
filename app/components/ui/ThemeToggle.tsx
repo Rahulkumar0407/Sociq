@@ -23,7 +23,7 @@ export function SwitchButton({ className = "" }: ThemeToggleProps) {
   if (!mounted) {
     return (
       <div
-        className={`w-8 h-8 rounded-full border border-slate-200/40 dark:border-white/10 bg-slate-100/50 dark:bg-white/5 animate-pulse ${className}`}
+        className={`h-11 w-11 rounded-full border border-slate-200/40 bg-slate-100/50 dark:border-white/10 dark:bg-white/5 animate-pulse ${className}`}
         aria-hidden="true"
       />
     );
@@ -81,7 +81,7 @@ export function SwitchButton({ className = "" }: ThemeToggleProps) {
       ref={buttonRef}
       type="button"
       onClick={handleToggle}
-      className={`group relative inline-flex items-center justify-center w-8 h-8 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E] dark:focus-visible:ring-[#FFC24B] overflow-hidden ${
+      className={`group relative inline-flex h-11 w-11 items-center justify-center rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8A2E5E]/25 dark:focus-visible:ring-[#FFC24B]/25 overflow-hidden ${
         isDark
           ? "bg-white/10 text-white hover:bg-white/20 border border-white/15"
           : "bg-[#FFF6DE]/90 text-[var(--land-ink)] hover:bg-[#F9EED4] border border-[#8A2E5E]/15 shadow-xs"
@@ -109,4 +109,5 @@ export function SwitchButton({ className = "" }: ThemeToggleProps) {
   );
 }
 
+export { SwitchButton as ThemeToggle };
 export default SwitchButton;
