@@ -22,5 +22,5 @@ crons = ["* * * * *"]
 # Nothing about Supabase belongs in this file. The Worker reaches the database
 # only indirectly, through the application endpoint it calls.
 [vars]
-SCHEDULER_URL = "https://getsociq.vercel.app/api/cron/publish"
-REMINDER_URL = "https://getsociq.vercel.app/api/publications/reminders/process"
+SCHEDULER_URL = "https://www.sociq.live/api/cron/publish"
+REMINDER_URL = "https://www.sociq.live/api/publications/reminders/process"

@@ -85,6 +85,7 @@ async function handle(req: NextRequest) {
     workspaceId,
     batchSize,
     customStore: store,
+    jobTypes: ["publish"],
   });
 
   return Response.json(

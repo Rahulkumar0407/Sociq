@@ -11,7 +11,7 @@ import {
   needsReconciliation,
   reconcileAmbiguousPublication,
 } from "@/lib/publication/idempotency";
-import type { IAutomationJob, IPublication } from "@/lib/types";
+import type { IAutomationJob, IPublication, JobType } from "@/lib/types";
 import type { StorageBackend } from "@/lib/db/backend";
 import { isContentBlocked } from "@/lib/content/blocked";
 
@@ -20,6 +20,7 @@ export interface DispatcherOptions {
   batchSize?: number;
   workspaceId?: string;
   customStore?: any;
+  jobTypes?: JobType[];
 }
 
 export interface DispatcherResult {
@@ -60,6 +61,7 @@ export async function processAutomationBatch(
     workerId,
     batchSize,
     opts?.workspaceId,
+    opts?.jobTypes,
   );
 
   const jobResults: DispatcherResult["jobResults"] = [];
