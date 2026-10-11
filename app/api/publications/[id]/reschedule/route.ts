@@ -7,6 +7,7 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
+import { BLOCKED_CONTENT_CODE, blockedContentMessage, isContentBlocked } from "@/lib/content/blocked";
 import {
   assertValidTransition,
   DEFAULT_REMINDER_OFFSET_MINUTES,
@@ -95,6 +96,32 @@ export async function POST(
         },
         { status: 409 },
       );
+    }
+
+    // P0 release safety: re-arming a blocked generation's execution record
+    // would give the recovery sweep something to adopt. The execution guards
+    // would still refuse at send time, but there is no reason to re-arm.
+    try {
+      const variant = existing.contentVariantId
+        ? await store.getContentVariantById(workspaceId, existing.contentVariantId)
+        : null;
+      const parentContent = existing.contentId
+        ? await store.getContentById(workspaceId, existing.contentId)
+        : variant?.contentId
+          ? await store.getContentById(workspaceId, variant.contentId)
+          : null;
+      if (isContentBlocked(parentContent)) {
+        return Response.json(
+          {
+            success: false,
+            error: blockedContentMessage(parentContent),
+            code: BLOCKED_CONTENT_CODE,
+          },
+          { status: 422 },
+        );
+      }
+    } catch {
+      // Lookup failure is not proof of a block; proceed to the state machine.
     }
     assertValidTransition(existing.status, "scheduled");
 

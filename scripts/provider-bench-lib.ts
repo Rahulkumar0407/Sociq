@@ -545,4 +545,107 @@ export function rewriteCategoryMap(): Record<RewriteCategory, number> {
   };
 }
 
+/* ------------------------------------------------------------------ */
+/* Final-validation verdicts (Provider Resilience V2.1 P0)              */
+/*                                                                     */
+/* Every generated case ends in exactly one of four mutually exclusive */
+/* verdicts — the categories never overlap, so totals reconcile by      */
+/* construction:                                                       */
+/*                                                                     */
+/*   attempts            = successful generations + provider failures  */
+/*   successful          = ACCEPT + REPAIRED + BLOCKED                  */
+/*   publishable content = ACCEPT + REPAIRED (BLOCKED excluded)         */
+/*                                                                     */
+/* A blocked draft is a completed pipeline run (the provider delivered */
+/* and the gate chain ran), never a successful *content* result.       */
+/* ------------------------------------------------------------------ */
+
+export type FinalVerdict = "ACCEPT" | "REPAIRED" | "BLOCKED" | "PROVIDER_FAILURE";
+
+export interface FinalValidationRecord {
+  /** Exactly one of the four verdicts above. */
+  verdict: FinalVerdict;
+  /** Initial quality-gate verdict on the pre-rewrite draft (advisory). */
+  gateInitial: "PASS" | "NEEDS_REWRITE" | "NOT_RUN";
+  /** Decisive quality-gate verdict on the final text (post-rewrite). */
+  gateFinal: "PASS" | "FAIL" | "NOT_RUN";
+  /** Final-validation verdict on the exact final text. */
+  finalAccepted: boolean;
+  finalRepaired: boolean;
+  finalBlocked: boolean;
+  /** Every issue code on the final text (repaired + blocking). */
+  finalIssueCodes: string[];
+  finalBlockingCodes: string[];
+  finalInitialCodes: string[];
+  /** Repair was attempted (rewrite ran) / adopted (text changed + accepted). */
+  repairAttempted: boolean;
+  repairAdopted: boolean;
+  finalLength: number;
+  /** URL provenance: pass, or the blocking code that stopped it. */
+  urlOutcome: string;
+  unsupportedOutcome: string;
+  fabricatedOutcome: string;
+  /** Whether the final output may become publishable content. */
+  publishable: boolean;
+}
+
+export function classifyFinalVerdict(params: {
+  ok: boolean;
+  blocked?: boolean;
+  accepted?: boolean;
+  /** Accepted after repair: validator deterministic repair OR adopted rewrite. */
+  repaired?: boolean;
+}): FinalVerdict {
+  if (!params.ok) return "PROVIDER_FAILURE";
+  if (params.blocked) return "BLOCKED";
+  if (params.accepted === false) return "BLOCKED";
+  if (params.repaired) return "REPAIRED";
+  return "ACCEPT";
+}
+
+function outcomeFor(code: string, blockingCodes: string[]): string {
+  return blockingCodes.includes(code) ? `blocked:${code}` : "pass";
+}
+
+export function buildFinalValidationRecord(params: {
+  ok: boolean;
+  post: string;
+  gatePassed?: boolean;
+  gateIssueCodes?: string[];
+  rewriteTriggered?: boolean;
+  rewriteAdopted?: boolean;
+  finalAccepted?: boolean;
+  finalRepaired?: boolean;
+  finalBlocked?: boolean;
+  finalIssueCodes?: string[];
+  finalBlockingCodes?: string[];
+  finalInitialCodes?: string[];
+}): FinalValidationRecord {
+  const blocking = params.finalBlockingCodes || [];
+  const verdict = classifyFinalVerdict({
+    ok: params.ok,
+    blocked: params.finalBlocked,
+    accepted: params.finalAccepted,
+    repaired: params.finalRepaired,
+  });
+  return {
+    verdict,
+    gateInitial: params.ok ? (params.rewriteTriggered ? "NEEDS_REWRITE" : "PASS") : "NOT_RUN",
+    gateFinal: !params.ok ? "NOT_RUN" : params.gatePassed ? "PASS" : "FAIL",
+    finalAccepted: params.finalAccepted ?? (params.ok && verdict !== "BLOCKED"),
+    finalRepaired: params.finalRepaired ?? false,
+    finalBlocked: params.finalBlocked ?? verdict === "BLOCKED",
+    finalIssueCodes: params.finalIssueCodes || [],
+    finalBlockingCodes: blocking,
+    finalInitialCodes: params.finalInitialCodes || [],
+    repairAttempted: params.rewriteTriggered ?? false,
+    repairAdopted: params.rewriteAdopted ?? Boolean(params.rewriteTriggered),
+    finalLength: (params.post || "").length,
+    urlOutcome: params.ok ? outcomeFor("fabricated-url", blocking) : "not-run",
+    unsupportedOutcome: params.ok ? outcomeFor("unsupported-claim", blocking) : "not-run",
+    fabricatedOutcome: params.ok ? outcomeFor("possible-fabricated-experience", blocking) : "not-run",
+    publishable: verdict === "ACCEPT" || verdict === "REPAIRED",
+  };
+}
+
 export type { BenchCase, BenchPersona };

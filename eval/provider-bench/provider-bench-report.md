@@ -1,6 +1,6 @@
 # SOCIQ — Provider Quality + Latency Benchmark
 
-Generated: 2026-09-26T14:16:17.940Z
+Generated: 2026-10-11T02:47:31.857Z
 
 **Method.** The existing 36-case x 6-persona LinkedIn benchmark, run once per provider through the unchanged pipeline (context -> angle -> generate -> quality gate -> conditional rewrite). Provider is the ONLY variable: each run sets `LLM_PROVIDER_ORDER=<provider>` and disables the other two, so a pinned failure is recorded as a failure and can never be answered by another provider. Per-process circuit state is reset per case so one rate-limit does not silently mark the remaining cases failed.
 
@@ -333,4 +333,76 @@ Gemini is the only provider that is simultaneously best on quality and best on m
 1. **Mistral access.** `MISTRAL_API_KEY` is present but the account is not entitled for Medium/Small (429) or Large (403 tier). Either the subscription tier must be raised or `MISTRAL_MODEL` must be pointed at a model the key can actually call. I did not change it.
 2. **Groq throughput.** 8,000 TPM is a hard account limit. If Groq is to stay a real fallback rather than a theoretical one, the drafting prompt needs a smaller token budget, or the account needs a higher limit. This is a capacity decision, not a code change.
 3. **Nothing outstanding on the blind review.** The human pass over `eval/provider-bench/blind-review.md` is complete and is scored in section 7. This report is no longer waiting on human input for the quality ranking.
+
+## 12. Final-validation reconciliation (V2.1 P0)
+
+Every generated case now carries an explicit final verdict in exactly one of four mutually exclusive categories — no overlap, no double-counting:
+
+- `ACCEPT`: provider delivered and the final text is publishable as-is;
+- `REPAIRED`: provider delivered and the final text is publishable after repair (adopted rewrite and/or bounded deterministic repair);
+- `BLOCKED`: the pipeline completed but the final text is not publishable (no variants, `needs-review`); a completed run, never a successful *content* result;
+- `PROVIDER_FAILURE`: the provider never delivered (classified rejection, timeout storm, invalid output).
+
+Reconciliation (checked per file, must hold exactly):
+
+- `attempts = successful generations + provider failures`
+- `successful generations = ACCEPT + REPAIRED + BLOCKED`
+- `publishable content = ACCEPT + REPAIRED` (BLOCKED excluded)
+
+**Provenance of these verdicts — read before citing them.** The Sep-26 live runs recorded the quality gate but not the decisive final-validation verdict (the bench captured content metadata only partially). Re-running 36 live generations per provider would re-bill and re-time everything, so the verdicts below are an **offline deterministic replay**: `npx tsx scripts/backfill-final-validation.ts` rebuilds each case's validator context from BENCH_CASES (idea, evidence facts, story, source URL, user URLs, persona rules) and re-runs the CURRENT `runQualityGate` + `validateFinalPost` + the generator's escalation verbatim. No network, no LLM. Gate dimensions stay as RECORDED at run time; final-validation dimensions are recomputed-canonical. In other words: this is what today's release gate says about those drafts — not what the run-time gate said on Sep 26.
+
+| run | model | cases | ACCEPT | REPAIRED | BLOCKED | PROVIDER_FAILURE | publishable (A+R) | reconcile | verdict coverage |
+|---|---|---|---|---|---|---|---|---|---|---|
+| gemini | `gemini-3.5-flash-lite` | 36 | 28 | 3 | 1 | 4 | 31 | OK | 36/36 |
+| groq | `openai/gpt-oss-120b` | 36 | 7 | 6 | 20 | 3 | 13 | OK | 36/36 |
+| mistral | `mistral-medium-latest` | 36 | 0 | 0 | 0 | 36 | 0 | OK | 36/36 |
+| mistral-14b (entitled substitute) (`ministral-14b-latest`) | `ministral-14b-latest` | 36 | 0 | 20 | 8 | 8 | 20 | OK | 36/36 |
+
+Reading: a blocked draft is a completed pipeline run the release gate refused — it contributes to `successful generations` (the provider delivered and the chain ran) but never to `publishable content`. The old quality-gate-only view counted every delivered draft as success; the reconciled view does not. Groq's 20 blocked drafts (leaked provenance labels, ungrounded URLs, filler CTAs, surviving unsupported claims) are the concrete reason its blind-review loss (10/31) understates the publishability gap.
+
+File provenance (no double-counting across runs): the three production rows come from `gemini.json` / `groq.json` / `mistral.json` (Sep-26 pinned runs); the supplementary row comes from `mistral-14b.json` (Sep-26 entitled-substitute arm). The Oct-09 `ministral-14b-latest` qualification run (`ministral-14b-qual.json`) is reported separately in section 13, not here.
+
+Blocking-code distribution (blocked drafts only):
+
+| run | blocking codes (code x count) |
+|---|---|
+| gemini | `fabricated-url` x1 |
+| groq | `leaked-provenance-label` x10, `unsupported-claim` x8, `fabricated-url` x6, `filler-cta` x5, `unverified-number` x2 |
+| mistral | — |
+| mistral-14b (entitled substitute) (`ministral-14b-latest`) | `unsupported-claim` x4, `leaked-provenance-label` x3, `fabricated-url` x3, `placeholder-text` x2 |
+
+Per-case fields now recorded (see `scripts/backfill-final-validation.ts` and `scripts/bench-provider-isolated.ts`): provider + model, initial quality-gate verdict (`gateInitial`: PASS / NEEDS_REWRITE, run-time), final quality-gate verdict (`gateFinal`, run-time), final-validation verdict + issue codes + severity-blocking flags, repair attempted / adopted, final output length (`finalLength`), URL-provenance outcome (`urlOutcome`), unsupported-claim outcome (`unsupportedOutcome`), fabricated-experience outcome (`fabricatedOutcome`), and whether the final output is publishable (`publishable`).
+
+## 13. Ministral qualification (human review PENDING — not equivalent to Gemini)
+
+Model under test: `ministral-14b-latest` (provider pin: `LLM_PROVIDER_ORDER=mistral`, others disabled). 36 cases, paced run 2026-10-09T14:05:18.727Z.
+
+| dimension | ministral-14b-latest |
+|---|---|
+| provider attempts | 36 |
+| delivered (ok) | 29 |
+| provider failures | 7 (rate 0.194) |
+| ACCEPT | 8 |
+| REPAIRED (accepted after repair) | 14 |
+| BLOCKED (completed, not publishable) | 7 (rate 0.241) |
+| **publishable (ACCEPT + REPAIRED)** | **22 / 36** |
+| rewrite (repair attempted) rate | 0.517 |
+| latency total-draft p50 (delivered) | 14077ms |
+| latency generation p50 | 10796ms |
+| failure classes | Error x1, LLM_SERVICE_UNAVAILABLE x6 |
+
+**Do NOT read this as quality-equivalence to Gemini.** Publishable-count parity (or lack of it) is a pipeline verdict, not a reader verdict: only the blind human comparison below can speak to whether a reader would actually publish these drafts. No provider-order change follows from this table alone. `LLM_PROVIDER_ORDER` is unchanged (`gemini,groq,mistral`).
+
+### Blind human comparison vs Gemini (pending)
+
+Prepared 10-case blind set (seed 20261009, generated 2026-10-09T14:09:23.026Z): `st-user-interviews, in-license-fork, pr-metric-move, ed-docs-metric, pr-kill-feature, in-regulation, ed-debug-teaching, dx-flag-cleanup, se-bisect, pd-note-system`. Labels randomized per case; provider identity lives ONLY in `eval/provider-bench/blind-ministral-key.json` and never in the review file. Gemini shown as A in 3/10 cases (position counterbalanced).
+
+- Set: `eval/provider-bench/blind-ministral-review.md`
+- Key (keep sealed until judging is done): `eval/provider-bench/blind-ministral-key.json`
+- Verdicts: `eval/provider-bench/blind-ministral-verdicts.json` **(absent — human review still pending)**
+- Review file present: yes
+
+**Awaiting human review.** Judge each case on: publishable / persona / angle / specific / value / human-feel / overall (A/B/tie), exactly as in section 7. After recording verdicts, the report must state: human preferences, publishability per provider, provider failure rate, repair and block rates, latency, and whether the result justifies a tertiary-fallback configuration. Until then, no tertiary-fallback configuration is justified and none is applied.
+
+If the model receives approval, the configuration change must be explicit and consistent across local and deployed environments (set `MISTRAL_MODEL=ministral-14b-latest` in `.env.local` AND in the deployment's env), followed by a forced-fallback test — never a silent edit of unrelated variables.
 

@@ -85,7 +85,35 @@
         },
         "firstLine": "2.1× throughput on a 70B LLM using a 1B draft—here’s the mechanics."
       },
-      "post": "2.1× throughput on a 70B LLM using a 1B draft—here’s the mechanics.\n\nA 1B draft model emits candidate tokens while the 70B target validates them in parallel. When the target’s top‑k contains the draft token, the token is accepted, avoiding a full target pass. In production we observed a 74% acceptance rate, which translates directly into the reported 2.1× throughput boost.\n\nThe gain is fragile: acceptance below ~40% collapses the advantage because most tokens then require the full target computation. Keeping draft‑target alignment high—through temperature tuning, periodic re‑training, or adaptive draft sizing—is therefore the decisive factor for sustained speed‑up.\n\n*Bottom line*: monitor and optimize acceptance ratio to reap the full benefit of speculative decoding.\n\n#LLMInference #SpeculativeDecoding #AIInfra"
+      "post": "2.1× throughput on a 70B LLM using a 1B draft—here’s the mechanics.\n\nA 1B draft model emits candidate tokens while the 70B target validates them in parallel. When the target’s top‑k contains the draft token, the token is accepted, avoiding a full target pass. In production we observed a 74% acceptance rate, which translates directly into the reported 2.1× throughput boost.\n\nThe gain is fragile: acceptance below ~40% collapses the advantage because most tokens then require the full target computation. Keeping draft‑target alignment high—through temperature tuning, periodic re‑training, or adaptive draft sizing—is therefore the decisive factor for sustained speed‑up.\n\n*Bottom line*: monitor and optimize acceptance ratio to reap the full benefit of speculative decoding.\n\n#LLMInference #SpeculativeDecoding #AIInfra",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 822,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.699Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "ai-eval-harness",
@@ -162,7 +190,34 @@
         },
         "firstLine": "Resampling offline evaluation slices to mirror production traffic lifted agreement from 78% to 91% in six weeks."
       },
-      "post": "Resampling offline evaluation slices to mirror production traffic lifted agreement from 78% to 91% in six weeks.\n\nThe jump signals that distribution drift between test data and live traffic is a dominant cause of offline‑online mismatch. When slices reflect real traffic, offline wins are far more likely to survive a 5% canary.\n\nCaveat: the experiment covered only one product surface, so the improvement may not hold universally. Practitioners should audit slice fidelity, introduce dynamic resampling, and confirm gains across multiple domains before treating the higher pass rate as a new baseline.\n\nTakeaway: tighter slice alignment can make offline metrics more trustworthy, but rigorous cross‑surface validation remains essential.\n\n#MLEvaluation #DataScience #OfflineTesting"
+      "post": "Resampling offline evaluation slices to mirror production traffic lifted agreement from 78% to 91% in six weeks.\n\nThe jump signals that distribution drift between test data and live traffic is a dominant cause of offline‑online mismatch. When slices reflect real traffic, offline wins are far more likely to survive a 5% canary.\n\nCaveat: the experiment covered only one product surface, so the improvement may not hold universally. Practitioners should audit slice fidelity, introduce dynamic resampling, and confirm gains across multiple domains before treating the higher pass rate as a new baseline.\n\nTakeaway: tighter slice alignment can make offline metrics more trustworthy, but rigorous cross‑surface validation remains essential.\n\n#MLEvaluation #DataScience #OfflineTesting",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 781,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.700Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "ai-agent-permissions",
@@ -238,7 +293,39 @@
         },
         "firstLine": "🚨 An automation agent wiped 12 GB of our staging uploads during a cleanup run."
       },
-      "post": "🚨 An automation agent wiped 12 GB of our staging uploads during a cleanup run.\n\nFact: The agent treated stale temp files as trash and removed the entire staging directory; recovery took three hours from backup (source: example.com/agent-scope).\n\nInterpretation: The real issue was an over‑scoped filesystem permission, not a buggy script.\n\nLesson: Apply least‑privilege scopes to every agent and enforce a dry‑run mode for any destructive command. Auditing permissions now saves hours later.\n\n#DevOps #Security #SaaS"
+      "post": "🚨 An automation agent wiped 12 GB of our staging uploads during a cleanup run.\n\nFact: The agent treated stale temp files as trash and removed the entire staging directory; recovery took three hours from backup (source: example.com/agent-scope).\n\nInterpretation: The real issue was an over‑scoped filesystem permission, not a buggy script.\n\nLesson: Apply least‑privilege scopes to every agent and enforce a dry‑run mode for any destructive command. Auditing permissions now saves hours later.\n\n#DevOps #Security #SaaS",
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "leaked-provenance-label",
+          "fabricated-url"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label",
+          "fabricated-url"
+        ],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 517,
+        "urlOutcome": "blocked:fabricated-url",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.701Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "ai-context-rot",
@@ -267,7 +354,28 @@
           "failureClass": "INVALID_OUTPUT",
           "reason": "handing off to next provider"
         }
-      ]
+      ],
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.701Z"
+      }
     },
     {
       "id": "se-rollback",
@@ -346,7 +454,38 @@
         },
         "firstLine": "When a peak‑traffic migration locked the users table for 20 minutes, we learned why a rollback script isn’t optional."
       },
-      "post": "When a peak‑traffic migration locked the users table for 20 minutes, we learned why a rollback script isn’t optional.\n\n* No rollback script → table lock → 20 minutes of downtime.\n* Policy change: every migration ships with a tested rollback; 34 migrations later, zero rollback incidents.\n* Preparing a rollback adds ~30 minutes of work per release—a small price for protecting latency guarantees.\n\nLesson: embed rollback validation into your migration workflow, especially when you’re tuning LLM inference or KV‑cache performance. The cost of a missed script far exceeds the few extra minutes spent preparing one.\n\n#BackendEngineering #AIInfrastructure #MigrationBestPractices"
+      "post": "When a peak‑traffic migration locked the users table for 20 minutes, we learned why a rollback script isn’t optional.\n\n* No rollback script → table lock → 20 minutes of downtime.\n* Policy change: every migration ships with a tested rollback; 34 migrations later, zero rollback incidents.\n* Preparing a rollback adds ~30 minutes of work per release—a small price for protecting latency guarantees.\n\nLesson: embed rollback validation into your migration workflow, especially when you’re tuning LLM inference or KV‑cache performance. The cost of a missed script far exceeds the few extra minutes spent preparing one.\n\n#BackendEngineering #AIInfrastructure #MigrationBestPractices",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "absolute-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 676,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.702Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "absolute-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "se-review-latency",
@@ -425,7 +564,36 @@
         },
         "firstLine": "From 6.2 hours to 1.8 hours – a single change slashed our PR review latency."
       },
-      "post": "From 6.2 hours to 1.8 hours – a single change slashed our PR review latency.\n\nWe capped pull requests at 200 lines and instituted a weekly reviewer rotation. The cap forced smaller diffs, which reviewers actually finished (Research‑backed). Rotation kept fresh eyes on the queue, preventing fatigue.\n\nWhy it matters for frontend work: smaller, component‑level diffs align with React’s incremental rendering model, reduce cognitive load, and deliver feedback faster. The result? Median time‑to‑first‑review fell from 6.2 h to 1.8 h across 400 PRs (Research‑backed).\n\nIf review stalls are hurting your sprint velocity, try a hard line‑count limit and rotate reviewers. The data speaks for itself."
+      "post": "From 6.2 hours to 1.8 hours – a single change slashed our PR review latency.\n\nWe capped pull requests at 200 lines and instituted a weekly reviewer rotation. The cap forced smaller diffs, which reviewers actually finished (Research‑backed). Rotation kept fresh eyes on the queue, preventing fatigue.\n\nWhy it matters for frontend work: smaller, component‑level diffs align with React’s incremental rendering model, reduce cognitive load, and deliver feedback faster. The result? Median time‑to‑first‑review fell from 6.2 h to 1.8 h across 400 PRs (Research‑backed).\n\nIf review stalls are hurting your sprint velocity, try a hard line‑count limit and rotate reviewers. The data speaks for itself.",
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "leaked-provenance-label"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label"
+        ],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 694,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.703Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "se-incident-review",
@@ -512,7 +680,43 @@
         },
         "firstLine": "When a simple rename swelled our review attendance threefold, we realized the real work starts after the meeting."
       },
-      "post": "When a simple rename swelled our review attendance threefold, we realized the real work starts after the meeting.  \n\nI’m Lena, a Product Manager focused on user discovery and onboarding. Our team renamed incident reviews to “learning reviews” and added a support‑staff invite. Attendance rose from 5 to 17 participants (Fact, Incident culture notes) and action‑item completion jumped from 40 % to 83 % (Fact). My read: facilitators often struggle to keep the first 10 minutes blame‑free.  \n\nQuarterly action plan  \n- Rename and broaden the invite: call it a learning review and include every role that touched the incident. The data shows this drives participation.  \n- Guard the first 10 minutes: start with neutral facts, set a timer, and state a shared commitment to stay blame‑free. This tackles the observed facilitator challenge.  \n- Make action items visible: use a simple board that tracks completion rates; aim for the 83 % benchmark.  \n- Close the loop quickly: assign owners and schedule a 48‑hour follow‑up, then surface progress in the next review. My read: this approach often speeds up accountability.  \n\nTry piloting a learning review this month, enforce the 10‑minute blame‑free rule, and measure attendance and completion rates by quarter‑end. The data‑backed tweaks turn higher turnout into tangible improvements.  \n\n#ProductManagement #TeamCulture #LearningReviews"
+      "post": "When a simple rename swelled our review attendance threefold, we realized the real work starts after the meeting.  \n\nI’m Lena, a Product Manager focused on user discovery and onboarding. Our team renamed incident reviews to “learning reviews” and added a support‑staff invite. Attendance rose from 5 to 17 participants (Fact, Incident culture notes) and action‑item completion jumped from 40 % to 83 % (Fact). My read: facilitators often struggle to keep the first 10 minutes blame‑free.  \n\nQuarterly action plan  \n- Rename and broaden the invite: call it a learning review and include every role that touched the incident. The data shows this drives participation.  \n- Guard the first 10 minutes: start with neutral facts, set a timer, and state a shared commitment to stay blame‑free. This tackles the observed facilitator challenge.  \n- Make action items visible: use a simple board that tracks completion rates; aim for the 83 % benchmark.  \n- Close the loop quickly: assign owners and schedule a 48‑hour follow‑up, then surface progress in the next review. My read: this approach often speeds up accountability.  \n\nTry piloting a learning review this month, enforce the 10‑minute blame‑free rule, and measure attendance and completion rates by quarter‑end. The data‑backed tweaks turn higher turnout into tangible improvements.  \n\n#ProductManagement #TeamCulture #LearningReviews",
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "unsupported-claim"
+        ],
+        "finalBlockingCodes": [
+          "unsupported-claim"
+        ],
+        "finalInitialCodes": [
+          "unsupported-claim"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 1384,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "blocked:unsupported-claim",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.705Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "unsupported-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "unsupported-claim"
+        ]
+      }
     },
     {
       "id": "se-bisect",
@@ -592,7 +796,34 @@
         },
         "firstLine": "I spent a day chasing a phantom CSS bug—until git bisect cut the hunt to minutes."
       },
-      "post": "I spent a day chasing a phantom CSS bug—until git bisect cut the hunt to minutes.\n\nBefore bisect, we manually inspected 60 commits, hoping each build would reveal the regression. The process was slow, error‑prone, and exhausting.\n\ngit bisect runs a binary search over the commit graph. With a reliable reproduction script (essential, otherwise flaky tests mislead the search), each step halves the remaining range. My read: for 100 suspect commits, roughly seven checks are needed. In our case, the bug surfaced after just six runs.\n\nThe takeaway: write a deterministic test that reproduces the issue, then let git bisect do the heavy lifting. You’ll turn weeks of guessing into an afternoon of certainty.\n\n#git #debugging #devskills"
+      "post": "I spent a day chasing a phantom CSS bug—until git bisect cut the hunt to minutes.\n\nBefore bisect, we manually inspected 60 commits, hoping each build would reveal the regression. The process was slow, error‑prone, and exhausting.\n\ngit bisect runs a binary search over the commit graph. With a reliable reproduction script (essential, otherwise flaky tests mislead the search), each step halves the remaining range. My read: for 100 suspect commits, roughly seven checks are needed. In our case, the bug surfaced after just six runs.\n\nThe takeaway: write a deterministic test that reproduces the issue, then let git bisect do the heavy lifting. You’ll turn weeks of guessing into an afternoon of certainty.\n\n#git #debugging #devskills",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 733,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.706Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "dx-cli-startup",
@@ -671,7 +902,34 @@
         },
         "firstLine": "120 ms cold start—what changed? 🚀"
       },
-      "post": "120 ms cold start—what changed? 🚀  \n\nProfiling showed 700 ms of the 840 ms CLI launch spent on unused plugins. By switching to lazy loading, start‑up time fell to 120 ms and slowness tickets dropped from nine a week to zero.  \n\nWhat to do this quarter:  \n- Audit which plugins are actually used.  \n- Refactor the loader to defer imports until needed.  \n- My read: adding a CI guardrail that flags cold‑starts over 150 ms may help catch regressions.  \n- Track ticket volume to confirm impact.  \n\nApply this framework now and let the data prove the value.  \n\n#DeveloperTools #CLI #Performance"
+      "post": "120 ms cold start—what changed? 🚀  \n\nProfiling showed 700 ms of the 840 ms CLI launch spent on unused plugins. By switching to lazy loading, start‑up time fell to 120 ms and slowness tickets dropped from nine a week to zero.  \n\nWhat to do this quarter:  \n- Audit which plugins are actually used.  \n- Refactor the loader to defer imports until needed.  \n- My read: adding a CI guardrail that flags cold‑starts over 150 ms may help catch regressions.  \n- Track ticket volume to confirm impact.  \n\nApply this framework now and let the data prove the value.  \n\n#DeveloperTools #CLI #Performance",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 591,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.707Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "dx-typesafe-api",
@@ -750,7 +1008,41 @@
         },
         "firstLine": "When the API contract lives in a separate generated client, the first mismatch shows up in production."
       },
-      "post": "When the API contract lives in a separate generated client, the first mismatch shows up in production.\n\nWe removed that step by publishing the backend router as a plain TypeScript module. The router’s function signatures become the single source of truth; the frontend imports the module and uses inferred input/output types. The compiler now flags any deviation before code runs, and teams report drift bugs dropping to near zero (Typesafe API patterns, example.com/typesafe-api).\n\nThe trade‑off is tighter backend‑frontend coupling, which can slow independent versioning. Mitigate it with a versioned shared package and a stable façade for public endpoints.\n\n**Takeaway:** If you need zero‑drift API calls, share the router’s types directly instead of generating a client – just plan for the coupling cost."
+      "post": "When the API contract lives in a separate generated client, the first mismatch shows up in production.\n\nWe removed that step by publishing the backend router as a plain TypeScript module. The router’s function signatures become the single source of truth; the frontend imports the module and uses inferred input/output types. The compiler now flags any deviation before code runs, and teams report drift bugs dropping to near zero (Typesafe API patterns, example.com/typesafe-api).\n\nThe trade‑off is tighter backend‑frontend coupling, which can slow independent versioning. Mitigate it with a versioned shared package and a stable façade for public endpoints.\n\n**Takeaway:** If you need zero‑drift API calls, share the router’s types directly instead of generating a client – just plan for the coupling cost.",
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "fabricated-url"
+        ],
+        "finalBlockingCodes": [
+          "fabricated-url"
+        ],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 808,
+        "urlOutcome": "blocked:fabricated-url",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.708Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "dx-flag-cleanup",
@@ -826,7 +1118,34 @@
         },
         "firstLine": "We deleted 214 stale feature flags and saw incident‑triage drop 22 %."
       },
-      "post": "We deleted 214 stale feature flags and saw incident‑triage drop 22 %.\n\n- The flags had added roughly 9,000 lines of dead branches to our code.\n- Enforcing expiry dates in CI prevented further buildup and forced periodic review.\n- The net effect was faster response times and a leaner codebase for LLM inference.\n\nBottom line: systematic flag hygiene delivers measurable latency and reliability gains.\n\n#FeatureFlags #BackendOps #AIInfra"
+      "post": "We deleted 214 stale feature flags and saw incident‑triage drop 22 %.\n\n- The flags had added roughly 9,000 lines of dead branches to our code.\n- Enforcing expiry dates in CI prevented further buildup and forced periodic review.\n- The net effect was faster response times and a leaner codebase for LLM inference.\n\nBottom line: systematic flag hygiene delivers measurable latency and reliability gains.\n\n#FeatureFlags #BackendOps #AIInfra",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 436,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.708Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "dx-notebooks",
@@ -903,7 +1222,37 @@
         },
         "firstLine": "Exploration in notebooks and deployment via scripts isn’t a nice‑to‑have—it’s a safety net."
       },
-      "post": "Exploration in notebooks and deployment via scripts isn’t a nice‑to‑have—it’s a safety net.\n\nFACT: Hidden notebook state caused three pipeline failures in a single quarter when cells ran out of order (https://example.com/notebook-discipline).\n\nMy read: The incident draws a clear line—free‑form notebooks accelerate hypothesis testing, but that very flexibility undermines reproducibility in production.\n\nIn my view: Institutionalize a handoff. Once exploratory code stabilizes, rewrite it as a script with pinned dependencies before it ever touches a pipeline. The result: faster discovery, fewer broken pipelines, and more trustworthy metrics.\n\n#MachineLearning #MLOps #DataScience"
+      "post": "Exploration in notebooks and deployment via scripts isn’t a nice‑to‑have—it’s a safety net.\n\nFACT: Hidden notebook state caused three pipeline failures in a single quarter when cells ran out of order (https://example.com/notebook-discipline).\n\nMy read: The incident draws a clear line—free‑form notebooks accelerate hypothesis testing, but that very flexibility undermines reproducibility in production.\n\nIn my view: Institutionalize a handoff. Once exploratory code stabilizes, rewrite it as a script with pinned dependencies before it ever touches a pipeline. The result: faster discovery, fewer broken pipelines, and more trustworthy metrics.\n\n#MachineLearning #MLOps #DataScience",
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "fabricated-url"
+        ],
+        "finalBlockingCodes": [
+          "fabricated-url"
+        ],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 683,
+        "urlOutcome": "blocked:fabricated-url",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.711Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "st-pricing-test",
@@ -980,7 +1329,34 @@
         },
         "firstLine": "3.4% vs 2.1% – a single pricing tweak added 1.3 points in three weeks."
       },
-      "post": "3.4% vs 2.1% – a single pricing tweak added 1.3 points in three weeks.\n\n• Swapped the annual‑first tier to the top of the page.  \n• Kept product, copy, and checkout identical.  \n• Refunds stayed flat at 1.1%, so the lift was pure framing.\n\nMy read: reorder your pricing page, run a three‑week A/B test with a few thousand visitors, and watch refund rates. If they stay flat, you’ve found a low‑cost conversion lever.\n\n#PricingStrategy #SaaS"
+      "post": "3.4% vs 2.1% – a single pricing tweak added 1.3 points in three weeks.\n\n• Swapped the annual‑first tier to the top of the page.  \n• Kept product, copy, and checkout identical.  \n• Refunds stayed flat at 1.1%, so the lift was pure framing.\n\nMy read: reorder your pricing page, run a three‑week A/B test with a few thousand visitors, and watch refund rates. If they stay flat, you’ve found a low‑cost conversion lever.\n\n#PricingStrategy #SaaS",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 440,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.713Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "st-user-interviews",
@@ -1058,7 +1434,34 @@
         },
         "firstLine": "When fifteen users all point to the same need, the roadmap stops feeling like a debate."
       },
-      "post": "When fifteen users all point to the same need, the roadmap stops feeling like a debate.\n\nI’m Lena, a product manager, and after affinity‑mapping fifteen interview transcripts we saw three recurring jobs: onboarding confusion, export needs, and permission pain. Export stood out—eleven participants mentioned it without prompting (source: interview synthesis method).\n\nThat single pattern let us cut through endless feature arguments and commit to one roadmap item: the export feature. The result? A unified sprint plan and a measurable lift in user satisfaction.\n\nIf your team is stuck in a feature tug‑of‑war, try a focused interview batch and let the patterns dictate the next step.\n\n#ProductDiscovery #UserResearch"
+      "post": "When fifteen users all point to the same need, the roadmap stops feeling like a debate.\n\nI’m Lena, a product manager, and after affinity‑mapping fifteen interview transcripts we saw three recurring jobs: onboarding confusion, export needs, and permission pain. Export stood out—eleven participants mentioned it without prompting (source: interview synthesis method).\n\nThat single pattern let us cut through endless feature arguments and commit to one roadmap item: the export feature. The result? A unified sprint plan and a measurable lift in user satisfaction.\n\nIf your team is stuck in a feature tug‑of‑war, try a focused interview batch and let the patterns dictate the next step.\n\n#ProductDiscovery #UserResearch",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 717,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.714Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "st-first-intern",
@@ -1136,7 +1539,39 @@
         },
         "firstLine": "In just two weeks, my intern asked **23 questions**—**17** of them traced back to missing documentation."
       },
-      "post": "In just two weeks, my intern asked **23 questions**—**17** of them traced back to missing documentation.\n\nThat flood of queries was a live audit of our onboarding: every unanswered question highlighted an undocumented assumption we’d taken for granted. We ran a focused documentation sprint, and the intern’s **time‑to‑first‑PR** dropped from six days to two.\n\n**What this proves:** a short, intentional push to close doc gaps pays off in faster, more confident contributions. If you’re bringing on students or junior devs, start with a doc sprint; the return is immediate.\n\n#onboarding #internship #softwaredev"
+      "post": "In just two weeks, my intern asked **23 questions**—**17** of them traced back to missing documentation.\n\nThat flood of queries was a live audit of our onboarding: every unanswered question highlighted an undocumented assumption we’d taken for granted. We ran a focused documentation sprint, and the intern’s **time‑to‑first‑PR** dropped from six days to two.\n\n**What this proves:** a short, intentional push to close doc gaps pays off in faster, more confident contributions. If you’re bringing on students or junior devs, start with a doc sprint; the return is immediate.\n\n#onboarding #internship #softwaredev",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 611,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.715Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "st-infra-bill",
@@ -1214,7 +1649,34 @@
         },
         "firstLine": "My read: $8,400 → $5,200 in 30 days."
       },
-      "post": "My read: $8,400 → $5,200 in 30 days.\n\nWe profiled our LLM inference fleet, right‑sized each VM to the smallest type that met throughput, and deleted $1,900 of idle block storage. The result: a 38% cost cut with p99 latency staying within 2% of baseline.\n\nWhy it works\n- Rightsizing removes compute over‑provisioning without altering model code.\n- Pruning idle volumes eliminates storage that never served a request.\n- Both actions target resources that contributed zero useful work, so performance remains unchanged.\n\nTakeaway: Make rightsizing and storage cleanup a standard sprint checkpoint; the savings are measurable and the latency impact is negligible.\n\n#AIInfra #LLM #CostOptimization"
+      "post": "My read: $8,400 → $5,200 in 30 days.\n\nWe profiled our LLM inference fleet, right‑sized each VM to the smallest type that met throughput, and deleted $1,900 of idle block storage. The result: a 38% cost cut with p99 latency staying within 2% of baseline.\n\nWhy it works\n- Rightsizing removes compute over‑provisioning without altering model code.\n- Pruning idle volumes eliminates storage that never served a request.\n- Both actions target resources that contributed zero useful work, so performance remains unchanged.\n\nTakeaway: Make rightsizing and storage cleanup a standard sprint checkpoint; the savings are measurable and the latency impact is negligible.\n\n#AIInfra #LLM #CostOptimization",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 692,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.717Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "pr-onboarding",
@@ -1304,7 +1766,51 @@
         },
         "firstLine": "We lifted onboarding completion from 31% to 57% by cutting the flow to three steps and deferring the profile form to wee"
       },
-      "post": "We lifted onboarding completion from 31% to 57% by cutting the flow to three steps and deferring the profile form to week two.\n\n- Funnel analysis showed 48% of drop‑off at step 4 (the profile form).\n- Removing that step eliminated the biggest friction point.\n- A short A/B test confirmed the new flow doubled completions.\n\n**Action steps for your team**\n1. Identify any onboarding step where ≥ 40% of users quit.\n2. Ask if that step is essential before users experience core value.\n3. If not, move it to a later session or combine it with a later activity.\n4. Keep the initial experience under three steps.\n5. Run an A/B test and track completion, time‑to‑value, and support tickets.\n\nResult: a lean, value‑first onboarding can more than double completion rates.\n#ProductManagement #Onboarding #UserExperience"
+      "post": "We lifted onboarding completion from 31% to 57% by cutting the flow to three steps and deferring the profile form to week two.\n\n- Funnel analysis showed 48% of drop‑off at step 4 (the profile form).\n- Removing that step eliminated the biggest friction point.\n- A short A/B test confirmed the new flow doubled completions.\n\n**Action steps for your team**\n1. Identify any onboarding step where ≥ 40% of users quit.\n2. Ask if that step is essential before users experience core value.\n3. If not, move it to a later session or combine it with a later activity.\n4. Keep the initial experience under three steps.\n5. Run an A/B test and track completion, time‑to‑value, and support tickets.\n\nResult: a lean, value‑first onboarding can more than double completion rates.\n#ProductManagement #Onboarding #UserExperience",
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "FAIL",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "hashtag-only-ending",
+          "unverified-number",
+          "unsupported-claim"
+        ],
+        "finalBlockingCodes": [
+          "unverified-number",
+          "unsupported-claim"
+        ],
+        "finalInitialCodes": [
+          "broken-markdown",
+          "unverified-number",
+          "unsupported-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 809,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "blocked:unsupported-claim",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.718Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "broken-markdown",
+          "unverified-number",
+          "unsupported-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "unverified-number",
+          "unsupported-claim"
+        ]
+      }
     },
     {
       "id": "pr-empty-states",
@@ -1333,7 +1839,35 @@
           "failureClass": "INVALID_OUTPUT",
           "reason": "handing off to next provider"
         }
-      ]
+      ],
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.718Z"
+      }
     }
-  ]
+  ],
+  "finalVerdicts": {
+    "ACCEPT": 4,
+    "REPAIRED": 6,
+    "BLOCKED": 6,
+    "PROVIDER_FAILURE": 2
+  },
+  "finalValidationBackfilledAt": "2026-10-10T11:33:52.719Z"
 }

@@ -13,6 +13,7 @@ import {
 } from "@/lib/publication/idempotency";
 import type { IAutomationJob, IPublication } from "@/lib/types";
 import type { StorageBackend } from "@/lib/db/backend";
+import { isContentBlocked } from "@/lib/content/blocked";
 
 export interface DispatcherOptions {
   workerId?: string;
@@ -174,6 +175,10 @@ export async function processAutomationBatch(
       const now = new Date();
       // Only adoptable states; never resurrect something terminal.
       if (pub.status !== "scheduled" && pub.status !== "missed") continue;
+      // P0: a blocked generation must never advance toward publishable, via
+      // any path — including this sweep. Skip silently; the creation guard
+      // prevents such rows from existing, so reaching here is already stale.
+      if ((await isPublicationContentBlocked(store, pub)).blocked) continue;
 
       if (pub.deliveryMode === "api") {
         // If delivery mode is API, enqueue a publish job if none is queued
@@ -245,6 +250,39 @@ function ownedJobTypeFor(pub: Pick<IPublication, "deliveryMode">): "reminder" | 
 }
 
 /**
+ * P0 release safety: resolve the parent content for a publication and report
+ * whether it is a blocked generation. Best-effort lookups only — a lookup
+ * failure returns "not proven blocked" and the caller proceeds; the
+ * execution-time guards below are the enforcement point, not the recovery
+ * sweep. Never throws.
+ */
+async function isPublicationContentBlocked(
+  store: StorageBackend,
+  pub: Pick<IPublication, "workspaceId" | "contentId" | "contentVariantId">,
+): Promise<{ blocked: boolean; codes: string }> {
+  try {
+    let contentId = pub.contentId;
+    if (!contentId && pub.contentVariantId && typeof store.getContentVariantById === "function") {
+      const variant = await store.getContentVariantById(pub.workspaceId, pub.contentVariantId);
+      contentId = variant?.contentId;
+    }
+    if (!contentId || typeof store.getContentById !== "function") return { blocked: false, codes: "" };
+    const content = await store.getContentById(pub.workspaceId, contentId);
+    if (!isContentBlocked(content)) return { blocked: false, codes: "" };
+    const meta = (content?.metadata || {}) as Record<string, unknown>;
+    const fv = meta.finalValidation as { blockingCodes?: unknown } | undefined;
+    const codes = Array.isArray(fv?.blockingCodes)
+      ? (fv.blockingCodes as unknown[]).filter((c): c is string => typeof c === "string").join(", ")
+      : typeof meta.blockedReason === "string"
+        ? (meta.blockedReason as string).slice(0, 160)
+        : "needs-review";
+    return { blocked: true, codes };
+  } catch {
+    return { blocked: false, codes: "" };
+  }
+}
+
+/**
  * Adopt due publications whose scheduled time has passed but which have no
  * active execution record, and give each exactly one.
  *
@@ -272,6 +310,11 @@ export async function recoverDuePublications(
   const ids: string[] = [];
   for (const pub of due) {
     if (!pub._id) continue;
+    // P0: never arm execution for a blocked generation. A blocked generation
+    // creates no variants so this should be unreachable; the check is
+    // defense-in-depth for rows created before the creation guard existed.
+    // Lookup failures fail open here — the job handler re-checks and refuses.
+    if ((await isPublicationContentBlocked(store, pub)).blocked) continue;
     const jobType = ownedJobTypeFor(pub);
     // Second guard, immediately before the write: a concurrent tick may have
     // adopted this one already.
@@ -350,6 +393,50 @@ async function handleReminderJob(job: IAutomationJob, store: any): Promise<void>
   // Idempotency check: if it is neither waiting nor adoptable, it was already
   // handled, or cancelled/published.
   if (pub.status !== "scheduled" && pub.status !== "missed") {
+    return;
+  }
+
+  // P0 release safety: a blocked generation must never advance to
+  // `ready_to_publish` — not via this job, not via the sweep, not via a
+  // stale-lock reclaim. Park it as terminally failed with the blocking
+  // reason instead, and complete the job (no retry: there is nothing a
+  // retry could heal; the draft needs human correction and regeneration).
+  // No state here becomes publishable through a retry.
+  const blockedCheck = await isPublicationContentBlocked(store, pub);
+  if (blockedCheck.blocked) {
+    const now = new Date();
+    try {
+      await store.updatePublication(
+        job.workspaceId,
+        job.publicationId,
+        {
+          status: "failed",
+          errorMessage: `[BLOCKED_CONTENT] Blocked generation cannot advance to publish (${blockedCheck.codes}).`,
+          metadata: {
+            ...((pub.metadata as Record<string, unknown>) || {}),
+            lastErrorCode: "BLOCKED_CONTENT",
+            lastErrorMessage: `Blocked generation cannot advance to publish (${blockedCheck.codes}).`,
+          },
+        },
+        { expectedStatus: ["scheduled", "missed"] },
+      );
+    } catch {
+      // Lost a concurrent race (e.g. user cancelled first) — the CAS refusal
+      // is itself the safe outcome; do not override it.
+    }
+    await store.saveActivity(job.workspaceId, {
+      workspaceId: job.workspaceId,
+      timestamp: now,
+      event: "publication_publish_failed",
+      postId: pub._id,
+      metadata: {
+        publicationId: pub._id,
+        platform: pub.platform,
+        errorCode: "BLOCKED_CONTENT",
+        errorMessage: `Blocked generation cannot advance to publish (${blockedCheck.codes}).`,
+        automationJobId: job._id,
+      },
+    });
     return;
   }
 
@@ -504,6 +591,49 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
 
   // If publication was cancelled, abort gracefully
   if (pub.status === "cancelled") {
+    return;
+  }
+
+  // P0 release safety: a blocked generation must never be sent to any
+  // publisher — not on first attempt, not on retry, not via stale-lock
+  // reclaim, not via the recovery sweep. Fail terminally with the blocking
+  // reason and complete the job (no throw: a retry could never heal this;
+  // the draft needs human correction and regeneration). This gate sits
+  // before the reconciliation check and before any provider call, so no
+  // retry path can carry blocked text to a publishable state.
+  const blockedCheck = await isPublicationContentBlocked(store, pub);
+  if (blockedCheck.blocked) {
+    try {
+      await store.updatePublication(
+        job.workspaceId,
+        publicationId,
+        {
+          status: "failed",
+          errorMessage: `[BLOCKED_CONTENT] Blocked generation cannot be published (${blockedCheck.codes}).`,
+          metadata: {
+            ...((pub.metadata as Record<string, unknown>) || {}),
+            lastErrorCode: "BLOCKED_CONTENT",
+            lastErrorMessage: `Blocked generation cannot be published (${blockedCheck.codes}).`,
+          },
+        },
+      );
+    } catch {
+      // Best-effort terminal marking; the refusal to send below holds
+      // regardless of whether this write landed.
+    }
+    await store.saveActivity(job.workspaceId, {
+      workspaceId: job.workspaceId,
+      timestamp: now,
+      event: "publication_publish_failed",
+      postId: publicationId,
+      metadata: {
+        publicationId: publicationId,
+        platform: pub.platform,
+        errorCode: "BLOCKED_CONTENT",
+        errorMessage: `Blocked generation cannot be published (${blockedCheck.codes}).`,
+        automationJobId: job._id,
+      },
+    });
     return;
   }
 

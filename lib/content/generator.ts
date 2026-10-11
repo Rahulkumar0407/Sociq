@@ -54,6 +54,10 @@ import {
   buildQualityRewritePrompt,
   type GateResult,
 } from "@/lib/content/qualityGate";
+import {
+  validateFinalPost,
+  type FinalValidationResult,
+} from "@/lib/content/finalValidator";
 import { truncate } from "@/lib/agent/text";
 
 function sanitizeErrorMessage(err: unknown): string {
@@ -307,6 +311,15 @@ export async function generateContentFromIdea(params: {
     let gateRewrote = false;
     let rewriteReason: string[] = [];
     let recentVariantTexts: string[] = [];
+    // Final publishability gate (Resilience V2): provider-neutral verdict on
+    // the actual final text. initialValidationCodes is the advisory scan of
+    // the pre-rewrite draft; finalValidation is decisive.
+    // State object (not a bare `let`): assignments happen inside the
+    // decideFinalPublishability closure, and a bare `let` would narrow to
+    // `null` at every linear-flow read site.
+    const fvState: { current: FinalValidationResult | null } = { current: null };
+    let initialValidationCodes: string[] = [];
+    let finalValidationMs = 0;
     try {
       const [stories, recentTexts] = await Promise.all([
         retrieveRelevantStories(
@@ -441,6 +454,74 @@ export async function generateContentFromIdea(params: {
     let providerTrace: LLMGenerateResult["providerTrace"] = [];
     let rewriteProvider: string | undefined;
     let gateStart = Date.now();
+
+    // Final publishability gate (Resilience V2 P0-1/P0-2). Provider-neutral:
+    // identical acceptance criteria no matter which provider served the
+    // draft. Runs advisory on the pre-rewrite draft (recorded only) and
+    // decisively on the final text with one bounded deterministic repair
+    // pass. Never an LLM call, never a cross-provider cascade.
+    const evidenceFacts = [...evidence.keyFacts, ...evidence.importantClaims, ...evidence.usefulExamples];
+    const userSuppliedUrls = [req.title || "", req.idea, req.description || ""].flatMap(
+      (s) => s.match(/https?:\/\/[^\s)>\]"']+/gi) || [],
+    );
+    const validatorStories = retrievedStories.map((r) => ({
+      title: r.story.title,
+      detail: r.story.detail,
+      metrics: r.story.metrics,
+      category: r.story.category,
+    }));
+    const decideFinalPublishability = (
+      initialText: string,
+      target: { text: string; characterCount: number; platform: SocialPlatform },
+    ): void => {
+      if (target.platform !== "linkedin") return;
+      const ctx = {
+        idea: req.idea,
+        evidenceFacts,
+        stories: validatorStories,
+        sourceUrl: compactSource?.url,
+        userUrls: userSuppliedUrls,
+      };
+      // Advisory scan of the pre-rewrite draft: recorded, never applied.
+      initialValidationCodes = validateFinalPost({ ...ctx, text: initialText }).issues.map((i) => i.code);
+      const fvStart = Date.now();
+      const result = validateFinalPost({ ...ctx, text: target.text });
+      // Escalation: a materially unsupported claim that survives the
+      // permitted rewrite must not silently become publishable. Remaining
+      // gate HIGHs block; unsupported-claim / fabricated-experience MEDIUMs
+      // are escalated to blocking here — the rewrite already had its chance.
+      const escalated = [...result.issues];
+      if (gateResult) {
+        for (const g of gateResult.issues) {
+          if (g.severity === "high" || g.code === "unsupported-claim" || g.code === "possible-fabricated-experience") {
+            if (!escalated.some((e) => e.code === g.code)) {
+              escalated.push({
+                code: g.code,
+                severity: g.severity,
+                blocking: true,
+                repaired: false,
+                message: `Quality-gate issue persists after rewrite: ${g.message}`,
+              });
+            }
+          }
+        }
+      }
+      const blocked = escalated.some((i) => i.blocking);
+      fvState.current = {
+        text: result.text,
+        accepted: !blocked,
+        repaired: result.repaired,
+        blocked,
+        issues: escalated,
+      };
+      finalValidationMs = Date.now() - fvStart;
+      // Repaired text is adopted only when the verdict is accept; a blocked
+      // draft keeps its safest original state for human review.
+      if (result.repaired && !blocked) {
+        target.text = result.text;
+        target.characterCount = result.text.length;
+      }
+    };
 
     if (isLLMAvailable() && !forceDeterministic) {
       const prompt = buildContentGenerationPrompt({
@@ -581,6 +662,8 @@ export async function generateContentFromIdea(params: {
             // Other rewrite failures are best-effort; the original draft stands.
           }
         }
+        // Decisive final gate on the actual final text (post-rewrite applied).
+        decideFinalPublishability(gateInput.text, gateTarget);
       }
     } else {
       // Fallback deterministic generation for offline/test environments
@@ -598,6 +681,7 @@ export async function generateContentFromIdea(params: {
           recentTexts: recentVariantTexts,
           evidenceFacts: [...evidence.keyFacts, ...evidence.importantClaims, ...evidence.usefulExamples],
         });
+        decideFinalPublishability(gateTarget.text, gateTarget);
       }
     }
     const qualityGateMs = Date.now() - gateStart;
@@ -615,6 +699,104 @@ export async function generateContentFromIdea(params: {
         stories: retrievedStories.map((r) => r.story),
       }),
     );
+
+    const finalValidationMeta = fvState.current
+      ? {
+          accepted: fvState.current.accepted,
+          repaired: fvState.current.repaired,
+          blocked: fvState.current.blocked,
+          issueCodes: fvState.current.issues.map((i) => i.code),
+          blockingCodes: fvState.current.issues.filter((i) => i.blocking).map((i) => i.code),
+          initialIssueCodes: initialValidationCodes,
+        }
+      : undefined;
+
+    // Blocked by the final publishability gate: persist a review-required
+    // result. No variants are created — nothing here may auto-publish or
+    // enter the scheduler. Provider telemetry is preserved so the reviewer
+    // (and the benchmark) can see exactly which provider produced it.
+    //
+    // The blocked draft text is kept in metadata (never canonicalText: the
+    // dispatcher falls back to canonicalText when a variant is missing, so a
+    // blocked canonical would be sendable). The generate-response caller and
+    // the review workflow read it from metadata.blockedDraftText.
+    if (fvState.current?.blocked) {
+      const blockedCodes = fvState.current.issues.filter((i) => i.blocking).map((i) => i.code);
+      const blockedMetadata = {
+        blockedAt: new Date().toISOString(),
+        blockedReason: `Final publishability gate blocked: ${blockedCodes.join(", ")}`,
+        blockingCodes: blockedCodes,
+        blockedDraftText: fvState.current.text.slice(0, 4000),
+        blockedDraftLength: fvState.current.text.length,
+        modelUsed,
+        provider: providerUsed,
+        fallbackTriggered,
+        fallbackFrom,
+        fallbackReason,
+        providerLatencyMs,
+        providerTrace,
+        rewriteProvider,
+        latencyMs: {
+          contextAssembly: contextAssemblyMs,
+          angleSelection: angleMs,
+          generation: generationMs,
+          qualityGate: qualityGateMs,
+          rewrite: rewriteMs,
+          shadowRerank: semanticShadow?.latencyMs ?? 0,
+          finalValidation: finalValidationMs,
+          totalDraft: Date.now() - pipelineStart,
+        },
+        rewriteTriggered: gateRewrote,
+        rewriteReason,
+        finalValidation: finalValidationMeta,
+        qualityGate: gateResult
+          ? {
+              passed: gateResult.passed,
+              issueCodes: gateResult.issues.map((i) => i.code),
+              rewrote: gateRewrote,
+            }
+          : undefined,
+      };
+      // The `needs-review` status requires migration 0013 on the target
+      // database. If it is not applied yet, the status write fails with a
+      // check-constraint violation — but the block itself must still persist
+      // with its reason (as `failed` + blocked metadata) rather than
+      // degrading into a generic generation failure. Either way no variants
+      // are created and nothing becomes publishable.
+      let blockedContent;
+      try {
+        blockedContent = await backend.updateContent(workspaceId, content._id!, {
+          title: ideaTitle,
+          status: "needs-review",
+          metadata: blockedMetadata,
+        });
+      } catch (statusErr) {
+        blockedContent = await backend.updateContent(workspaceId, content._id!, {
+          title: ideaTitle,
+          status: "failed",
+          metadata: {
+            ...blockedMetadata,
+            statusFallback: "needs-review status not supported by database; see migration 0013",
+            statusFallbackError: (statusErr as Error)?.message?.slice(0, 200),
+          },
+        });
+      }
+      await backend.saveActivity(workspaceId, {
+        workspaceId,
+        timestamp: new Date(),
+        event: "content_generation_blocked",
+        topicTitle: ideaTitle,
+        reason: `Blocked: ${blockedCodes.join(", ")}`,
+        metadata: {
+          ideaId: idea._id,
+          contentId: content._id,
+          modelUsed,
+          provider: providerUsed,
+          blockingCodes: blockedCodes,
+        },
+      });
+      return { idea, content: blockedContent, variants: {} };
+    }
 
     // 5. Update Content to "ready"
     const updatedContent = await backend.updateContent(workspaceId, content._id!, {
@@ -641,10 +823,12 @@ export async function generateContentFromIdea(params: {
           qualityGate: qualityGateMs,
           rewrite: rewriteMs,
           shadowRerank: semanticShadow?.latencyMs ?? 0,
+          finalValidation: finalValidationMs,
           totalDraft: Date.now() - pipelineStart,
         },
         rewriteTriggered: gateRewrote,
         rewriteReason,
+        finalValidation: finalValidationMeta,
         selectedAngle: {
           class: angleSelection.winner.class,
           thesis: angleSelection.winner.thesis,

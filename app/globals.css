@@ -968,3 +968,7 @@ body {
 .dark .sociq-underline-tabs {
   border-bottom-color: rgba(255, 255, 255, 0.12);
 }
+
+/* Telemetry marquee is rAF-driven from TelemetryMarquee.tsx (scroll-velocity
+   response needs per-frame control a keyframe cannot give). No CSS
+   animation here by design; reduced motion renders a static row. */

@@ -7,6 +7,7 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
+import { BLOCKED_CONTENT_CODE, blockedContentMessage, isContentBlocked } from "@/lib/content/blocked";
 import { DEFAULT_REMINDER_OFFSET_MINUTES } from "@/lib/publication/lifecycle";
 import { resolveSchedule, ScheduleTimeError } from "@/lib/publication/timezone";
 import { enqueuePublishJob, enqueueReminderJob } from "@/lib/automation/queue";
@@ -102,6 +103,32 @@ export async function POST(req: NextRequest) {
           { success: false, error: "Content variant not found in active workspace." },
           { status: 404 },
         );
+      }
+      // P0 release safety: a blocked generation creates no variants, but a
+      // stale or hand-crafted variant id must still never become an executable
+      // publication. The parent content row is the source of truth for the
+      // final-validation verdict — check it before any write, and before
+      // applying a custom-text edit (so blocked text cannot be laundered
+      // through the edit path either).
+      try {
+        const parentContent = variant.contentId
+          ? await store.getContentById(workspaceId, variant.contentId)
+          : contentId
+            ? await store.getContentById(workspaceId, contentId)
+            : null;
+        if (isContentBlocked(parentContent)) {
+          return Response.json(
+            {
+              success: false,
+              error: blockedContentMessage(parentContent),
+              code: BLOCKED_CONTENT_CODE,
+            },
+            { status: 422 },
+          );
+        }
+      } catch {
+        // A lookup failure is not proof of a block; the dispatcher re-checks
+        // before any send, so fail open here rather than breaking scheduling.
       }
       // If user provided modified/exact text, persist it directly to the variant
       if (exactText && exactText !== variant.text) {

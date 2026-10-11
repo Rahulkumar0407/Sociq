@@ -13,7 +13,16 @@
     "failed": 36,
     "contaminated": 0,
     "rewrites": 0,
-    "wallMs": 11028
+    "wallMs": 11028,
+    "finalVerdicts": {
+      "ACCEPT": 0,
+      "REPAIRED": 0,
+      "BLOCKED": 0,
+      "PROVIDER_FAILURE": 36
+    },
+    "publishable": 0,
+    "reconciled": true,
+    "finalValidationBackfilledAt": "2026-10-10T11:33:52.591Z"
   },
   "rewriteByCategory": {
     "genericness": 0,
@@ -55,7 +64,28 @@
         }
       ],
       "promptSha": "d2851f7888f26952",
-      "promptChars": 8383
+      "promptChars": 8383,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "ai-eval-harness",
@@ -86,7 +116,28 @@
         }
       ],
       "promptSha": "dcb3e239d878be3c",
-      "promptChars": 8150
+      "promptChars": 8150,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "ai-agent-permissions",
@@ -117,7 +168,28 @@
         }
       ],
       "promptSha": "0a18a02ca5110e7c",
-      "promptChars": 8205
+      "promptChars": 8205,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "ai-context-rot",
@@ -148,7 +220,28 @@
         }
       ],
       "promptSha": "5e09f076a0297c46",
-      "promptChars": 8008
+      "promptChars": 8008,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "se-rollback",
@@ -179,7 +272,28 @@
         }
       ],
       "promptSha": "5f108d9b7a63aa8f",
-      "promptChars": 8315
+      "promptChars": 8315,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "se-review-latency",
@@ -210,7 +324,28 @@
         }
       ],
       "promptSha": "6e3201e75869ed16",
-      "promptChars": 8153
+      "promptChars": 8153,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "se-incident-review",
@@ -241,7 +376,28 @@
         }
       ],
       "promptSha": "2803a258e734ef1a",
-      "promptChars": 8074
+      "promptChars": 8074,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "se-bisect",
@@ -272,7 +428,28 @@
         }
       ],
       "promptSha": "deeed0f34726fbde",
-      "promptChars": 8201
+      "promptChars": 8201,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "dx-cli-startup",
@@ -303,7 +480,28 @@
         }
       ],
       "promptSha": "90b8a97a45df594b",
-      "promptChars": 8117
+      "promptChars": 8117,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "dx-typesafe-api",
@@ -334,7 +532,28 @@
         }
       ],
       "promptSha": "a07fb9a8046ac6a2",
-      "promptChars": 7976
+      "promptChars": 7976,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "dx-flag-cleanup",
@@ -365,7 +584,28 @@
         }
       ],
       "promptSha": "0be15cefead33381",
-      "promptChars": 8110
+      "promptChars": 8110,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "dx-notebooks",
@@ -396,7 +636,28 @@
         }
       ],
       "promptSha": "3b0cb639e570ca31",
-      "promptChars": 8295
+      "promptChars": 8295,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "st-pricing-test",
@@ -427,7 +688,28 @@
         }
       ],
       "promptSha": "1a6ff81a176fa62f",
-      "promptChars": 8144
+      "promptChars": 8144,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "st-user-interviews",
@@ -458,7 +740,28 @@
         }
       ],
       "promptSha": "32f30adb2fc4af8e",
-      "promptChars": 8374
+      "promptChars": 8374,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "st-first-intern",
@@ -489,7 +792,28 @@
         }
       ],
       "promptSha": "a11ebfd897d08366",
-      "promptChars": 8098
+      "promptChars": 8098,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "st-infra-bill",
@@ -520,7 +844,28 @@
         }
       ],
       "promptSha": "eb8d61adaa6221ab",
-      "promptChars": 8134
+      "promptChars": 8134,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "pr-onboarding",
@@ -551,7 +896,28 @@
         }
       ],
       "promptSha": "e21f6d117aca10e6",
-      "promptChars": 8165
+      "promptChars": 8165,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "pr-empty-states",
@@ -582,7 +948,28 @@
         }
       ],
       "promptSha": "64708771f75ae0e5",
-      "promptChars": 7956
+      "promptChars": 7956,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "pr-metric-move",
@@ -613,7 +1000,28 @@
         }
       ],
       "promptSha": "10b92d6a0b911502",
-      "promptChars": 8204
+      "promptChars": 8204,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "pr-kill-feature",
@@ -644,7 +1052,28 @@
         }
       ],
       "promptSha": "69754ae1f808b0df",
-      "promptChars": 8069
+      "promptChars": 8069,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "rs-replication",
@@ -675,7 +1104,28 @@
         }
       ],
       "promptSha": "605ef29463db50a1",
-      "promptChars": 8125
+      "promptChars": 8125,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "rs-benchmark-leak",
@@ -706,7 +1156,28 @@
         }
       ],
       "promptSha": "21a87ed6e1d25890",
-      "promptChars": 8011
+      "promptChars": 8011,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "rs-study-habit",
@@ -737,7 +1208,28 @@
         }
       ],
       "promptSha": "a8b8ef212f537abf",
-      "promptChars": 8206
+      "promptChars": 8206,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "rs-survey-bias",
@@ -768,7 +1260,28 @@
         }
       ],
       "promptSha": "d6865f53c4695c40",
-      "promptChars": 7969
+      "promptChars": 7969,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "ed-debug-teaching",
@@ -799,7 +1312,28 @@
         }
       ],
       "promptSha": "d04bebb7b72a4435",
-      "promptChars": 8070
+      "promptChars": 8070,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "ed-docs-metric",
@@ -830,7 +1364,28 @@
         }
       ],
       "promptSha": "151becf9744da38a",
-      "promptChars": 8079
+      "promptChars": 8079,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "ed-mentorship",
@@ -861,7 +1416,28 @@
         }
       ],
       "promptSha": "f7b18d8493789646",
-      "promptChars": 8029
+      "promptChars": 8029,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "ed-grade-calibration",
@@ -892,7 +1468,28 @@
         }
       ],
       "promptSha": "9221931699ea56b8",
-      "promptChars": 8194
+      "promptChars": 8194,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "pd-deep-work",
@@ -923,7 +1520,28 @@
         }
       ],
       "promptSha": "14058e2955e4136b",
-      "promptChars": 8104
+      "promptChars": 8104,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "pd-meeting-audit",
@@ -954,7 +1572,28 @@
         }
       ],
       "promptSha": "21fab2d7d4bece75",
-      "promptChars": 7914
+      "promptChars": 7914,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "pd-note-system",
@@ -985,7 +1624,28 @@
         }
       ],
       "promptSha": "8b21261fc3be16c4",
-      "promptChars": 7819
+      "promptChars": 7819,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "pd-oncall-sleep",
@@ -1016,7 +1676,28 @@
         }
       ],
       "promptSha": "904d7feb3cedb147",
-      "promptChars": 8121
+      "promptChars": 8121,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "in-regulation",
@@ -1047,7 +1728,28 @@
         }
       ],
       "promptSha": "9a2e0e33ca15b6c9",
-      "promptChars": 7929
+      "promptChars": 7929,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "in-license-fork",
@@ -1078,7 +1780,28 @@
         }
       ],
       "promptSha": "d21221c6ef6948fe",
-      "promptChars": 8132
+      "promptChars": 8132,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "in-hiring-data",
@@ -1109,7 +1832,28 @@
         }
       ],
       "promptSha": "d9f2ccc7c81910f4",
-      "promptChars": 8053
+      "promptChars": 8053,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     },
     {
       "id": "in-browser-release",
@@ -1140,7 +1884,28 @@
         }
       ],
       "promptSha": "f1bcbf2656fc4df0",
-      "promptChars": 7903
+      "promptChars": 7903,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.591Z"
+      }
     }
   ],
   "voice": [

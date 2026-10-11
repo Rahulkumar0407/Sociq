@@ -47,6 +47,7 @@ import {
   beginCapture,
   bigrams,
   buildEvidenceContext,
+  buildFinalValidationRecord,
   capturedAttempts,
   endCapture,
   installFetchProbe,
@@ -55,6 +56,7 @@ import {
   rewriteCategoryMap,
   sha256,
   type ContentMetrics,
+  type FinalValidationRecord,
   type HttpAttempt,
 } from "./provider-bench-lib";
 
@@ -115,6 +117,11 @@ interface CaseRow {
   pipelineRewrote?: boolean;
   rewriteReasons?: string[];
   rewriteProvider?: string;
+  // Final-validation verdict (V2.1 P0). Exactly one of
+  // ACCEPT | REPAIRED | BLOCKED | PROVIDER_FAILURE per case; BLOCKED is a
+  // completed run but never a successful content result.
+  finalVerdict?: FinalValidationRecord["verdict"];
+  finalValidation?: FinalValidationRecord;
   providerLatencyMs?: number;
   latency?: {
     contextAssembly: number;
@@ -245,6 +252,26 @@ async function main(): Promise<void> {
     idx++;
     const cached = prior.get(c.id);
     if (cached) {
+      // Pre-V2.1 rows lack the final-validation record: synthesize the
+      // verdict from the stored pipeline outcome so resumed runs still
+      // reconcile (the offline backfill script later replaces these with
+      // recomputed validator verdicts). A completed run with an empty post
+      // is a blocked pipeline result (variants are empty by design); a
+      // completed run with text follows the rewrite flag.
+      if (!cached.finalValidation) {
+        const synth = buildFinalValidationRecord({
+          ok: cached.ok,
+          post: cached.post || "",
+          gatePassed: cached.gatePassed,
+          gateIssueCodes: cached.gateIssueCodes || [],
+          rewriteTriggered: cached.pipelineRewrote,
+          rewriteAdopted: Boolean(cached.pipelineRewrote && cached.gatePassed),
+          finalBlocked: cached.ok && !(cached.post || "") ? true : undefined,
+          finalAccepted: cached.ok && !(cached.post || "") ? false : undefined,
+        });
+        cached.finalVerdict = synth.verdict;
+        cached.finalValidation = synth;
+      }
       rows.push(cached);
       if (cached.ok && cached.post) priorSets.push({ id: c.id, set: bigrams(cached.post) });
       if (cached.ok) ok++;
@@ -327,6 +354,36 @@ async function main(): Promise<void> {
         rewrites++;
         for (const code of row.rewriteReasons) rewriteCats[categorizeIssue(code)]++;
       }
+      // Final-validation record (V2.1 P0): the decisive verdict on the exact
+      // final text. A blocked run completes the pipeline (ok=true) but is
+      // never a successful content result — variants are empty by design.
+      const fv = (meta.finalValidation || {}) as {
+        accepted?: boolean;
+        repaired?: boolean;
+        blocked?: boolean;
+        issueCodes?: string[];
+        blockingCodes?: string[];
+        initialIssueCodes?: string[];
+      };
+      const fvRecord = buildFinalValidationRecord({
+        ok: true,
+        post: draft,
+        gatePassed: gate.passed,
+        gateIssueCodes: gate.issueCodes || [],
+        rewriteTriggered: Boolean(meta.rewriteTriggered),
+        rewriteAdopted: Boolean(meta.rewriteTriggered),
+        finalAccepted: fv.accepted,
+        // REPAIRED = accepted after repair by either mechanism: the
+        // validator's bounded deterministic repair, or the adopted rewrite.
+        // meta.rewriteTriggered is set only when the rewrite was adopted.
+        finalRepaired: Boolean(fv.repaired || meta.rewriteTriggered),
+        finalBlocked: fv.blocked,
+        finalIssueCodes: fv.issueCodes || [],
+        finalBlockingCodes: fv.blockingCodes || [],
+        finalInitialCodes: fv.initialIssueCodes || [],
+      });
+      row.finalVerdict = fvRecord.verdict;
+      row.finalValidation = fvRecord;
       row.providerLatencyMs = meta.providerLatencyMs as number;
       row.latency = {
         contextAssembly: lat.contextAssembly || 0,
@@ -367,7 +424,7 @@ async function main(): Promise<void> {
       console.log(
         `OK ${row.latency.totalDraft}ms gen=${row.latency.generation}ms ` +
           `gate=${row.gatePassed ? "pass" : "FAIL"} rw=${row.pipelineRewrote ? "y" : "n"} ` +
-          `chars=${draft.length} issues=[${(row.gateIssueCodes || []).join(",") || "none"}]`,
+          `final=${row.finalVerdict} chars=${draft.length} issues=[${(row.gateIssueCodes || []).join(",") || "none"}]`,
       );
     } catch (err) {
       endCapture();
@@ -381,6 +438,9 @@ async function main(): Promise<void> {
         row.promptSha = gen.promptSha;
         row.promptChars = gen.promptChars;
       }
+      const fvRecord = buildFinalValidationRecord({ ok: false, post: "" });
+      row.finalVerdict = fvRecord.verdict;
+      row.finalValidation = fvRecord;
       console.log(`FAIL ${row.errorClass} (${row.http.length} http attempt(s))`);
     }
     rows.push(row);

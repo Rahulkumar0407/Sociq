@@ -7,6 +7,7 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
+import { BLOCKED_CONTENT_CODE, blockedContentMessage, isContentBlocked } from "@/lib/content/blocked";
 import { assertValidTransition } from "@/lib/publication/lifecycle";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,32 @@ export async function POST(
         { success: false, error: "Publication not found in active workspace." },
         { status: 404 },
       );
+    }
+
+    // P0 release safety: a blocked generation must never be confirmable as
+    // published, even if a publication row for it was created before the
+    // creation guard existed. The parent content row owns the verdict.
+    try {
+      const variant = existing.contentVariantId
+        ? await store.getContentVariantById(workspaceId, existing.contentVariantId)
+        : null;
+      const parentContent = existing.contentId
+        ? await store.getContentById(workspaceId, existing.contentId)
+        : variant?.contentId
+          ? await store.getContentById(workspaceId, variant.contentId)
+          : null;
+      if (isContentBlocked(parentContent)) {
+        return Response.json(
+          {
+            success: false,
+            error: blockedContentMessage(parentContent),
+            code: BLOCKED_CONTENT_CODE,
+          },
+          { status: 422 },
+        );
+      }
+    } catch {
+      // Lookup failure is not proof of a block; proceed to the state machine.
     }
 
     // State machine check

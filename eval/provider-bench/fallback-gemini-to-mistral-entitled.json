@@ -96,7 +96,38 @@
         },
         "firstLine": "The 2.1x throughput claim from speculative decoding isn’t magic—it’s a statistical alignment problem in disguise."
       },
-      "post": "The 2.1x throughput claim from speculative decoding isn’t magic—it’s a statistical alignment problem in disguise.\n\nHere’s how it works under the hood:\n- A 1B draft model proposes tokens while a 70B target model validates them in parallel. The throughput boost comes from masking the target’s latency with speculative work.\n- An acceptance rate of 74% means 74% of draft tokens pass validation without reprocessing. Drop below 40%, and the gains vanish—because the cost of reprocessing (recomputing attention, reloading KV cache) erases any parallelism benefit.\n\nWhy this mechanism matters:\n1. It’s not just about hardware parallelism—it’s about model co-design. The draft must align with the target’s token distribution, or you’re just doing parallel compute with no net gain.\n2. My read: The 2.1x figure assumes the draft’s work is *always* useful. In practice, this requires careful batch sizing and acceptance thresholds.\n3. The bottleneck isn’t compute—it’s decision latency. The target’s validation introduces fixed overhead, so the draft’s proposals must be accurate enough to amortize across batches.\n\nBottom line: Speculative decoding isn’t a silver bullet. It’s a tradeoff between model size and alignment quality. Teams optimizing for throughput now need to ask: *How much can we trust the draft’s proposals?* The answer isn’t just about hardware—it’s about model architecture and calibration."
+      "post": "The 2.1x throughput claim from speculative decoding isn’t magic—it’s a statistical alignment problem in disguise.\n\nHere’s how it works under the hood:\n- A 1B draft model proposes tokens while a 70B target model validates them in parallel. The throughput boost comes from masking the target’s latency with speculative work.\n- An acceptance rate of 74% means 74% of draft tokens pass validation without reprocessing. Drop below 40%, and the gains vanish—because the cost of reprocessing (recomputing attention, reloading KV cache) erases any parallelism benefit.\n\nWhy this mechanism matters:\n1. It’s not just about hardware parallelism—it’s about model co-design. The draft must align with the target’s token distribution, or you’re just doing parallel compute with no net gain.\n2. My read: The 2.1x figure assumes the draft’s work is *always* useful. In practice, this requires careful batch sizing and acceptance thresholds.\n3. The bottleneck isn’t compute—it’s decision latency. The target’s validation introduces fixed overhead, so the draft’s proposals must be accurate enough to amortize across batches.\n\nBottom line: Speculative decoding isn’t a silver bullet. It’s a tradeoff between model size and alignment quality. Teams optimizing for throughput now need to ask: *How much can we trust the draft’s proposals?* The answer isn’t just about hardware—it’s about model architecture and calibration.",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "excessive-em-dashes"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 1403,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.724Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "excessive-em-dashes"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "ai-eval-harness",
@@ -177,7 +208,43 @@
         },
         "firstLine": "The 78%→91% offline evaluation pass rate isn’t about success—it’s about *how* you define it. **FACT:** Resampling evalua"
       },
-      "post": "The 78%→91% offline evaluation pass rate isn’t about success—it’s about *how* you define it. **FACT:** Resampling evaluation slices to match production traffic distribution (per the Eval Slice Methodology) closed a 13-point gap in agreement. **INTERPRETATION:** The original 78% wasn’t a failure; it was a *design flaw*. Offline metrics that don’t reflect production traffic will systematically mislead—whether by overestimating or underestimating real-world impact. **OPINION:** If your offline metrics are ‘stable’ but online results keep diverging, your evaluation slices are likely the issue. The 91% figure isn’t the goal; *alignment with production* is. **UNCERTAINTY:** Note: This applies only to the tested product surface. Your results may vary."
+      "post": "The 78%→91% offline evaluation pass rate isn’t about success—it’s about *how* you define it. **FACT:** Resampling evaluation slices to match production traffic distribution (per the Eval Slice Methodology) closed a 13-point gap in agreement. **INTERPRETATION:** The original 78% wasn’t a failure; it was a *design flaw*. Offline metrics that don’t reflect production traffic will systematically mislead—whether by overestimating or underestimating real-world impact. **OPINION:** If your offline metrics are ‘stable’ but online results keep diverging, your evaluation slices are likely the issue. The 91% figure isn’t the goal; *alignment with production* is. **UNCERTAINTY:** Note: This applies only to the tested product surface. Your results may vary.",
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "leaked-provenance-label"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label"
+        ],
+        "finalInitialCodes": [
+          "broken-markdown",
+          "single-block"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 754,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.725Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown",
+          "single-block"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "ai-agent-permissions",
@@ -265,7 +332,36 @@
         },
         "firstLine": "We gave an agent broad filesystem access. It deleted 12GB of staging uploads during cleanup—because its permissions were"
       },
-      "post": "We gave an agent broad filesystem access. It deleted 12GB of staging uploads during cleanup—because its permissions were too wide, and its logic too aggressive. Recovery took three hours from backup.\n\nThe problem wasn’t the agent. It was the belief that flexibility equals unrestricted access. In reality, it equals risk.\n\nPermissions aren’t a checkbox. They’re a precision tool. Every automated process should run under the minimum scope required—and that scope must be explicitly defined, not assumed. Dry-run modes aren’t optional. They’re mandatory for destructive operations. If your staging environment is one misconfigured command away from disaster, you’ve already lost control.\n\nThis wasn’t hypothetical. It happened. And the fix—least-privilege scopes plus dry-run safeguards—isn’t just a best practice. It’s the difference between a recoverable incident and a full-blown outage."
+      "post": "We gave an agent broad filesystem access. It deleted 12GB of staging uploads during cleanup—because its permissions were too wide, and its logic too aggressive. Recovery took three hours from backup.\n\nThe problem wasn’t the agent. It was the belief that flexibility equals unrestricted access. In reality, it equals risk.\n\nPermissions aren’t a checkbox. They’re a precision tool. Every automated process should run under the minimum scope required—and that scope must be explicitly defined, not assumed. Dry-run modes aren’t optional. They’re mandatory for destructive operations. If your staging environment is one misconfigured command away from disaster, you’ve already lost control.\n\nThis wasn’t hypothetical. It happened. And the fix—least-privilege scopes plus dry-run safeguards—isn’t just a best practice. It’s the difference between a recoverable incident and a full-blown outage.",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "excessive-em-dashes"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 889,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.727Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "excessive-em-dashes"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "ai-context-rot",
@@ -294,7 +390,28 @@
           "failureClass": "INVALID_OUTPUT",
           "reason": "handing off to next provider"
         }
-      ]
+      ],
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.727Z"
+      }
     },
     {
       "id": "se-rollback",
@@ -376,7 +493,38 @@
         },
         "firstLine": "The outage that changed everything wasn’t the one we saw—it was the one we *almost* had."
       },
-      "post": "The outage that changed everything wasn’t the one we saw—it was the one we *almost* had.\n\nDuring a peak-traffic migration, a missing rollback script locked the users table for **20 minutes**. The failure wasn’t the deployment; it was the **absence of a way back**. Since then, every migration ships with a tested rollback—and **34 deployments have shipped without a single rollback event** (FACT: *Source: Migration rollback policy*).\n\nThe cost? **30 extra minutes per migration** (FACT: *Source: Migration rollback policy*). The benefit? **No more guessing whether your system can recover.**\n\nRollbacks aren’t a safety net. They’re the **default state of resilience**. The question isn’t *if* you’ll need one—it’s *how much you’ll lose if you don’t have it ready*."
+      "post": "The outage that changed everything wasn’t the one we saw—it was the one we *almost* had.\n\nDuring a peak-traffic migration, a missing rollback script locked the users table for **20 minutes**. The failure wasn’t the deployment; it was the **absence of a way back**. Since then, every migration ships with a tested rollback—and **34 deployments have shipped without a single rollback event** (FACT: *Source: Migration rollback policy*).\n\nThe cost? **30 extra minutes per migration** (FACT: *Source: Migration rollback policy*). The benefit? **No more guessing whether your system can recover.**\n\nRollbacks aren’t a safety net. They’re the **default state of resilience**. The question isn’t *if* you’ll need one—it’s *how much you’ll lose if you don’t have it ready*.",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 765,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.728Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "se-review-latency",
@@ -464,7 +612,38 @@
         },
         "firstLine": "We cut median review latency from **6.2 hours to 1.8 hours**—not by hiring more reviewers, but by enforcing **two hard r"
       },
-      "post": "We cut median review latency from **6.2 hours to 1.8 hours**—not by hiring more reviewers, but by enforcing **two hard rules**:\n\n1. **PRs capped at 200 lines**. Why?\n   - Reviewers could finish them in **one sitting** (no partial reviews).\n   - Smaller diffs reduced back-and-forth (My read: this likely improved feedback loops).\n   - Aligned with our component-based design system (no forced refactors).\n\n2. **Reviewer rotation**. Why?\n   - No single person became a bottleneck (PRs assigned within 1 hour of opening).\n   - New reviewers were paired with experts (knowledge transfer without quality loss).\n\n**The mechanism matters more than the moral.** Most teams focus on *adding* reviewers or *automating* checks. We focused on **constraining PR size** and **removing human variability** from assignment.\n\nIf your team’s median review time is >48h, ask:\n- Are PRs too large? (Try a 200-line cap for new changes.)\n- Is assignment ad-hoc? (Rotate reviewers—but pair them with experts first.)\n\nThe rules are what you can copy."
+      "post": "We cut median review latency from **6.2 hours to 1.8 hours**—not by hiring more reviewers, but by enforcing **two hard rules**:\n\n1. **PRs capped at 200 lines**. Why?\n   - Reviewers could finish them in **one sitting** (no partial reviews).\n   - Smaller diffs reduced back-and-forth (My read: this likely improved feedback loops).\n   - Aligned with our component-based design system (no forced refactors).\n\n2. **Reviewer rotation**. Why?\n   - No single person became a bottleneck (PRs assigned within 1 hour of opening).\n   - New reviewers were paired with experts (knowledge transfer without quality loss).\n\n**The mechanism matters more than the moral.** Most teams focus on *adding* reviewers or *automating* checks. We focused on **constraining PR size** and **removing human variability** from assignment.\n\nIf your team’s median review time is >48h, ask:\n- Are PRs too large? (Try a 200-line cap for new changes.)\n- Is assignment ad-hoc? (Rotate reviewers—but pair them with experts first.)\n\nThe rules are what you can copy.",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 1027,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.729Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "se-incident-review",
@@ -554,7 +733,40 @@
         },
         "firstLine": "Your team renamed incident reviews to *learning reviews* and invited support to attend. Attendance tripled. Action-item "
       },
-      "post": "Your team renamed incident reviews to *learning reviews* and invited support to attend. Attendance tripled. Action-item completion jumped from 40% to 83%. Yet, facilitators still fight to keep the first 10 minutes blame-free.\n\n**The fix isn’t the name—it’s the structure.**\nMore people ≠ better outcomes unless you:\n\n1. **Pre-frame as a workshop.**\n   - Send 3 structured questions *before* the meeting. Example: *“What’s one thing we *didn’t* learn?”* Forces curiosity over judgment.\n\n2. **Make blame-free the default.**\n   - Start with a public commitment: *“We leave with fixes or we pause.”* Write it on the board.\n   - Use *5 Whys* only for solutions, not root causes. Example: *“Why was the alert buried?”* → Now you’re designing, not assigning fault.\n\n3. **Turn support into co-owners.**\n   - Assign them a role: *“Translate technical debt into user fixes.”* End with a red/yellow/green vote on action items—no yellows allowed.\n\n**Why this works:**\nThe 83% completion rate wasn’t luck. It was the structure forcing clarity. Your next review: Pick *one* tactic and test it. Which will you try?"
+      "post": "Your team renamed incident reviews to *learning reviews* and invited support to attend. Attendance tripled. Action-item completion jumped from 40% to 83%. Yet, facilitators still fight to keep the first 10 minutes blame-free.\n\n**The fix isn’t the name—it’s the structure.**\nMore people ≠ better outcomes unless you:\n\n1. **Pre-frame as a workshop.**\n   - Send 3 structured questions *before* the meeting. Example: *“What’s one thing we *didn’t* learn?”* Forces curiosity over judgment.\n\n2. **Make blame-free the default.**\n   - Start with a public commitment: *“We leave with fixes or we pause.”* Write it on the board.\n   - Use *5 Whys* only for solutions, not root causes. Example: *“Why was the alert buried?”* → Now you’re designing, not assigning fault.\n\n3. **Turn support into co-owners.**\n   - Assign them a role: *“Translate technical debt into user fixes.”* End with a red/yellow/green vote on action items—no yellows allowed.\n\n**Why this works:**\nThe 83% completion rate wasn’t luck. It was the structure forcing clarity. Your next review: Pick *one* tactic and test it. Which will you try?",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "FAIL",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown",
+          "absolute-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 1099,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.731Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "broken-markdown",
+          "absolute-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "se-bisect",
@@ -640,7 +852,38 @@
         },
         "firstLine": "Debugging a regression in a codebase with 60 commits used to feel like searching for a needle in a haystack—until I lear"
       },
-      "post": "Debugging a regression in a codebase with 60 commits used to feel like searching for a needle in a haystack—until I learned **git bisect**. \n\nThis tool doesn’t just *help* you find the culprit; it **eliminates the guesswork**. Here’s how it worked for me:\n\n- **Before**: Hours of manually checking commits, only to hit dead ends because the issue wasn’t consistent.\n- **Change**: Wrote a script to reproduce the bug, then ran `git bisect start`. The tool guided me through **6 test runs** (instead of 60) to isolate the exact commit where the CSS regression was introduced.\n- **Result**: Found the issue in **under an hour**—a single line of CSS that had been accidentally overridden.\n\n**Why this matters**: Git bisect turns debugging from a **brute-force scavenger hunt** into a **structured process**. For junior devs, this is a game-changer: it teaches you to **eliminate possibilities systematically** rather than rely on luck. \n\n**My read**: Tools like this aren’t just about speed—they’re about **confidence**. When you know the right approach, you stop wasting time and start solving problems. \n\nHave you used `git bisect` to debug a tricky issue? What was your experience?"
+      "post": "Debugging a regression in a codebase with 60 commits used to feel like searching for a needle in a haystack—until I learned **git bisect**. \n\nThis tool doesn’t just *help* you find the culprit; it **eliminates the guesswork**. Here’s how it worked for me:\n\n- **Before**: Hours of manually checking commits, only to hit dead ends because the issue wasn’t consistent.\n- **Change**: Wrote a script to reproduce the bug, then ran `git bisect start`. The tool guided me through **6 test runs** (instead of 60) to isolate the exact commit where the CSS regression was introduced.\n- **Result**: Found the issue in **under an hour**—a single line of CSS that had been accidentally overridden.\n\n**Why this matters**: Git bisect turns debugging from a **brute-force scavenger hunt** into a **structured process**. For junior devs, this is a game-changer: it teaches you to **eliminate possibilities systematically** rather than rely on luck. \n\n**My read**: Tools like this aren’t just about speed—they’re about **confidence**. When you know the right approach, you stop wasting time and start solving problems. \n\nHave you used `git bisect` to debug a tricky issue? What was your experience?",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 1180,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.733Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "dx-cli-startup",
@@ -669,7 +912,28 @@
           "failureClass": "INVALID_OUTPUT",
           "reason": "handing off to next provider"
         }
-      ]
+      ],
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.733Z"
+      }
     },
     {
       "id": "dx-typesafe-api",
@@ -698,7 +962,28 @@
           "failureClass": "INVALID_OUTPUT",
           "reason": "handing off to next provider"
         }
-      ]
+      ],
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.733Z"
+      }
     },
     {
       "id": "dx-flag-cleanup",
@@ -786,7 +1071,38 @@
         },
         "firstLine": "We deleted **214 stale feature flags** in one quarter. The direct impact? **9,000 lines of dead branches vanished**, and"
       },
-      "post": "We deleted **214 stale feature flags** in one quarter. The direct impact? **9,000 lines of dead branches vanished**, and mean triage time dropped **22%**. No new tooling. No process overhaul. Just removing noise.\n\nHere’s what that proves:\n\n1. **Stale flags aren’t just clutter—they’re active bottlenecks.** Every dead branch forces engineers to sift through irrelevant logic during debugging, slowing down the critical path in latency-sensitive workflows. The fix wasn’t architectural; it was **mechanical**: expiry dates enforced in CI, paired with a systematic audit.\n\n2. **Flag hygiene is infrastructure.** You wouldn’t ignore a bloated KV cache or an inefficient attention mechanism in an LLM—so why treat stale flags as an afterthought? They distort system behavior under load, just like any other technical debt.\n\nThe 22% improvement wasn’t accidental. It was the result of reducing the surface area of irrelevant logic. If your team is still treating stale flags as maintenance, ask: *How much of your triage time is spent chasing dead branches?*\n\n**My read:** This isn’t about feature flags. It’s about **how much invisible drag your codebase carries**—and whether you’re measuring it."
+      "post": "We deleted **214 stale feature flags** in one quarter. The direct impact? **9,000 lines of dead branches vanished**, and mean triage time dropped **22%**. No new tooling. No process overhaul. Just removing noise.\n\nHere’s what that proves:\n\n1. **Stale flags aren’t just clutter—they’re active bottlenecks.** Every dead branch forces engineers to sift through irrelevant logic during debugging, slowing down the critical path in latency-sensitive workflows. The fix wasn’t architectural; it was **mechanical**: expiry dates enforced in CI, paired with a systematic audit.\n\n2. **Flag hygiene is infrastructure.** You wouldn’t ignore a bloated KV cache or an inefficient attention mechanism in an LLM—so why treat stale flags as an afterthought? They distort system behavior under load, just like any other technical debt.\n\nThe 22% improvement wasn’t accidental. It was the result of reducing the surface area of irrelevant logic. If your team is still treating stale flags as maintenance, ask: *How much of your triage time is spent chasing dead branches?*\n\n**My read:** This isn’t about feature flags. It’s about **how much invisible drag your codebase carries**—and whether you’re measuring it.",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 1193,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.735Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "dx-notebooks",
@@ -871,7 +1187,38 @@
         },
         "firstLine": "Notebooks are the fastest way to explore—but their hidden state is a pipeline killer. Three pipeline failures in one qua"
       },
-      "post": "Notebooks are the fastest way to explore—but their hidden state is a pipeline killer. Three pipeline failures in one quarter traced back to notebooks where cells ran out of order. The fix? **Notebooks for exploration, scripts for pipelines.**\n\nHere’s the catch: it’s not about the tools. It’s about discipline. Notebooks thrive in ambiguity (no fixed execution order, dynamic dependencies), but pipelines demand predictability. The moment you copy-paste a notebook into a pipeline, you’re betting that its hidden state won’t bite you. That bet cost my team three failures before we enforced a rule: *what ships must be a script.*\n\n**Why this matters:**\n- Notebooks remain unmatched for iteration, but their exploratory nature is incompatible with production.\n- Scripts force explicit dependencies and linear execution—precisely what pipelines need.\n- The boundary isn’t ‘notebooks vs. scripts’; it’s ‘exploration vs. execution.’\n\n**In my view:** The trend isn’t just a workflow tweak—it’s a risk management strategy. The question isn’t *if* hidden notebook state will break your pipeline, but *when* you’ll realize it’s already too late."
+      "post": "Notebooks are the fastest way to explore—but their hidden state is a pipeline killer. Three pipeline failures in one quarter traced back to notebooks where cells ran out of order. The fix? **Notebooks for exploration, scripts for pipelines.**\n\nHere’s the catch: it’s not about the tools. It’s about discipline. Notebooks thrive in ambiguity (no fixed execution order, dynamic dependencies), but pipelines demand predictability. The moment you copy-paste a notebook into a pipeline, you’re betting that its hidden state won’t bite you. That bet cost my team three failures before we enforced a rule: *what ships must be a script.*\n\n**Why this matters:**\n- Notebooks remain unmatched for iteration, but their exploratory nature is incompatible with production.\n- Scripts force explicit dependencies and linear execution—precisely what pipelines need.\n- The boundary isn’t ‘notebooks vs. scripts’; it’s ‘exploration vs. execution.’\n\n**In my view:** The trend isn’t just a workflow tweak—it’s a risk management strategy. The question isn’t *if* hidden notebook state will break your pipeline, but *when* you’ll realize it’s already too late.",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 1137,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.736Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "st-pricing-test",
@@ -956,7 +1303,40 @@
         },
         "firstLine": "Your pricing test just delivered a **62% conversion lift**—and you didn’t change the product. The key move? Moving annua"
       },
-      "post": "Your pricing test just delivered a **62% conversion lift**—and you didn’t change the product. The key move? Moving annual pricing to the top of the page. With 4,100 visitors over three weeks, conversion jumped from **2.1% to 3.4%**, while refund rates stayed flat. This wasn’t about persuasion—it was about **removing friction**.\n\n**Here’s what to do next:**\n- **Test reordering.** Flip your default (monthly → annual, or feature-heavy → plan-heavy) and measure the impact. No code, no messaging—just placement.\n- **My read:** A second test with annual-first *and* a subtle nudge (e.g., *“Teams save with annual”*) could reveal compounding effects—but only if you’ve already isolated the core signal.\n- **Watch for false positives.** If refunds spike, the gain was confusion, not preference. In this case, they didn’t.\n\n**The lesson:** Users don’t need persuasion—they need the path of least resistance. If they’re ready to buy, the first option they see is the one that wins."
+      "post": "Your pricing test just delivered a **62% conversion lift**—and you didn’t change the product. The key move? Moving annual pricing to the top of the page. With 4,100 visitors over three weeks, conversion jumped from **2.1% to 3.4%**, while refund rates stayed flat. This wasn’t about persuasion—it was about **removing friction**.\n\n**Here’s what to do next:**\n- **Test reordering.** Flip your default (monthly → annual, or feature-heavy → plan-heavy) and measure the impact. No code, no messaging—just placement.\n- **My read:** A second test with annual-first *and* a subtle nudge (e.g., *“Teams save with annual”*) could reveal compounding effects—but only if you’ve already isolated the core signal.\n- **Watch for false positives.** If refunds spike, the gain was confusion, not preference. In this case, they didn’t.\n\n**The lesson:** Users don’t need persuasion—they need the path of least resistance. If they’re ready to buy, the first option they see is the one that wins.",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "FAIL",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown",
+          "excessive-em-dashes"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 976,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.737Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "broken-markdown",
+          "excessive-em-dashes"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "st-user-interviews",
@@ -1037,7 +1417,38 @@
         },
         "firstLine": "Here’s what happens when you stop debating the roadmap and start listening to users:"
       },
-      "post": "Here’s what happens when you stop debating the roadmap and start listening to users:\n\nLena’s team affinity-mapped 15 interviews and surfaced **three clear patterns**: onboarding confusion, export needs, and permission pain. But the real insight? **11 of 15 users mentioned export *unprompted***. That’s not a suggestion—it’s a demand. Even with engineers pushing for onboarding first, the data won.\n\n**Why this matters:** Roadmaps aren’t built by consensus. They’re built by what users *actually* struggle with—and what they mention *without being asked*. When you prioritize based on unprompted feedback, you stop negotiating features and start solving problems.\n\n**The takeaway:** If your next move isn’t tied to a user’s unprompted pain point, ask yourself: *Are we building what we think they need, or what they actually need?*"
+      "post": "Here’s what happens when you stop debating the roadmap and start listening to users:\n\nLena’s team affinity-mapped 15 interviews and surfaced **three clear patterns**: onboarding confusion, export needs, and permission pain. But the real insight? **11 of 15 users mentioned export *unprompted***. That’s not a suggestion—it’s a demand. Even with engineers pushing for onboarding first, the data won.\n\n**Why this matters:** Roadmaps aren’t built by consensus. They’re built by what users *actually* struggle with—and what they mention *without being asked*. When you prioritize based on unprompted feedback, you stop negotiating features and start solving problems.\n\n**The takeaway:** If your next move isn’t tied to a user’s unprompted pain point, ask yourself: *Are we building what we think they need, or what they actually need?*",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 831,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.738Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "st-first-intern",
@@ -1119,7 +1530,45 @@
         },
         "firstLine": "I once assumed our codebase was self-documenting. Then we hired an intern."
       },
-      "post": "I once assumed our codebase was self-documenting. Then we hired an intern.\n\nIn two weeks, they filed **23 questions**. **17 of them** traced back to missing or unclear documentation—not their lack of skill, but ours. Their first PR took **six days** to complete. After we fixed the docs, it dropped to **two days**. By week three, they shipped a real feature.\n\nHere’s the truth: **Documentation isn’t just for others—it’s a stress test for your own understanding.** When you’re learning something new, ask: *What would make this easier for someone starting now?* That’s how you turn assumptions into clarity—and how you prove your expertise by fixing what’s broken for others.\n\nWhat’s one gap in your workflow that an intern (or a junior teammate) would’ve spotted immediately?"
+      "post": "I once assumed our codebase was self-documenting. Then we hired an intern.\n\nIn two weeks, they filed **23 questions**. **17 of them** traced back to missing or unclear documentation—not their lack of skill, but ours. Their first PR took **six days** to complete. After we fixed the docs, it dropped to **two days**. By week three, they shipped a real feature.\n\nHere’s the truth: **Documentation isn’t just for others—it’s a stress test for your own understanding.** When you’re learning something new, ask: *What would make this easier for someone starting now?* That’s how you turn assumptions into clarity—and how you prove your expertise by fixing what’s broken for others.\n\nWhat’s one gap in your workflow that an intern (or a junior teammate) would’ve spotted immediately?",
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "FAIL",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "possible-fabricated-experience"
+        ],
+        "finalBlockingCodes": [
+          "possible-fabricated-experience"
+        ],
+        "finalInitialCodes": [
+          "broken-markdown",
+          "possible-fabricated-experience"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 777,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "blocked:possible-fabricated-experience",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.739Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "broken-markdown",
+          "possible-fabricated-experience"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "possible-fabricated-experience"
+        ]
+      }
     },
     {
       "id": "st-infra-bill",
@@ -1148,7 +1597,28 @@
           "failureClass": "INVALID_OUTPUT",
           "reason": "handing off to next provider"
         }
-      ]
+      ],
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.739Z"
+      }
     },
     {
       "id": "pr-onboarding",
@@ -1177,7 +1647,28 @@
           "failureClass": "INVALID_OUTPUT",
           "reason": "handing off to next provider"
         }
-      ]
+      ],
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.739Z"
+      }
     },
     {
       "id": "pr-empty-states",
@@ -1275,7 +1766,47 @@
         },
         "firstLine": "Your empty states are leaking onboarding potential—and it’s costing you activation."
       },
-      "post": "Your empty states are leaking onboarding potential—and it’s costing you activation.\n\nHere’s the playbook we used to turn a passive “No data yet” into a **higher activation rate** with **no new UI components**.\n\n### The Problem\nEmpty states are where users stall. Most teams treat them as afterthoughts—like a sad illustration with no clear path forward. The most effective ones **align onboarding with user intent**—for example, a dashboard’s empty state that linked directly to a **3-step import checklist** instead of a tutorial.\n\n*FACT*: Activation improved significantly for users who saw the checklist versus those who watched a video tutorial. *My read:* Users don’t want to *learn*—they want to **do**. A checklist gave them a **clear next step** without leaving the page.\n\n### How to Do This in Your Stack This Week\n1. **Audit your empty states**: Find surfaces where users hit a wall (e.g., “Your feed is empty”). Ask: *What’s the one thing they should do next?*\n2. **Replace ‘Learn X’ with ‘Do Y’**: Swap tutorials for **task-first CTAs**. Example:\n   - ❌ “Watch this video to get started”\n   - ✅ “Import your data to see insights” (with a 3-step checklist below)\n3. **Use micro-interactions**: Hover effects on buttons to preview the next step (e.g., “Drag files here”).\n4. **Measure activation, not clicks**: Track **first-action completion** and **time-to-first-value**. If your empty state isn’t moving the needle, it’s still a placeholder.\n\n*My view:* If your onboarding relies on videos or modals, you’re fighting friction. Empty states **can convert passive users into active ones**—because they meet people where they are.\n\n### A Quick Test\nPick **one empty state** in your product. Replace the text with a **task-oriented CTA + checklist** using your design system’s existing components (buttons, progress bars). Test it against the current version.\n\n*FACT:* The example required **minimal changes**—just one string file per surface—and no new UI work. The improvement came from **better alignment with user intent**.\n\nYour move: Which empty state will you turn into an onboarding engine this sprint?"
+      "post": "Your empty states are leaking onboarding potential—and it’s costing you activation.\n\nHere’s the playbook we used to turn a passive “No data yet” into a **higher activation rate** with **no new UI components**.\n\n### The Problem\nEmpty states are where users stall. Most teams treat them as afterthoughts—like a sad illustration with no clear path forward. The most effective ones **align onboarding with user intent**—for example, a dashboard’s empty state that linked directly to a **3-step import checklist** instead of a tutorial.\n\n*FACT*: Activation improved significantly for users who saw the checklist versus those who watched a video tutorial. *My read:* Users don’t want to *learn*—they want to **do**. A checklist gave them a **clear next step** without leaving the page.\n\n### How to Do This in Your Stack This Week\n1. **Audit your empty states**: Find surfaces where users hit a wall (e.g., “Your feed is empty”). Ask: *What’s the one thing they should do next?*\n2. **Replace ‘Learn X’ with ‘Do Y’**: Swap tutorials for **task-first CTAs**. Example:\n   - ❌ “Watch this video to get started”\n   - ✅ “Import your data to see insights” (with a 3-step checklist below)\n3. **Use micro-interactions**: Hover effects on buttons to preview the next step (e.g., “Drag files here”).\n4. **Measure activation, not clicks**: Track **first-action completion** and **time-to-first-value**. If your empty state isn’t moving the needle, it’s still a placeholder.\n\n*My view:* If your onboarding relies on videos or modals, you’re fighting friction. Empty states **can convert passive users into active ones**—because they meet people where they are.\n\n### A Quick Test\nPick **one empty state** in your product. Replace the text with a **task-oriented CTA + checklist** using your design system’s existing components (buttons, progress bars). Test it against the current version.\n\n*FACT:* The example required **minimal changes**—just one string file per surface—and no new UI work. The improvement came from **better alignment with user intent**.\n\nYour move: Which empty state will you turn into an onboarding engine this sprint?",
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "FAIL",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown",
+          "excessive-em-dashes"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 2119,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.741Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "broken-markdown",
+          "excessive-em-dashes"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     }
-  ]
+  ],
+  "finalVerdicts": {
+    "ACCEPT": 0,
+    "REPAIRED": 11,
+    "BLOCKED": 2,
+    "PROVIDER_FAILURE": 5
+  },
+  "finalValidationBackfilledAt": "2026-10-10T11:33:52.741Z"
 }

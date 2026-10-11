@@ -62,6 +62,28 @@ interface CaseRow {
   pipelineRewrote?: boolean;
   rewriteReasons?: string[];
   rewriteProvider?: string;
+  /** Final-validation verdict vocabulary (V2.1 P0): exactly one per case. */
+  finalVerdict?: "ACCEPT" | "REPAIRED" | "BLOCKED" | "PROVIDER_FAILURE";
+  finalValidation?: {
+    verdict: "ACCEPT" | "REPAIRED" | "BLOCKED" | "PROVIDER_FAILURE";
+    gateInitial?: string;
+    gateFinal?: string;
+    finalAccepted?: boolean;
+    finalRepaired?: boolean;
+    finalBlocked?: boolean;
+    finalIssueCodes?: string[];
+    finalBlockingCodes?: string[];
+    finalInitialCodes?: string[];
+    repairAttempted?: boolean;
+    repairAdopted?: boolean;
+    finalLength?: number;
+    urlOutcome?: string;
+    unsupportedOutcome?: string;
+    fabricatedOutcome?: string;
+    publishable?: boolean;
+    recomputed?: boolean;
+    gateRecheckMatch?: boolean | null;
+  };
   providerLatencyMs?: number;
   latency?: Record<string, number>;
   http?: HttpAttempt[];
@@ -1416,9 +1438,300 @@ H.push("");
 
 out.push(...H);
 
+/* ----------------- final-validation reconciliation (V2.1 P0) ----------------- */
+
+{
+  const F: string[] = [];
+  F.push(`## 12. Final-validation reconciliation (V2.1 P0)`);
+  F.push("");
+  F.push(
+    `Every generated case now carries an explicit final verdict in exactly one of four mutually exclusive categories — ` +
+      `no overlap, no double-counting:`,
+  );
+  F.push("");
+  F.push(`- \`ACCEPT\`: provider delivered and the final text is publishable as-is;`);
+  F.push(`- \`REPAIRED\`: provider delivered and the final text is publishable after repair (adopted rewrite and/or bounded deterministic repair);`);
+  F.push(`- \`BLOCKED\`: the pipeline completed but the final text is not publishable (no variants, \`needs-review\`); a completed run, never a successful *content* result;`);
+  F.push(`- \`PROVIDER_FAILURE\`: the provider never delivered (classified rejection, timeout storm, invalid output).`);
+  F.push("");
+  F.push(`Reconciliation (checked per file, must hold exactly):`);
+  F.push("");
+  F.push(`- \`attempts = successful generations + provider failures\``);
+  F.push(`- \`successful generations = ACCEPT + REPAIRED + BLOCKED\``);
+  F.push(`- \`publishable content = ACCEPT + REPAIRED\` (BLOCKED excluded)`);
+  F.push("");
+  F.push(
+    `**Provenance of these verdicts — read before citing them.** The Sep-26 live runs recorded the quality gate ` +
+      `but not the decisive final-validation verdict (the bench captured content metadata only partially). ` +
+      `Re-running 36 live generations per provider would re-bill and re-time everything, so the verdicts below ` +
+      `are an **offline deterministic replay**: \`npx tsx scripts/backfill-final-validation.ts\` rebuilds each ` +
+      `case's validator context from BENCH_CASES (idea, evidence facts, story, source URL, user URLs, persona ` +
+      `rules) and re-runs the CURRENT \`runQualityGate\` + \`validateFinalPost\` + the generator's escalation ` +
+      `verbatim. No network, no LLM. Gate dimensions stay as RECORDED at run time; final-validation dimensions ` +
+      `are recomputed-canonical. In other words: this is what today's release gate says about those drafts — ` +
+      `not what the run-time gate said on Sep 26.`,
+  );
+  F.push("");
+  const fvRows: Array<{
+    name: string;
+    model: string;
+    cases: number;
+    accept: number;
+    repaired: number;
+    blocked: number;
+    provFail: number;
+    publishable: number;
+    reconcile: string;
+    coverage: string;
+  }> = [];
+  const blockingDist: Record<string, Record<string, number>> = {};
+  const collect = (name: string, run: RunFile | null | undefined): void => {
+    if (!run) {
+      fvRows.push({ name, model: "—", cases: 0, accept: 0, repaired: 0, blocked: 0, provFail: 0, publishable: 0, reconcile: "no run", coverage: "—" });
+      return;
+    }
+    let accept = 0;
+    let repaired = 0;
+    let blocked = 0;
+    let provFail = 0;
+    let covered = 0;
+    const dist: Record<string, number> = {};
+    for (const r of run.cases) {
+      const v = r.finalVerdict || r.finalValidation?.verdict;
+      if (!v) {
+        if (!r.ok) provFail++;
+        continue;
+      }
+      covered++;
+      if (v === "ACCEPT") accept++;
+      else if (v === "REPAIRED") repaired++;
+      else if (v === "BLOCKED") {
+        blocked++;
+        for (const c of r.finalValidation?.finalBlockingCodes || []) dist[c] = (dist[c] || 0) + 1;
+      } else provFail++;
+    }
+    const okCount = run.cases.filter((r) => r.ok).length;
+    const failCount = run.cases.filter((r) => !r.ok).length;
+    const ok = accept + repaired + blocked === okCount && provFail === failCount;
+    blockingDist[name] = dist;
+    fvRows.push({
+      name,
+      model: run.model,
+      cases: run.cases.length,
+      accept,
+      repaired,
+      blocked,
+      provFail,
+      publishable: accept + repaired,
+      reconcile: ok ? "OK" : "**BROKEN**",
+      coverage: `${covered}/${run.cases.length}`,
+    });
+  };
+  for (const p of PROVIDERS) collect(p, runs.get(p));
+  for (const s of supplementaryRuns) if (s.run) collect(`${s.label} (\`${s.run.model}\`)`, s.run);
+  F.push(`| run | model | cases | ACCEPT | REPAIRED | BLOCKED | PROVIDER_FAILURE | publishable (A+R) | reconcile | verdict coverage |`);
+  F.push(`|---|---|---|---|---|---|---|---|---|---|---|`);
+  for (const r of fvRows) {
+    F.push(
+      `| ${r.name} | \`${r.model}\` | ${r.cases} | ${r.accept} | ${r.repaired} | ${r.blocked} | ${r.provFail} | ${r.publishable} | ${r.reconcile} | ${r.coverage} |`,
+    );
+  }
+  F.push("");
+  F.push(
+    `Reading: a blocked draft is a completed pipeline run the release gate refused — it contributes to ` +
+      `\`successful generations\` (the provider delivered and the chain ran) but never to \`publishable content\`. ` +
+      `The old quality-gate-only view counted every delivered draft as success; the reconciled view does not. ` +
+      `Groq's 20 blocked drafts (leaked provenance labels, ungrounded URLs, filler CTAs, surviving unsupported ` +
+      `claims) are the concrete reason its blind-review loss (10/31) understates the publishability gap.`,
+  );
+  F.push("");
+  F.push(
+    `File provenance (no double-counting across runs): the three production rows come from ` +
+      `\`gemini.json\` / \`groq.json\` / \`mistral.json\` (Sep-26 pinned runs); the supplementary row comes from ` +
+      `\`mistral-14b.json\` (Sep-26 entitled-substitute arm). The Oct-09 \`ministral-14b-latest\` qualification ` +
+      `run (\`ministral-14b-qual.json\`) is reported separately in section 13, not here.`,
+  );
+  F.push("");
+  F.push(`Blocking-code distribution (blocked drafts only):`);
+  F.push("");
+  F.push(`| run | blocking codes (code x count) |`);
+  F.push(`|---|---|`);
+  for (const r of fvRows) {
+    const dist = blockingDist[r.name] || {};
+    const entries = Object.entries(dist).sort((a, b) => b[1] - a[1]);
+    F.push(`| ${r.name} | ${entries.length ? entries.map(([k, v]) => `\`${k}\` x${v}`).join(", ") : "—"} |`);
+  }
+  F.push("");
+  F.push(
+    `Per-case fields now recorded (see \`scripts/backfill-final-validation.ts\` and \`scripts/bench-provider-isolated.ts\`): ` +
+      `provider + model, initial quality-gate verdict (\`gateInitial\`: PASS / NEEDS_REWRITE, run-time), ` +
+      `final quality-gate verdict (\`gateFinal\`, run-time), final-validation verdict + issue codes + severity-blocking ` +
+      `flags, repair attempted / adopted, final output length (\`finalLength\`), URL-provenance outcome ` +
+      `(\`urlOutcome\`), unsupported-claim outcome (\`unsupportedOutcome\`), fabricated-experience outcome ` +
+      `(\`fabricatedOutcome\`), and whether the final output is publishable (\`publishable\`).`,
+  );
+  F.push("");
+  out.push(...F);
+}
+
+/* ----------------- ministral qualification (V2.1 P1, pending review) ----------------- */
+
+{
+  const Q: string[] = [];
+  Q.push(`## 13. Ministral qualification (human review PENDING — not equivalent to Gemini)`);
+  Q.push("");
+  const qualPath = path.join(DIR, "ministral-14b-qual.json");
+  const qual = fs.existsSync(qualPath) ? (JSON.parse(fs.readFileSync(qualPath, "utf-8")) as RunFile) : null;
+  const keyPath = path.join(DIR, "blind-ministral-key.json");
+  const key = fs.existsSync(keyPath)
+    ? (JSON.parse(fs.readFileSync(keyPath, "utf-8")) as { seed: number; generatedAt: string; cases: Array<{ id: string; A: string; B: string }> })
+    : null;
+  const setPath = path.join(DIR, "blind-ministral-review.md");
+  const verdictsPath = path.join(DIR, "blind-ministral-verdicts.json");
+  const verdictsExist = fs.existsSync(verdictsPath);
+  if (!qual) {
+    Q.push(`_No ministral qualification run recorded._`);
+  } else {
+    const rows = qual.cases;
+    const okRows = rows.filter((r) => r.ok);
+    const fv = (r: CaseRow): string => r.finalVerdict || r.finalValidation?.verdict || (r.ok ? "ACCEPT" : "PROVIDER_FAILURE");
+    const counts: Record<string, number> = { ACCEPT: 0, REPAIRED: 0, BLOCKED: 0, PROVIDER_FAILURE: 0 };
+    for (const r of rows) counts[fv(r)] = (counts[fv(r)] || 0) + 1;
+    const lat = (k: string): number[] => okRows.map((r) => r.latency?.[k] ?? 0).filter((n) => n > 0);
+    const med = (v: number[]): number => {
+      const s = [...v].sort((a, b) => a - b);
+      return s.length ? s[Math.floor(s.length / 2)] : 0;
+    };
+    const repairRate = okRows.length ? round(okRows.filter((r) => r.pipelineRewrote).length / okRows.length, 3) : null;
+    const blockRate = okRows.length ? round((counts.BLOCKED || 0) / okRows.length, 3) : null;
+    const failRate = rows.length ? round(rows.filter((r) => !r.ok).length / rows.length, 3) : null;
+    Q.push(`Model under test: \`${qual.model}\` (provider pin: \`LLM_PROVIDER_ORDER=mistral\`, others disabled). 36 cases, paced run ${qual.generatedAt}.`);
+    Q.push("");
+    Q.push(`| dimension | ministral-14b-latest |`);
+    Q.push(`|---|---|`);
+    Q.push(`| provider attempts | ${rows.length} |`);
+    Q.push(`| delivered (ok) | ${okRows.length} |`);
+    Q.push(`| provider failures | ${rows.length - okRows.length} (rate ${failRate}) |`);
+    Q.push(`| ACCEPT | ${counts.ACCEPT} |`);
+    Q.push(`| REPAIRED (accepted after repair) | ${counts.REPAIRED} |`);
+    Q.push(`| BLOCKED (completed, not publishable) | ${counts.BLOCKED} (rate ${blockRate}) |`);
+    Q.push(`| **publishable (ACCEPT + REPAIRED)** | **${(counts.ACCEPT || 0) + (counts.REPAIRED || 0)} / 36** |`);
+    Q.push(`| rewrite (repair attempted) rate | ${repairRate} |`);
+    Q.push(`| latency total-draft p50 (delivered) | ${med(lat("totalDraft"))}ms |`);
+    Q.push(`| latency generation p50 | ${med(lat("generation"))}ms |`);
+    Q.push(`| failure classes | ${failureClassesOf(qual)} |`);
+    Q.push("");
+    Q.push(
+      `**Do NOT read this as quality-equivalence to Gemini.** Publishable-count parity (or lack of it) is a ` +
+        `pipeline verdict, not a reader verdict: only the blind human comparison below can speak to whether a ` +
+        `reader would actually publish these drafts. No provider-order change follows from this table alone. ` +
+        `\`LLM_PROVIDER_ORDER\` is unchanged (\`gemini,groq,mistral\`).`,
+    );
+    Q.push("");
+  }
+  Q.push(`### Blind human comparison vs Gemini (pending)`);
+  Q.push("");
+  if (key) {
+    const keyIds = key.cases.map((c) => c.id);
+    const countsA = key.cases.filter((c) => c.A === "gemini").length;
+    Q.push(
+      `Prepared ${key.cases.length}-case blind set (seed ${key.seed}, generated ${key.generatedAt}): ` +
+        `\`${keyIds.join(", ")}\`. Labels randomized per case; provider identity lives ONLY in ` +
+        `\`eval/provider-bench/blind-ministral-key.json\` and never in the review file. ` +
+        `Gemini shown as A in ${countsA}/${key.cases.length} cases (position counterbalanced).`,
+    );
+    Q.push("");
+    Q.push(`- Set: \`eval/provider-bench/blind-ministral-review.md\``);
+    Q.push(`- Key (keep sealed until judging is done): \`eval/provider-bench/blind-ministral-key.json\``);
+    Q.push(
+      `- Verdicts: \`eval/provider-bench/blind-ministral-verdicts.json\` ` +
+        (verdictsExist ? `(present — score and report)` : `**(absent — human review still pending)**`),
+    );
+    Q.push(`- Review file present: ${fs.existsSync(setPath) ? "yes" : "no"}`);
+    Q.push("");
+    if (!verdictsExist) {
+      Q.push(
+        `**Awaiting human review.** Judge each case on: publishable / persona / angle / specific / value / ` +
+          `human-feel / overall (A/B/tie), exactly as in section 7. After recording verdicts, the report must ` +
+          `state: human preferences, publishability per provider, provider failure rate, repair and block ` +
+          `rates, latency, and whether the result justifies a tertiary-fallback configuration. Until then, ` +
+          `no tertiary-fallback configuration is justified and none is applied.`,
+      );
+      Q.push("");
+      Q.push(
+        `If the model receives approval, the configuration change must be explicit and consistent across ` +
+          `local and deployed environments (set \`MISTRAL_MODEL=ministral-14b-latest\` in \`.env.local\` AND in ` +
+          `the deployment's env), followed by a forced-fallback test — never a silent edit of unrelated variables.`,
+      );
+    }
+  } else {
+    Q.push(`_No blind ministral key found — the comparison set is not prepared._`);
+  }
+  Q.push("");
+  out.push(...Q);
+}
+
+function failureClassesOf(run: RunFile): string {
+  const acc: Record<string, number> = {};
+  for (const r of run.cases) {
+    if (!r.ok) acc[r.errorClass || "unknown"] = (acc[r.errorClass || "unknown"] || 0) + 1;
+  }
+  const entries = Object.entries(acc);
+  return entries.length ? entries.map(([k, v]) => `${k} x${v}`).join(", ") : "—";
+}
+
 const report = out.join("\n") + "\n";
 fs.mkdirSync(DIR, { recursive: true });
 fs.writeFileSync(path.join(DIR, "provider-bench-report.md"), report, "utf-8");
+
+/* Machine-readable final-verdict tallies (V2.1 P0): one entry per enriched
+   run/fallback file, reconciled the same way as section 12. */
+function fvTally(
+  cases: Array<{ ok?: boolean; finalVerdict?: string; finalValidation?: { verdict?: string } }>,
+): Record<string, number> {
+  const t: Record<string, number> = { ACCEPT: 0, REPAIRED: 0, BLOCKED: 0, PROVIDER_FAILURE: 0 };
+  for (const r of cases) {
+    const v = r.finalVerdict || r.finalValidation?.verdict || (r.ok ? "ACCEPT" : "PROVIDER_FAILURE");
+    if (v in t) t[v]++;
+  }
+  return t;
+}
+const finalValidationSummary: Record<string, unknown> = {};
+for (const [name, run] of runs) {
+  const t = fvTally(run.cases);
+  finalValidationSummary[name] = {
+    file: `${name}.json`,
+    model: run.model,
+    ...t,
+    publishable: t.ACCEPT + t.REPAIRED,
+    reconciled: t.ACCEPT + t.REPAIRED + t.BLOCKED === run.cases.filter((r) => r.ok).length,
+  };
+}
+for (const s of supplementaryRuns) {
+  if (!s.run) continue;
+  const t = fvTally(s.run.cases);
+  finalValidationSummary[s.file] = {
+    file: `${s.file}.json`,
+    model: s.run.model,
+    ...t,
+    publishable: t.ACCEPT + t.REPAIRED,
+    reconciled: t.ACCEPT + t.REPAIRED + t.BLOCKED === s.run.cases.filter((r) => r.ok).length,
+  };
+}
+{
+  const qp = path.join(DIR, "ministral-14b-qual.json");
+  if (fs.existsSync(qp)) {
+    const q = JSON.parse(fs.readFileSync(qp, "utf-8")) as RunFile;
+    const t = fvTally(q.cases);
+    finalValidationSummary["ministral-14b-qual"] = {
+      file: "ministral-14b-qual.json",
+      model: q.model,
+      ...t,
+      publishable: t.ACCEPT + t.REPAIRED,
+      reconciled: t.ACCEPT + t.REPAIRED + t.BLOCKED === q.cases.filter((r) => r.ok).length,
+    };
+  }
+}
 fs.writeFileSync(
   path.join(DIR, "provider-bench-summary.json"),
   JSON.stringify(
@@ -1430,6 +1743,7 @@ fs.writeFileSync(
       fallback: fallbackSummary,
       verdicts,
       blindCases: blindTriples.length,
+      finalValidation: finalValidationSummary,
     },
     null,
     2,

@@ -13,6 +13,7 @@ import {
   type LLMFailureClass,
   type LLMProviderName,
 } from "@/lib/llm/providers";
+import type { AttemptTelemetry } from "@/lib/llm/failoverTypes";
 
 export interface OpenAICompatibleRequest {
   provider: LLMProviderName;
@@ -26,6 +27,8 @@ export interface OpenAICompatibleRequest {
   apiKey: string;
   timeoutMs: number;
   fetchFn: typeof fetch;
+  /** Receives transport timing (headers/body split) on success AND failure. */
+  onTelemetry?: (t: AttemptTelemetry) => void;
 }
 
 interface ProviderErrorPayload {
@@ -43,6 +46,24 @@ interface ChatCompletionResponse extends ProviderErrorPayload {
     };
     finish_reason?: string;
   }>;
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+  };
+}
+
+/** Secret-free rate-limit headers, when the provider sends any. */
+function readRateLimitHeaders(headers: Headers): AttemptTelemetry["rateLimit"] {
+  const pick = (k: string): string | undefined => headers.get(k) ?? undefined;
+  const out = {
+    limitTokens: pick("x-ratelimit-limit-tokens"),
+    remainingTokens: pick("x-ratelimit-remaining-tokens"),
+    resetTokens: pick("x-ratelimit-reset-tokens"),
+    limitRequests: pick("x-ratelimit-limit-requests"),
+    remainingRequests: pick("x-ratelimit-remaining-requests"),
+  };
+  return Object.values(out).some((v) => v !== undefined) ? out : undefined;
 }
 
 /** Provider-dialect hook: map (status, message, code) to a failure class. */
@@ -147,6 +168,7 @@ export async function attemptChatCompletion(
     apiKey,
     timeoutMs,
     fetchFn,
+    onTelemetry,
   } = request;
 
   if (!model.trim()) {
@@ -171,6 +193,7 @@ export async function attemptChatCompletion(
   };
 
   let response: Response;
+  const startedAt = Date.now();
   try {
     response = await fetchFn(`${baseUrl.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
@@ -182,8 +205,10 @@ export async function attemptChatCompletion(
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
+    onTelemetry?.({ headersMs: Date.now() - startedAt });
     throw toTransportError(provider, error);
   }
+  const headersMs = Date.now() - startedAt;
 
   if (!response.ok) {
     const raw = await response.text().catch(() => "");
@@ -195,25 +220,42 @@ export async function attemptChatCompletion(
     }
     const message = payload.error?.message || `Provider HTTP ${response.status}`;
     const code = payload.error?.code ?? payload.error?.type;
+    const rateLimit = readRateLimitHeaders(response.headers);
+    onTelemetry?.({ headersMs, rateLimit });
     throw new ProviderAttemptError(provider, message, {
       failureClass: classify(response.status, message, code),
       httpStatus: response.status,
       apiCode: code,
       providerMessage: message,
       retryAfterSec: parseRetryAfter(response.headers.get("retry-after")),
+      rateLimit,
     });
   }
 
   let data: ChatCompletionResponse;
+  const bodyStart = Date.now();
   try {
     data = (await response.json()) as ChatCompletionResponse;
   } catch (error) {
+    onTelemetry?.({ headersMs, bodyMs: Date.now() - bodyStart });
     throw new ProviderAttemptError(provider, "Provider returned an unreadable response.", {
       failureClass: "SERVER_ERROR",
       httpStatus: 502,
       cause: error,
     });
   }
+  onTelemetry?.({
+    headersMs,
+    bodyMs: Date.now() - bodyStart,
+    usage: data.usage
+      ? {
+          promptTokens: data.usage.prompt_tokens,
+          completionTokens: data.usage.completion_tokens,
+          totalTokens: data.usage.total_tokens,
+        }
+      : undefined,
+    rateLimit: readRateLimitHeaders(response.headers),
+  });
 
   if (data.error) {
     const message = data.error.message || "Provider returned an error payload.";

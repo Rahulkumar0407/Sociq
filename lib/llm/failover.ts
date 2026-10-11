@@ -28,13 +28,14 @@ import {
   LLMModelUnavailableError,
   LLMServiceUnavailableError,
 } from "@/lib/llm/errors";
-import type { LLMGenerateResult, ProviderTraceEntry } from "@/lib/llm/failoverTypes";
+import type { LLMGenerateResult, ProviderTraceEntry, AttemptTelemetry } from "@/lib/llm/failoverTypes";
 import {
   allowsSingleRetry,
   ALL_PROVIDERS as ALL_PROVIDERS_NAMES,
   getLLMDisabledProviders,
   getLLMProviderOrder,
   getLLMTimeoutMs,
+  getLLMMaxInflight,
   getOpenCircuit,
   getProviderApiKey,
   isFailoverEligible,
@@ -85,16 +86,65 @@ function logAttempt(
   error: ProviderAttemptError,
   attempt: number,
   operation: string,
+  telemetry?: AttemptTelemetry,
 ): void {
   const status = error.httpStatus !== undefined ? ` status=${error.httpStatus}` : "";
+  const rateLimit = error.rateLimit ?? telemetry?.rateLimit;
+  const quota =
+    rateLimit && (rateLimit.remainingTokens !== undefined || rateLimit.limitTokens !== undefined)
+      ? ` quota=tokens:${rateLimit.remainingTokens ?? "?"}/${rateLimit.limitTokens ?? "?"}`
+      : "";
+  const usage =
+    telemetry?.usage && telemetry.usage.totalTokens !== undefined
+      ? ` tokens=${telemetry.usage.totalTokens}`
+      : "";
   // Server-side only. errorCode is normalized; providerMessage is truncated
   // provider body text. Key material never reaches this line by construction
   // (adapters never copy headers/URLs into errors).
   console.error(
     `[llm] provider=${provider} model=${model} op=${operation} ` +
-      `attempt=${attempt} ${error.errorCode}${status}` +
+      `attempt=${attempt} ${error.errorCode}${status}${quota}${usage}` +
       (error.providerMessage ? ` detail=${error.providerMessage.slice(0, 160)}` : ""),
   );
+}
+
+/**
+ * Per-process in-flight limiter (P1-6). Normal traffic (<= max concurrent
+ * generations) passes untouched; a burst queues FIFO behind it instead of
+ * stampeding a per-minute token budget into a cascade of 429s. Module
+ * state = this process only; no global protection is claimed.
+ */
+let inflightGenerations = 0;
+const inflightWaiters: Array<() => void> = [];
+
+async function acquireGenerationSlot(): Promise<void> {
+  const max = getLLMMaxInflight();
+  if (max > 0 && inflightGenerations >= max) {
+    await new Promise<void>((resolve) => {
+      inflightWaiters.push(resolve);
+    });
+    return; // slot ownership transferred by the releaser
+  }
+  inflightGenerations += 1;
+}
+
+function releaseGenerationSlot(): void {
+  const next = inflightWaiters.shift();
+  if (next) {
+    next();
+    return;
+  }
+  inflightGenerations = Math.max(0, inflightGenerations - 1);
+}
+
+/** Defined-valued telemetry fields only (keeps trace entries clean). */
+function telemetryFields(tele: AttemptTelemetry): Partial<ProviderTraceEntry> {
+  const out: Partial<ProviderTraceEntry> = {};
+  if (tele.headersMs !== undefined) out.headersMs = tele.headersMs;
+  if (tele.bodyMs !== undefined) out.bodyMs = tele.bodyMs;
+  if (tele.usage !== undefined) out.usage = tele.usage;
+  if (tele.rateLimit !== undefined) out.rateLimit = tele.rateLimit;
+  return out;
 }
 
 async function runAttempt(
@@ -105,6 +155,8 @@ async function runAttempt(
       model: string;
       apiKey: string;
       timeoutMs: number;
+      /** Mutated by the adapter with transport timing/usage/rate-limit data. */
+      telemetry: AttemptTelemetry;
     },
 ): Promise<string> {
   const base = {
@@ -117,6 +169,9 @@ async function runAttempt(
     apiKey: opts.apiKey,
     timeoutMs: opts.timeoutMs,
     fetchFn: opts.fetchFn ?? fetch,
+    onTelemetry: (t: AttemptTelemetry) => {
+      Object.assign(opts.telemetry, t);
+    },
   };
   switch (provider) {
     case "gemini":
@@ -177,6 +232,12 @@ export async function generateStructured(
   let fallbackFrom: LLMProviderName | null = null;
   let fallbackReason: LLMFailureClass | null = null;
 
+  // Burst guard (P1-6): one in-flight slot for the whole provider walk.
+  // Released on every exit path via the finally at the end of this function.
+  const queueStart = Date.now();
+  await acquireGenerationSlot();
+  const queuedMs = Date.now() - queueStart;
+  try {
   for (const provider of order) {
     const model = resolveProviderModel(provider);
     if (disabled.has(provider)) {
@@ -226,6 +287,7 @@ export async function generateStructured(
       totalAttempts += 1;
       const attemptNo = totalAttempts;
       const attemptStarted = Date.now();
+      const telemetry: AttemptTelemetry = {};
       try {
         const text = await runAttempt(provider, {
           systemPrompt: options.systemPrompt,
@@ -237,6 +299,7 @@ export async function generateStructured(
           apiKey,
           timeoutMs,
           fetchFn: options.fetchFn,
+          telemetry,
         });
 
         // Structured-output parity (§9): never trust without validation.
@@ -259,7 +322,7 @@ export async function generateStructured(
         }
 
         const latencyMs = Date.now() - attemptStarted;
-        trace.push({ provider, model, attempt: attemptNo, latencyMs, outcome: "success" });
+        trace.push({ provider, model, attempt: attemptNo, latencyMs, outcome: "success", ...telemetryFields(telemetry) });
         const fallbackUsed = fallbackFrom !== null;
         return {
           text,
@@ -271,6 +334,7 @@ export async function generateStructured(
           ...(fallbackUsed && fallbackFrom ? { fallbackFrom } : {}),
           ...(fallbackUsed && fallbackReason ? { fallbackReason } : {}),
           providerTrace: trace,
+          queuedMs,
         };
       } catch (error) {
         const attemptError =
@@ -280,8 +344,15 @@ export async function generateStructured(
                 failureClass: "UNKNOWN",
                 cause: error,
               });
+        // Transport timing observed even on failure (a header-timeout still
+        // reports how long headers were awaited); error-carried rate-limit
+        // headers win when the telemetry tap did not see the response.
+        const observed: AttemptTelemetry = { ...telemetry };
+        if (!observed.rateLimit && attemptError.rateLimit) {
+          observed.rateLimit = attemptError.rateLimit;
+        }
         const latencyMs = Date.now() - attemptStarted;
-        logAttempt(provider, model, attemptError, attemptNo, operation);
+        logAttempt(provider, model, attemptError, attemptNo, operation, observed);
 
         // BAD_REQUEST surfaces immediately: same prompt, same schema, same
         // bug on every provider. Failover would only move the invoice.
@@ -295,6 +366,7 @@ export async function generateStructured(
             errorCode: attemptError.errorCode,
             failureClass: "BAD_REQUEST",
             httpStatus: attemptError.httpStatus,
+            ...telemetryFields(observed),
           });
           throw new LLMInvalidRequestError(
             "The generation request was rejected. Check the server-side prompt and model configuration.",
@@ -320,6 +392,7 @@ export async function generateStructured(
             errorCode: attemptError.errorCode,
             failureClass: "AUTH",
             httpStatus: attemptError.httpStatus,
+            ...telemetryFields(observed),
           };
           trace.push(entry);
           authFailures.push(entry);
@@ -343,6 +416,7 @@ export async function generateStructured(
             errorCode: attemptError.errorCode,
             failureClass: attemptError.failureClass,
             httpStatus: attemptError.httpStatus,
+            ...telemetryFields(observed),
           });
           throw new LLMServiceUnavailableError(
             `LLM request failed (${attemptError.errorCode}).`,
@@ -363,6 +437,7 @@ export async function generateStructured(
             failureClass: attemptError.failureClass,
             httpStatus: attemptError.httpStatus,
             retryAfterSec: attemptError.retryAfterSec,
+            ...telemetryFields(observed),
             reason: "transient: one retry before handoff",
           });
           const nap = retryNapMs();
@@ -394,6 +469,7 @@ export async function generateStructured(
           httpStatus: attemptError.httpStatus,
           retryAfterSec: attemptError.retryAfterSec,
           cooldownUntilMs: circuit?.retryAtMs,
+          ...telemetryFields(observed),
           reason: "handing off to next provider",
         });
         break; // next provider
@@ -436,6 +512,9 @@ export async function generateStructured(
     trace,
     { errorCode: "LLM_SERVICE_UNAVAILABLE" },
   );
+  } finally {
+    releaseGenerationSlot();
+  }
 }
 
 export { DEFAULT_MAX_TOKENS };

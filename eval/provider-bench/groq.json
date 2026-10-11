@@ -13,7 +13,16 @@
     "failed": 3,
     "contaminated": 0,
     "rewrites": 9,
-    "wallMs": 1258421
+    "wallMs": 1258421,
+    "finalVerdicts": {
+      "ACCEPT": 7,
+      "REPAIRED": 6,
+      "BLOCKED": 20,
+      "PROVIDER_FAILURE": 3
+    },
+    "publishable": 13,
+    "reconciled": true,
+    "finalValidationBackfilledAt": "2026-10-10T11:33:52.586Z"
   },
   "rewriteByCategory": {
     "genericness": 0,
@@ -144,6 +153,40 @@
           "lastLine": "#LLM #Inference #AIInfra"
         },
         "firstLine": "2.1× throughput on a 70B model—without sacrificing latency."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "filler-cta"
+        ],
+        "finalBlockingCodes": [
+          "filler-cta"
+        ],
+        "finalInitialCodes": [
+          "absolute-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 881,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.542Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "absolute-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -260,6 +303,36 @@
           "lastLine": "#MLEngineering #OfflineEvaluation"
         },
         "firstLine": "When offline wins start holding up in 91% of 5% canary rolls, the metric landscape shifts."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "fabricated-url"
+        ],
+        "finalBlockingCodes": [
+          "fabricated-url"
+        ],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 595,
+        "urlOutcome": "blocked:fabricated-url",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.544Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -378,6 +451,33 @@
           "lastLine": "#DevOps #Security #SRE"
         },
         "firstLine": "Our build pipeline stalled because an automation agent deleted 12 GB of staging uploads. 🛠️"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 578,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.546Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -498,6 +598,33 @@
           "lastLine": "#LLM #PromptEngineering #Frontend"
         },
         "firstLine": "A 60 k‑token prompt can shave up to 41 % off an LLM’s instruction fidelity."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 756,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.548Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -617,6 +744,33 @@
           "lastLine": "#backend #AIinfra #migration"
         },
         "firstLine": "When a migration locked our `users` table for 20 minutes, we learned that \"no rollback\" isn’t an option."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 739,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.549Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -765,6 +919,47 @@
           "lastLine": "#CodeReview #FrontendEngineering #Productivity"
         },
         "firstLine": "1.8 h median review time – here's how we got there."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "FAIL",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "unverified-number",
+          "unsupported-claim"
+        ],
+        "finalBlockingCodes": [
+          "unverified-number",
+          "unsupported-claim"
+        ],
+        "finalInitialCodes": [
+          "unverified-number",
+          "unsupported-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 914,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "blocked:unsupported-claim",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.551Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "unverified-number",
+          "unsupported-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "unverified-number",
+          "unsupported-claim"
+        ]
       }
     },
     {
@@ -909,6 +1104,33 @@
           "lastLine": "#ProductManagement #CrossFunctional #IncidentLearning"
         },
         "firstLine": "When a “learning review” jumped from 5 to 17 participants, the payoff was clear."
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 1068,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.553Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1052,6 +1274,33 @@
           "lastLine": "#git #debugging #devtips"
         },
         "firstLine": "I spent a week chasing a CSS regression—until git bisect cut the hunt to six steps."
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 707,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.554Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1195,6 +1444,33 @@
           "lastLine": "#CLI #DevTools #Performance"
         },
         "firstLine": "120 ms cold start – down from 840 ms."
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 600,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.555Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1232,7 +1508,28 @@
         }
       ],
       "promptSha": "a07fb9a8046ac6a2",
-      "promptChars": 7976
+      "promptChars": 7976,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.555Z"
+      }
     },
     {
       "id": "dx-flag-cleanup",
@@ -1350,6 +1647,33 @@
           "lastLine": "#FeatureFlags #BackendPerformance #AIInfra"
         },
         "firstLine": "We deleted 214 stale feature flags and saw triage time drop 22%."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 699,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.555Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1468,6 +1792,38 @@
           "lastLine": "#MachineLearning #MLOps #DataScience"
         },
         "firstLine": "If you think a notebook can replace a pipeline, the last three failures should make you think twice."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "leaked-provenance-label",
+          "fabricated-url"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label",
+          "fabricated-url"
+        ],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 781,
+        "urlOutcome": "blocked:fabricated-url",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.556Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1587,6 +1943,36 @@
           "lastLine": "#PricingStrategy #SaaS #Growth"
         },
         "firstLine": "A 1.3‑point jump in conversion came from a single pricing tweak. 📈"
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "filler-cta"
+        ],
+        "finalBlockingCodes": [
+          "filler-cta"
+        ],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 634,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.557Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1704,6 +2090,33 @@
           "lastLine": "#ProductDiscovery #Roadmapping"
         },
         "firstLine": "I’m Lena, a product manager — and here’s what happened when we let fifteen real users shape our roadmap."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 692,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.558Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1825,6 +2238,41 @@
           "lastLine": "#softwareengineering #onboarding #mentorship"
         },
         "firstLine": "When our first intern asked 23 questions in two weeks, we learned something crucial about onboarding."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "hashtag-only-ending",
+          "leaked-provenance-label"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label"
+        ],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 684,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.559Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1942,6 +2390,36 @@
           "lastLine": "#AIInfrastructure #CostEngineering"
         },
         "firstLine": "We slashed our monthly infra spend from $8,400 to $5,200—a 38% drop—while keeping p99 latency within 2% of baseline."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "leaked-provenance-label"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label"
+        ],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 552,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.560Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2086,6 +2564,38 @@
           "lastLine": "#ProductManagement #UserOnboarding #Growth"
         },
         "firstLine": "We lifted onboarding completion from 31% to 57% by cutting the profile form out of week 1."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "leaked-provenance-label",
+          "filler-cta"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label",
+          "filler-cta"
+        ],
+        "finalInitialCodes": [],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 719,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.561Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2123,7 +2633,28 @@
         }
       ],
       "promptSha": "64708771f75ae0e5",
-      "promptChars": 7956
+      "promptChars": 7956,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.561Z"
+      }
     },
     {
       "id": "pr-metric-move",
@@ -2242,6 +2773,40 @@
           "lastLine": "#MachineLearning #Metrics #Experimentation"
         },
         "firstLine": "A North Star that no one can move is a compass without a needle."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "fabricated-url"
+        ],
+        "finalBlockingCodes": [
+          "fabricated-url"
+        ],
+        "finalInitialCodes": [
+          "absolute-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 739,
+        "urlOutcome": "blocked:fabricated-url",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.564Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "absolute-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2358,6 +2923,33 @@
           "lastLine": "#ProductManagement #EngineeringLeadership #StartupOps"
         },
         "firstLine": "When 30 % of our support tickets came from a feature used by just 4 % of customers, we chose to kill it. ⚙️"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 380,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.565Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2476,6 +3068,33 @@
           "lastLine": "#MLResearch #Reproducibility #ExperimentDesign"
         },
         "firstLine": "Six engineer‑weeks, five papers, two reproducible results."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 695,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.566Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2618,6 +3237,33 @@
           "lastLine": "#LLM #BenchmarkLeak #AIInfra"
         },
         "firstLine": "23% of a popular LLM benchmark shows up verbatim in the public corpora used for pre‑training."
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 774,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.567Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2763,6 +3409,46 @@
           "lastLine": "#Learning #StudentSuccess #CodingEducation"
         },
         "firstLine": "68% of students remembered a module after 30 days when they used spaced repetition—versus just 41% with cramming."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "leaked-provenance-label",
+          "filler-cta",
+          "unsupported-claim"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label",
+          "filler-cta",
+          "unsupported-claim"
+        ],
+        "finalInitialCodes": [
+          "unsupported-claim"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 905,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "blocked:unsupported-claim",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.569Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "unsupported-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "unsupported-claim"
+        ]
       }
     },
     {
@@ -2904,6 +3590,31 @@
           "lastLine": "My read: start by scheduling a 15‑minute interview slot for a representative sample alongside your next survey rollout."
         },
         "firstLine": "A survey that only power users answered tells you nothing about the rest."
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 635,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.570Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3024,6 +3735,41 @@
           "lastLine": "#debugging #codingeducation #juniordevs"
         },
         "firstLine": "When fresh grads first opened a new IDE, the screen filled with red error messages and they froze."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "hashtag-only-ending",
+          "fabricated-url"
+        ],
+        "finalBlockingCodes": [
+          "fabricated-url"
+        ],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 820,
+        "urlOutcome": "blocked:fabricated-url",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.571Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3173,6 +3919,50 @@
           "lastLine": "#frontend #docs #react"
         },
         "firstLine": "Cut your docs onboarding from 47 minutes to 19 minutes—here's how to replicate it this week."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "FAIL",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "hashtag-only-ending",
+          "unverified-number",
+          "unsupported-claim"
+        ],
+        "finalBlockingCodes": [
+          "unverified-number",
+          "unsupported-claim"
+        ],
+        "finalInitialCodes": [
+          "broken-markdown",
+          "unverified-number",
+          "unsupported-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 774,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "blocked:unsupported-claim",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.572Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "broken-markdown",
+          "unverified-number",
+          "unsupported-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "unverified-number",
+          "unsupported-claim"
+        ]
       }
     },
     {
@@ -3315,6 +4105,31 @@
           "lastLine": "Embedding this lightweight routine respects our discovery, onboarding, and delivery workload while, in my view, improvin"
         },
         "firstLine": "A quick chat won’t keep a mentorship alive when calendars are packed."
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 872,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.573Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3434,6 +4249,38 @@
           "lastLine": "#MLMetrics #Evaluation #DataScience"
         },
         "firstLine": "The 20‑anchor calibration playbook is more myth than method."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "leaked-provenance-label",
+          "fabricated-url"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label",
+          "fabricated-url"
+        ],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 808,
+        "urlOutcome": "blocked:fabricated-url",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.575Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3553,6 +4400,42 @@
           "lastLine": "#FrontendEngineering #Productivity #React"
         },
         "firstLine": "When eight engineers switched to two uninterrupted 90‑minute windows each day, daily merged PRs jumped from ~3 to ~7—a 2"
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "unsupported-claim"
+        ],
+        "finalBlockingCodes": [
+          "unsupported-claim"
+        ],
+        "finalInitialCodes": [
+          "unsupported-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 604,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "blocked:unsupported-claim",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.576Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "unsupported-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "unsupported-claim"
+        ]
       }
     },
     {
@@ -3675,6 +4558,46 @@
           "lastLine": "#EngineeringLeadership #MeetingEfficiency"
         },
         "firstLine": "Our recurring meetings collapsed from 11 h to 4 h weekly after a focused audit."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "leaked-provenance-label",
+          "fabricated-url",
+          "unsupported-claim"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label",
+          "fabricated-url",
+          "unsupported-claim"
+        ],
+        "finalInitialCodes": [
+          "unsupported-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 649,
+        "urlOutcome": "blocked:fabricated-url",
+        "unsupportedOutcome": "blocked:unsupported-claim",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.580Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "unsupported-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "unsupported-claim"
+        ]
       }
     },
     {
@@ -3795,6 +4718,45 @@
           "lastLine": "#StudyTips #StudentSuccess #CSLearning"
         },
         "firstLine": "Students who rewrote their notes as questions reopened them 3× more often than verbatim copies—a semester‑long trial sho"
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "hashtag-only-ending",
+          "filler-cta",
+          "unsupported-claim"
+        ],
+        "finalBlockingCodes": [
+          "filler-cta",
+          "unsupported-claim"
+        ],
+        "finalInitialCodes": [
+          "unsupported-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 738,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "blocked:unsupported-claim",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.581Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "unsupported-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "unsupported-claim"
+        ]
       }
     },
     {
@@ -3915,6 +4877,42 @@
           "lastLine": "#AIInfra #Alerting #BackendEngineering"
         },
         "firstLine": "We cut incident pages from nine to two per week by swapping 41 threshold alerts for symptom‑focused alerts."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "unsupported-claim"
+        ],
+        "finalBlockingCodes": [
+          "unsupported-claim"
+        ],
+        "finalInitialCodes": [
+          "unsupported-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 667,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "blocked:unsupported-claim",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.582Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "unsupported-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "unsupported-claim"
+        ]
       }
     },
     {
@@ -4063,6 +5061,44 @@
           "lastLine": "#ProductManagement #DataCompliance #CrossFunctional"
         },
         "firstLine": "The 72‑day data‑map deadline isn’t a paperwork sprint, it’s a product problem."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "leaked-provenance-label",
+          "unsupported-claim"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label",
+          "unsupported-claim"
+        ],
+        "finalInitialCodes": [
+          "unsupported-claim"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 965,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "blocked:unsupported-claim",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.584Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "unsupported-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "unsupported-claim"
+        ]
       }
     },
     {
@@ -4180,6 +5216,36 @@
           "lastLine": "#OpenSource #Leadership"
         },
         "firstLine": "The six‑day fork isn’t the win most think it is. 🚀"
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "leaked-provenance-label"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label"
+        ],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 570,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.585Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -4298,6 +5364,36 @@
           "lastLine": "#HiringData #MLMetrics #DataScience"
         },
         "firstLine": "Infra roles are up 24 % YoY while generalist postings fell 11 % – yet the industry narrative still glorifies the jack‑of"
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "hashtag-only-ending",
+          "leaked-provenance-label"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label"
+        ],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 812,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.586Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -4335,7 +5431,28 @@
         }
       ],
       "promptSha": "f1bcbf2656fc4df0",
-      "promptChars": 7903
+      "promptChars": 7903,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.586Z"
+      }
     }
   ],
   "voice": [

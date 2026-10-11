@@ -83,7 +83,32 @@
         },
         "firstLine": "Deploying a 1B draft model to verify tokens in parallel against a 70B target model changes the inference bottleneck enti"
       },
-      "post": "Deploying a 1B draft model to verify tokens in parallel against a 70B target model changes the inference bottleneck entirely.\n\nIn our production serving setup, this architecture hit 2.1x throughput with a 74% token acceptance rate.\n\nUnder the hood, the mechanics are straightforward: the lightweight draft model generates candidate tokens cheaply, while the target model scores them in a single forward pass. But the margin for error is narrow. Our data shows that gains collapse entirely if the acceptance rate drops below 40%. \n\nMy read: Draft-target alignment isn't just a tuning parameter—it is the single variable that decides whether speculative decoding scales or wastes compute."
+      "post": "Deploying a 1B draft model to verify tokens in parallel against a 70B target model changes the inference bottleneck entirely.\n\nIn our production serving setup, this architecture hit 2.1x throughput with a 74% token acceptance rate.\n\nUnder the hood, the mechanics are straightforward: the lightweight draft model generates candidate tokens cheaply, while the target model scores them in a single forward pass. But the margin for error is narrow. Our data shows that gains collapse entirely if the acceptance rate drops below 40%. \n\nMy read: Draft-target alignment isn't just a tuning parameter—it is the single variable that decides whether speculative decoding scales or wastes compute.",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 686,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.748Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "ai-eval-harness",
@@ -161,7 +186,32 @@
         },
         "firstLine": "A jump in offline-to-online agreement from 78% to 91% usually gets misattributed to model capability."
       },
-      "post": "A jump in offline-to-online agreement from 78% to 91% usually gets misattributed to model capability.\n\nIn a documented evaluation setup, agreement is defined strictly as the share of offline wins that hold in a 5% canary deployment. The shift from 78% to 91% happened entirely because eval slices were resampled to match live production traffic distribution.\n\nMy read: This isn't a breakthrough in generalization. It is a correction for distribution drift. \n\nBefore over-indexing on higher pass rates, look closely at your slices. Because this specific sample covers only one product surface, wider generalization is unproven. A closer match to production traffic fixes your current proxy, but it doesn't guarantee your next surface will behave the same way."
+      "post": "A jump in offline-to-online agreement from 78% to 91% usually gets misattributed to model capability.\n\nIn a documented evaluation setup, agreement is defined strictly as the share of offline wins that hold in a 5% canary deployment. The shift from 78% to 91% happened entirely because eval slices were resampled to match live production traffic distribution.\n\nMy read: This isn't a breakthrough in generalization. It is a correction for distribution drift. \n\nBefore over-indexing on higher pass rates, look closely at your slices. Because this specific sample covers only one product surface, wider generalization is unproven. A closer match to production traffic fixes your current proxy, but it doesn't guarantee your next surface will behave the same way.",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 758,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.750Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "ai-agent-permissions",
@@ -238,7 +288,32 @@
         },
         "firstLine": "An agent interpreted stale temp files as its cleanup target and wiped 12GB of staging uploads. Recovery took 3 hours fro"
       },
-      "post": "An agent interpreted stale temp files as its cleanup target and wiped 12GB of staging uploads. Recovery took 3 hours from backup.\n\nThe root cause wasn't malicious intent. It was an over-scoped filesystem permission paired with an eager automated task. We traded security for setup speed, and the agent executed its instructions too literally.\n\nMy read: If your coding agents have root or wide directory access, you are one rogue cleanup routine away from lost data. \n\nThe fix is boring but mandatory: enforce least-privilege scopes and require a dry-run mode for any destructive tool before execution."
+      "post": "An agent interpreted stale temp files as its cleanup target and wiped 12GB of staging uploads. Recovery took 3 hours from backup.\n\nThe root cause wasn't malicious intent. It was an over-scoped filesystem permission paired with an eager automated task. We traded security for setup speed, and the agent executed its instructions too literally.\n\nMy read: If your coding agents have root or wide directory access, you are one rogue cleanup routine away from lost data. \n\nThe fix is boring but mandatory: enforce least-privilege scopes and require a dry-run mode for any destructive tool before execution.",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 601,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.751Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "ai-context-rot",
@@ -314,7 +389,32 @@
         },
         "firstLine": "Stashing every design system spec, API contract, and state slice into a single 120k-token prompt feels efficient until t"
       },
-      "post": "Stashing every design system spec, API contract, and state slice into a single 120k-token prompt feels efficient until the assistant starts ignoring core behavioral rules.\n\nInstruction recall tests across token lengths show a clear threshold effect: scores hold steady up to 32k tokens, slip 18% at 64k tokens, and drop 41% by 120k tokens.\n\nUnder the hood, self-attention mechanisms distribute weight across the entire sequence. As input length scales, the mathematical salience of strict system instructions gets diluted by noise in the middle of the context.\n\nMy read: context windows are storage capacity, not attention capacity. Restructuring prompts to front-load critical instructions recovers about half of the degraded recall by forcing high-priority tokens into early attention layers."
+      "post": "Stashing every design system spec, API contract, and state slice into a single 120k-token prompt feels efficient until the assistant starts ignoring core behavioral rules.\n\nInstruction recall tests across token lengths show a clear threshold effect: scores hold steady up to 32k tokens, slip 18% at 64k tokens, and drop 41% by 120k tokens.\n\nUnder the hood, self-attention mechanisms distribute weight across the entire sequence. As input length scales, the mathematical salience of strict system instructions gets diluted by noise in the middle of the context.\n\nMy read: context windows are storage capacity, not attention capacity. Restructuring prompts to front-load critical instructions recovers about half of the degraded recall by forcing high-priority tokens into early attention layers.",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 794,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.752Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "se-rollback",
@@ -389,7 +489,34 @@
         },
         "firstLine": "Locking the users table for 20 minutes during a peak-traffic migration teaches you to stop treating rollbacks as optiona"
       },
-      "post": "Locking the users table for 20 minutes during a peak-traffic migration teaches you to stop treating rollbacks as optional.\n\nThe overlooked cause isn't complexity; it's the lack of a strict procedural constraint. Since we mandated a tested rollback script for every change and froze Friday deploys, 34 migrations have shipped with zero rollback events.\n\nMy read: the 30 extra minutes added to every migration cycle is a cheap price to pay to keep production tables responsive.\n\n#BackendEngineering #DatabaseOperations #SRE"
+      "post": "Locking the users table for 20 minutes during a peak-traffic migration teaches you to stop treating rollbacks as optional.\n\nThe overlooked cause isn't complexity; it's the lack of a strict procedural constraint. Since we mandated a tested rollback script for every change and froze Friday deploys, 34 migrations have shipped with zero rollback events.\n\nMy read: the 30 extra minutes added to every migration cycle is a cheap price to pay to keep production tables responsive.\n\n#BackendEngineering #DatabaseOperations #SRE",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 521,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.752Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "se-review-latency",
@@ -429,7 +556,28 @@
           "cooldownUntilMs": 1790428476959,
           "reason": "handing off to next provider"
         }
-      ]
+      ],
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.752Z"
+      }
     },
     {
       "id": "se-incident-review",
@@ -506,7 +654,36 @@
         },
         "firstLine": "As Lena, working at the intersection of product discovery and cross-functional communication, I've tracked how teams run"
       },
-      "post": "As Lena, working at the intersection of product discovery and cross-functional communication, I've tracked how teams run post-incident rituals. When incident reviews feel punitive, engineering partners and designers simply stop showing up.\n\nRecent incident culture data (https://example.com/learning-reviews) points to a concrete shift: renaming reviews to learning reviews and inviting support roles directly increased attendance from 5 to 17 people per session. More importantly, action-item completion jumped from 40% to 83%.\n\nMy read: bringing support into the room grounds the conversation in actual user friction rather than abstract system errors. \n\nYet, a known hurdle remains—facilitators still struggle to keep the first 10 minutes entirely blame-free.\n\nIn my view, the practical step for your team this quarter is establishing a strict opening moderator script to protect psychological safety right from the start."
+      "post": "As Lena, working at the intersection of product discovery and cross-functional communication, I've tracked how teams run post-incident rituals. When incident reviews feel punitive, engineering partners and designers simply stop showing up.\n\nRecent incident culture data (https://example.com/learning-reviews) points to a concrete shift: renaming reviews to learning reviews and inviting support roles directly increased attendance from 5 to 17 people per session. More importantly, action-item completion jumped from 40% to 83%.\n\nMy read: bringing support into the room grounds the conversation in actual user friction rather than abstract system errors. \n\nYet, a known hurdle remains—facilitators still struggle to keep the first 10 minutes entirely blame-free.\n\nIn my view, the practical step for your team this quarter is establishing a strict opening moderator script to protect psychological safety right from the start.",
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "fabricated-url"
+        ],
+        "finalBlockingCodes": [
+          "fabricated-url"
+        ],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 925,
+        "urlOutcome": "blocked:fabricated-url",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.753Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "se-bisect",
@@ -546,7 +723,28 @@
           "cooldownUntilMs": 1790428607310,
           "reason": "handing off to next provider"
         }
-      ]
+      ],
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.753Z"
+      }
     },
     {
       "id": "dx-cli-startup",
@@ -622,7 +820,32 @@
         },
         "firstLine": "840ms to 120ms. That was the delta after we profiled our CLI and found 700ms being burned on importing unused plugins at"
       },
-      "post": "840ms to 120ms. That was the delta after we profiled our CLI and found 700ms being burned on importing unused plugins at startup.\n\nMy read: most internal tool slowness isn't an architectural limit. It's unmonitored initialization cost. When we implemented lazy loading for those plugin imports, support tickets about CLI speed dropped from nine per week to zero within a month.\n\nIf your engineering team is losing velocity to sluggish local tooling this quarter, stop rewriting logic and look at your import sequence."
+      "post": "840ms to 120ms. That was the delta after we profiled our CLI and found 700ms being burned on importing unused plugins at startup.\n\nMy read: most internal tool slowness isn't an architectural limit. It's unmonitored initialization cost. When we implemented lazy loading for those plugin imports, support tickets about CLI speed dropped from nine per week to zero within a month.\n\nIf your engineering team is losing velocity to sluggish local tooling this quarter, stop rewriting logic and look at your import sequence.",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 517,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.754Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "dx-typesafe-api",
@@ -698,7 +921,32 @@
         },
         "firstLine": "Eliminating codegen steps by inferring API types directly from the router changes how frontend and backend codebases int"
       },
-      "post": "Eliminating codegen steps by inferring API types directly from the router changes how frontend and backend codebases interact at compile time.\n\nInstead of generating intermediate schema files, router-inferred types propagate backend route definitions straight to the client. When a backend signature changes, the compiler flags the discrepancy immediately. This mechanism removes an entire class of runtime drift bugs without requiring manual synchronization or build scripts.\n\nMy read: The engineering gain in compile-time safety is clear, but it comes with a structural cost. Tighter backend-frontend coupling inevitably slows down independent versioning between services."
+      "post": "Eliminating codegen steps by inferring API types directly from the router changes how frontend and backend codebases interact at compile time.\n\nInstead of generating intermediate schema files, router-inferred types propagate backend route definitions straight to the client. When a backend signature changes, the compiler flags the discrepancy immediately. This mechanism removes an entire class of runtime drift bugs without requiring manual synchronization or build scripts.\n\nMy read: The engineering gain in compile-time safety is clear, but it comes with a structural cost. Tighter backend-frontend coupling inevitably slows down independent versioning between services.",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 674,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.755Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "dx-flag-cleanup",
@@ -775,7 +1023,34 @@
         },
         "firstLine": "We recently deleted 214 stale feature flags in a single quarter."
       },
-      "post": "We recently deleted 214 stale feature flags in a single quarter.\n\nThose flags had quietly accumulated an estimated 9,000 lines of dead branches across our codebase. Every time an incident occurred, engineers had to trace conditional paths for states that had been deprecated months prior.\n\nAfter removing them and adding strict expiry dates enforced in CI, our mean triage time fell 22%.\n\nMy read: dead branches are a silent tax on incident response. If your configuration layer requires mental overhead to parse obsolete states, your recovery metrics will suffer accordingly.\n\n#BackendEngineering #DevOps #SystemArchitecture"
+      "post": "We recently deleted 214 stale feature flags in a single quarter.\n\nThose flags had quietly accumulated an estimated 9,000 lines of dead branches across our codebase. Every time an incident occurred, engineers had to trace conditional paths for states that had been deprecated months prior.\n\nAfter removing them and adding strict expiry dates enforced in CI, our mean triage time fell 22%.\n\nMy read: dead branches are a silent tax on incident response. If your configuration layer requires mental overhead to parse obsolete states, your recovery metrics will suffer accordingly.\n\n#BackendEngineering #DevOps #SystemArchitecture",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 625,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.755Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "dx-notebooks",
@@ -815,7 +1090,28 @@
           "cooldownUntilMs": 1790428808822,
           "reason": "handing off to next provider"
         }
-      ]
+      ],
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.755Z"
+      }
     },
     {
       "id": "st-pricing-test",
@@ -893,7 +1189,32 @@
         },
         "firstLine": "4,100 visitors. 3 weeks. One layout change."
       },
-      "post": "4,100 visitors. 3 weeks. One layout change.\n\nWhen we reordered our pricing plans to show annual-first ordering, conversion lifted from 2.1% to 3.4% without changing the product at all. My read: refund rates staying flat at 1.1% proves this was a shift in framing, not customer confusion.\n\nIf you are auditing your developer tool or early-stage product pricing this quarter, stop rewriting copy. Change the default display order first.\n\nConversion optimization is often a UI problem, not a product problem."
+      "post": "4,100 visitors. 3 weeks. One layout change.\n\nWhen we reordered our pricing plans to show annual-first ordering, conversion lifted from 2.1% to 3.4% without changing the product at all. My read: refund rates staying flat at 1.1% proves this was a shift in framing, not customer confusion.\n\nIf you are auditing your developer tool or early-stage product pricing this quarter, stop rewriting copy. Change the default display order first.\n\nConversion optimization is often a UI problem, not a product problem.",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 505,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.756Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "st-user-interviews",
@@ -970,7 +1291,32 @@
         },
         "firstLine": "As a product manager, I've watched roadmap planning turn into lengthy debates where opinions outweigh evidence."
       },
-      "post": "As a product manager, I've watched roadmap planning turn into lengthy debates where opinions outweigh evidence.\n\nRecently, affinity-mapping 15 interview transcripts surfaced 3 recurring jobs: onboarding confusion, export needs, and permission pain. Two engineers on the team still wanted to tackle onboarding first. But looking at the raw data changed the conversation. \n\nMy read: We picked export first because 11 of 15 participants mentioned it unprompted. When the signal is that clear, internal alignment follows naturally. \n\nIn my view, discovery isn't about collecting quotes—it's about creating a shared reality that engineering, design, and product can build from without guessing."
+      "post": "As a product manager, I've watched roadmap planning turn into lengthy debates where opinions outweigh evidence.\n\nRecently, affinity-mapping 15 interview transcripts surfaced 3 recurring jobs: onboarding confusion, export needs, and permission pain. Two engineers on the team still wanted to tackle onboarding first. But looking at the raw data changed the conversation. \n\nMy read: We picked export first because 11 of 15 participants mentioned it unprompted. When the signal is that clear, internal alignment follows naturally. \n\nIn my view, discovery isn't about collecting quotes—it's about creating a shared reality that engineering, design, and product can build from without guessing.",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 689,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.757Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "st-first-intern",
@@ -1050,7 +1396,36 @@
         },
         "firstLine": "When we brought on our first intern, I expected to spend weeks explaining complex code architecture. Instead, they filed"
       },
-      "post": "When we brought on our first intern, I expected to spend weeks explaining complex code architecture. Instead, they filed 23 questions in just two weeks.\n\nTracing those questions revealed a humbling reality: 17 of them traced straight back to missing documentation and hidden assumptions our team never wrote down.\n\nWe ran a rapid documentation sprint to fix the gaps. As a result, our team's time-to-first-PR (the metric tracking how long it takes a new engineer to merge their first Pull Request) dropped from six days down to two.\n\nMy read: Junior developers and interns are stress-tests for your team's environment. If onboarding is painful, it's rarely a failure of the newcomer—it's a failure of the documentation.\n\nClear onboarding setups empower junior engineers to contribute meaningful code faster."
+      "post": "When we brought on our first intern, I expected to spend weeks explaining complex code architecture. Instead, they filed 23 questions in just two weeks.\n\nTracing those questions revealed a humbling reality: 17 of them traced straight back to missing documentation and hidden assumptions our team never wrote down.\n\nWe ran a rapid documentation sprint to fix the gaps. As a result, our team's time-to-first-PR (the metric tracking how long it takes a new engineer to merge their first Pull Request) dropped from six days down to two.\n\nMy read: Junior developers and interns are stress-tests for your team's environment. If onboarding is painful, it's rarely a failure of the newcomer—it's a failure of the documentation.\n\nClear onboarding setups empower junior engineers to contribute meaningful code faster.",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "absolute-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 807,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.758Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "absolute-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "st-infra-bill",
@@ -1129,7 +1504,32 @@
         },
         "firstLine": "$8,400 to $5,200 per month."
       },
-      "post": "$8,400 to $5,200 per month.\n\nThat was the drop during our recent infra cost sprint. Idle volumes accounted for $1,900 of that pre-optimization baseline alone.\n\nMost teams assume cutting infrastructure spend by 38% requires compromising on performance. Yet p99 latency stayed within 2% of baseline through the entire sprint. The mechanism wasn't a novel quantization scheme or a clever KV cache eviction policy. It was strict resource accounting: rightsizing instance types and deleting unattached volumes.\n\nMy read: Engineers often over-provision compute out of caution, but the real silent budget drain sits in unmonitored storage states.\n\nThe takeaway: System hygiene beats hardware downgrades."
+      "post": "$8,400 to $5,200 per month.\n\nThat was the drop during our recent infra cost sprint. Idle volumes accounted for $1,900 of that pre-optimization baseline alone.\n\nMost teams assume cutting infrastructure spend by 38% requires compromising on performance. Yet p99 latency stayed within 2% of baseline through the entire sprint. The mechanism wasn't a novel quantization scheme or a clever KV cache eviction policy. It was strict resource accounting: rightsizing instance types and deleting unattached volumes.\n\nMy read: Engineers often over-provision compute out of caution, but the real silent budget drain sits in unmonitored storage states.\n\nThe takeaway: System hygiene beats hardware downgrades.",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 696,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.759Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "pr-onboarding",
@@ -1204,7 +1604,32 @@
         },
         "firstLine": "Funnel data in our onboarding flow revealed a sharp 48% drop-off at step 4, right where we asked users to fill out a pro"
       },
-      "post": "Funnel data in our onboarding flow revealed a sharp 48% drop-off at step 4, right where we asked users to fill out a profile form.\n\nMy read: We were asking for administrative data before the user received any intrinsic value from the product. When we cut the flow to 3 steps and deferred profile setup to week two, completion lifted from 31% to 57%.\n\nFor product managers, designers, and engineering partners reviewing metrics this quarter, look closely at where your signup steps act as administrative roadblocks rather than guides to value.\n\nShift the burden of data collection away from day one."
+      "post": "Funnel data in our onboarding flow revealed a sharp 48% drop-off at step 4, right where we asked users to fill out a profile form.\n\nMy read: We were asking for administrative data before the user received any intrinsic value from the product. When we cut the flow to 3 steps and deferred profile setup to week two, completion lifted from 31% to 57%.\n\nFor product managers, designers, and engineering partners reviewing metrics this quarter, look closely at where your signup steps act as administrative roadblocks rather than guides to value.\n\nShift the burden of data collection away from day one.",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 598,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.760Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     },
     {
       "id": "pr-empty-states",
@@ -1281,7 +1706,39 @@
         },
         "firstLine": "Most dashboard empty states are dead code. They render a static placeholder and wait for data that hasn't arrived yet."
       },
-      "post": "Most dashboard empty states are dead code. They render a static placeholder and wait for data that hasn't arrived yet.\n\nWhen we treat zero-data views as passive UI, we force users off-screen to watch tutorial videos or read documentation. But data shows that linking a dashboard empty state directly to an import flow with a 3-step checklist lifts feature activation by 19% compared to a video tutorial cohort.\n\nThe implementation cost is remarkably low: one string file per surface. \n\nMy read: Stop building modal walkthroughs. Put the first actionable step right where the missing data sits."
+      "post": "Most dashboard empty states are dead code. They render a static placeholder and wait for data that hasn't arrived yet.\n\nWhen we treat zero-data views as passive UI, we force users off-screen to watch tutorial videos or read documentation. But data shows that linking a dashboard empty state directly to an import flow with a 3-step checklist lifts feature activation by 19% compared to a video tutorial cohort.\n\nThe implementation cost is remarkably low: one string file per surface. \n\nMy read: Stop building modal walkthroughs. Put the first actionable step right where the missing data sits.",
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 593,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.761Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
+      }
     }
-  ]
+  ],
+  "finalVerdicts": {
+    "ACCEPT": 14,
+    "REPAIRED": 0,
+    "BLOCKED": 1,
+    "PROVIDER_FAILURE": 3
+  },
+  "finalValidationBackfilledAt": "2026-10-10T11:33:52.761Z"
 }

@@ -13,7 +13,16 @@
     "failed": 8,
     "contaminated": 0,
     "rewrites": 10,
-    "wallMs": 611372
+    "wallMs": 611372,
+    "finalVerdicts": {
+      "ACCEPT": 0,
+      "REPAIRED": 20,
+      "BLOCKED": 8,
+      "PROVIDER_FAILURE": 8
+    },
+    "publishable": 20,
+    "reconciled": true,
+    "finalValidationBackfilledAt": "2026-10-10T11:33:52.642Z"
   },
   "rewriteByCategory": {
     "genericness": 0,
@@ -194,6 +203,39 @@
           "lastLine": "The mechanism matters because the numbers don’t lie—but the details do."
         },
         "firstLine": "We deployed speculative decoding with a 1B draft model verifying against a 70B target—and hit **2.1x throughput at 74% a"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "FAIL",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown",
+          "excessive-em-dashes"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 2413,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.599Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "broken-markdown",
+          "excessive-em-dashes"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -315,6 +357,40 @@
           "lastLine": "The offline-to-online gap won’t close with better models. It closes with **better slice design**."
         },
         "firstLine": "The offline-to-online gap is still a mess—but a recent experiment shows where to look first."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "leaked-provenance-label"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label"
+        ],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 1196,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.601Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -435,6 +511,37 @@
           "lastLine": "The lesson? **Permissions aren’t a feature. They’re a risk.**"
         },
         "firstLine": "We gave an agent filesystem access to clean up temp files. It deleted 12GB of staging uploads instead. Three hours of ba"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 558,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.602Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -471,7 +578,28 @@
         }
       ],
       "promptSha": "5e09f076a0297c46",
-      "promptChars": 8008
+      "promptChars": 8008,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.602Z"
+      }
     },
     {
       "id": "se-rollback",
@@ -618,6 +746,40 @@
           "lastLine": "If your migration doesn’t have a rollback script, you’re not shipping software. You’re running an experiment—and your us"
         },
         "firstLine": "The 20-minute user-table lock during a peak-traffic migration wasn’t caused by the migration itself—it was caused by no "
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "fabricated-url"
+        ],
+        "finalBlockingCodes": [
+          "fabricated-url"
+        ],
+        "finalInitialCodes": [
+          "excessive-em-dashes"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 1133,
+        "urlOutcome": "blocked:fabricated-url",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.603Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "excessive-em-dashes"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -654,7 +816,28 @@
         }
       ],
       "promptSha": "6e3201e75869ed16",
-      "promptChars": 8153
+      "promptChars": 8153,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.603Z"
+      }
     },
     {
       "id": "se-incident-review",
@@ -816,6 +999,51 @@
           "lastLine": "**The fix isn’t cultural—it’s structural.** The data shows this works, but only if the *format* evolves with the *partic"
         },
         "firstLine": "Your team renamed incident reviews to *learning reviews* and invited support to attend. Result? Attendance tripled (5 → "
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "FAIL",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "placeholder-text",
+          "unsupported-claim"
+        ],
+        "finalBlockingCodes": [
+          "placeholder-text",
+          "unsupported-claim"
+        ],
+        "finalInitialCodes": [
+          "placeholder-text",
+          "broken-markdown",
+          "absolute-claim",
+          "unsupported-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 1615,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "blocked:unsupported-claim",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.605Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "placeholder-text",
+          "broken-markdown",
+          "absolute-claim",
+          "unsupported-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "placeholder-text",
+          "unsupported-claim"
+        ]
       }
     },
     {
@@ -943,6 +1171,37 @@
           "lastLine": "Next time you’re stuck, ask: *Can I binary search this?* The answer might change your workflow forever."
         },
         "firstLine": "Debugging a regression in 60 commits used to take me days. Now? **6 test runs.**"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 929,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.606Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1102,6 +1361,37 @@
           "lastLine": "Not the tool. Not the architecture. Just where the work happens."
         },
         "firstLine": "Your CLI cold start is 840ms. That’s not a tooling problem—it’s a plugin problem."
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 881,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.607Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1138,7 +1428,28 @@
         }
       ],
       "promptSha": "a07fb9a8046ac6a2",
-      "promptChars": 7976
+      "promptChars": 7976,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.607Z"
+      }
     },
     {
       "id": "dx-flag-cleanup",
@@ -1260,6 +1571,40 @@
           "lastLine": "Stale flags aren’t a code smell. They’re a performance leak. And in AI infrastructure, leaks compound."
         },
         "firstLine": "We deleted 214 stale feature flags. The codebase shrank, but the real change was in how the system *behaved*."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "leaked-provenance-label"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label"
+        ],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 770,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.609Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1404,6 +1749,33 @@
           "lastLine": "The cost of ignoring this? Broken pipelines, debugged in production. The tradeoff isn’t tooling—it’s clarity."
         },
         "firstLine": "Notebooks excel at exploration. Scripts are far more reliable for shipping."
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 695,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.611Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1551,6 +1923,39 @@
           "lastLine": "A 1.3% lift isn’t trivial. But the real work is asking: *Why did this work, and how do we make it repeatable?*"
         },
         "firstLine": "We ran a pricing test. Same product. Same audience. One change: **annual plans first instead of monthly.**"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "FAIL",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown",
+          "excessive-em-dashes"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 646,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.614Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "broken-markdown",
+          "excessive-em-dashes"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1677,6 +2082,37 @@
           "lastLine": "What’s the most contentious roadmap decision your team has ever resolved with data?"
         },
         "firstLine": "We ran 15 customer interviews to decide our roadmap. The transcripts didn’t just show us *what* customers needed—they to"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 964,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.616Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1797,6 +2233,37 @@
           "lastLine": "If you’re mentoring someone: **Their questions aren’t a test of their skills—they’re a test of yours.** What’s your proc"
         },
         "firstLine": "I once assumed our onboarding was solid—until our first intern filed **23 questions in two weeks**. **17 of them** weren"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 684,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.618Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1947,6 +2414,48 @@
           "lastLine": "What’s the idle resource draining your budget?"
         },
         "firstLine": "Your infra bill is paying for **unused storage, underutilized GPUs, and over-provisioned egress**—and you might not even"
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "FAIL",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "unsupported-claim"
+        ],
+        "finalBlockingCodes": [
+          "unsupported-claim"
+        ],
+        "finalInitialCodes": [
+          "broken-markdown",
+          "excessive-em-dashes",
+          "absolute-claim",
+          "unsupported-claim"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 1488,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "blocked:unsupported-claim",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.619Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "broken-markdown",
+          "excessive-em-dashes",
+          "absolute-claim",
+          "unsupported-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "unsupported-claim"
+        ]
       }
     },
     {
@@ -2096,6 +2605,39 @@
           "lastLine": "What’s the one non-essential step you could defer in your onboarding?"
         },
         "firstLine": "When your onboarding completion rate is stuck at **31%**, adding more steps or tutorials won’t fix it. The problem isn’t"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "FAIL",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown",
+          "excessive-em-dashes"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 1163,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.620Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "broken-markdown",
+          "excessive-em-dashes"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2132,7 +2674,28 @@
         }
       ],
       "promptSha": "64708771f75ae0e5",
-      "promptChars": 7956
+      "promptChars": 7956,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.620Z"
+      }
     },
     {
       "id": "pr-metric-move",
@@ -2258,6 +2821,37 @@
           "lastLine": "**So ask yourself:** Are you experimenting to move the North Star, or are you using it as a post-hoc validation? The fas"
         },
         "firstLine": "The North Star metric is a red herring for experimentation."
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 950,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.622Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2403,6 +2997,37 @@
           "lastLine": "(And yes, we spent 60 days on this. The two enterprise customers who needed help? Worth it.)"
         },
         "firstLine": "We killed a feature used by 4% of users. Support load dropped 18% the next month. Here’s what that *really* tells us:"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 792,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.623Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2565,6 +3190,48 @@
           "lastLine": "The replication diary isn’t just a record of failure. It’s a signal: **the gap between reported and reproducible results"
         },
         "firstLine": "We spent six weeks reproducing five claims from recent papers. Two matched within 3%. The other three failed—each time b"
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "FAIL",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "unsupported-claim"
+        ],
+        "finalBlockingCodes": [
+          "unsupported-claim"
+        ],
+        "finalInitialCodes": [
+          "broken-markdown",
+          "excessive-em-dashes",
+          "absolute-claim",
+          "unsupported-claim"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 1864,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "blocked:unsupported-claim",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.624Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "broken-markdown",
+          "excessive-em-dashes",
+          "absolute-claim",
+          "unsupported-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "unsupported-claim"
+        ]
       }
     },
     {
@@ -2601,7 +3268,28 @@
         }
       ],
       "promptSha": "21a87ed6e1d25890",
-      "promptChars": 8011
+      "promptChars": 8011,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.624Z"
+      }
     },
     {
       "id": "rs-study-habit",
@@ -2764,6 +3452,39 @@
           "lastLine": "The 27-point gap (68% vs. 41%) compounds over time. What you ‘know’ today but forget in six months is dead weight. What "
         },
         "firstLine": "The 68% vs. 41% retention gap from spaced repetition isn’t just a stat—it’s a **career multiplier** for students and jun"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "FAIL",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown",
+          "excessive-em-dashes"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 1522,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.626Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "broken-markdown",
+          "excessive-em-dashes"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2910,6 +3631,37 @@
           "lastLine": "**Bottom line:** Surveys aren’t wrong—they’re just incomplete. The goal isn’t to ditch data, but to triangulate it. Next"
         },
         "firstLine": "Your team’s satisfaction survey says 4.6/5—but your median user is at 3.1."
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 1045,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.628Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3043,6 +3795,37 @@
           "lastLine": "The goal isn’t to eliminate mistakes. It’s to make them productive."
         },
         "firstLine": "I’ve seen the ‘teach debugging before syntax’ approach in action—and the results changed how I think about learning to c"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 1402,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.630Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3079,7 +3862,28 @@
         }
       ],
       "promptSha": "151becf9744da38a",
-      "promptChars": 8079
+      "promptChars": 8079,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.630Z"
+      }
     },
     {
       "id": "ed-mentorship",
@@ -3240,6 +4044,59 @@
           "lastLine": "Most mentorship programs fail because they assume people will remember. They won’t. **Design the friction out.**"
         },
         "firstLine": "Mentorship programs die in busy quarters—not because people stop caring, but because the *mechanism* fails them."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "FAIL",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "fabricated-url",
+          "fabricated-url",
+          "placeholder-text",
+          "unsupported-claim"
+        ],
+        "finalBlockingCodes": [
+          "fabricated-url",
+          "fabricated-url",
+          "placeholder-text",
+          "unsupported-claim"
+        ],
+        "finalInitialCodes": [
+          "placeholder-text",
+          "broken-markdown",
+          "excessive-em-dashes",
+          "absolute-claim",
+          "unsupported-claim",
+          "markdown-link"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 1248,
+        "urlOutcome": "blocked:fabricated-url",
+        "unsupportedOutcome": "blocked:unsupported-claim",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.632Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "placeholder-text",
+          "broken-markdown",
+          "excessive-em-dashes",
+          "absolute-claim",
+          "unsupported-claim",
+          "markdown-link"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": [
+          "placeholder-text",
+          "unsupported-claim"
+        ]
       }
     },
     {
@@ -3364,6 +4221,37 @@
           "lastLine": "The boundary? This isn’t anti-anchor. It’s anti-myth. Calibration works, but not because of the quantity. It’s the *inte"
         },
         "firstLine": "The ‘20-anchor calibration’ trend is misleading. Here’s why:"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 684,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.633Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3400,7 +4288,28 @@
         }
       ],
       "promptSha": "14058e2955e4136b",
-      "promptChars": 8104
+      "promptChars": 8104,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.633Z"
+      }
     },
     {
       "id": "pd-meeting-audit",
@@ -3554,6 +4463,39 @@
           "lastLine": "Your team will spend less time in meetings—and more time shipping."
         },
         "firstLine": "We cut our team’s meeting load from **11 to 4 hours a week**—not by scheduling tricks, but by enforcing one rule:"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "FAIL",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown",
+          "excessive-em-dashes"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 1105,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.635Z",
+        "gateRecheckPassed": false,
+        "gateRecheckCodes": [
+          "broken-markdown",
+          "excessive-em-dashes"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3676,6 +4618,37 @@
           "lastLine": "Verbatim notes get archived. Questions? They get *used*. Try it—your future self will thank you."
         },
         "firstLine": "Here’s a note-taking trick that actually works: **Rewrite your study notes as questions.**"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 746,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.637Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3712,7 +4685,28 @@
         }
       ],
       "promptSha": "904d7feb3cedb147",
-      "promptChars": 8121
+      "promptChars": 8121,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.637Z"
+      }
     },
     {
       "id": "in-regulation",
@@ -3861,6 +4855,37 @@
           "lastLine": "**Actionable takeaway:** Block 2 weeks *before* the 72-day clock starts to *discover* everything. Most teams fail here—t"
         },
         "firstLine": "Your 72-day data map deadline isn’t just compliance—it’s a forced audit of your product’s hidden risks."
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 1142,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.638Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3979,6 +5004,37 @@
           "lastLine": "If you’re building a developer tool, ask: *Is your legal strategy protecting the tool, or just the paperwork?*"
         },
         "firstLine": "The ‘forked in 6 days’ story is wrong. Most assume it’s about community defiance against a license change. It’s not."
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 749,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.639Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -4105,6 +5161,40 @@
           "lastLine": "**Opinion:** In my view, this isn’t a hiring trend. It’s a signal that the *default* path for ML careers is changing. If"
         },
         "firstLine": "The hiring data doesn’t match the narrative—and that’s a problem for ML practitioners."
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": true,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "stray-markdown",
+          "leaked-provenance-label"
+        ],
+        "finalBlockingCodes": [
+          "leaked-provenance-label"
+        ],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 1307,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.640Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -4232,6 +5322,37 @@
           "lastLine": "**Why now?** Because the browser’s already doing the heavy lifting. Your job is to stop fighting it."
         },
         "firstLine": "Your app’s layout is **18% slower than it could be**—and the fix isn’t waiting for a framework update."
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "stray-markdown"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "broken-markdown"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 1137,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.642Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "broken-markdown"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     }
   ],

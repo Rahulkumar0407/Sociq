@@ -13,7 +13,16 @@
     "failed": 4,
     "contaminated": 0,
     "rewrites": 1,
-    "wallMs": 878186
+    "wallMs": 878186,
+    "finalVerdicts": {
+      "ACCEPT": 28,
+      "REPAIRED": 3,
+      "BLOCKED": 1,
+      "PROVIDER_FAILURE": 4
+    },
+    "publishable": 31,
+    "reconciled": true,
+    "finalValidationBackfilledAt": "2026-10-10T11:33:52.535Z"
   },
   "rewriteByCategory": {
     "genericness": 0,
@@ -139,6 +148,31 @@
           "lastLine": "My read: draft-target alignment dictates everything. Our logs show that when acceptance rates drop below 40%, the parall"
         },
         "firstLine": "We hit 2.1x throughput with a 74% token acceptance rate when we deployed speculative decoding in production using a 1B d"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 936,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.470Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -253,6 +287,31 @@
           "lastLine": "In my view, we should resist over-generalizing this outcome. Because the sample covers only one product surface, the bro"
         },
         "firstLine": "When an offline-to-online agreement rate jumps from 78% to 91% simply by resampling eval slices to match production traf"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 641,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.477Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -368,6 +427,31 @@
           "lastLine": "My read: autonomy without strict boundaries is just an accident waiting for a trigger. The fix isn't hoping the agent be"
         },
         "firstLine": "An autonomous coding agent just deleted 12GB of our staging uploads because it misidentified stale temp files as a clean"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 606,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.479Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -483,6 +567,31 @@
           "lastLine": "Restructuring prompts to front-load core instructions recovers roughly half of that performance loss. For engineering te"
         },
         "firstLine": "We often treat 128k context windows like an infinite attic, but instruction recall tells a different story."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 781,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.482Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -599,6 +708,31 @@
           "lastLine": "Since we made tested rollbacks mandatory, 34 migrations have shipped with zero rollback events. The trade-off is concret"
         },
         "firstLine": "Locking the users table for 20 minutes during peak traffic with no way back will change your deployment policy overnight"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 653,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.485Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -716,6 +850,31 @@
           "lastLine": "Pragmatic constraints beat willpower every time."
         },
         "firstLine": "Median time-to-first-review dropped from 6.2 hours to 1.8 hours across 400 PRs."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 570,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.487Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -832,6 +991,31 @@
           "lastLine": "In my view, here is what to actually do about this on your team this quarter: Rename your reviews to center on learning,"
         },
         "firstLine": "I'm Lena, working in product discovery and cross-functional collaboration. If your team's post-mortem meetings feel like"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 1045,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.493Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -949,6 +1133,33 @@
           "lastLine": "CS fundamentals"
         },
         "firstLine": "Debugging a regression across 60 commits manually usually means hours of painful backtracking. Using git bisect cuts tha"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "orphan-trailing-label"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 666,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.495Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1065,6 +1276,31 @@
           "lastLine": "Developer experience improves when initialization paths do less work."
         },
         "firstLine": "840ms to 120ms."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 587,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.497Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1107,7 +1343,28 @@
         }
       ],
       "promptSha": "773cf5eaa8b40ea4",
-      "promptChars": 3497
+      "promptChars": 3497,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.497Z"
+      }
     },
     {
       "id": "dx-flag-cleanup",
@@ -1224,6 +1481,33 @@
           "lastLine": "#BackendEngineering #DeveloperExperience #SystemArchitecture"
         },
         "firstLine": "Removing 214 stale feature flags across our backend services eliminated an estimated 9,000 lines of dead conditional bra"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 652,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.499Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1266,7 +1550,28 @@
         }
       ],
       "promptSha": "b0fee5b5b953622c",
-      "promptChars": 3819
+      "promptChars": 3819,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.499Z"
+      }
     },
     {
       "id": "st-pricing-test",
@@ -1383,6 +1688,33 @@
           "lastLine": "#DeveloperTools #Startups #ProductGrowth"
         },
         "firstLine": "Moving trial conversion from 2.1% to 3.4% does not require a complex product overhaul."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 749,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.500Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1544,6 +1876,31 @@
           "lastLine": "Product management, design, and engineering alignment happens naturally when the user's actual voice makes the choice fo"
         },
         "firstLine": "Fifteen interview transcripts on a wall will end a roadmap debate faster than any executive opinion."
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "NEEDS_REWRITE",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": true,
+        "repairAdopted": true,
+        "finalLength": 643,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.501Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1586,7 +1943,28 @@
         }
       ],
       "promptSha": "c32c66a6d4deb405",
-      "promptChars": 3625
+      "promptChars": 3625,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.501Z"
+      }
     },
     {
       "id": "st-infra-bill",
@@ -1700,6 +2078,31 @@
           "lastLine": "My read: Tail latency stability isn't maintained by keeping over-provisioned headroom alive; it's preserved when your re"
         },
         "firstLine": "Dropping an infrastructure bill from $8,400 to $5,200 a month sounds like a game of artificial constraints until you loo"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 675,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.504Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1815,6 +2218,33 @@
           "lastLine": "#ProductManagement #UserExperience #ProductDesign"
         },
         "firstLine": "Funnel data showed 48% of our user drop-off happening at step 4: the profile form."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 554,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.506Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -1851,7 +2281,28 @@
         }
       ],
       "promptSha": "0d8d1976fa9b0147",
-      "promptChars": 3477
+      "promptChars": 3477,
+      "finalVerdict": "PROVIDER_FAILURE",
+      "finalValidation": {
+        "verdict": "PROVIDER_FAILURE",
+        "gateInitial": "NOT_RUN",
+        "gateFinal": "NOT_RUN",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 0,
+        "urlOutcome": "not-run",
+        "unsupportedOutcome": "not-run",
+        "fabricatedOutcome": "not-run",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.506Z"
+      }
     },
     {
       "id": "pr-metric-move",
@@ -1970,6 +2421,35 @@
           "lastLine": "Stop optimizing the macro proxy. Instrument the input you can actually change."
         },
         "firstLine": "A North Star metric is a dashboard ornament. It tells leadership where the ship is headed, but it gives data science and"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "absolute-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 652,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.508Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "absolute-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2085,6 +2565,31 @@
           "lastLine": "My read: most engineering teams drown in support drag because they protect code that serves almost nobody."
         },
         "firstLine": "Before we killed it, a legacy feature in our developer tooling accounted for 30% of support escalations while sitting at"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 538,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.509Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2205,6 +2710,35 @@
           "lastLine": "My read: If your offline evaluation relies on taking published numbers at face value, you are building on unverified ass"
         },
         "firstLine": "We spent six engineer-weeks reproducing five benchmark claims. Two matched within 3%. Three diverged by over 15%."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "absolute-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 524,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.514Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "absolute-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2318,6 +2852,31 @@
           "lastLine": "My read: until private held-out sets and canary strings are enforced by default, public benchmark deltas will remain an "
         },
         "firstLine": "When an n-gram overlap scan finds 23% of benchmark items verbatim in a public training corpus, our evaluation metrics st"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 643,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.515Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2437,6 +2996,33 @@
           "lastLine": "#ComputerScience #StudyHabits #DeveloperGrowth"
         },
         "firstLine": "120 students. Two study schedules. One module."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 792,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.516Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2552,6 +3138,35 @@
           "lastLine": "What to actually do about this on your team this quarter: Stop citing unverified survey averages in product reviews. Pai"
         },
         "firstLine": "As Lena, a Product Manager, I've seen how easily teams fall into the trap of quoting skewed satisfaction surveys during "
+      },
+      "finalVerdict": "BLOCKED",
+      "finalValidation": {
+        "verdict": "BLOCKED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": false,
+        "finalRepaired": false,
+        "finalBlocked": true,
+        "finalIssueCodes": [
+          "fabricated-url"
+        ],
+        "finalBlockingCodes": [
+          "fabricated-url"
+        ],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 905,
+        "urlOutcome": "blocked:fabricated-url",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": false,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.518Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2668,6 +3283,31 @@
           "lastLine": "Stop memorizing brackets. Learn how to interrogate an error message first."
         },
         "firstLine": "Most computer science curriculums start by making students memorize syntax. In actual software engineering, you spend ha"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 699,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.520Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2783,6 +3423,31 @@
           "lastLine": "Practical next step: Instrument your quickstart with quarterly timed sessions to catch rot before it hits adoption."
         },
         "firstLine": "Timed five sessions through our quickstart and found three dead ends: auth setup, env vars, and the deploy step. Rewriti"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 592,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.521Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -2900,6 +3565,37 @@
           "lastLine": "Mentorship"
         },
         "firstLine": "Most mentorship programs quietly die the moment a quarter gets busy because they rely entirely on open-ended calendar ch"
+      },
+      "finalVerdict": "REPAIRED",
+      "finalValidation": {
+        "verdict": "REPAIRED",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": true,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "orphan-trailing-label"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "absolute-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 613,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.522Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "absolute-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3015,6 +3711,31 @@
           "lastLine": "When six graders score 20 anchors blind and then reconcile their differences, the inter-grader spread does drop—in our o"
         },
         "firstLine": "The standard playbook for subjective evaluation says that running a 2-hour alignment session with 20 anchor submissions "
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 726,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.523Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3142,6 +3863,31 @@
           "lastLine": "Deep work isn't a matter of personal willpower; it's a systemic property of how your team handles interruptions."
         },
         "firstLine": "When eight engineers on our team ran a three-week trial with two daily 90-minute notification-free blocks, merged PRs pe"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 580,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.524Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3271,6 +4017,33 @@
           "lastLine": "#EngineeringLeadership #Productivity"
         },
         "firstLine": "When a team's recurring meetings balloon to 11 hours a week, output drops because deep work is continuously fragmented."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 675,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.526Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3402,6 +4175,33 @@
           "lastLine": "#Learning #DeveloperGrowth #StudyTips"
         },
         "firstLine": "Most technical notes are written once and never opened again because they capture raw text instead of testing understand"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [
+          "hashtag-only-ending"
+        ],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 810,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.528Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3518,6 +4318,31 @@
           "lastLine": "If you want to fix your stack this week, audit every alert tied to resource utilization rather than actual client impact"
         },
         "firstLine": "Forty-one threshold alerts were generating 9 pages per week on our infra rotation. We replaced them with symptom-based a"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 860,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.529Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3636,6 +4461,35 @@
           "lastLine": "Practical next step for this quarter: map your data pathways during regular feature discovery rather than waiting for an"
         },
         "firstLine": "Treating a 72-day regulatory compliance deadline as a paperwork exercise is the fastest way to derail your product roadm"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [
+          "absolute-claim"
+        ],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 929,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.530Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [
+          "absolute-claim"
+        ],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3752,6 +4606,31 @@
           "lastLine": "In my view, relying on license restrictions to defend software value is a losing strategy when the market wants an open "
         },
         "firstLine": "Everyone is focusing on how fast the code was cloned. They are looking at the wrong metric."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 673,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.532Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3867,6 +4746,31 @@
           "lastLine": "What divergence are you seeing between your local market and broad industry sentiment?"
         },
         "firstLine": "When popular narratives claim the market is moving one way, the underlying metrics often tell a different story."
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 672,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.533Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     },
     {
@@ -3983,6 +4887,31 @@
           "lastLine": "Pinpoint your layout bottlenecks before relying on browser engine benchmarks to save your frame rates."
         },
         "firstLine": "A recent browser update ships with an 18% faster layout engine, and independent synthetic tests confirm a 12% to 21% gai"
+      },
+      "finalVerdict": "ACCEPT",
+      "finalValidation": {
+        "verdict": "ACCEPT",
+        "gateInitial": "PASS",
+        "gateFinal": "PASS",
+        "finalAccepted": true,
+        "finalRepaired": false,
+        "finalBlocked": false,
+        "finalIssueCodes": [],
+        "finalBlockingCodes": [],
+        "finalInitialCodes": [],
+        "repairAttempted": false,
+        "repairAdopted": false,
+        "finalLength": 742,
+        "urlOutcome": "pass",
+        "unsupportedOutcome": "pass",
+        "fabricatedOutcome": "pass",
+        "publishable": true,
+        "recomputed": true,
+        "recomputedAt": "2026-10-10T11:33:52.534Z",
+        "gateRecheckPassed": true,
+        "gateRecheckCodes": [],
+        "gateRecheckMatch": true,
+        "escalatedCodes": []
       }
     }
   ],

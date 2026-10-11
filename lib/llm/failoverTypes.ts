@@ -3,9 +3,21 @@
  * Split out so errors.ts (imported by adapters' callers) never creates an
  * import cycle with failover.ts.
  */
-import type { LLMFailureClass, LLMProviderName } from "@/lib/llm/providers";
+import type { LLMFailureClass, LLMProviderName, RateLimitHeaders, AttemptTokenUsage } from "@/lib/llm/providers";
 
 export type ProviderAttemptOutcome = "success" | "failed" | "skipped";
+
+/**
+ * Per-attempt transport telemetry collected by adapters (Resilience V2
+ * P0-3/P1-7). headersMs isolates server-side think time (the Gemini tail
+ * lives here); bodyMs isolates local stream reading (single-digit ms).
+ */
+export interface AttemptTelemetry {
+  headersMs?: number;
+  bodyMs?: number;
+  usage?: AttemptTokenUsage;
+  rateLimit?: RateLimitHeaders;
+}
 
 export interface ProviderTraceEntry {
   provider: LLMProviderName;
@@ -22,6 +34,14 @@ export interface ProviderTraceEntry {
   cooldownUntilMs?: number;
   /** Human-readable, secret-free reason (e.g. "no API key", "cooling down"). */
   reason?: string;
+  /** Time to response headers (server-side think + queue + first byte). */
+  headersMs?: number;
+  /** Time spent reading the body after headers arrived. */
+  bodyMs?: number;
+  /** Provider-reported token usage for this attempt, when exposed. */
+  usage?: AttemptTokenUsage;
+  /** Rate-limit headers observed on this attempt's response, when sent. */
+  rateLimit?: RateLimitHeaders;
 }
 
 export interface LLMGenerateResult {
@@ -37,4 +57,6 @@ export interface LLMGenerateResult {
   /** Normalized class that forced the handoff (e.g. QUOTA_EXHAUSTED). */
   fallbackReason?: LLMFailureClass;
   providerTrace: ProviderTraceEntry[];
+  /** Time spent queued behind the per-process in-flight limiter (P1-6). */
+  queuedMs?: number;
 }

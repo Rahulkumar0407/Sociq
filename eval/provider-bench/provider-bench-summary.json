@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-26T14:16:17.946Z",
+  "generatedAt": "2026-10-11T02:47:31.866Z",
   "identicalInput": {
     "mismatchedCases": [
       "ai-spec-decoding",
@@ -4016,5 +4016,57 @@
       "rationale": "0/36 cases produced content — every attempt was rejected by the provider (LLM_SERVICE_UNAVAILABLE), so no quality or latency claim can be made"
     }
   ],
-  "blindCases": 31
+  "blindCases": 31,
+  "finalValidation": {
+    "gemini": {
+      "file": "gemini.json",
+      "model": "gemini-3.5-flash-lite",
+      "ACCEPT": 28,
+      "REPAIRED": 3,
+      "BLOCKED": 1,
+      "PROVIDER_FAILURE": 4,
+      "publishable": 31,
+      "reconciled": true
+    },
+    "groq": {
+      "file": "groq.json",
+      "model": "openai/gpt-oss-120b",
+      "ACCEPT": 7,
+      "REPAIRED": 6,
+      "BLOCKED": 20,
+      "PROVIDER_FAILURE": 3,
+      "publishable": 13,
+      "reconciled": true
+    },
+    "mistral": {
+      "file": "mistral.json",
+      "model": "mistral-medium-latest",
+      "ACCEPT": 0,
+      "REPAIRED": 0,
+      "BLOCKED": 0,
+      "PROVIDER_FAILURE": 36,
+      "publishable": 0,
+      "reconciled": true
+    },
+    "mistral-14b": {
+      "file": "mistral-14b.json",
+      "model": "ministral-14b-latest",
+      "ACCEPT": 0,
+      "REPAIRED": 20,
+      "BLOCKED": 8,
+      "PROVIDER_FAILURE": 8,
+      "publishable": 20,
+      "reconciled": true
+    },
+    "ministral-14b-qual": {
+      "file": "ministral-14b-qual.json",
+      "model": "ministral-14b-latest",
+      "ACCEPT": 8,
+      "REPAIRED": 14,
+      "BLOCKED": 7,
+      "PROVIDER_FAILURE": 7,
+      "publishable": 22,
+      "reconciled": true
+    }
+  }
 }

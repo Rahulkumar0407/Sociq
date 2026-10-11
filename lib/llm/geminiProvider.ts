@@ -8,11 +8,13 @@
  */
 import {
   DEFAULT_GEMINI_MODEL,
+  getGeminiHeadersTimeoutMs,
   ProviderAttemptError,
   sniffModelUnavailable,
   sniffQuotaExhausted,
   type LLMProviderName,
 } from "@/lib/llm/providers";
+import type { AttemptTelemetry } from "@/lib/llm/failoverTypes";
 
 export { DEFAULT_GEMINI_MODEL };
 
@@ -59,6 +61,34 @@ interface GeminiGenerateResponse extends GeminiErrorPayload {
   promptFeedback?: {
     blockReason?: string;
   };
+  usageMetadata?: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+    totalTokenCount?: number;
+  };
+}
+
+/** Secret-free rate-limit headers, when the provider sends any. */
+function readRateLimitHeaders(headers: Headers): AttemptTelemetry["rateLimit"] {
+  const pick = (k: string): string | undefined => headers.get(k) ?? undefined;
+  const out = {
+    limitTokens: pick("x-ratelimit-limit-tokens"),
+    remainingTokens: pick("x-ratelimit-remaining-tokens"),
+    resetTokens: pick("x-ratelimit-reset-tokens"),
+    limitRequests: pick("x-ratelimit-limit-requests"),
+    remainingRequests: pick("x-ratelimit-remaining-requests"),
+  };
+  return Object.values(out).some((v) => v !== undefined) ? out : undefined;
+}
+
+function geminiUsageOf(data: GeminiGenerateResponse): AttemptTelemetry["usage"] {
+  const u = data.usageMetadata;
+  if (!u) return undefined;
+  return {
+    promptTokens: u.promptTokenCount,
+    completionTokens: u.candidatesTokenCount,
+    totalTokens: u.totalTokenCount,
+  };
 }
 
 export interface GeminiAttemptOptions {
@@ -71,6 +101,8 @@ export interface GeminiAttemptOptions {
   apiKey: string;
   timeoutMs: number;
   fetchFn: typeof fetch;
+  /** Receives transport timing (headers/body split) on success AND failure. */
+  onTelemetry?: (t: AttemptTelemetry) => void;
 }
 
 function statusFromApiCode(code: string | number | undefined): number | undefined {
@@ -123,6 +155,7 @@ async function geminiErrorFromResponse(response: Response): Promise<ProviderAtte
     apiCode: payload.error?.code,
     providerMessage: message,
     retryAfterSec,
+    rateLimit: readRateLimitHeaders(response.headers),
   });
 }
 
@@ -147,6 +180,7 @@ export async function attemptGemini(options: GeminiAttemptOptions): Promise<stri
     apiKey,
     timeoutMs,
     fetchFn,
+    onTelemetry,
   } = options;
 
   validateGeminiModelId(model);
@@ -166,6 +200,35 @@ export async function attemptGemini(options: GeminiAttemptOptions): Promise<stri
     body.systemInstruction = { parts: [{ text: systemPrompt }] };
   }
 
+  // Two deadlines (P0-3): the historical total ceiling, plus a separately
+  // configurable response-HEADERS deadline. fetch() resolves when headers
+  // arrive, so racing the header timer against it isolates exactly the
+  // stalled-server case the benchmark measured — body reads keep the full
+  // total budget. A header-deadline expiry is classified TIMEOUT (eligible
+  // for the one bounded same-provider retry, itself header-bounded, then
+  // handoff): two short waits can never become two 60s windows.
+  const startedAt = Date.now();
+  const headerBudget = getGeminiHeadersTimeoutMs();
+  const controller = new AbortController();
+  let headerExpired = false;
+  const totalTimer = setTimeout(() => {
+    controller.abort(new DOMException(`Gemini request exceeded ${timeoutMs}ms.`, "TimeoutError"));
+  }, timeoutMs);
+  totalTimer.unref?.();
+  let headerTimer: ReturnType<typeof setTimeout> | undefined;
+  if (headerBudget > 0 && headerBudget < timeoutMs) {
+    headerTimer = setTimeout(() => {
+      headerExpired = true;
+      controller.abort(
+        new DOMException(
+          `Gemini response headers not received within ${headerBudget}ms.`,
+          "TimeoutError",
+        ),
+      );
+    }, headerBudget);
+    headerTimer.unref?.();
+  }
+
   let response: Response;
   try {
     response = await fetchFn(url, {
@@ -175,26 +238,41 @@ export async function attemptGemini(options: GeminiAttemptOptions): Promise<stri
         "x-goog-api-key": apiKey,
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: controller.signal,
     });
   } catch (error) {
-    throw toTransportError(error);
+    clearTimeout(totalTimer);
+    if (headerTimer) clearTimeout(headerTimer);
+    onTelemetry?.({ headersMs: Date.now() - startedAt });
+    throw toTransportError(error, headerExpired, headerBudget);
+  } finally {
+    // Headers arrived: the header race is over; the total ceiling still
+    // bounds the body read below.
+    if (headerTimer) clearTimeout(headerTimer);
   }
+  const headersMs = Date.now() - startedAt;
 
   if (!response.ok) {
+    clearTimeout(totalTimer);
+    onTelemetry?.({ headersMs, rateLimit: readRateLimitHeaders(response.headers) });
     throw await geminiErrorFromResponse(response);
   }
 
   let data: GeminiGenerateResponse;
+  const bodyStart = Date.now();
   try {
     data = (await response.json()) as GeminiGenerateResponse;
   } catch (error) {
+    clearTimeout(totalTimer);
+    onTelemetry?.({ headersMs, bodyMs: Date.now() - bodyStart });
     throw new ProviderAttemptError("gemini", "Gemini returned an unreadable response.", {
       failureClass: "SERVER_ERROR",
       httpStatus: 502,
       cause: error,
     });
   }
+  clearTimeout(totalTimer);
+  onTelemetry?.({ headersMs, bodyMs: Date.now() - bodyStart, usage: geminiUsageOf(data) });
 
   if (data.error) {
     const status = statusFromApiCode(data.error.code) ?? 502;
@@ -237,15 +315,21 @@ export async function attemptGemini(options: GeminiAttemptOptions): Promise<stri
   return text;
 }
 
-function toTransportError(error: unknown): ProviderAttemptError {
+function toTransportError(error: unknown, headerExpired = false, headerBudget = 0): ProviderAttemptError {
   if (error instanceof ProviderAttemptError) return error;
   const name = (error as { name?: string })?.name || "";
   if (name === "TimeoutError" || name === "AbortError") {
-    return new ProviderAttemptError("gemini", "Gemini request timed out.", {
-      failureClass: "TIMEOUT",
-      providerMessage: (error as Error)?.message,
-      cause: error,
-    });
+    return new ProviderAttemptError(
+      "gemini",
+      headerExpired
+        ? `Gemini response headers not received within ${headerBudget}ms; handing off.`
+        : "Gemini request timed out.",
+      {
+        failureClass: "TIMEOUT",
+        providerMessage: (error as Error)?.message,
+        cause: error,
+      },
+    );
   }
   if (error instanceof TypeError) {
     return new ProviderAttemptError("gemini", "Could not reach Gemini.", {

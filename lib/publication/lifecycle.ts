@@ -31,7 +31,10 @@ const VALID_TRANSITIONS: Record<PublicationStatus, PublicationStatus[]> = {
   // Legacy status support:
   queued: ["scheduled", "publishing", "published", "failed", "cancelled"],
   publishing: ["published", "api_published", "failed", "cancelled", "scheduled", "reconciling", "publishing"],
-  reconciling: ["api_published", "publishing", "scheduled", "failed", "cancelled"],
+  // `user_published` is the human resolution for an ambiguous publish ("I
+  // published this myself" in confirm-published): terminal, human-attested,
+  // and reachable only from a state the worker refuses to auto-send from.
+  reconciling: ["api_published", "user_published", "publishing", "scheduled", "failed", "cancelled"],
   published: [],
   failed: ["queued", "scheduled", "cancelled"],
 };

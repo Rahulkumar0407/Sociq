@@ -197,6 +197,48 @@ export function getLLMTimeoutMs(): number {
 }
 
 /**
+ * Response-headers deadline for Gemini (Resilience V2 P0-3).
+ *
+ * The benchmark proved Gemini's tail is server-side time-to-first-header
+ * (23% of attempts never received headers before the 60s abort), not
+ * payload size, response size, or body parsing. A stalled request therefore
+ * hands off after this deadline instead of occupying the full per-attempt
+ * timeout — and the one permitted same-provider retry is bounded by the
+ * same short deadline, so two full 60s windows can never block fallback.
+ *
+ * Default 12s: 2.8x the measured healthy p90 (4.3s), so normal responses
+ * (p50 3.4s) are untouched while stalls fail fast. Fixture evaluation over
+ * 33 healthy + 10 stalled Gemini attempts: an 8s deadline would prematurely
+ * fail 2/33 would-succeed primaries (6.1%), 12s the same 2/33 (6.1%), 15s
+ * 1/33 (3.0%) — while every extra 3s of deadline is paid on ALL stalls
+ * (23% of attempts) and the one permitted retry. 12s is the knee: same
+ * premature rate as 8s with 1.5x more headroom over healthy jitter, and a
+ * materially faster handoff than 15s. Not the shortest — the reasoned one.
+ * Set to 0 or a negative value to disable (total deadline only).
+ */
+export function getGeminiHeadersTimeoutMs(): number {
+  const raw = process.env.LLM_GEMINI_HEADERS_TIMEOUT_MS;
+  if (raw === undefined || raw.trim() === "") return 12_000;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 12_000;
+}
+
+/**
+ * Max concurrent in-flight LLM generations per process (Resilience V2
+ * P1-6). A burst of simultaneous requests is serialized past this point
+ * with a short FIFO queue instead of hitting a token-per-minute ceiling
+ * all at once and cascading every request into fallback. Per-process only
+ * (see the circuit-breaker limitation note on openCircuit): this bounds a
+ * single instance, not the fleet. 0 or negative = unlimited.
+ */
+export function getLLMMaxInflight(): number {
+  const raw = process.env.LLM_MAX_INFLIGHT;
+  if (raw === undefined || raw.trim() === "") return 8;
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.floor(n) : 8;
+}
+
+/**
  * Effective model: configured value, or the provider default when unset.
  * Gemini's default lives with its adapter (importing it here would cycle:
  * geminiProvider imports this module).
@@ -315,7 +357,30 @@ export interface AttemptFailureOptions {
   providerMessage?: string;
   /** Seconds from a Retry-After header, when the provider sent one. */
   retryAfterSec?: number;
+  /** Rate-limit headers observed on the failing response (secret-free). */
+  rateLimit?: RateLimitHeaders;
   cause?: unknown;
+}
+
+/**
+ * Rate-limit / quota headers observed on a provider response (Resilience
+ * V2 P1-6/P1-7). Raw header strings only — never credentials, never bodies.
+ * Groq reports per-minute token/request budgets here (`x-ratelimit-*`);
+ * other providers may send a subset or nothing at all.
+ */
+export interface RateLimitHeaders {
+  limitTokens?: string;
+  remainingTokens?: string;
+  resetTokens?: string;
+  limitRequests?: string;
+  remainingRequests?: string;
+}
+
+/** Provider-reported token usage for one attempt (cost accounting). */
+export interface AttemptTokenUsage {
+  promptTokens?: number;
+  completionTokens?: number;
+  totalTokens?: number;
 }
 
 /**
@@ -330,6 +395,7 @@ export class ProviderAttemptError extends Error {
   readonly apiCode?: string | number;
   readonly providerMessage?: string;
   readonly retryAfterSec?: number;
+  readonly rateLimit?: RateLimitHeaders;
 
   constructor(provider: LLMProviderName, message: string, options: AttemptFailureOptions) {
     super(message, options.cause === undefined ? undefined : { cause: options.cause });
@@ -340,6 +406,7 @@ export class ProviderAttemptError extends Error {
     this.apiCode = options.apiCode;
     this.providerMessage = options.providerMessage?.slice(0, 300);
     this.retryAfterSec = options.retryAfterSec;
+    this.rateLimit = options.rateLimit;
   }
 
   get errorCode(): string {

@@ -27,6 +27,9 @@ PLATFORM SPECIFICATIONS:
     framework, question, experience-based insight, trend interpretation, "what changed" analysis.
   - Structure: sharp hook line (never a template) -> 2-3 short grounded paragraphs or
     tight bullets -> a fitting close -> 0-3 highly relevant hashtags (omit when none fit).
+  - End on the strongest sentence. A trailing hashtag-only line is NOT required:
+    use hashtags only when they add discovery value, at most 3, and never as a
+    substitute for a closing thought. The post is complete when the argument lands.
   - Closings vary by post. End with what the argument earns: a crisp takeaway, a
     memorable statement, a practical next step, or — only when it genuinely invites
     debate — one specific question. Never default to a closing question, never end
