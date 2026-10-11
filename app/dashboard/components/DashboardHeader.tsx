@@ -8,6 +8,7 @@ import type { StatusView } from "@/app/types";
 import type { IPersona, ISocialAccount } from "@/lib/types";
 import ThemeToggle from "@/app/components/ui/ThemeToggle";
 import FadeIn from "./FadeIn";
+import NotificationBell from "./NotificationBell";
 
 interface DashboardHeaderProps {
   userName: string;
@@ -80,20 +81,8 @@ export default function DashboardHeader({
             </button>
           )}
 
-          {/* Notifications / Attention Indicator */}
-          {needsAttentionCount > 0 && (
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="relative p-2.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50"
-              title={`${needsAttentionCount} items need attention`}
-            >
-              <Bell className="w-4 h-4 animate-bounce" />
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">
-                {needsAttentionCount}
-              </span>
-            </button>
-          )}
+          {/* In-App Notifications Bell */}
+          <NotificationBell />
 
           {/* Theme Toggle */}
           <ThemeToggle />

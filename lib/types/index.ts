@@ -555,3 +555,35 @@ export interface ConnectSocialAccountInput {
   publishingSupported?: boolean;
   metadata?: Record<string, unknown>;
 }
+
+/* ==========================================================================
+   IN-APP NOTIFICATIONS
+   ========================================================================== */
+
+export type InAppNotificationEventType =
+  | "account_created"
+  | "post_scheduled"
+  | "post_published"
+  | "post_failed"
+  | "post_cancelled"
+  | "system_alert";
+
+export interface IInAppNotification {
+  _id?: string;
+  id?: string;
+  workspaceId: string;
+  userId?: string;
+  eventType: InAppNotificationEventType;
+  title: string;
+  message: string;
+  publicationId?: string;
+  contentId?: string;
+  actionUrl?: string;
+  isRead: boolean;
+  readAt?: Date;
+  idempotencyKey?: string;
+  metadata?: Record<string, unknown>;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+

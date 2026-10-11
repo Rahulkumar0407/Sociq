@@ -60,7 +60,12 @@ export default {
     const primary = await invoke(env.SCHEDULER_URL, env.CRON_SECRET, PRIMARY_TIMEOUT_MS);
 
     if (primary.ok) {
-      console.log(JSON.stringify({ cron, at: primary.at, schedulerStatus: primary.status }));
+      let notificationsStatus = null;
+      if (env.NOTIFICATIONS_URL) {
+        const notifRes = await invoke(env.NOTIFICATIONS_URL, env.CRON_SECRET, 15_000);
+        notificationsStatus = notifRes.status;
+      }
+      console.log(JSON.stringify({ cron, at: primary.at, schedulerStatus: primary.status, ...(notificationsStatus !== null ? { notificationsStatus } : {}) }));
       return;
     }
 

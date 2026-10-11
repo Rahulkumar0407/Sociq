@@ -24,3 +24,4 @@ crons = ["* * * * *"]
 [vars]
 SCHEDULER_URL = "https://www.sociq.live/api/cron/publish"
 REMINDER_URL = "https://www.sociq.live/api/publications/reminders/process"
+NOTIFICATIONS_URL = "https://www.sociq.live/api/cron/notifications"

@@ -8,6 +8,7 @@ import {
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
 import { assertValidTransition } from "@/lib/publication/lifecycle";
+import { emailService } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -104,6 +105,20 @@ export async function POST(
         cancelledAt: updated.cancelledAt,
       },
     });
+
+    emailService
+      .sendNotification(
+        "post_cancelled",
+        {
+          publicationId: updated._id || id,
+          workspaceId,
+          platform: updated.platform || "LinkedIn",
+          reason: "Cancelled by user in SOCIQ Dashboard",
+          contentPreview: (updated.metadata as any)?.customEditedText,
+        },
+        { store },
+      )
+      .catch((err) => console.warn("[email] Post cancelled notification error:", err));
 
     return Response.json({ success: true, publication: updated });
   } catch (error) {

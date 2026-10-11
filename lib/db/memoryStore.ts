@@ -11,6 +11,7 @@ import type {
   IContent,
   IContentIdea,
   IContentVariant,
+  IInAppNotification,
   IMediaAsset,
   IMembership,
   IPersona,
@@ -54,6 +55,7 @@ interface Snapshot {
   personaStories?: IPersonaStory[];
   automationJobs?: IAutomationJob[];
   socialAccounts?: ISocialAccount[];
+  inAppNotifications?: IInAppNotification[];
 }
 
 
@@ -111,6 +113,7 @@ export class MemoryBackend implements StorageBackend {
   private personaStories: IPersonaStory[] = [];
   private automationJobs: IAutomationJob[] = [];
   private socialAccounts: ISocialAccount[] = [];
+  private inAppNotifications: IInAppNotification[] = [];
   private filePath: string | null = null;
   private loaded = false;
 
@@ -148,6 +151,7 @@ export class MemoryBackend implements StorageBackend {
         this.personaStories = snap.personaStories ?? [];
         this.automationJobs = snap.automationJobs ?? [];
         this.socialAccounts = snap.socialAccounts ?? [];
+        this.inAppNotifications = snap.inAppNotifications ?? [];
         for (const state of snap.agentStates ?? []) {
           this.reviveDates(state as unknown as Record<string, unknown>);
           this.agentStates.set(state.workspaceId, state);
@@ -168,6 +172,7 @@ export class MemoryBackend implements StorageBackend {
         this.personaStories.forEach((s) => this.reviveDates(s as unknown as Record<string, unknown>));
         this.automationJobs.forEach((job) => this.reviveDates(job as unknown as Record<string, unknown>));
         this.socialAccounts.forEach((sa) => this.reviveDates(sa as unknown as Record<string, unknown>));
+        this.inAppNotifications.forEach((n) => this.reviveDates(n as unknown as Record<string, unknown>));
       } catch {
         // No file yet — start fresh.
       }
@@ -230,6 +235,7 @@ export class MemoryBackend implements StorageBackend {
         personaStories: this.personaStories,
         automationJobs: this.automationJobs,
         socialAccounts: this.socialAccounts,
+        inAppNotifications: this.inAppNotifications,
       };
       fs.writeFileSync(this.filePath, JSON.stringify(snap, null, 2), "utf-8");
     } catch {
@@ -1429,6 +1435,95 @@ export class MemoryBackend implements StorageBackend {
       }
     }
     this.persist();
+  }
+
+  /* --------------------------------------------------------------------------
+     IN-APP NOTIFICATIONS
+     -------------------------------------------------------------------------- */
+
+  async createInAppNotification(
+    workspaceId: string,
+    notification: Omit<IInAppNotification, "_id" | "id" | "createdAt" | "updatedAt">,
+  ): Promise<IInAppNotification> {
+    const scoped = requireWorkspaceId(workspaceId);
+    if (notification.idempotencyKey) {
+      const existing = this.inAppNotifications.find(
+        (n) => n.workspaceId === scoped && n.idempotencyKey === notification.idempotencyKey,
+      );
+      if (existing) {
+        return { ...existing };
+      }
+    }
+
+    const id = randomUUID();
+    const now = new Date();
+    const created: IInAppNotification = {
+      _id: id,
+      id,
+      ...notification,
+      workspaceId: scoped,
+      isRead: notification.isRead ?? false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.inAppNotifications.unshift(created);
+    this.persist();
+    return { ...created };
+  }
+
+  async listInAppNotifications(
+    workspaceId: string,
+    opts?: { limit?: number; unreadOnly?: boolean },
+  ): Promise<IInAppNotification[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    let items = this.inAppNotifications.filter((n) => n.workspaceId === scoped);
+    if (opts?.unreadOnly) {
+      items = items.filter((n) => !n.isRead);
+    }
+    items.sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
+    if (opts?.limit) {
+      items = items.slice(0, opts.limit);
+    }
+    return items.map((n) => ({ ...n }));
+  }
+
+  async markInAppNotificationRead(
+    workspaceId: string,
+    notificationId: string,
+  ): Promise<boolean> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const item = this.inAppNotifications.find(
+      (n) => n.workspaceId === scoped && (n._id === notificationId || n.id === notificationId),
+    );
+    if (!item) return false;
+    item.isRead = true;
+    item.readAt = new Date();
+    item.updatedAt = new Date();
+    this.persist();
+    return true;
+  }
+
+  async markAllInAppNotificationsRead(workspaceId: string): Promise<number> {
+    const scoped = requireWorkspaceId(workspaceId);
+    let count = 0;
+    const now = new Date();
+    for (const item of this.inAppNotifications) {
+      if (item.workspaceId === scoped && !item.isRead) {
+        item.isRead = true;
+        item.readAt = now;
+        item.updatedAt = now;
+        count++;
+      }
+    }
+    if (count > 0) {
+      this.persist();
+    }
+    return count;
+  }
+
+  async getUnreadNotificationCount(workspaceId: string): Promise<number> {
+    const scoped = requireWorkspaceId(workspaceId);
+    return this.inAppNotifications.filter((n) => n.workspaceId === scoped && !n.isRead).length;
   }
 }
 

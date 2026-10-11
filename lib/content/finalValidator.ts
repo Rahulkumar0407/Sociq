@@ -274,14 +274,14 @@ export function validateFinalPost(input: FinalValidationInput): FinalValidationR
     }
   }
 
-  // (e) Trailing hashtag-only line: allowed (0-3), trimmed when excessive.
+  // (e) Trailing hashtag-only line: allowed (usually 3-5), trimmed when excessive (>5).
   {
     const lines = nonEmptyLines(text);
     const last = lines.length > 0 ? lines[lines.length - 1] : "";
     if (lines.length >= 2 && /^(#[\p{L}\p{N}_]+\s*)+$/u.test(last)) {
       const tags = hashtagsIn(last);
-      if (tags.length > 3) {
-        lines[lines.length - 1] = tags.slice(0, 3).join(" ");
+      if (tags.length > 5) {
+        lines[lines.length - 1] = tags.slice(0, 5).join(" ");
         text = lines.join("\n").trim();
         repaired = true;
         push({
@@ -289,7 +289,7 @@ export function validateFinalPost(input: FinalValidationInput): FinalValidationR
           severity: "low",
           blocking: false,
           repaired: true,
-          message: `Trimmed a trailing hashtag line from ${tags.length} to 3 tags.`,
+          message: `Trimmed a trailing hashtag line from ${tags.length} to 5 tags.`,
         });
       } else {
         push({

@@ -249,6 +249,21 @@ const STYLE_SIGNALS: string[] = [
   "vibrant",
   "nestled",
   "boasts",
+  "location-agnostic",
+  "location agnostic",
+  "geographic assumption",
+  "geographic assumptions",
+  "paradigm shift",
+  "revolutionize",
+  "revolutionizing",
+  "fundamental network assumptions",
+  "underlying infrastructure design",
+  "multifaceted",
+  "harness the power",
+  "at the forefront of",
+  "interconnected landscape",
+  "spearhead",
+  "transformative potential",
 ];
 
 function escapeRegExp(s: string): string {
@@ -604,14 +619,14 @@ function passFormat(input: GateInput, issues: GateIssue[]): void {
     });
   }
   if (input.platform === "linkedin") {
-    // 0–3 highly relevant hashtags unless the voice explicitly requests more.
+    // Usually 3–5 highly relevant hashtags on LinkedIn.
     const hashtags = input.text.match(/#[\p{L}\p{N}_]+/gu) ?? [];
-    if (hashtags.length > 3) {
+    if (hashtags.length > 5) {
       issues.push({
         code: "excessive-hashtags",
         pass: "format",
         severity: "medium",
-        message: `Draft has ${hashtags.length} hashtags; LinkedIn posts should prefer 0–3 highly relevant ones.`,
+        message: `Draft has ${hashtags.length} hashtags; LinkedIn posts should prefer 3–5 highly relevant ones.`,
       });
     }
     // Emoji abuse: more than 3 emoji signals decorative filler.
@@ -621,7 +636,7 @@ function passFormat(input: GateInput, issues: GateIssue[]): void {
         code: "emoji-abuse",
         pass: "format",
         severity: "medium",
-        message: `Draft uses ${emoji.length} emoji; keep at most 1–2 functional ones or none.`,
+        message: `Draft uses ${emoji.length} emoji; keep at most 0–3 functional ones or none.`,
       });
     }
     // Broken links: markdown links and bare broken URLs render badly on LinkedIn.
@@ -720,6 +735,13 @@ export function buildQualityRewritePrompt(params: {
     ? `${voiceBit}, keep the same structure and length, and keep all verified facts exactly as written — EXCEPT the flagged unbacked numbers/claims below: remove them or soften them into explicitly-labeled opinion ("My read:"). Do not add new claims, hashtags, or ideas.`
     : `${voiceBit}, keep all facts and numbers exactly as written, keep the same structure and length. Do not add new claims, hashtags, or ideas.`;
   return `Rewrite the following ${params.platform} draft to fix ONLY these writing-quality issues. ${keepLine}
+
+WRITING STYLE DIRECTIVES:
+- Use simple, natural, conversational English that a college student or working professional understands immediately.
+- Replace stiff, robotic, or overly academic phrases with everyday, relatable wording.
+- Keep one main idea with a clear, practical takeaway.
+- Use 0–3 relevant emojis for visual clarity and usually 3–5 relevant hashtags at the end.
+- Do NOT emit markdown **bold** or *italic* asterisks in plain text.
 
 ISSUES TO FIX:
 ${fixes}

@@ -120,3 +120,17 @@ test("CASE F — missing config: no fetch at all, no secret leak", async () => {
   assert.equal(r.payload.error, "config_missing");
   assert.ok(!r.text.includes(SECRET));
 });
+
+test("CASE G — primary 200 with NOTIFICATIONS_URL: notifications endpoint invoked", async () => {
+  const notifEnv = {
+    ...ENV,
+    NOTIFICATIONS_URL: "https://app.invalid.test/api/cron/notifications",
+  };
+  const r = await runTick([OK, OK], notifEnv);
+  assert.equal(r.calls.length, 2, "primary and notifications calls");
+  assert.equal(r.calls[0].url, ENV.SCHEDULER_URL);
+  assert.equal(r.calls[1].url, notifEnv.NOTIFICATIONS_URL);
+  assert.equal(r.calls[1].secret, SECRET);
+  assert.equal(r.payload.schedulerStatus, 200);
+  assert.equal(r.payload.notificationsStatus, 200);
+});

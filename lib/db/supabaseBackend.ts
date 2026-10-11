@@ -11,6 +11,7 @@ import type {
   IContent,
   IContentIdea,
   IContentVariant,
+  IInAppNotification,
   IMediaAsset,
   IMembership,
   IPersona,
@@ -290,6 +291,44 @@ interface PersonaStoryRow {
   updated_at: string;
 }
 
+interface InAppNotificationRow {
+  id: string;
+  workspace_id: string;
+  user_id: string | null;
+  event_type: string;
+  title: string;
+  message: string;
+  publication_id: string | null;
+  content_id: string | null;
+  action_url: string | null;
+  is_read: boolean;
+  read_at: string | null;
+  idempotency_key: string | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+}
+
+function mapInAppNotification(r: InAppNotificationRow): IInAppNotification {
+  return {
+    _id: r.id,
+    id: r.id,
+    workspaceId: r.workspace_id,
+    userId: r.user_id ?? undefined,
+    eventType: r.event_type as any,
+    title: r.title,
+    message: r.message,
+    publicationId: r.publication_id ?? undefined,
+    contentId: r.content_id ?? undefined,
+    actionUrl: r.action_url ?? undefined,
+    isRead: r.is_read,
+    readAt: toDate(r.read_at),
+    idempotencyKey: r.idempotency_key ?? undefined,
+    metadata: r.metadata ?? {},
+    createdAt: toDate(r.created_at),
+    updatedAt: toDate(r.updated_at),
+  };
+}
 
 /* ------------------------------- mappers ---------------------------------- */
 function mapProfile(r: ProfileRow): IUser {
@@ -2550,6 +2589,201 @@ export class SupabaseBackend implements StorageBackend {
       item.updatedAt = new Date();
     }
     SupabaseBackend.socialAccountsMemory.set(scoped, currentList);
+  }
+
+  /* --------------------------------------------------------------------------
+     IN-APP NOTIFICATIONS
+     -------------------------------------------------------------------------- */
+  private static inAppNotificationsMemory = new Map<string, IInAppNotification[]>();
+
+  async createInAppNotification(
+    workspaceId: string,
+    notification: Omit<IInAppNotification, "_id" | "id" | "createdAt" | "updatedAt">,
+  ): Promise<IInAppNotification> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const now = new Date();
+    const id = globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : Math.random().toString(36).slice(2);
+
+    try {
+      const { data, error } = await this.client
+        .from("in_app_notifications")
+        .insert({
+          id,
+          workspace_id: scoped,
+          user_id: notification.userId ?? null,
+          event_type: notification.eventType,
+          title: notification.title,
+          message: notification.message,
+          publication_id: notification.publicationId ?? null,
+          content_id: notification.contentId ?? null,
+          action_url: notification.actionUrl ?? null,
+          is_read: notification.isRead ?? false,
+          read_at: notification.readAt ? notification.readAt.toISOString() : null,
+          idempotency_key: notification.idempotencyKey ?? null,
+          metadata: notification.metadata ?? {},
+          created_at: now.toISOString(),
+          updated_at: now.toISOString(),
+        })
+        .select()
+        .single();
+
+      if (!error && data) {
+        return mapInAppNotification(data as InAppNotificationRow);
+      }
+      if (error && (error.code === "23505" || error.message?.includes("unique"))) {
+        const { data: existing } = await this.client
+          .from("in_app_notifications")
+          .select()
+          .eq("workspace_id", scoped)
+          .eq("idempotency_key", notification.idempotencyKey)
+          .single();
+        if (existing) {
+          return mapInAppNotification(existing as InAppNotificationRow);
+        }
+      }
+    } catch {
+      // Fallback to memory
+    }
+
+    const currentList = SupabaseBackend.inAppNotificationsMemory.get(scoped) || [];
+    if (notification.idempotencyKey) {
+      const existing = currentList.find((n) => n.idempotencyKey === notification.idempotencyKey);
+      if (existing) return { ...existing };
+    }
+    const created: IInAppNotification = {
+      _id: id,
+      id,
+      ...notification,
+      workspaceId: scoped,
+      isRead: notification.isRead ?? false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    currentList.unshift(created);
+    SupabaseBackend.inAppNotificationsMemory.set(scoped, currentList);
+    return { ...created };
+  }
+
+  async listInAppNotifications(
+    workspaceId: string,
+    opts?: { limit?: number; unreadOnly?: boolean },
+  ): Promise<IInAppNotification[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+
+    try {
+      let query = this.client
+        .from("in_app_notifications")
+        .select()
+        .eq("workspace_id", scoped)
+        .order("created_at", { ascending: false });
+
+      if (opts?.unreadOnly) {
+        query = query.eq("is_read", false);
+      }
+      if (opts?.limit) {
+        query = query.limit(opts.limit);
+      }
+
+      const { data, error } = await query;
+      if (!error && data) {
+        return (data as InAppNotificationRow[]).map(mapInAppNotification);
+      }
+    } catch {
+      // Fallback
+    }
+
+    let items = (SupabaseBackend.inAppNotificationsMemory.get(scoped) || []).slice();
+    if (opts?.unreadOnly) {
+      items = items.filter((n) => !n.isRead);
+    }
+    items.sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
+    if (opts?.limit) {
+      items = items.slice(0, opts.limit);
+    }
+    return items.map((n) => ({ ...n }));
+  }
+
+  async markInAppNotificationRead(
+    workspaceId: string,
+    notificationId: string,
+  ): Promise<boolean> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const now = new Date();
+
+    try {
+      const { error } = await this.client
+        .from("in_app_notifications")
+        .update({ is_read: true, read_at: now.toISOString(), updated_at: now.toISOString() })
+        .eq("workspace_id", scoped)
+        .eq("id", notificationId);
+
+      if (!error) return true;
+    } catch {
+      // Fallback
+    }
+
+    const items = SupabaseBackend.inAppNotificationsMemory.get(scoped) || [];
+    const target = items.find((n) => n._id === notificationId || n.id === notificationId);
+    if (target) {
+      target.isRead = true;
+      target.readAt = now;
+      target.updatedAt = now;
+      return true;
+    }
+    return false;
+  }
+
+  async markAllInAppNotificationsRead(workspaceId: string): Promise<number> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const now = new Date();
+
+    try {
+      const { data, error } = await this.client
+        .from("in_app_notifications")
+        .update({ is_read: true, read_at: now.toISOString(), updated_at: now.toISOString() })
+        .eq("workspace_id", scoped)
+        .eq("is_read", false)
+        .select();
+
+      if (!error && data) {
+        return data.length;
+      }
+    } catch {
+      // Fallback
+    }
+
+    const items = SupabaseBackend.inAppNotificationsMemory.get(scoped) || [];
+    let count = 0;
+    for (const item of items) {
+      if (!item.isRead) {
+        item.isRead = true;
+        item.readAt = now;
+        item.updatedAt = now;
+        count++;
+      }
+    }
+    return count;
+  }
+
+  async getUnreadNotificationCount(workspaceId: string): Promise<number> {
+    const scoped = requireWorkspaceId(workspaceId);
+
+    try {
+      const { count, error } = await this.client
+        .from("in_app_notifications")
+        .select("*", { count: "exact", head: true })
+        .eq("workspace_id", scoped)
+        .eq("is_read", false);
+
+      if (!error && typeof count === "number") {
+        return count;
+      }
+    } catch {
+      // Fallback
+    }
+
+    const items = SupabaseBackend.inAppNotificationsMemory.get(scoped) || [];
+    return items.filter((n) => !n.isRead).length;
   }
 }
 

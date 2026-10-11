@@ -153,16 +153,16 @@ export function generateDeterministicContent(
           format: defaultFormatForPlatform(platform),
           title: headline,
           text: [
-            `${headline}\n`,
+            `💡 ${headline}\n`,
             `${idea}\n`,
-            `What this changes in practice: software optimizations keep compounding hardware gains, so teams should validate efficiency against production workloads before altering architecture.\n`,
-            `How are you seeing this play out in your stack?\n`,
-            `#Engineering`,
+            `When you look past the buzzwords, the real challenge is making sure tools and workflows work seamlessly across different environments.\n`,
+            `The key takeaway: Focus on software adaptability and clear system boundaries before overhauling infrastructure.\n`,
+            `#AI #CloudComputing #Engineering #Infrastructure`,
           ].join("\n"),
           characterCount: 0,
         };
       case "x": {
-        const xText = `${truncate(headline, 120)}: ${truncate(idea, 100)}. Key shift: efficiency > raw scale. 🧵👇`;
+        const xText = `${truncate(headline, 110)}: ${truncate(idea, 95)}. Real takeaway: adaptability matters most. #Tech #AI`;
         return {
           platform,
           format: defaultFormatForPlatform(platform),
@@ -176,14 +176,13 @@ export function generateDeterministicContent(
           format: defaultFormatForPlatform(platform),
           title: headline,
           text: [
-            `The breakdown on ${headline} 💡\n`,
+            `Understanding ${headline} 💡\n`,
             `${idea}\n`,
-            `Here is why this changes the game for creators and engineers alike:`,
-            `1️⃣ Lower compute costs`,
-            `2️⃣ Faster iteration cycles`,
-            `3️⃣ Accessible infrastructure\n`,
-            `Drop your thoughts in the comments! 👇\n`,
-            `#tech #innovation #future #ai #engineering`,
+            `Here is why this matters for modern teams:`,
+            `• Clearer system performance`,
+            `• Faster deployment cycles`,
+            `• More resilient infrastructure\n`,
+            `#tech #innovation #cloud #engineering #ai`,
           ].join("\n"),
           characterCount: 0,
         };

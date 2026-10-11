@@ -12,6 +12,7 @@ import { DEFAULT_REMINDER_OFFSET_MINUTES } from "@/lib/publication/lifecycle";
 import { resolveSchedule, ScheduleTimeError } from "@/lib/publication/timezone";
 import { enqueuePublishJob, enqueueReminderJob } from "@/lib/automation/queue";
 import type { IPublication, PublicationStatus, SocialPlatform } from "@/lib/types";
+import { emailService } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -323,6 +324,25 @@ export async function POST(req: NextRequest) {
             `marking missed so the recovery sweep can adopt it.`,
           queueErr,
         );
+      }
+
+      if (armed && pub._id) {
+        const preview = exactText || (variant?.text ? variant.text.slice(0, 160) : "Scheduled publication draft");
+        emailService
+          .sendNotification(
+            "post_scheduled",
+            {
+              publicationId: pub._id,
+              workspaceId,
+              platform: pub.platform || "LinkedIn",
+              scheduledAt: pub.scheduledAt ? pub.scheduledAt.toISOString() : new Date().toISOString(),
+              timezone: pub.timezone,
+              contentPreview: preview,
+              manageUrl: `${process.env.NEXT_PUBLIC_APP_URL || "https://www.sociq.live"}/dashboard`,
+            },
+            { store },
+          )
+          .catch((err) => console.warn("[email] Post scheduled email error:", err));
       }
 
       if (!armed) {

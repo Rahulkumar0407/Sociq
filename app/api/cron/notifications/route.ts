@@ -1,0 +1,72 @@
+import { NextRequest } from "next/server";
+import { ensureStore } from "@/lib/db/connect";
+import { processAutomationBatch } from "@/lib/automation/dispatcher";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 30;
+
+/**
+ * NOTIFICATION WORKER TRIGGER.
+ *
+ * Atomically claims and drains pending `notification` automation jobs,
+ * decoupled from publication workers.
+ *
+ * Authenticated via CRON_SECRET (Authorization: Bearer <secret> or x-cron-secret header).
+ */
+function authOk(req: NextRequest): boolean {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return false;
+  const auth = req.headers.get("authorization");
+  if (auth === `Bearer ${secret}`) return true;
+  return req.headers.get("x-cron-secret") === secret;
+}
+
+async function handle(req: NextRequest) {
+  if (!authOk(req)) {
+    const misconfigured = !process.env.CRON_SECRET;
+    return Response.json(
+      {
+        success: false,
+        error: misconfigured
+          ? "CRON_SECRET is not configured; the notification worker is disabled."
+          : "Unauthorized",
+      },
+      { status: misconfigured ? 503 : 401 },
+    );
+  }
+
+  const url = new URL(req.url);
+  const workspaceId = url.searchParams.get("workspaceId") || undefined;
+  const batchSize = Number(url.searchParams.get("batchSize") || "25") || 25;
+
+  const store = await ensureStore();
+  await store.init();
+
+  const result = await processAutomationBatch({
+    workspaceId,
+    batchSize,
+    customStore: store,
+    jobTypes: ["notification"],
+  });
+
+  return Response.json(
+    {
+      success: true,
+      workerId: result.workerId,
+      claimed: result.claimedCount,
+      completed: result.completedCount,
+      failed: result.failedCount,
+      deadLetter: result.deadLetterCount,
+      jobResults: result.jobResults,
+    },
+    { status: 200 },
+  );
+}
+
+export async function GET(req: NextRequest) {
+  return handle(req);
+}
+
+export async function POST(req: NextRequest) {
+  return handle(req);
+}

@@ -14,6 +14,7 @@ import {
 import type { IAutomationJob, IPublication, JobType } from "@/lib/types";
 import type { StorageBackend } from "@/lib/db/backend";
 import { isContentBlocked } from "@/lib/content/blocked";
+import { emailService } from "@/lib/email";
 
 export interface DispatcherOptions {
   workerId?: string;
@@ -133,6 +134,22 @@ export async function processAutomationBatch(
           durationMs: Date.now() - jobStartTime,
           error: errorMsg,
         });
+
+        if (job.jobType === "publish" && job.publicationId) {
+          emailService
+            .sendNotification(
+              "post_failed",
+              {
+                publicationId: job.publicationId,
+                workspaceId: job.workspaceId,
+                platform: "LinkedIn",
+                reason: errorMsg,
+                nextStep: "Inspect your connected accounts in SOCIQ Settings or reschedule the post.",
+              },
+              { store },
+            )
+            .catch((emailErr) => console.warn("[email] Terminal failure notification error:", emailErr));
+        }
       } else {
         failedCount++;
         await store.failAutomationJob(job._id, errorMsg, retry.nextRunAt, false, workerId);
@@ -501,6 +518,25 @@ async function handleReminderJob(job: IAutomationJob, store: any): Promise<void>
  */
 async function handleNotificationJob(job: IAutomationJob, store: any): Promise<void> {
   const now = new Date();
+  const payload = job.payload as Record<string, any> | undefined;
+
+  if (payload?.event && typeof payload.event === "string") {
+    try {
+      await emailService.sendNotification(
+        payload.event as any,
+        {
+          publicationId: job.publicationId || payload.publicationId,
+          workspaceId: job.workspaceId,
+          platform: payload.platform || "LinkedIn",
+          ...payload,
+        } as any,
+        { store },
+      );
+    } catch (err) {
+      console.warn(`[dispatcher] Failed to process email notification job ${job._id}:`, err);
+    }
+  }
+
   await store.saveActivity(job.workspaceId, {
     workspaceId: job.workspaceId,
     timestamp: now,
@@ -1013,6 +1049,22 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
         publishLatencyMs: publishDurationMs,
       },
     });
+
+    emailService
+      .sendNotification(
+        "post_published",
+        {
+          publicationId,
+          workspaceId: job.workspaceId,
+          platform: platform || "LinkedIn",
+          publishedAt: (result.publishedAt || new Date()).toISOString(),
+          permalink: result.permalink || result.externalUrl,
+          externalPostId: result.externalPostId,
+          contentPreview: contentText.slice(0, 160),
+        },
+        { store },
+      )
+      .catch((emailErr) => console.warn("[email] Post published notification error:", emailErr));
   } else {
     const errorDetails = result.error || {
       code: result.errorCode || "UNKNOWN_PUBLISH_ERROR",

@@ -1,6 +1,7 @@
 import type { StorageBackend } from "@/lib/db/backend";
 import { ensureStore } from "@/lib/db/connect";
 import type { IMembership, IUser, IWorkspace } from "@/lib/types";
+import { emailService } from "@/lib/email";
 
 /**
  * Profile of the authenticated Supabase user, as provided by Supabase Auth.
@@ -129,6 +130,7 @@ export async function provisionAuthenticatedUser(
   if (!user) {
     user = await store.getUserByEmail(email);
   }
+  let isNewUser = false;
   if (!user) {
     try {
       user = await store.createUser({
@@ -137,6 +139,7 @@ export async function provisionAuthenticatedUser(
         name: profile.name?.trim() || undefined,
         avatarUrl: profile.image || undefined,
       });
+      isNewUser = true;
     } catch {
       user = (await store.getUserById(profile.id)) ?? (await store.getUserByEmail(email));
       if (!user) throw new Error("Unable to provision authenticated user.");
@@ -144,7 +147,23 @@ export async function provisionAuthenticatedUser(
   }
 
   const existing = await resolveWorkspaceForUser(store, user, preferredWorkspaceId);
-  if (existing) return { user, ...existing };
+  if (existing) {
+    if (isNewUser && user._id && user.email) {
+      emailService
+        .sendNotification(
+          "account_created",
+          {
+            userId: user._id,
+            email: user.email,
+            name: user.name,
+            workspaceName: existing.workspace.name,
+          },
+          { store },
+        )
+        .catch((err) => console.warn("[email] Welcome email error:", err));
+    }
+    return { user, ...existing };
+  }
 
   const slug = workspaceSlug(user, profile);
   let workspace = await store.getWorkspaceBySlug(slug);
@@ -173,6 +192,21 @@ export async function provisionAuthenticatedUser(
       membership = await store.getMembership(user._id!, workspace._id!);
       if (!membership) throw new Error("Unable to provision workspace membership.");
     }
+  }
+
+  if (isNewUser && user._id && user.email) {
+    emailService
+      .sendNotification(
+        "account_created",
+        {
+          userId: user._id,
+          email: user.email,
+          name: user.name,
+          workspaceName: workspace.name,
+        },
+        { store },
+      )
+      .catch((err) => console.warn("[email] Welcome email error:", err));
   }
 
   return {

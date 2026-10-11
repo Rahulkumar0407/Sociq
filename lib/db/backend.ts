@@ -8,6 +8,7 @@ import type {
   IContent,
   IContentIdea,
   IContentVariant,
+  IInAppNotification,
   IMediaAsset,
   IMembership,
   IPersona,
@@ -343,6 +344,25 @@ export interface StorageBackend {
   ): Promise<ISocialAccount>;
   deleteSocialAccount(workspaceId: string, id: string): Promise<void>;
   setActiveSocialAccount(workspaceId: string, id: string): Promise<void>;
+
+  /* --------------------------------------------------------------------------
+     IN-APP NOTIFICATIONS
+     -------------------------------------------------------------------------- */
+
+  createInAppNotification(
+    workspaceId: string,
+    notification: Omit<IInAppNotification, "_id" | "id" | "createdAt" | "updatedAt">,
+  ): Promise<IInAppNotification>;
+  listInAppNotifications(
+    workspaceId: string,
+    opts?: { limit?: number; unreadOnly?: boolean },
+  ): Promise<IInAppNotification[]>;
+  markInAppNotificationRead(
+    workspaceId: string,
+    notificationId: string,
+  ): Promise<boolean>;
+  markAllInAppNotificationsRead(workspaceId: string): Promise<number>;
+  getUnreadNotificationCount(workspaceId: string): Promise<number>;
 }
 
 
