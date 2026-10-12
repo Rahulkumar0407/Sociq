@@ -108,12 +108,60 @@ All frontend development in SOCIQ must meet the quality standards pioneered by O
 
 ---
 
-## 5. VALIDATION CHECKLIST BEFORE COMPLETION
+## 5. MANDATORY ENGINEERING SKILL WORKFLOW & ENFORCEMENT
 
-Before considering any frontend task complete:
+This repository has three installed, discoverable skill suites in `.agents/skills/`:
+1. **Superpowers**: Process, brainstorming, implementation planning, strict TDD, systematic debugging, code review, and completion verification.
+2. **Addy Osmani Agent Skills**: Production-grade engineering, specification, source-driven ground truth, browser DevTools QA, security hardening, performance, and launch verification.
+3. **Impeccable**: Design director craft, visual hierarchy, reference site matching, typography, layout, critique, and polish.
+
+### A. General Engineering Tasks (Mandatory Protocol)
+For every non-trivial software task:
+1. **Discover & Select Skills First**: Consult `using-superpowers` and `using-agent-skills` before drafting code or modifying files.
+2. **Process Precedes Implementation**:
+   - Building new features or workflows: Run `brainstorming` $\rightarrow$ `writing-plans` / `spec-driven-development` $\rightarrow$ `executing-plans` / `incremental-implementation`.
+   - Bug fixing or unexpected behavior: Run `systematic-debugging` (4-phase root-cause isolation: reproduce $\rightarrow$ isolate $\rightarrow$ diagnose $\rightarrow$ fix) before patching.
+3. **Strict Test-Driven Development (TDD)**:
+   - Follow `test-driven-development` for behavioral changes: write a failing test first, verify failure, write minimal code to pass, and refactor cleanly.
+   - Use `addy-test-driven-development` for JS/TS testing ecosystem patterns (Vitest, RTL, Supertest, Playwright) and test suite structure.
+4. **Regression-Prone Areas**:
+   - Pay mandatory attention to SOCIQ's core engine: topic ingestion/sieve, LLM prompt generation, OAuth 2.0 token refresh/AES-256-GCM encryption, social publishing API adapters, background cron workers, and notification dispatch.
+5. **Quality, Security, and Performance Verification**:
+   - Use `code-review-and-quality` and `requesting-code-review` before finalizing.
+   - Run `security-and-hardening` on authentication, authorization, external APIs, and secret handling.
+   - Apply `performance-optimization` when latency or bundle size impacts user experience.
+6. **Report Evidence**:
+   - State which skills were invoked and present concrete evidence (test runs, build output, runtime assertions) supporting completion.
+
+### B. UI and Design Tasks
+Whenever creating, modifying, or reviewing a user interface:
+1. **Invoke Impeccable**:
+   - Use the appropriate Impeccable command or reference playbook: `/critique` for UX evaluation, `/polish` for final visual craft, `/typeset` for typography, `/layout` for spacing/rhythm, `/harden` for edge cases, or `/audit` for a11y & quality.
+2. **Reference Site Visual Matching**:
+   - When matching an external reference (e.g., Modulify funnel), inspect both sites in the browser at identical viewports (1440×900 desktop, 390×844 mobile).
+   - Compare layout, element positions, scales, typography, and negative space side-by-side.
+   - Iterate on the largest visual discrepancies first.
+   - **Do NOT invent a competing visual direction** when asked to match a specific reference.
+3. **Harmonize with SOCIQ Identity**:
+   - Enforce `/design/DESIGN.md` and semantic tokens in `/design/tokens.css`. Preserve SOCIQ's WebGL Solar Flare canvas and warm pigment aesthetics.
+4. **Interactive & Application States**:
+   - Every interface must define default, hover, focus-visible, active, disabled, loading (`.skeleton`), empty (`EmptyState`), and error feedback.
+
+### C. Preventing Superficial Compliance
+- **Never claim a skill was used unless its instructions and references were actually read and followed.**
+- Do not execute heavyweight skills for trivial single-line changes. Perform skill selection intentionally.
+- Reconcile overlaps: When multiple skills apply, process skills (Superpowers) establish the execution approach, and domain skills (Addy Osmani, Impeccable, SOCIQ Design) supply the domain specifications.
+- Never weaken tests, skip runtime verification, or add bloated architecture merely to check off a checklist item.
+
+---
+
+## 6. VALIDATION CHECKLIST BEFORE COMPLETION
+
+Before considering any task complete:
+- [ ] Relevant skills discovered, loaded, and followed.
 - [ ] `npx tsc --noEmit` passes with 0 errors.
 - [ ] `npm run build` succeeds cleanly.
 - [ ] No regression in existing routes (`/`, `/dashboard`, `/create`, `/login`, `/auth/login`).
-- [ ] Verified at mobile (390px) and desktop (1120px+) viewports.
-- [ ] Verified light mode and dark mode appearance.
-- [ ] Validated against `/design/DESIGN.md` and `/design/components.md`.
+- [ ] For UI: Verified at mobile (390px) and desktop (1120px+) viewports; verified light and dark mode; validated against `/design/DESIGN.md`.
+- [ ] For backend/logic: Tests prove new behavior and protect against regressions.
+- [ ] Final report documents which skills were applied and what evidence validates the solution.
