@@ -29,10 +29,10 @@
  */
 
 export const landingMeta = {
-  title: "SOCIQ — Your ideas. Everywhere.",
+  title: "SOCIQ — Find your next take. Make it yours.",
   description:
-    "SOCIQ finds what matters, writes it in your voice, and puts it on every platform. Then it waits for you.",
-  themeColor: "#FFF6DE",
+    "Find conversations worth joining, turn them into posts that sound like you, and shape them for LinkedIn, X and Instagram.",
+  themeColor: "#FFF1CF",
   siteName: "SOCIQ",
   locale: "en_US",
 } as const;

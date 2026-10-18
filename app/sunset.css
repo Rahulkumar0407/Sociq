@@ -1,0 +1,2941 @@
+/* ==========================================================================
+   SOCIQ landing — Sunset Bands design language
+   --------------------------------------------------------------------------
+   The five source-of-truth tokens are Eggshell #FFF1CF, Kerria Gold #F8B500,
+   Vermilion #EB6101, Aubergine #824880 and ink #2A2622. The surface and
+   tint tokens below are the reference implementation's derived shades of
+   that palette (warm paper whites, one darker gold/vermilion/aubergine each).
+   Every landing class here is scoped under `.sunset-page` so nothing can
+   leak into the dashboard.
+   ========================================================================== */
+
+@theme {
+  /* ── Surfaces (Eggshell family) ───────────────────────────────────────── */
+  --color-surface: #fff1cf;
+  --color-surface-pure: #ffffff;
+  --color-surface-warm: #faf2df;
+  --color-surface-dim: #f3e5c0;
+
+  /* ── Ink ──────────────────────────────────────────────────────────────── */
+  --color-ink: #2a2622;
+  --color-ink-muted: #685f56;
+  --color-ink-subtle: #8f857b;
+
+  /* ── Accents ──────────────────────────────────────────────────────────── */
+  --color-gold: #f8b500;
+  --color-gold-light: #ffde8a;
+  --color-vermilion: #eb6101;
+  --color-vermilion-dark: #c74f00;
+  /* Text-safe vermilion (5.8:1 on Eggshell) for small labels — pure
+     Vermilion is a fill/icon color, not a body-text color. */
+  --color-vermilion-ink: #a33f00;
+  --color-aubergine: #824880;
+  --color-aubergine-dark: #5d2b5b;
+  --color-aubergine-light: #a466a2;
+
+  /* ── Social hero (deep plum night under the Solar Flare) ──────────────── */
+  --color-plum: #2b0f20;
+  --color-plum-deep: #170812;
+  --color-plum-raised: #351a2d;
+  --color-indigo-soft: #8b8af8;
+
+  /* ── Type stacks (fonts loaded by next/font in app/layout.tsx) ────────── */
+  --font-jakarta: var(--font-plus-jakarta), ui-sans-serif, system-ui,
+    sans-serif;
+  --font-instrument: var(--font-instrument-serif), Georgia,
+    "Times New Roman", serif;
+  --font-jetbrains: var(--font-jetbrains-mono), ui-monospace,
+    SFMono-Regular, Menlo, monospace;
+}
+
+/* --------------------------------------------------------------------------
+   Page shell
+   -------------------------------------------------------------------------- */
+
+.sunset-page {
+  font-family: var(--font-jakarta);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  color-scheme: light;
+}
+
+/* Keep the document canvas light while the landing page is mounted (the app
+   shell defaults to the dark theme for the dashboard). */
+html:has(.sunset-page) {
+  background-color: var(--color-surface);
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.sunset-page) {
+    scroll-behavior: smooth;
+  }
+}
+
+.sunset-page ::selection {
+  background-color: var(--color-gold);
+  color: var(--color-ink);
+}
+
+/* Anchor targets clear the fixed header + spectrum strip. */
+.sunset-page section[id] {
+  scroll-margin-top: 96px;
+}
+
+/* Grid items default to `min-width: auto`, so one nowrap string inside a
+   card can stretch a whole column past the viewport. Cap every grid child
+   so columns stay fluid and inner `truncate`s do the clamping. */
+.sunset-page .grid > * {
+  min-width: 0;
+}
+
+.sunset-page .sunset-serif {
+  font-family: var(--font-instrument);
+}
+
+.sunset-page .sunset-mono {
+  font-family: var(--font-jetbrains);
+}
+
+/* --------------------------------------------------------------------------
+   Focus — one visible, brand-coloured ring for every interactive element
+   -------------------------------------------------------------------------- */
+
+.sunset-page a:focus-visible,
+.sunset-page button:focus-visible,
+.sunset-page summary:focus-visible,
+.sunset-page [tabindex]:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Entrance choreography (from the reference: staged, one-shot, non-looping)
+   -------------------------------------------------------------------------- */
+
+@keyframes sunset-entrance-a {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) translateX(-12px) rotate(-0.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sunset-entrance-b {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sunset-entrance-c {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sunset-page .sx-stage-a {
+  animation: sunset-entrance-a 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+  /* Resting tilt via the independent `rotate` property, so entrance
+     `transform`s never double-rotate and mobile can stay level. */
+  rotate: -1.5deg;
+}
+
+@media (max-width: 1023px) {
+  .sunset-page .sx-stage-a {
+    rotate: 0deg;
+  }
+}
+
+.sunset-page .sx-stage-b {
+  animation: sunset-entrance-b 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both;
+}
+
+.sunset-page .sx-stage-c {
+  animation: sunset-entrance-c 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
+}
+
+/* Gold highlight that wipes across the editorial quote. */
+@keyframes sunset-highlight-wipe {
+  0% {
+    background-size: 0% 100%;
+  }
+  100% {
+    background-size: 100% 100%;
+  }
+}
+
+.sunset-page .sx-wipe {
+  background-image: linear-gradient(
+    to right,
+    rgba(248, 181, 0, 0.95),
+    rgba(248, 181, 0, 0.95)
+  );
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  animation: sunset-highlight-wipe 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.75s
+    both;
+}
+
+/* Like-button pop. */
+@keyframes sunset-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.sunset-page .sx-pop {
+  animation: sunset-pop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Toast: enter → hold → leave, one shot. */
+@keyframes sunset-toast {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  85% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.sunset-page .sx-toast {
+  animation: sunset-toast 2.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Content recompose when a tab, tone or stance changes. */
+@keyframes sunset-pane-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sunset-page .sx-pane {
+  animation: sunset-pane-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Card hover lift used by the spatial hero cards. */
+.sunset-page .sx-spatial {
+  transition:
+    transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.28s ease,
+    border-color 0.2s ease,
+    opacity 0.28s ease;
+}
+
+/* Nav links: soft underline that draws in. */
+.sunset-page .sx-navlink {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition:
+    background-size 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.2s ease;
+}
+
+.sunset-page .sx-navlink:hover,
+.sunset-page .sx-navlink:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* --------------------------------------------------------------------------
+   Scroll reveal — progressive enhancement. SSR output is fully visible; the
+   hook marks below-the-fold blocks `pending` and they fade up once.
+   -------------------------------------------------------------------------- */
+
+.sunset-page [data-reveal][data-reveal-state="pending"] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.sunset-page [data-reveal][data-reveal-state="shown"] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--sunset-reveal-delay, 0ms);
+}
+
+/* --------------------------------------------------------------------------
+   Final CTA — the Sunset Bands gradient panel. The engine paints the real
+   recipe; this scrim keeps the reference's dark, readable surface on top.
+   -------------------------------------------------------------------------- */
+
+.sunset-page .sx-cta-scrim {
+  background:
+    linear-gradient(
+      150deg,
+      rgba(43, 12, 41, 0.9) 0%,
+      rgba(58, 17, 55, 0.82) 38%,
+      rgba(122, 40, 32, 0.72) 68%,
+      rgba(154, 66, 10, 0.7) 100%
+    ),
+    linear-gradient(0deg, rgba(20, 9, 18, 0.28), rgba(20, 9, 18, 0.28));
+}
+
+/* ==========================================================================
+   Social hero — the plum night stage
+   --------------------------------------------------------------------------
+   The hero is dark plum under a 2D Solar Flare (gradients, one sun, grain).
+   On the right: three platform-native posts in a 2D card deck — the active
+   one front and centre, its siblings peeking behind. Motion here is
+   transform/opacity only: one CSS entrance, one spring switch (motion/react),
+   one bounded reaction burst, and a small drifting reaction field that pauses
+   off-screen. All identities and counts are illustrative demo content.
+   ========================================================================== */
+
+.sh-hero {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-plum-deep);
+  color: #fff3da;
+}
+
+.sh-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(52% 46% at 80% 6%, rgba(248, 181, 0, 0.17), transparent 66%),
+    radial-gradient(48% 42% at 6% 18%, rgba(235, 97, 1, 0.13), transparent 68%),
+    radial-gradient(44% 40% at 46% 108%, rgba(130, 72, 128, 0.34), transparent 72%),
+    linear-gradient(180deg, #1e0a19 0%, #170812 58%, #1d0b18 100%);
+}
+
+/* One light source — the setting sun low behind the deck. */
+.sh-sky::before {
+  content: "";
+  position: absolute;
+  right: -6%;
+  top: -26%;
+  width: min(56%, 820px);
+  height: 72%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 194, 75, 0.42),
+    rgba(244, 102, 77, 0.18) 55%,
+    transparent 72%
+  );
+  filter: blur(64px);
+  opacity: 0.55;
+}
+
+/* Static grain — one painted layer, no animation. */
+.sh-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+.sh-hero-inner {
+  padding-top: 118px;
+  padding-bottom: 176px;
+}
+
+@media (min-width: 1024px) {
+  .sh-hero-inner {
+    padding-top: 152px;
+    padding-bottom: 196px;
+  }
+}
+
+/* Dawn horizon — the plum hands off to the cream sections. */
+.sh-horizon {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 148px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 241, 207, 0) 0%,
+    rgba(255, 241, 207, 0.42) 58%,
+    #fff1cf 100%
+  );
+  border-bottom: 1px solid rgba(248, 181, 0, 0.45);
+}
+
+/* ── Left column ───────────────────────────────────────────────────────── */
+
+.sh-title {
+  font-family: var(--font-instrument);
+  font-weight: 400;
+  font-size: clamp(2.55rem, 5.4vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  color: #fff6e4;
+  text-wrap: balance;
+}
+
+.sh-title-em {
+  font-style: italic;
+  color: #ffc24b;
+}
+
+.sh-sub {
+  margin-top: 1.5rem;
+  max-width: 40ch;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: rgba(255, 241, 207, 0.78);
+}
+
+@media (min-width: 1440px) {
+  .sh-sub {
+    max-width: 46ch;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sh-sub {
+    font-size: 1.125rem;
+  }
+}
+
+.sh-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  padding: 0.875rem 1.75rem;
+  font-size: 15px;
+  font-weight: 600;
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.sh-cta--primary {
+  background-color: #f8b500;
+  color: #2a2622;
+}
+
+.sh-cta--primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 38px -16px rgba(248, 181, 0, 0.65);
+}
+
+.sh-cta--primary:active {
+  transform: translateY(0);
+}
+
+.sh-cta--ghost {
+  border: 1px solid rgba(255, 241, 207, 0.3);
+  color: #fff3da;
+}
+
+.sh-cta--ghost:hover {
+  background-color: rgba(255, 241, 207, 0.07);
+  border-color: rgba(255, 241, 207, 0.55);
+}
+
+/* The live signal — what the deck is adapting from. */
+.sh-source {
+  margin-top: 2.85rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  max-width: 32rem;
+}
+
+/* Below widescreen the deck fans deep, so keep the source block clear of it. */
+@media (max-width: 1439px) {
+  .sh-source {
+    max-width: 26rem;
+  }
+}
+
+.sh-source-dot {
+  margin-top: 0.3rem;
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background-color: #f8b500;
+  box-shadow: 0 0 0 4px rgba(248, 181, 0, 0.16);
+  animation: sh-live 3.6s ease-in-out infinite;
+}
+
+.sh-source-dot--loaded {
+  background-color: var(--color-indigo-soft);
+  box-shadow: 0 0 0 4px rgba(139, 138, 248, 0.18);
+}
+
+@keyframes sh-live {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.sh-source-label {
+  font-family: var(--font-jetbrains);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 194, 75, 0.9);
+}
+
+.sh-source-quote {
+  margin-top: 0.4rem;
+  font-family: var(--font-instrument);
+  font-size: 15px;
+  line-height: 1.55;
+  color: rgba(255, 241, 207, 0.85);
+}
+
+.sh-source-clear {
+  margin-left: 0.4rem;
+  font-family: var(--font-jetbrains);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 241, 207, 0.55);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.2s ease;
+}
+
+.sh-source-clear:hover {
+  color: #ffc24b;
+}
+
+.sh-source-cadence {
+  margin-top: 0.4rem;
+  font-family: var(--font-jetbrains);
+  font-size: 10.5px;
+  color: rgba(255, 241, 207, 0.42);
+}
+
+/* ── Platform switcher ─────────────────────────────────────────────────── */
+
+.sh-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 241, 207, 0.14);
+  background-color: rgba(255, 241, 207, 0.05);
+  margin-bottom: 20px;
+}
+
+@media (max-width: 640px) {
+  .sh-tabs {
+    display: flex;
+    width: 100%;
+  }
+}
+
+.sh-tab {
+  border-radius: 9999px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 241, 207, 0.62);
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+@media (max-width: 640px) {
+  .sh-tab {
+    flex: 1;
+    min-height: 46px;
+    padding: 10px 8px;
+  }
+}
+
+.sh-tab:hover {
+  color: #fff6e4;
+}
+
+.sh-tab--on,
+.sh-tab--on:hover {
+  background-color: #f8b500;
+  color: #2a2622;
+}
+
+/* ── The deck ──────────────────────────────────────────────────────────── */
+
+.sh-stage {
+  --sh-card-w: min(344px, calc(100vw - 48px));
+  position: relative;
+  height: 656px;
+  isolation: isolate;
+}
+
+@media (min-width: 1024px) {
+  .sh-stage {
+    --sh-card-w: 350px;
+    height: 668px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .sh-stage {
+    --sh-card-w: 372px;
+    height: 692px;
+  }
+}
+
+/* Phones: give the cards nearly the full width of the screen, the way the
+   real apps do — the default 344px cap made the action rows clip. */
+@media (max-width: 640px) {
+  .sh-stage {
+    --sh-card-w: min(358px, calc(100vw - 32px));
+  }
+
+  /* Half the ambient field on phones — suggestion, not confetti. */
+  .sh-field-item:nth-child(even) {
+    display: none;
+  }
+}
+
+.sh-slot {
+  position: absolute;
+  top: 0;
+  left: calc(50% - (var(--sh-card-w) / 2));
+  width: var(--sh-card-w);
+}
+
+/* The entrance lives on the card (backwards fill: once done, the element is
+   back to its natural style — no lingering "animating transform" flag that
+   would trap the slot's z-index in a stacking context). */
+.sh-slot-card {
+  animation: sh-entrance 0.85s cubic-bezier(0.16, 1, 0.3, 1)
+    var(--sh-entrance-delay, 0.15s) backwards;
+}
+
+@keyframes sh-entrance {
+  from {
+    opacity: 0;
+    transform: translateY(44px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sh-slot--peek {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .sh-slot--peek {
+    display: block;
+  }
+}
+
+.sh-slot-motion {
+  position: relative;
+}
+
+.sh-peek-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: 22px;
+  cursor: pointer;
+}
+
+.sh-slot--peek:has(.sh-peek-hit:hover) .sh-card {
+  filter: brightness(1.07);
+  box-shadow: 0 34px 70px -30px rgba(8, 2, 6, 0.85);
+}
+
+/* ── Card shells ───────────────────────────────────────────────────────── */
+
+.sh-card {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  transition:
+    box-shadow 0.3s ease,
+    filter 0.3s ease;
+}
+
+.sh-card--li,
+.sh-card--ig {
+  background-color: #ffffff;
+  color: #191919;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.sh-card--x {
+  background-color: #0f1012;
+  color: #e7e9ea;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+}
+
+.sh-slot:not(.sh-slot--peek) .sh-card {
+  box-shadow: 0 44px 90px -36px rgba(6, 1, 5, 0.9);
+}
+
+.sh-slot--peek .sh-card {
+  box-shadow: 0 22px 50px -28px rgba(6, 1, 5, 0.75);
+}
+
+/* ── Shared action controls ────────────────────────────────────────────── */
+
+.sh-act {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 10px;
+  padding: 8px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #5f5f5f;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.sh-act-text {
+  white-space: nowrap;
+}
+
+.sh-act:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.sh-act--static {
+  pointer-events: none;
+}
+
+.sh-act-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.sh-act--li-on,
+.sh-act--li-re {
+  color: #0a66c2;
+}
+
+.sh-act--x {
+  color: #71767b;
+  padding: 6px 6px;
+  min-height: 38px;
+  font-size: 13px;
+}
+
+.sh-act--x:hover {
+  background-color: rgba(231, 233, 234, 0.08);
+  color: #e7e9ea;
+}
+
+.sh-act--x-like {
+  color: #f91880;
+}
+
+.sh-act--x-re {
+  color: #00ba7c;
+}
+
+.sh-act--x-save {
+  color: #1d9bf0;
+}
+
+.sh-act--ig {
+  color: #191919;
+  padding: 6px 8px;
+  min-height: 42px;
+}
+
+.sh-act--ig-like {
+  color: #ff3040;
+}
+
+.sh-act--ig-save {
+  color: #191919;
+}
+
+.sh-act--li-on .sh-act-glyph--on,
+.sh-act--ig-like .sh-act-glyph--on,
+.sh-act--ig-save .sh-act-glyph--on,
+.sh-act--x-like .sh-act-glyph--on,
+.sh-act--x-save .sh-act-glyph--on {
+  fill: currentColor;
+}
+
+/* ── LinkedIn card ─────────────────────────────────────────────────────── */
+
+.sh-card--li {
+  padding: 18px 18px 10px;
+}
+
+.sh-li-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background-color: #824880;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sh-li-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #191919;
+  line-height: 1.25;
+}
+
+.sh-li-headline {
+  margin-top: 1px;
+  font-size: 12.5px;
+  color: #4b4b4b;
+  line-height: 1.35;
+}
+
+.sh-li-meta {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #6b6b6b;
+}
+
+.sh-li-body {
+  margin-top: 14px;
+  font-size: 14.5px;
+  line-height: 1.62;
+  white-space: pre-line;
+  color: #191919;
+}
+
+.sh-li-tags {
+  margin-top: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0a66c2;
+}
+
+.sh-li-counts {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #6b6b6b;
+}
+
+.sh-li-actions {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+}
+
+/* ── X card ────────────────────────────────────────────────────────────── */
+
+.sh-card--x {
+  padding: 16px 16px 8px;
+}
+
+.sh-x-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background-color: #2f3336;
+  color: #e7e9ea;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sh-x-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.sh-x-handle {
+  color: #71767b;
+  font-weight: 400;
+}
+
+.sh-x-body {
+  margin-top: 12px;
+  font-size: 15.5px;
+  line-height: 1.5;
+  white-space: pre-line;
+  color: #e7e9ea;
+}
+
+.sh-x-actions {
+  margin-top: 14px;
+  padding-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px 9px;
+}
+
+/* Action rows must fit the card at every width — cards are narrower below
+   widescreen, so the rows tighten up instead of clipping. */
+@media (max-width: 1279px) {
+  .sh-act {
+    gap: 4px;
+    padding: 6px 5px;
+  }
+
+  .sh-act--x {
+    padding: 5px 5px;
+  }
+
+  .sh-x-actions {
+    gap: 4px 4px;
+  }
+
+  .sh-li-actions .sh-act {
+    justify-content: center;
+    padding: 8px 2px;
+    font-size: 12px;
+  }
+}
+
+/* ── Instagram card ────────────────────────────────────────────────────── */
+
+.sh-card--ig {
+  padding-bottom: 14px;
+}
+
+.sh-ig-ring {
+  display: flex;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  padding: 2px;
+  background: conic-gradient(from 210deg, #f9ce34, #ee2a7b, #6228d7, #f9ce34);
+}
+
+.sh-ig-ring-inner {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  color: #191919;
+}
+
+.sh-ig-user {
+  font-size: 14px;
+  font-weight: 600;
+  color: #191919;
+}
+
+.sh-ig-follow {
+  border-radius: 8px;
+  padding: 4px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0095f6;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+button.sh-ig-follow:hover {
+  background-color: rgba(0, 149, 246, 0.08);
+}
+
+.sh-ig-follow--on {
+  color: #8e8e8e;
+}
+
+.sh-ig-media {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 18px 16px;
+  background: linear-gradient(140deg, #824880 0%, #5d2b5b 55%, #2a2622 100%);
+  color: #ffffff;
+}
+
+.sh-ig-slide-meta {
+  font-family: var(--font-jetbrains);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.sh-ig-slide-title {
+  font-family: var(--font-instrument);
+  font-size: clamp(26px, calc(var(--sh-card-w, 344px) * 0.088), 34px);
+  line-height: 1.06;
+  max-width: 13ch;
+  text-wrap: balance;
+}
+
+.sh-ig-slide-sub {
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.82);
+  max-width: 30ch;
+}
+
+.sh-ig-slide-index {
+  font-family: var(--font-jetbrains);
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8b500;
+}
+
+.sh-ig-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.sh-ig-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.35);
+}
+
+.sh-ig-dots span[data-on] {
+  background-color: #f8b500;
+}
+
+.sh-ig-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sh-ig-likes {
+  margin-top: 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #191919;
+}
+
+.sh-ig-caption {
+  margin-top: 4px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #191919;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sh-ig-viewall {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #8e8e8e;
+  text-align: left;
+  transition: color 0.2s ease;
+}
+
+button.sh-ig-viewall:hover {
+  color: #737373;
+}
+
+/* ── Ambient reaction field ────────────────────────────────────────────── */
+
+.sh-stage-field {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.sh-field-item {
+  position: absolute;
+  top: -40px;
+  animation: sh-drift var(--sh-fdur, 22s) linear var(--sh-fdelay, 0s) infinite;
+  will-change: transform;
+}
+
+.sh-field-item--amber {
+  color: #ffc24b;
+}
+
+.sh-field-item--coral {
+  color: #f4664d;
+}
+
+.sh-field-item--rose {
+  color: #df8a97;
+}
+
+.sh-field-item--violet {
+  color: #b06b9d;
+}
+
+.sh-field-item--indigo {
+  color: #8b8af8;
+}
+
+.sh-field[data-paused] .sh-field-item {
+  animation-play-state: paused;
+}
+
+@keyframes sh-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  9% {
+    opacity: var(--sh-fop, 0.3);
+  }
+  52% {
+    transform: translate3d(var(--sh-sway, 12px), 340px, 0)
+      rotate(calc(var(--sh-frot, 12deg) * 0.55));
+  }
+  88% {
+    opacity: var(--sh-fop, 0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sh-sway-back, 0px), 720px, 0)
+      rotate(var(--sh-frot, 12deg));
+  }
+}
+
+/* ── Cursor spotlight (pointer-fine, motion-safe) ──────────────────────── */
+
+.sh-spotlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 340px;
+  height: 340px;
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  background: radial-gradient(
+    circle,
+    rgba(255, 194, 75, 0.13),
+    rgba(244, 102, 77, 0.06) 48%,
+    transparent 70%
+  );
+}
+
+.sh-spotlight[data-on] {
+  opacity: 1;
+}
+
+/* ── Reaction burst ────────────────────────────────────────────────────── */
+
+.sh-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.sh-burst-piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--sh-bs, 14px);
+  height: var(--sh-bs, 14px);
+  margin:
+    calc(var(--sh-bs, 14px) / -2) 0 0 calc(var(--sh-bs, 14px) / -2);
+  animation: sh-burst-fly 0.95s cubic-bezier(0.15, 0.6, 0.25, 1)
+    var(--sh-bd, 0s) both;
+}
+
+.sh-burst-piece--t0 {
+  color: #ffc24b;
+}
+
+.sh-burst-piece--t1 {
+  color: #f4664d;
+}
+
+.sh-burst-piece--t2 {
+  color: #df8a97;
+}
+
+.sh-burst[data-kind="repost"] .sh-burst-piece--t0 {
+  color: #8b8af8;
+}
+
+.sh-burst[data-kind="repost"] .sh-burst-piece--t1 {
+  color: #ffc24b;
+}
+
+.sh-burst[data-kind="repost"] .sh-burst-piece--t2 {
+  color: #b06b9d;
+}
+
+@keyframes sh-burst-fly {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.3) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sh-bx, 0px), var(--sh-by, -70px), 0)
+      scale(1.05) rotate(var(--sh-br, 0deg));
+  }
+}
+
+/* ── Stage dock (comments / share) ─────────────────────────────────────── */
+
+.sh-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 241, 207, 0.14);
+  background-color: rgba(23, 8, 18, 0.93);
+  backdrop-filter: blur(14px);
+  padding: 16px 18px;
+  box-shadow: 0 -24px 70px -34px rgba(0, 0, 0, 0.9);
+}
+
+.sh-dock-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff3da;
+}
+
+.sh-dock-chip {
+  font-family: var(--font-jetbrains);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 194, 75, 0.92);
+  border: 1px solid rgba(255, 194, 75, 0.35);
+  border-radius: 9999px;
+  padding: 2px 9px;
+}
+
+.sh-dock-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  color: rgba(255, 241, 207, 0.7);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.sh-dock-close:hover {
+  background-color: rgba(255, 241, 207, 0.08);
+  color: #fff6e4;
+}
+
+.sh-dock-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background-color: #824880;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sh-dock-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 241, 207, 0.18);
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff3da;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.sh-dock-action:hover {
+  background-color: rgba(255, 241, 207, 0.08);
+  border-color: rgba(255, 241, 207, 0.32);
+}
+
+.sh-mono {
+  font-family: var(--font-jetbrains);
+}
+
+/* ── Adaptation line + demo note ───────────────────────────────────────── */
+
+.sh-adapt {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: rgba(255, 241, 207, 0.62);
+}
+
+.sh-adapt svg {
+  color: var(--color-indigo-soft);
+}
+
+.sh-demo {
+  margin-top: 8px;
+  text-align: right;
+  font-family: var(--font-jetbrains);
+  font-size: 10.5px;
+  color: rgba(255, 241, 207, 0.4);
+}
+
+/* --------------------------------------------------------------------------
+   Navigation — adaptive skin: plum glass while the dark hero sits under the
+   bar, warming to the cream surface once the studio sections take over.
+   -------------------------------------------------------------------------- */
+
+.sunset-nav header {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease;
+}
+
+.sunset-nav[data-over-hero] header {
+  background-color: rgba(23, 8, 18, 0.55);
+  border-color: rgba(255, 241, 207, 0.08);
+}
+
+.sunset-nav[data-over-hero] .sunset-wordmark {
+  color: #fff6e4;
+}
+
+.sunset-nav[data-over-hero] .sx-navlink {
+  color: rgba(255, 241, 207, 0.78);
+}
+
+.sunset-nav[data-over-hero] .sx-navlink:hover,
+.sunset-nav[data-over-hero] .sx-navlink:focus-visible {
+  color: #fff6e4;
+}
+
+.sunset-nav[data-over-hero] .sunset-signin {
+  color: rgba(255, 241, 207, 0.78);
+}
+
+.sunset-nav[data-over-hero] .sunset-signin:hover {
+  color: #fff6e4;
+}
+
+.sunset-nav[data-over-hero] .sunset-cta {
+  background-color: #f8b500;
+  color: #2a2622;
+}
+
+.sunset-nav[data-over-hero] .sunset-menu-trigger {
+  border-color: rgba(255, 241, 207, 0.28);
+  color: #fff3da;
+}
+
+.sunset-nav[data-over-hero] .sunset-menu-trigger:hover {
+  background-color: rgba(255, 241, 207, 0.1);
+}
+
+.sunset-nav[data-over-hero] .sunset-drawer {
+  background-color: rgba(23, 8, 18, 0.96);
+  border-color: rgba(255, 241, 207, 0.12);
+}
+
+.sunset-nav[data-over-hero] .sunset-drawer a {
+  color: rgba(255, 241, 207, 0.88);
+}
+
+.sunset-nav[data-over-hero] .sunset-drawer a:hover {
+  background-color: rgba(255, 241, 207, 0.1);
+  color: #fff6e4;
+}
+
+.sunset-nav[data-over-hero] .sunset-drawer .sunset-drawer-divider {
+  border-color: rgba(255, 241, 207, 0.12);
+}
+
+.sunset-nav[data-over-hero] .sunset-drawer .sunset-drawer-signin {
+  border-color: rgba(255, 241, 207, 0.28);
+}
+
+.sunset-nav[data-over-hero] .sunset-drawer .sunset-cta {
+  background-color: #f8b500;
+  color: #2a2622;
+}
+
+/* ==========================================================================
+   Reduced motion — the page stays fully usable, nothing moves.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .sunset-page *,
+  .sunset-page *::before,
+  .sunset-page *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .sunset-page .sx-wipe {
+    background-size: 100% 100% !important;
+  }
+
+  .sunset-page [data-reveal][data-reveal-state="pending"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Hero effects are decoration: remove them outright rather than freezing. */
+  .sunset-page .sh-field,
+  .sunset-page .sh-burst,
+  .sunset-page .sh-spotlight {
+    display: none;
+  }
+
+  .sunset-page .sh-slot-card {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   The social universe — funnel sections
+   --------------------------------------------------------------------------
+   One shared grammar below the hero: editorial rows instead of card grids,
+   the strike-through / highlight marks, one bounded reaction flow
+   (ReactionFlow) per meaningful interaction, and the finale's CSS Sunset
+   Bands. Motion is transform/opacity only; every animated class is either
+   interaction-driven or a one-shot reveal, and all of it is disabled in the
+   reduced-motion block at the foot of this file.
+   ========================================================================== */
+
+/* ── Hero band: the noise that resolves into one signal ─────────────────── */
+
+.sh-hero-inner {
+  padding-bottom: 84px;
+}
+
+@media (min-width: 1024px) {
+  .sh-hero-inner {
+    padding-bottom: 104px;
+  }
+}
+
+.sh-manifesto {
+  position: relative;
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1440px;
+  padding: 40px 24px 210px;
+}
+
+.sh-manifesto::before {
+  content: "";
+  position: absolute;
+  inset-inline: 24px;
+  top: 0;
+  border-top: 1px solid rgba(255, 241, 207, 0.12);
+}
+
+@media (min-width: 1024px) {
+  .sh-manifesto {
+    padding: 52px 48px 240px;
+  }
+
+  .sh-manifesto::before {
+    inset-inline: 48px;
+  }
+}
+
+.sh-manifesto-line {
+  font-family: var(--font-instrument);
+  font-size: clamp(1.6rem, 3vw, 2.35rem);
+  line-height: 1.18;
+  color: #fff6e4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.sh-manifesto-line-em {
+  font-style: italic;
+  color: rgba(255, 241, 207, 0.72);
+}
+
+.sh-noise {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px 18px;
+  max-width: 900px;
+  margin: 34px auto 0;
+}
+
+.sh-noise-chip {
+  --sx-y: 0px;
+  --sx-r: 0deg;
+  --sx-s: 1;
+  display: inline-block;
+  max-width: 100%;
+  font-size: 13px;
+  line-height: 1.4;
+  color: rgba(255, 241, 207, 0.5);
+  transform: translateY(var(--sx-y)) rotate(var(--sx-r)) scale(var(--sx-s));
+  transition:
+    opacity 0.7s ease,
+    filter 0.7s ease,
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.7s ease,
+    border-color 0.7s ease,
+    background-color 0.7s ease,
+    box-shadow 0.7s ease;
+}
+
+.sh-noise-chip--0 {
+  --sx-y: 6px;
+  --sx-r: -1.4deg;
+}
+
+.sh-noise-chip--1 {
+  --sx-y: -8px;
+  --sx-r: 1.2deg;
+}
+
+.sh-noise-chip--2 {
+  --sx-y: 10px;
+  --sx-r: -0.8deg;
+}
+
+.sh-noise-chip--3 {
+  --sx-y: -4px;
+  --sx-r: 1.8deg;
+}
+
+.sh-noise-chip--4 {
+  --sx-y: 8px;
+  --sx-r: -1.1deg;
+}
+
+.sh-noise-chip--signal {
+  position: relative;
+  z-index: 2;
+  max-width: 46ch;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 241, 207, 0.22);
+  border-radius: 12px;
+  background: rgba(255, 241, 207, 0.05);
+  color: rgba(255, 246, 228, 0.92);
+  font-size: 15px;
+  --sx-r: 0.4deg;
+}
+
+.sh-noise-author {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-jetbrains);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffc24b;
+}
+
+.sh-manifesto[data-resolved] .sh-noise-chip:not(.sh-noise-chip--signal) {
+  --sx-s: 0.97;
+  opacity: 0.14;
+  filter: blur(1.6px);
+}
+
+.sh-manifesto[data-resolved] .sh-noise-chip--signal {
+  --sx-s: 1.03;
+  border-color: rgba(248, 181, 0, 0.55);
+  background: rgba(248, 181, 0, 0.08);
+  color: #fff6e4;
+  box-shadow:
+    0 18px 44px -20px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(248, 181, 0, 0.28);
+}
+
+.sh-manifesto-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 30px;
+}
+
+.sh-manifesto-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 241, 207, 0.28);
+  color: #fff3da;
+  font-family: var(--font-jetbrains);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.sh-manifesto-toggle:hover {
+  background-color: rgba(255, 241, 207, 0.08);
+  border-color: rgba(255, 241, 207, 0.55);
+}
+
+.sh-manifesto-note {
+  font-family: var(--font-jetbrains);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 241, 207, 0.5);
+}
+
+/* ── ReactionFlow — one bounded flight of glyphs, per-section anchors ───── */
+
+.sx-flow {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sx-flow-piece {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  color: var(--color-vermilion);
+}
+
+.sx-flow-piece:nth-child(2) {
+  color: var(--color-aubergine);
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+}
+
+.sx-flow-piece:nth-child(3) {
+  color: var(--color-gold);
+}
+
+.sx-flow-piece:nth-child(4) {
+  color: var(--color-ink);
+  width: 13px;
+  height: 13px;
+  margin: -6.5px;
+}
+
+.sx-flow-x {
+  display: block;
+  animation: sx-flow-x 0.95s cubic-bezier(0.3, 0.7, 0.35, 1) var(--sx-delay, 0s) both;
+}
+
+.sx-flow-y {
+  display: block;
+  animation: sx-flow-y 0.95s cubic-bezier(0.2, 0.85, 0.4, 1) var(--sx-delay, 0s) both;
+}
+
+.sx-flow-y svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: sx-flow-fade 1s ease-out var(--sx-delay, 0s) both;
+}
+
+@keyframes sx-flow-x {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--sx-dx, 0px));
+  }
+}
+
+@keyframes sx-flow-y {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(var(--sx-dy, 0px));
+  }
+}
+
+@keyframes sx-flow-fade {
+  0% {
+    opacity: 0;
+    scale: 0.5;
+  }
+  14% {
+    opacity: 1;
+    scale: 1;
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+
+/* The section flows are anchored to the desktop composition. */
+@media (max-width: 1023px) {
+  .sx-flow--discovery,
+  .sx-flow--formats,
+  .sx-flow--dispatch {
+    display: none;
+  }
+}
+
+.sx-flow--finale .sx-flow-piece {
+  color: var(--color-gold-light);
+}
+
+.sx-flow--finale .sx-flow-piece:nth-child(2) {
+  color: #f4664d;
+}
+
+.sx-flow--finale .sx-flow-piece:nth-child(3) {
+  color: #fff1cf;
+}
+
+.sx-flow--finale .sx-flow-piece:nth-child(4) {
+  color: #ffc24b;
+}
+
+/* ── Shared marks ───────────────────────────────────────────────────────── */
+
+.sx-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  border: 1px solid rgba(42, 38, 34, 0.12);
+  background: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.sx-tag--focus {
+  border-color: rgba(235, 97, 1, 0.35);
+  background: rgba(235, 97, 1, 0.08);
+  color: var(--color-vermilion-ink);
+}
+
+.sx-tag--theme {
+  border-color: rgba(130, 72, 128, 0.28);
+  background: rgba(130, 72, 128, 0.08);
+  color: var(--color-aubergine-dark);
+}
+
+.sx-tag--warn {
+  border-color: rgba(235, 97, 1, 0.4);
+  background: rgba(235, 97, 1, 0.1);
+  color: var(--color-vermilion-ink);
+}
+
+/* The ledger's strike: a wipe crosses the phrase once the draft is in view. */
+.sx-strike {
+  --sx-strike-ink: var(--color-vermilion);
+  background-image: linear-gradient(var(--sx-strike-ink), var(--sx-strike-ink));
+  background-repeat: no-repeat;
+  background-position: 0 58%;
+  background-size: 0% 2px;
+  transition:
+    background-size 0.45s cubic-bezier(0.2, 0.7, 0.3, 1)
+      calc(var(--sx-i, 0) * 70ms),
+    color 0.45s ease calc(var(--sx-i, 0) * 70ms + 150ms);
+}
+
+.is-struck .sx-strike {
+  background-size: 100% 2px;
+  color: var(--color-ink-subtle);
+}
+
+/* The phrase every adaptation keeps. */
+.sx-sync {
+  background-color: transparent;
+  background-image: linear-gradient(
+    transparent 56%,
+    rgba(248, 181, 0, 0.42) 56%,
+    rgba(248, 181, 0, 0.42) 92%,
+    transparent 92%
+  );
+  color: inherit;
+  padding: 0 0.08em;
+  transition: background-image 0.25s ease;
+}
+
+.sunset-page #formats:has(.sx-thesis-line:hover) .sx-sync,
+.sunset-page #formats .sx-proof:hover .sx-sync {
+  background-image: linear-gradient(
+    transparent 56%,
+    rgba(248, 181, 0, 0.78) 56%,
+    rgba(248, 181, 0, 0.78) 92%,
+    transparent 92%
+  );
+}
+
+.sx-proof--x .sx-sync {
+  background-image: linear-gradient(
+    transparent 56%,
+    rgba(248, 181, 0, 0.55) 56%,
+    rgba(248, 181, 0, 0.55) 92%,
+    transparent 92%
+  );
+}
+
+/* The voice's own vocabulary, marked in the signature draft. */
+.sx-mark {
+  background-color: transparent;
+  background-image: linear-gradient(
+    transparent 48%,
+    rgba(235, 97, 1, 0.3) 48%
+  );
+  color: inherit;
+  padding: 0 0.06em;
+}
+
+/* ── Discovery — signal timeline + the spark in focus ───────────────────── */
+
+.sx-feature {
+  position: relative;
+  border: 1px solid rgba(42, 38, 34, 0.12);
+  border-radius: 18px;
+  background: #fff;
+  padding: 24px;
+  box-shadow: 0 30px 60px -44px rgba(42, 38, 34, 0.5);
+}
+
+.sx-feature-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sx-feature-quote {
+  margin-top: 20px;
+  font-size: clamp(1.35rem, 1.6vw + 0.6rem, 1.75rem);
+  line-height: 1.3;
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+
+.sx-feature-byline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.sx-feature-avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.sx-feature-context {
+  margin-top: 18px;
+  font-family: var(--font-jetbrains);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-subtle);
+}
+
+.sx-feature-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(42, 38, 34, 0.08);
+}
+
+.sx-feature-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-muted);
+  transition: color 0.15s ease;
+}
+
+button.sx-feature-act:hover {
+  color: var(--color-ink);
+}
+
+.sx-feature-act--liked,
+button.sx-feature-act--liked:hover {
+  color: var(--color-vermilion);
+}
+
+.sx-feature-act--static {
+  cursor: default;
+}
+
+.sx-feature-load {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(42, 38, 34, 0.14);
+  border-radius: 10px;
+  background: var(--color-surface-warm);
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-ink);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.sx-feature-load:hover {
+  border-color: rgba(42, 38, 34, 0.4);
+  background: var(--color-surface-dim);
+}
+
+.sx-timeline {
+  list-style: none;
+  padding: 0;
+}
+
+.sx-timeline li + li {
+  border-top: 1px solid rgba(42, 38, 34, 0.07);
+}
+
+.sx-timeline-row {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 14px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  text-align: left;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.sx-timeline-row:hover {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(42, 38, 34, 0.1);
+}
+
+.sx-timeline-row--on,
+.sx-timeline-row--on:hover {
+  background: #fff;
+  border-color: rgba(42, 38, 34, 0.12);
+  box-shadow: 0 22px 44px -32px rgba(42, 38, 34, 0.55);
+}
+
+.sx-timeline-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  border-radius: 9999px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sx-timeline-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.sx-timeline-handle {
+  margin-left: 8px;
+  font-family: var(--font-jetbrains);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--color-ink-muted);
+}
+
+.sx-timeline-quote {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 5px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+.sx-timeline-meta {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+/* ── Redline — the working document ─────────────────────────────────────── */
+
+.sx-draft {
+  border: 1px solid rgba(42, 38, 34, 0.12);
+  border-radius: 18px;
+  background: #fff;
+  padding: 26px;
+}
+
+@media (min-width: 1024px) {
+  .sx-draft {
+    padding: 34px 38px;
+  }
+}
+
+.sx-draft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sx-draft-body {
+  margin-top: 20px;
+  font-size: clamp(1.05rem, 1.2vw + 0.6rem, 1.22rem);
+  line-height: 1.75;
+  color: var(--color-ink-muted);
+}
+
+.sx-draft-bans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+  list-style: none;
+  padding: 0;
+}
+
+.sx-ban-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid rgba(42, 38, 34, 0.12);
+  border-radius: 8px;
+  background: var(--color-surface-dim);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  text-decoration: line-through;
+  text-decoration-color: rgba(235, 97, 1, 0.7);
+  text-decoration-thickness: 1.5px;
+}
+
+.sx-draft-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(42, 38, 34, 0.08);
+}
+
+.sx-notes {
+  border: 1px solid rgba(42, 38, 34, 0.1);
+  border-radius: 14px;
+  background: var(--color-surface-warm);
+  padding: 6px 20px;
+  margin: 0;
+}
+
+.sx-note-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+}
+
+.sx-note-row + .sx-note-row {
+  border-top: 1px solid rgba(42, 38, 34, 0.08);
+}
+
+.sx-note-row--foot {
+  justify-content: flex-start;
+}
+
+.sx-verdict {
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--color-ink);
+  border-radius: 18px;
+  background: #fff;
+  padding: 26px 28px;
+}
+
+.sx-stance {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  border: 1px solid rgba(42, 38, 34, 0.15);
+  border-radius: 9999px;
+  background: var(--color-surface-warm);
+  padding: 4px;
+}
+
+.sx-stance-btn {
+  border-radius: 9999px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.sx-stance-btn:hover {
+  color: var(--color-ink);
+}
+
+.sx-stance-btn--on,
+.sx-stance-btn--on:hover {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+/* ── Formats — the adaptation press ─────────────────────────────────────── */
+
+.sx-thesis-line {
+  max-width: 34ch;
+  font-size: clamp(1.5rem, 2.4vw, 2.1rem);
+  line-height: 1.25;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+
+.sx-proofs {
+  align-items: stretch;
+}
+
+.sx-proof {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid rgba(42, 38, 34, 0.12);
+  border-radius: 16px;
+  background: #fff;
+  padding: 22px;
+}
+
+.sx-proof--x {
+  border-color: rgba(255, 241, 207, 0.12);
+  background: var(--color-ink);
+}
+
+.sx-proof--x .sx-proof-body {
+  color: rgba(255, 243, 218, 0.88);
+}
+
+.sx-proof--ig {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 22px;
+  padding: 16px;
+}
+
+.sx-proof-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(42, 38, 34, 0.08);
+}
+
+.sx-proof--x .sx-proof-head {
+  border-bottom-color: rgba(255, 241, 207, 0.12);
+}
+
+.sx-proof-body {
+  margin-top: 14px;
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-line;
+  color: var(--color-ink);
+}
+
+.sx-charcount {
+  margin-left: auto;
+  border: 1px solid rgba(255, 241, 207, 0.2);
+  border-radius: 9999px;
+  padding: 3px 10px;
+  font-family: var(--font-jetbrains);
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 243, 218, 0.75);
+}
+
+.sx-proof-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(42, 38, 34, 0.08);
+}
+
+.sx-proof--x .sx-proof-foot {
+  border-top-color: rgba(255, 241, 207, 0.12);
+}
+
+.sx-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(42, 38, 34, 0.15);
+  border-radius: 10px;
+  background: var(--color-surface-warm);
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-ink);
+  transition: background-color 0.15s ease;
+}
+
+.sx-copy:hover {
+  background: var(--color-surface-dim);
+}
+
+.sx-copy--dark {
+  border-color: rgba(255, 241, 207, 0.25);
+  background: rgba(255, 241, 207, 0.06);
+  color: #fff3da;
+}
+
+.sx-copy--dark:hover {
+  background: rgba(255, 241, 207, 0.12);
+}
+
+.sx-ig-slide {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  width: 218px;
+  max-width: 44%;
+  flex-shrink: 0;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+  padding: 18px;
+  background: linear-gradient(160deg, #824880 0%, #5d2b5b 52%, #2b0f22 100%);
+}
+
+@media (max-width: 767px) {
+  .sx-proof--ig {
+    flex-direction: column;
+  }
+
+  .sx-ig-slide {
+    width: 100%;
+    max-width: 260px;
+    align-self: center;
+  }
+}
+
+.sx-ig-meta {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 6px 6px 6px 0;
+}
+
+/* ── Voice — the retuning desk ──────────────────────────────────────────── */
+
+.sx-signature {
+  border: 1px solid rgba(42, 38, 34, 0.1);
+  border-radius: 14px;
+  background: #fff;
+  padding: 18px 20px;
+  text-align: left;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.sunset-page .sx-signature:hover {
+  border-color: rgba(42, 38, 34, 0.3);
+}
+
+.sx-signature--on,
+.sunset-page .sx-signature--on:hover {
+  border-color: var(--color-ink);
+  background: var(--color-surface-warm);
+  box-shadow: 0 20px 44px -26px rgba(42, 38, 34, 0.4);
+}
+
+.sx-desk {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid rgba(42, 38, 34, 0.12);
+  border-radius: 18px;
+  background: #fff;
+  padding: 26px 28px;
+}
+
+/* ── Dispatch — the week rail ───────────────────────────────────────────── */
+
+.sx-rail {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .sx-rail {
+    position: absolute;
+    display: block;
+    left: 6px;
+    right: 6px;
+    top: 21px;
+    height: 1px;
+    background: rgba(42, 38, 34, 0.12);
+  }
+}
+
+.sx-rail-track {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+  scroll-snap-type: x mandatory;
+  list-style: none;
+}
+
+.sx-rail-track > li {
+  min-width: 178px;
+  scroll-snap-align: start;
+}
+
+@media (min-width: 1024px) {
+  .sx-rail-track {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  .sx-rail-track > li {
+    min-width: 0;
+  }
+}
+
+.sx-node {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 12px 14px 14px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  text-align: left;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.sunset-page .sx-node:hover {
+  border-color: rgba(42, 38, 34, 0.14);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.sx-node--on,
+.sunset-page .sx-node--on:hover {
+  border-color: var(--color-vermilion);
+  background: #fff;
+  box-shadow: 0 22px 44px -30px rgba(42, 38, 34, 0.45);
+}
+
+.sx-node-dot {
+  width: 9px;
+  height: 9px;
+  margin-bottom: 8px;
+  border-radius: 9999px;
+  border: 2px solid rgba(42, 38, 34, 0.28);
+  background: var(--color-surface-warm);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.sx-node--on .sx-node-dot {
+  border-color: var(--color-vermilion);
+  background: var(--color-vermilion);
+  box-shadow: 0 0 0 4px rgba(235, 97, 1, 0.15);
+}
+
+.sx-sheet {
+  display: flex;
+  gap: 20px;
+  border: 1px solid rgba(42, 38, 34, 0.12);
+  border-radius: 18px;
+  background: #fff;
+  padding: 24px;
+}
+
+/* ── Ledger — the archive index ─────────────────────────────────────────── */
+
+.sx-index {
+  border-bottom: 1px solid rgba(42, 38, 34, 0.12);
+  list-style: none;
+  padding: 0;
+}
+
+.sx-index-item {
+  border-top: 1px solid rgba(42, 38, 34, 0.12);
+}
+
+.sx-index-row {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  gap: 16px;
+  padding: 20px 4px;
+  text-align: left;
+}
+
+.sx-index-name {
+  font-family: var(--font-instrument);
+  font-size: clamp(1.25rem, 1.6vw, 1.65rem);
+  color: var(--color-ink);
+  transition: color 0.15s ease;
+}
+
+.sx-index-row:hover .sx-index-name {
+  color: var(--color-vermilion-ink);
+}
+
+.sx-index-leader {
+  flex: 1;
+  border-bottom: 1px dotted rgba(42, 38, 34, 0.32);
+  transform: translateY(-4px);
+}
+
+.sx-index-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.sx-index-panel[data-open] {
+  grid-template-rows: 1fr;
+}
+
+/* ── Capabilities — by hand vs the thread ───────────────────────────────── */
+
+.sx-manual {
+  display: flex;
+  max-width: 46ch;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sx-manual-chip {
+  border: 1px dashed rgba(42, 38, 34, 0.24);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+.sx-manual-chip:nth-child(1) {
+  transform: rotate(-1.3deg) translateX(4px);
+}
+
+.sx-manual-chip:nth-child(2) {
+  transform: rotate(0.8deg) translateX(26px);
+}
+
+.sx-manual-chip:nth-child(3) {
+  transform: rotate(-0.6deg) translateX(2px);
+}
+
+/* Phones: the scattered-fragment offsets must stay inside the px-6 gutter. */
+@media (max-width: 640px) {
+  .sx-manual-chip:nth-child(2) {
+    transform: rotate(0.8deg) translateX(8px);
+  }
+}
+
+.sx-thread {
+  position: relative;
+  display: flex;
+  max-width: 52ch;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.sx-thread-line {
+  position: absolute;
+  left: 19px;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    rgba(248, 181, 0, 0.75),
+    rgba(235, 97, 1, 0.55) 55%,
+    rgba(130, 72, 128, 0.55)
+  );
+}
+
+.sx-thread-step {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.sx-thread-node {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: 1px solid;
+  border-radius: 9999px;
+  background: #fff;
+}
+
+/* ── Finale — the CSS Sunset Bands, and the row that settles ────────────── */
+
+.sx-finale {
+  position: relative;
+  color: var(--color-ink);
+}
+
+.sx-bands {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    #fff1cf 0%,
+    #ffe1a3 16%,
+    #f8b500 38%,
+    #ef8a18 54%,
+    #eb6101 66%,
+    #b94a2e 80%,
+    #824880 92%,
+    #5d2b5b 100%
+  );
+}
+
+.sx-bands::after {
+  content: "";
+  position: absolute;
+  inset: -20% 0;
+  background:
+    radial-gradient(60% 30% at 50% 46%, rgba(255, 241, 207, 0.4), transparent 70%),
+    radial-gradient(50% 24% at 50% 74%, rgba(255, 222, 138, 0.32), transparent 70%);
+  mix-blend-mode: soft-light;
+  animation: sx-bands-drift 18s ease-in-out infinite alternate;
+}
+
+@keyframes sx-bands-drift {
+  from {
+    transform: translateY(-1.4%);
+  }
+  to {
+    transform: translateY(1.4%);
+  }
+}
+
+.sx-band-sun {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: min(72%, 900px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 214, 120, 0.55),
+    rgba(244, 102, 77, 0.22) 48%,
+    transparent 70%
+  );
+  filter: blur(40px);
+  pointer-events: none;
+}
+
+.sx-finale-pill {
+  display: inline-flex;
+  border: 1px solid rgba(42, 38, 34, 0.35);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.35);
+  padding: 6px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+
+.sx-finale-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9999px;
+  background: var(--color-ink);
+  padding: 16px 32px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-surface);
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s ease;
+}
+
+.sx-finale-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 44px -16px rgba(43, 15, 32, 0.55);
+}
+
+.sx-finale-cta:active {
+  transform: translateY(0);
+}
+
+.sx-finale-ghost {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(42, 38, 34, 0.45);
+  border-radius: 9999px;
+  padding: 16px 32px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.sx-finale-ghost:hover {
+  border-color: var(--color-ink);
+  background: rgba(42, 38, 34, 0.06);
+}
+
+.sx-proof-row {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr;
+  text-align: left;
+  list-style: none;
+  padding: 0;
+}
+
+@media (min-width: 1024px) {
+  .sx-proof-row {
+    grid-template-columns: 1.25fr 0.95fr 1fr;
+    align-items: stretch;
+  }
+}
+
+.sx-finale-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid rgba(42, 38, 34, 0.12);
+  border-radius: 16px;
+  background: #fff;
+  padding: 18px;
+  cursor: default;
+}
+
+.sx-finale-card--x {
+  border-color: rgba(255, 241, 207, 0.14);
+  background: var(--color-ink);
+}
+
+.sx-finale-card--ig {
+  padding: 12px;
+}
+
+.sx-finale-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sx-finale-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sx-finale-body {
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-line;
+  color: var(--color-ink-muted);
+}
+
+.sx-finale-body--x {
+  color: rgba(255, 243, 218, 0.85);
+}
+
+.sx-finale-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid rgba(42, 38, 34, 0.08);
+}
+
+.sx-finale-card--x .sx-finale-foot {
+  border-top-color: rgba(255, 241, 207, 0.14);
+}
+
+.sx-finale-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-jetbrains);
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
+
+.sx-finale-card--x .sx-finale-stat {
+  color: rgba(255, 243, 218, 0.6);
+}
+
+.sx-finale-slide {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 158px;
+  flex: 1;
+  border-radius: 12px;
+  padding: 14px;
+  background: linear-gradient(160deg, #824880 0%, #5d2b5b 52%, #2b0f22 100%);
+}
+
+.sx-finale-note {
+  display: inline-flex;
+  margin-top: 44px;
+  border-radius: 9999px;
+  background: rgba(43, 15, 32, 0.6);
+  padding: 8px 16px;
+  font-family: var(--font-jetbrains);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 241, 207, 0.9);
+}
+
+@keyframes sx-settle {
+  from {
+    opacity: 0;
+    transform: translateY(26px) rotate(-1.2deg) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sx-finale.is-set .sx-finale-card {
+  animation: sx-settle 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--sx-lag, 0s) both;
+}
+
+/* ── The reaction drop — one bounded shower after entry settles ─────────── */
+
+.sx-drop {
+  position: fixed;
+  inset: 0;
+  z-index: 35; /* over the hero deck (z ≤ 30), under the navigation (z-50) */
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sx-drop-piece {
+  position: absolute;
+  top: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: sx-drop-fall var(--sx-dur, 1200ms) var(--sx-delay, 0ms) both;
+}
+
+.sx-drop-piece--cream { color: #fff1cf; }
+.sx-drop-piece--coral { color: #f4664d; }
+.sx-drop-piece--amber { color: #ffc24b; }
+.sx-drop-piece--plum  { color: #b06b9d; }
+
+/* Stones, not feathers: accelerate down, squash on the line, one small hop,
+   fade. The impact line (--sx-fall) is varied per piece so nothing lands
+   in a row. */
+@keyframes sx-drop-fall {
+  0% {
+    transform: translate3d(0, -9vh, 0) rotate(0deg) scale(1);
+    opacity: 0;
+  }
+  5% {
+    opacity: var(--sx-o, 0.9);
+    animation-timing-function: cubic-bezier(0.33, 0.02, 0.78, 0.36);
+  }
+  62% {
+    transform: translate3d(0, var(--sx-fall, 80vh), 0) rotate(var(--sx-spin, 12deg)) scale(1);
+    opacity: var(--sx-o, 0.9);
+    animation-timing-function: linear;
+  }
+  68% {
+    transform: translate3d(0, calc(var(--sx-fall, 80vh) + 7px), 0)
+      rotate(calc(var(--sx-spin, 12deg) * 1.06)) scale(1.16, 0.8);
+    animation-timing-function: cubic-bezier(0.22, 0.8, 0.36, 1);
+  }
+  77% {
+    transform: translate3d(0, calc(var(--sx-fall, 80vh) - 11px), 0)
+      rotate(calc(var(--sx-spin, 12deg) * 1.1)) scale(0.97, 1.05);
+  }
+  86% {
+    transform: translate3d(0, calc(var(--sx-fall, 80vh) + 2px), 0)
+      rotate(calc(var(--sx-spin, 12deg) * 1.15)) scale(1.02, 0.99);
+    opacity: var(--sx-o, 0.9);
+  }
+  100% {
+    transform: translate3d(0, calc(var(--sx-fall, 80vh) + 14px), 0)
+      rotate(calc(var(--sx-spin, 12deg) * 1.2)) scale(1);
+    opacity: 0;
+  }
+}
+
+/* ── Reduced motion — decoration off, state intact ──────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .sunset-page .sx-flow {
+    display: none;
+  }
+
+  .sunset-page .sx-drop {
+    display: none;
+  }
+
+  .sunset-page .sx-bands::after {
+    animation: none;
+  }
+
+  .sunset-page .sx-finale.is-set .sx-finale-card {
+    animation: none;
+  }
+
+  .sunset-page .sx-draft,
+  .sunset-page .sx-desk,
+  .sunset-page .sx-sheet,
+  .sunset-page .sx-node,
+  .sunset-page .sx-index-panel,
+  .sunset-page .sh-noise-chip {
+    transition: none;
+  }
+}

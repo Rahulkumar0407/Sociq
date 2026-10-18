@@ -1,7 +1,7 @@
 "use client";
 
-import LandingPage from "@/app/components/LandingPage";
+import GraphicalLanding from "@/app/components/graphical/GraphicalLanding";
 
 export default function RootPage() {
-  return <LandingPage />;
+  return <GraphicalLanding />;
 }

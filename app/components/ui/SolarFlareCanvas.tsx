@@ -350,7 +350,7 @@ export function SolarFlareCanvas({
 
     function drawFrame(elapsed: number) {
       if (!gl || !canvas) return;
-      const target = document.documentElement.classList.contains("dark") ? 1.0 : 0.0;
+      const target = (document.documentElement.classList.contains("dark") || !!document.querySelector(".dark")) ? 1.0 : 0.0;
       // Ease the theme uniform toward its target; snap when close so the
       // loop rests at an exact endpoint (bit-identical to single-mode).
       const next = darkMixRef.current + (target - darkMixRef.current) * 0.08;
@@ -377,7 +377,7 @@ export function SolarFlareCanvas({
       // Single static frame — frozen living flow, zero ongoing cost. A
       // class observer re-renders it on theme toggle so reduced-motion
       // users never sit on a stale-theme frame.
-      darkMixRef.current = document.documentElement.classList.contains("dark") ? 1.0 : 0.0;
+      darkMixRef.current = (document.documentElement.classList.contains("dark") || !!document.querySelector(".dark")) ? 1.0 : 0.0;
       drawFrame(12.0);
       themeObs = new MutationObserver(() => {
         darkMixRef.current = document.documentElement.classList.contains("dark") ? 1.0 : 0.0;

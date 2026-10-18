@@ -299,7 +299,8 @@ export default function SieveScene() {
       ? acceptedList
       : filterTab === "heldBack"
       ? heldBackList
-      : CANDIDATES;
+      : CANDIDATES.slice(0, 6); // Representative preview: full 20 via tabs
+  const isShowingPreview = filterTab === "all";
 
   const selectedCandidate =
     CANDIDATES.find((c) => c.id === selectedId) || visibleCandidates[0] || CANDIDATES[0];
@@ -396,7 +397,9 @@ export default function SieveScene() {
               {/* Filter Tabs */}
               <div className="flex items-center justify-between gap-2 px-1">
                 <p className="font-mono text-xs text-[#D4B8C7] uppercase">
-                  EVALUATION FEED ({visibleCandidates.length})
+                  {isShowingPreview
+                    ? `EVALUATION FEED — 6 REPRESENTATIVE OF ${totalScanned}`
+                    : `EVALUATION FEED (${visibleCandidates.length})`}
                 </p>
                 <div className="flex items-center gap-1.5 font-mono text-[11px]">
                   <button
@@ -435,8 +438,8 @@ export default function SieveScene() {
                 </div>
               </div>
 
-              {/* Scrollable List of Candidates */}
-              <div className="max-h-[500px] overflow-y-auto pr-1 space-y-2.5 focus:outline-none">
+              {/* Compact list of representative candidates */}
+              <div className="max-h-[420px] overflow-y-auto pr-1 space-y-2.5 focus:outline-none">
                 {visibleCandidates.map((cand) => {
                   const isSelected = cand.id === selectedCandidate.id;
                   const isPassed = cand.score >= threshold;

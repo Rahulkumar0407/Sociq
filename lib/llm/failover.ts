@@ -1,10 +1,17 @@
 /**
- * Request-level provider failover (§8).
+ * Request-level provider failover (§8) with zero-cost routing.
  *
  * One logical generation walks the configured order exactly once:
  *
- *   try Gemini → failover-eligible failure → try Groq → … → try Mistral
- *   → all failed: normalized SERVICE_UNAVAILABLE (never a Gemini-only 503).
+ *   try OpenCode Zen (free) → failover-eligible failure → try Gemini → Groq
+ *   → Mistral → all failed: normalized SERVICE_UNAVAILABLE.
+ *
+ * Zero-cost policy: when the active order routes through an allowlisted
+ * free Zen model and paid fallback is NOT explicitly authorized via
+ * LLM_ALLOW_PAID_FALLBACK=true (or OPENCODE_ZEN_ALLOW_PAID_FALLBACK=true),
+ * paid providers are SKIPPED with an auditable trace reason instead of being
+ * attempted. A free-primary failure therefore never silently becomes a paid
+ * bill; the call fails closed with its trace.
  *
  * Policy (§5, §6):
  * - RATE_LIMIT / QUOTA_EXHAUSTED / BILLING / MODEL_UNAVAILABLE: ZERO
@@ -22,6 +29,7 @@
 import { attemptGemini } from "@/lib/llm/geminiProvider";
 import { attemptGroq } from "@/lib/llm/groqProvider";
 import { attemptMistral } from "@/lib/llm/mistralProvider";
+import { attemptOpencode } from "@/lib/llm/opencodeProvider";
 import {
   LLMConfigurationError,
   LLMInvalidRequestError,
@@ -38,8 +46,13 @@ import {
   getLLMMaxInflight,
   getOpenCircuit,
   getProviderApiKey,
+  getProviderPricingTier,
   isFailoverEligible,
+  isOpencodeModelAllowlisted,
+  isPaidFallbackAllowed,
+  isZeroCostEnforced,
   openCircuit,
+  PAID_PROVIDERS,
   ProviderAttemptError,
   resolveProviderModel,
   type LLMFailureClass,
@@ -180,6 +193,8 @@ async function runAttempt(
       return attemptGroq(base);
     case "mistral":
       return attemptMistral(base);
+    case "opencode":
+      return attemptOpencode(base);
   }
 }
 
@@ -201,7 +216,7 @@ export async function generateStructured(
 
   if (order.length === 0) {
     throw new LLMConfigurationError(
-      "No LLM provider is configured. Set GEMINI_API_KEY (and optionally GROQ_API_KEY / MISTRAL_API_KEY) on the server.",
+      "No LLM provider is configured. Set OPENCODE_ZEN_API_KEY for zero-cost routing (and optionally GEMINI_API_KEY / GROQ_API_KEY / MISTRAL_API_KEY when paid fallback is authorized) on the server.",
       { errorCode: "LLM_NO_PROVIDER_CONFIGURED" },
     );
   }
@@ -214,7 +229,7 @@ export async function generateStructured(
     throw new LLMConfigurationError(
       anyKeySomewhere
         ? "All configured LLM providers are disabled by LLM_DISABLED_PROVIDERS. Enable at least one provider."
-        : "No LLM provider is configured. Set GEMINI_API_KEY (and optionally GROQ_API_KEY / MISTRAL_API_KEY) on the server.",
+        : "No LLM provider is configured. Set OPENCODE_ZEN_API_KEY for zero-cost routing (and optionally GEMINI_API_KEY / GROQ_API_KEY / MISTRAL_API_KEY when paid fallback is authorized) on the server.",
       { errorCode: "LLM_NO_PROVIDER_CONFIGURED" },
     );
   }
@@ -225,6 +240,11 @@ export async function generateStructured(
   if (options.preferredProvider && order.includes(options.preferredProvider)) {
     order = [options.preferredProvider, ...order.filter((p) => p !== options.preferredProvider)];
   }
+
+  // Zero-cost enforcement is computed AFTER affinity rotation so a rewrite
+  // pinned to a paid provider cannot silently re-enable billing: enforcement
+  // follows the effective walk, not the configured default.
+  const zeroCostEnforced = isZeroCostEnforced(order);
 
   const authFailures: ProviderTraceEntry[] = [];
   let totalAttempts = 0;
@@ -240,6 +260,7 @@ export async function generateStructured(
   try {
   for (const provider of order) {
     const model = resolveProviderModel(provider);
+    const pricingTier = getProviderPricingTier(provider);
     if (disabled.has(provider)) {
       trace.push({
         provider,
@@ -248,6 +269,7 @@ export async function generateStructured(
         latencyMs: 0,
         outcome: "skipped",
         reason: "disabled by LLM_DISABLED_PROVIDERS",
+        pricingTier,
       });
       continue;
     }
@@ -260,6 +282,46 @@ export async function generateStructured(
         latencyMs: 0,
         outcome: "skipped",
         reason: "no API key configured",
+        pricingTier,
+      });
+      continue;
+    }
+    // Unapproved Zen model: never bill a paid fallback to hide a config
+    // error. Paid continuation requires explicit authorization; otherwise
+    // fail closed here with an auditable trace. This holds even when the
+    // model is unallowlisted (zeroCostEnforced is false by definition there),
+    // because "no eligible free model" must not silently become paid spend.
+    if (provider === "opencode" && !isOpencodeModelAllowlisted(model)) {
+      trace.push({
+        provider,
+        model,
+        attempt: 0,
+        latencyMs: 0,
+        outcome: "failed",
+        errorCode: "LLM_OPENCODE_MODEL_UNAVAILABLE",
+        failureClass: "MODEL_UNAVAILABLE",
+        reason: `model ${model} is not on the verified free allowlist (OPENCODE_ZEN_FREE_MODELS)`,
+        pricingTier: "unknown",
+      });
+      if (!isPaidFallbackAllowed()) {
+        break;
+      }
+      if (!firstProvider) firstProvider = provider;
+      fallbackFrom = fallbackFrom ?? provider;
+      fallbackReason = fallbackReason ?? "MODEL_UNAVAILABLE";
+      continue;
+    }
+    // Zero-cost guard: paid hops are skipped, never attempted, while
+    // enforced. The trace reason names the authorizing knob.
+    if (zeroCostEnforced && (PAID_PROVIDERS as readonly string[]).includes(provider)) {
+      trace.push({
+        provider,
+        model,
+        attempt: 0,
+        latencyMs: 0,
+        outcome: "skipped",
+        reason: "paid fallback disabled by zero-cost policy (set LLM_ALLOW_PAID_FALLBACK=true to authorize)",
+        pricingTier,
       });
       continue;
     }
@@ -275,6 +337,7 @@ export async function generateStructured(
         failureClass: circuit.reason as LLMFailureClass,
         cooldownUntilMs: circuit.retryAtMs,
         reason: `cooling down until ${new Date(circuit.retryAtMs).toISOString()}`,
+        pricingTier,
       });
       continue;
     }
@@ -322,7 +385,7 @@ export async function generateStructured(
         }
 
         const latencyMs = Date.now() - attemptStarted;
-        trace.push({ provider, model, attempt: attemptNo, latencyMs, outcome: "success", ...telemetryFields(telemetry) });
+        trace.push({ provider, model, attempt: attemptNo, latencyMs, outcome: "success", pricingTier: getProviderPricingTier(provider), ...telemetryFields(telemetry) });
         const fallbackUsed = fallbackFrom !== null;
         return {
           text,
@@ -366,6 +429,7 @@ export async function generateStructured(
             errorCode: attemptError.errorCode,
             failureClass: "BAD_REQUEST",
             httpStatus: attemptError.httpStatus,
+            pricingTier: getProviderPricingTier(provider),
             ...telemetryFields(observed),
           });
           throw new LLMInvalidRequestError(
@@ -392,6 +456,7 @@ export async function generateStructured(
             errorCode: attemptError.errorCode,
             failureClass: "AUTH",
             httpStatus: attemptError.httpStatus,
+            pricingTier: getProviderPricingTier(provider),
             ...telemetryFields(observed),
           };
           trace.push(entry);
@@ -416,6 +481,7 @@ export async function generateStructured(
             errorCode: attemptError.errorCode,
             failureClass: attemptError.failureClass,
             httpStatus: attemptError.httpStatus,
+            pricingTier: getProviderPricingTier(provider),
             ...telemetryFields(observed),
           });
           throw new LLMServiceUnavailableError(
@@ -437,6 +503,7 @@ export async function generateStructured(
             failureClass: attemptError.failureClass,
             httpStatus: attemptError.httpStatus,
             retryAfterSec: attemptError.retryAfterSec,
+            pricingTier: getProviderPricingTier(provider),
             ...telemetryFields(observed),
             reason: "transient: one retry before handoff",
           });
@@ -469,6 +536,7 @@ export async function generateStructured(
           httpStatus: attemptError.httpStatus,
           retryAfterSec: attemptError.retryAfterSec,
           cooldownUntilMs: circuit?.retryAtMs,
+          pricingTier: getProviderPricingTier(provider),
           ...telemetryFields(observed),
           reason: "handing off to next provider",
         });
@@ -496,17 +564,26 @@ export async function generateStructured(
     .map((t) => t.errorCode as string);
   const allModelUnavailable =
     failedCodes.length > 0 && failedCodes.every((c) => c.endsWith("_MODEL_UNAVAILABLE"));
+  const paidNotAuthorized = !isPaidFallbackAllowed();
+  const unapprovedZen = trace.some((t) => t.errorCode === "LLM_OPENCODE_MODEL_UNAVAILABLE");
+  const paidWasBlocked = zeroCostEnforced || (unapprovedZen && paidNotAuthorized);
   if (allModelUnavailable) {
+    const paidBlocked = paidWasBlocked
+      ? " Paid fallback was blocked by the zero-cost policy (LLM_ALLOW_PAID_FALLBACK is not enabled)."
+      : "";
     throw new LLMModelUnavailableError(
-      "The configured LLM models are unavailable. Update the server-side model configuration and try again.",
+      `The configured LLM models are unavailable. Update the server-side model configuration and try again.${paidBlocked}`,
       { errorCode: "LLM_MODEL_UNAVAILABLE" },
     );
   }
 
+  const paidBlockedNote = paidWasBlocked
+    ? " Paid fallback is disabled by the zero-cost policy (set LLM_ALLOW_PAID_FALLBACK=true to authorize paid spend)."
+    : "";
   const summary =
     failedCodes.length > 0
-      ? ` All providers failed (${failedCodes.join(", ")}).`
-      : " No provider could be attempted (missing keys, disabled, or cooling down).";
+      ? ` All providers failed (${failedCodes.join(", ")}).${paidBlockedNote}`
+      : ` No provider could be attempted (missing keys, disabled, or cooling down).${paidBlockedNote}`;
   throw new LLMServiceUnavailableError(
     `LLM generation is temporarily unavailable.${summary}`,
     trace,

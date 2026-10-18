@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "skills": {
+    "hyperframes-animation": {
+      "source": "../../../../tmp/opencode/skills-src/hyperframes-main",
+      "sourceType": "local",
+      "computedHash": "3d6678f0e325d69026678982b8616e181f8e92a4e7075f1f51a9b9696a265aba"
+    },
+    "ios-design": {
+      "source": "uizze.sh",
+      "sourceUrl": "https://uizze.sh/",
+      "sourceType": "well-known",
+      "computedHash": "6b92ffbe225bdd877e1245e843c5b79f1e37f7ab40d3f802937044f6aee29d20",
+      "wellKnownDigest": "sha256:c054f593fefc971788a3e0489c30f7fb5508b07c55b2d06ad14b3a9a99a892f0"
+    },
+    "pick-ui-library": {
+      "source": "../../../../tmp/opencode/skills-src/skills-main",
+      "sourceType": "local",
+      "computedHash": "5d2a77bf0ecafbda85aa95fb49999b6d77945d9066ec83d970b62e5b388cd686"
+    },
+    "ui-styling": {
+      "source": "../../../../tmp/opencode/skills-src/ui-ux-pro-max-skill-main",
+      "sourceType": "local",
+      "computedHash": "39ad392c96adab936d8d057b66d1d632dd9c3d2b2397ec11bfe0e2a7c1fc975a"
+    },
+    "ui-taste": {
+      "source": "uizze.sh",
+      "sourceUrl": "https://uizze.sh/",
+      "sourceType": "well-known",
+      "computedHash": "9b73951ae54b7d1eb81e69bb2f47d1622b3813bbefbd6c0aaa36dfcf938f1f27",
+      "wellKnownDigest": "sha256:f02f2e84c28514076aca3ff616700b6c378b1b64339d8280ea011c26e2b3e07e"
+    }
+  }
+}

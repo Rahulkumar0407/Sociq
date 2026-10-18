@@ -1,0 +1,546 @@
+/**
+ * SOCIQ entry loader — scoped styles (v2: video motion, SOCIQ skin).
+ *
+ * Choreography, driven by `data-phase` on the overlay. The stage is the full
+ * viewport; every move is a long transform glide, mirroring the reference:
+ *   logo    (0–300ms)     solitary SOCIQ brand card settles centre.
+ *   scatter (300–1150ms)  LinkedIn / X / Instagram minis glide in from
+ *                         off-canvas edges (70vw / 75vh travel) and settle
+ *                         into a scattered, overlapping collage. Stagger
+ *                         0 / 100 / 200ms. Brand card drifts with the set.
+ *   gather  (1150–1660ms) every card glides back to centre and tucks behind
+ *                         the brand card — the reference's stack beat: one
+ *                         logo card, universe condensed.
+ *   alive   (1660–2000ms) one bounded 6-piece reaction burst off the stack.
+ *   exit    (2000–2420ms) stack lifts, overlay fades into the hero (same
+ *                         #170812 base — no flash).
+ *
+ * Strictly 2D: transform + opacity only, one expo-style ease. Reduced motion
+ * collapses to a static mark + brief fade (see override at the bottom).
+ * All classes are `sq-` prefixed; nothing leaks.
+ */
+
+.sq-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  background-color: #170812;
+  color: #fff3da;
+  transition: opacity 0.38s ease;
+}
+
+.sq-overlay[data-phase="exit"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Plum night flare — same family as `.sh-sky` so the handoff is seamless. */
+.sq-flare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(52% 46% at 80% 4%, rgba(248, 181, 0, 0.16), transparent 66%),
+    radial-gradient(48% 42% at 6% 20%, rgba(235, 97, 1, 0.12), transparent 68%),
+    radial-gradient(44% 40% at 46% 108%, rgba(130, 72, 128, 0.32), transparent 72%),
+    linear-gradient(180deg, #1e0a19 0%, #170812 58%, #1d0b18 100%);
+}
+
+/* The stage is the whole viewport — travel distances span the canvas. */
+.sq-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cards — every pose is one transform from the 50%/46% anchor          */
+/* ------------------------------------------------------------------ */
+
+.sq-card {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  border-radius: 20px;
+  will-change: transform, opacity;
+  transition:
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.38s ease,
+    box-shadow 0.5s ease;
+}
+
+.sq-card--li,
+.sq-card--x,
+.sq-card--ig {
+  opacity: 0;
+}
+
+/* --- Brand origin card -------------------------------------------- */
+
+.sq-card--brand {
+  z-index: 30;
+  width: 232px;
+  padding: 30px 24px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  background-color: #2b0f20;
+  border: 1px solid rgba(255, 194, 75, 0.32);
+  box-shadow:
+    0 44px 90px -36px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 0 rgba(255, 241, 207, 0.12);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.92);
+  animation: sq-logo-in 0.36s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
+}
+
+@keyframes sq-logo-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* Drift with the collage once the minis arrive. */
+.sq-overlay[data-phase="scatter"] .sq-card--brand {
+  animation: none;
+  opacity: 1;
+  transform: translate(calc(-50% + 10vw), calc(-50% + 12vh)) scale(1);
+}
+
+/* The stack beat: dead centre, front, slight emphasis. */
+.sq-overlay[data-phase="gather"] .sq-card--brand,
+.sq-overlay[data-phase="alive"] .sq-card--brand {
+  animation: none;
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.02);
+  box-shadow:
+    0 54px 100px -36px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 0 rgba(255, 241, 207, 0.12);
+}
+
+/* Dotted tick-ring nodding to the reference — slow, decorative. */
+.sq-ring {
+  width: 44px;
+  height: 44px;
+  opacity: 0.5;
+  color: #ffc24b;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sq-ring {
+    animation: sq-ring-spin 14s linear infinite;
+  }
+}
+
+@keyframes sq-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- LinkedIn: white, dense — enters from the left edge ------------- */
+
+.sq-card--li {
+  z-index: 10;
+  width: 208px;
+  padding: 13px 13px 9px;
+  background-color: #ffffff;
+  color: #191919;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 18px 44px -20px rgba(0, 0, 0, 0.7);
+  transform: translate(calc(-50% - 72vw), calc(-50% - 8vh)) scale(0.9);
+  transition-delay: 0ms;
+}
+
+.sq-overlay[data-phase="scatter"] .sq-card--li {
+  opacity: 1;
+  transform: translate(calc(-50% - 26vw), calc(-50% - 16vh)) rotate(-7deg) scale(1);
+  box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.85);
+}
+
+/* --- X: dark, terse — enters from the right edge --------------------- */
+
+.sq-card--x {
+  z-index: 10;
+  width: 208px;
+  padding: 12px 12px 8px;
+  background-color: #0f1012;
+  color: #e7e9ea;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 18px 44px -20px rgba(0, 0, 0, 0.7);
+  transform: translate(calc(-50% + 72vw), calc(-50% - 6vh)) scale(0.9);
+  transition-delay: 100ms;
+}
+
+.sq-overlay[data-phase="scatter"] .sq-card--x {
+  opacity: 1;
+  transform: translate(calc(-50% + 26vw), calc(-50% - 14vh)) rotate(7deg) scale(1);
+  box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.85);
+}
+
+/* --- Instagram: portrait, media-led — rises from the bottom --------- */
+
+.sq-card--ig {
+  z-index: 20;
+  width: 180px;
+  padding-bottom: 10px;
+  background-color: #ffffff;
+  color: #191919;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  box-shadow: 0 18px 44px -20px rgba(0, 0, 0, 0.7);
+  transform: translate(calc(-50% - 8vw), calc(-50% + 78vh)) scale(0.9);
+  transition-delay: 200ms;
+}
+
+.sq-overlay[data-phase="scatter"] .sq-card--ig {
+  opacity: 1;
+  transform: translate(calc(-50% - 10vw), calc(-50% + 26vh)) rotate(3deg) scale(1);
+  box-shadow: 0 34px 66px -26px rgba(0, 0, 0, 0.88);
+}
+
+/* --- Gather: everything tucks in behind the brand card --------------- */
+
+.sq-overlay[data-phase="gather"] .sq-card--li,
+.sq-overlay[data-phase="alive"] .sq-card--li,
+.sq-overlay[data-phase="gather"] .sq-card--x,
+.sq-overlay[data-phase="alive"] .sq-card--x,
+.sq-overlay[data-phase="gather"] .sq-card--ig,
+.sq-overlay[data-phase="alive"] .sq-card--ig {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.8);
+  transition:
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease;
+}
+
+/* --- Exit: the stack lifts and lets go -------------------------------- */
+
+.sq-overlay[data-phase="exit"] .sq-card {
+  transition:
+    transform 0.38s ease-in,
+    opacity 0.32s ease-in;
+  transition-delay: 0ms;
+  opacity: 0;
+}
+
+.sq-overlay[data-phase="exit"] .sq-card--brand {
+  animation: none;
+  transform: translate(-50%, calc(-50% - 26px)) scale(0.98);
+}
+
+.sq-overlay[data-phase="exit"] .sq-card--li,
+.sq-overlay[data-phase="exit"] .sq-card--x,
+.sq-overlay[data-phase="exit"] .sq-card--ig {
+  transform: translate(-50%, -50%) scale(0.78);
+}
+
+/* Phones: narrower spread, smaller minis — same choreography. */
+@media (max-width: 560px) {
+  .sq-card--brand {
+    width: 200px;
+    padding: 24px 18px 20px;
+  }
+
+  .sq-card--li,
+  .sq-card--x {
+    width: 160px;
+  }
+
+  .sq-card--ig {
+    width: 142px;
+  }
+
+  .sq-overlay[data-phase="scatter"] .sq-card--li {
+    transform: translate(calc(-50% - 30vw), calc(-50% - 18vh)) rotate(-7deg) scale(1);
+  }
+
+  .sq-overlay[data-phase="scatter"] .sq-card--x {
+    transform: translate(calc(-50% + 30vw), calc(-50% - 16vh)) rotate(7deg) scale(1);
+  }
+
+  .sq-overlay[data-phase="scatter"] .sq-card--ig {
+    transform: translate(calc(-50% - 12vw), calc(-50% + 24vh)) rotate(3deg) scale(1);
+  }
+
+  .sq-overlay[data-phase="scatter"] .sq-card--brand {
+    transform: translate(calc(-50% + 8vw), calc(-50% + 8vh)) scale(1);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Mini-card innards — compact, instantly readable                      */
+/* ------------------------------------------------------------------ */
+
+.sq-li-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sq-avatar-sq {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background-color: #824880;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.sq-li-name {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.sq-li-sub {
+  font-size: 9px;
+  color: #6b6b6b;
+  line-height: 1.3;
+}
+
+.sq-li-body {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.sq-li-tags {
+  margin-top: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #0a66c2;
+}
+
+.sq-li-counts {
+  margin-top: 7px;
+  font-size: 9px;
+  color: #6b6b6b;
+}
+
+.sq-li-actions {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  font-weight: 700;
+  color: #5f5f5f;
+}
+
+.sq-x-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sq-avatar-ci {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background-color: #2f3336;
+  color: #e7e9ea;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.sq-x-name {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.sq-x-handle {
+  font-weight: 400;
+  color: #71767b;
+}
+
+.sq-x-body {
+  margin-top: 8px;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.sq-x-actions {
+  margin-top: 9px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #71767b;
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.sq-x-actions span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sq-ig-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.sq-ig-ring {
+  display: flex;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  padding: 1.5px;
+  background: conic-gradient(from 210deg, #f9ce34, #ee2a7b, #6228d7, #f9ce34);
+}
+
+.sq-ig-ring-inner {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  font-size: 7px;
+  font-weight: 700;
+}
+
+.sq-ig-user {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.sq-ig-follow {
+  font-size: 10px;
+  font-weight: 700;
+  color: #0095f6;
+}
+
+.sq-ig-media {
+  margin: 0 10px;
+  border-radius: 8px;
+  padding: 12px 10px;
+  background: linear-gradient(140deg, #824880 0%, #5d2b5b 55%, #2a2622 100%);
+  color: #ffffff;
+}
+
+.sq-ig-kicker {
+  font-size: 7px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.sq-ig-title {
+  margin-top: 26px;
+  font-family: var(--font-instrument), Georgia, serif;
+  font-size: 19px;
+  line-height: 1.05;
+}
+
+.sq-ig-sub {
+  margin-top: 4px;
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.sq-ig-foot {
+  padding: 8px 10px 0;
+}
+
+.sq-ig-icons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sq-ig-likes {
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.sq-ig-caption {
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------ */
+/* Reaction burst — one shot off the stack, transform/opacity only       */
+/* ------------------------------------------------------------------ */
+
+.sq-burst {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.sq-bit {
+  position: absolute;
+  display: inline-flex;
+  opacity: 0;
+  animation: sq-bit-fly 0.7s cubic-bezier(0.15, 0.6, 0.25, 1) both;
+}
+
+@keyframes sq-bit-fly {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.3);
+  }
+  16% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sq-bx, 0px), var(--sq-by, -60px), 0) scale(1.05);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Reduced motion — static brand mark, brief fade, immediate reveal      */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .sq-overlay,
+  .sq-overlay * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .sq-card--li,
+  .sq-card--x,
+  .sq-card--ig,
+  .sq-burst,
+  .sq-ring {
+    display: none !important;
+  }
+
+  .sq-card--brand {
+    animation: none !important;
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}

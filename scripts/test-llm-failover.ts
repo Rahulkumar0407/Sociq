@@ -32,6 +32,13 @@ const MANAGED_ENV = [
   "GEMINI_API_KEY",
   "GROQ_API_KEY",
   "MISTRAL_API_KEY",
+  "OPENCODE_ZEN_API_KEY",
+  "OPENCODE_ZEN_BASE_URL",
+  "OPENCODE_ZEN_MODEL",
+  "OPENCODE_ZEN_FREE_MODELS",
+  "OPENCODE_ZEN_ENABLED",
+  "OPENCODE_ZEN_ALLOW_PAID_FALLBACK",
+  "LLM_ALLOW_PAID_FALLBACK",
   "GEMINI_MODEL",
   "GROQ_MODEL",
   "MISTRAL_MODEL",
@@ -582,6 +589,9 @@ async function main(): Promise<void> {
     const r = await generateStructured({ ...GEN, operation: "telemetry-probe" });
     const codeRe = /^LLM_[A-Z]+_[A-Z_]+$/;
     const codes = r.providerTrace.map((t) => t.errorCode).filter(Boolean) as string[];
+    // Note: default order now leads with opencode (skipped without a key).
+    // The contract concerns attempted providers, so leading skips are ignored.
+    const attempted = r.providerTrace.filter((t) => t.outcome !== "skipped");
     const pass =
       r.provider === "groq" &&
       typeof r.model === "string" &&
@@ -591,8 +601,8 @@ async function main(): Promise<void> {
       typeof r.attempts === "number" &&
       r.fallbackUsed === true &&
       Array.isArray(r.providerTrace) &&
-      r.providerTrace.length >= 2 &&
-      r.providerTrace[0].attempt >= 1 &&
+      attempted.length >= 2 &&
+      attempted[0].attempt >= 1 &&
       codes.length > 0 &&
       codes.every((c) => codeRe.test(c));
     record({

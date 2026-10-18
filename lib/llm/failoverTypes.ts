@@ -42,6 +42,13 @@ export interface ProviderTraceEntry {
   usage?: AttemptTokenUsage;
   /** Rate-limit headers observed on this attempt's response, when sent. */
   rateLimit?: RateLimitHeaders;
+  /**
+   * Pricing tier for cost verification ("free" only for allowlisted Zen
+   * models; "paid" for gemini/groq/mistral; "unknown" otherwise). Missing
+   * usage metadata never implies zero cost — this field names the policy
+   * tier, not the billed outcome.
+   */
+  pricingTier?: "free" | "paid" | "unknown";
 }
 
 export interface LLMGenerateResult {

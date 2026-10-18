@@ -63,12 +63,19 @@ async function main(): Promise<void> {
   const originalModel = process.env.GEMINI_MODEL;
   const originalConsoleError = console.error;
   // Hermetic provider env: this suite pins Gemini-only behavior. Any ambient
-  // GROQ/MISTRAL keys (or order/disabled overrides) would legitimately engage
-  // failover and change request counts, so they are shelved for the run.
+  // GROQ/MISTRAL/OpenCode keys (or order/disabled overrides) would legitimately
+  // engage failover and change request counts, so they are shelved for the run.
   const shelvedEnv: Record<string, string | undefined> = {};
   for (const key of [
     "GROQ_API_KEY",
     "MISTRAL_API_KEY",
+    "OPENCODE_ZEN_API_KEY",
+    "OPENCODE_ZEN_BASE_URL",
+    "OPENCODE_ZEN_MODEL",
+    "OPENCODE_ZEN_FREE_MODELS",
+    "OPENCODE_ZEN_ENABLED",
+    "OPENCODE_ZEN_ALLOW_PAID_FALLBACK",
+    "LLM_ALLOW_PAID_FALLBACK",
     "GROQ_MODEL",
     "MISTRAL_MODEL",
     "LLM_PROVIDER_ORDER",

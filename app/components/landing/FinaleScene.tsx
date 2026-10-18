@@ -110,6 +110,8 @@ export default function FinaleScene() {
           <div className="mt-10 space-y-3">
             {faqs.map((faq, idx) => {
               const isOpen = openFaq === idx;
+              const buttonId = `faq-button-${idx}`;
+              const panelId = `faq-panel-${idx}`;
               return (
                 <div
                   key={idx}
@@ -117,9 +119,14 @@ export default function FinaleScene() {
                 >
                   <button
                     type="button"
+                    id={buttonId}
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setOpenFaq(null);
+                    }}
                     className="flex w-full items-center justify-between p-5 text-left text-sm sm:text-base font-semibold text-white hover:bg-white/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBD59]"
                     aria-expanded={isOpen}
+                    aria-controls={panelId}
                   >
                     <span className="pr-4">{faq.q}</span>
                     <div
@@ -132,7 +139,12 @@ export default function FinaleScene() {
                   </button>
 
                   {isOpen && (
-                    <div className="px-5 pb-5 pt-1 border-t border-white/6 text-xs sm:text-sm leading-relaxed text-[#F4DDBB] animate-in fade-in duration-200">
+                    <div
+                      id={panelId}
+                      role="region"
+                      aria-labelledby={buttonId}
+                      className="px-5 pb-5 pt-1 border-t border-white/6 text-xs sm:text-sm leading-relaxed text-[#F4DDBB] animate-in fade-in duration-200"
+                    >
                       <p>{faq.a}</p>
                     </div>
                   )}

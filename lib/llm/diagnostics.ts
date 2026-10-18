@@ -72,12 +72,12 @@ export function getLLMConfigReport(): LLMConfigReport {
  * Fail fast when NO provider can serve (§17). Call at request entry (the
  * failover layer does this on every call) — NOT at process boot, where a
  * throw would take down the whole app in serverless. A missing Gemini with
- * a healthy Groq/Mistral is a warning, never fatal.
+ * a healthy Groq/Mistral/Zen is a warning, never fatal.
  */
 export function assertLLMConfigured(): void {
   if (hasUsableProvider()) return;
   throw new LLMConfigurationError(
-    "No LLM provider is configured. Set GEMINI_API_KEY (and optionally GROQ_API_KEY / MISTRAL_API_KEY) on the server.",
+    "No LLM provider is configured. Set OPENCODE_ZEN_API_KEY for zero-cost routing (and optionally GEMINI_API_KEY / GROQ_API_KEY / MISTRAL_API_KEY when paid fallback is authorized) on the server.",
     { errorCode: "LLM_NO_PROVIDER_CONFIGURED" },
   );
 }

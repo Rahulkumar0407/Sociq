@@ -12,11 +12,16 @@
  * reconfigure providers per case and operators can rely on process env.
  */
 
-export type LLMProviderName = "gemini" | "groq" | "mistral";
+export type LLMProviderName = "gemini" | "groq" | "mistral" | "opencode";
 
-export const ALL_PROVIDERS: readonly LLMProviderName[] = ["gemini", "groq", "mistral"];
+export const ALL_PROVIDERS: readonly LLMProviderName[] = ["gemini", "groq", "mistral", "opencode"];
 
-export const DEFAULT_PROVIDER_ORDER: readonly LLMProviderName[] = ["gemini", "groq", "mistral"];
+export const DEFAULT_PROVIDER_ORDER: readonly LLMProviderName[] = [
+  "opencode",
+  "gemini",
+  "groq",
+  "mistral",
+];
 
 /** Canonical model defaults. Overridable per provider; see §4. */
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
@@ -25,6 +30,41 @@ export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 // mistral-large-latest is NOT entitled (403); mistral-medium-latest is
 // accepted (chat + json_object verified, only rate-throttled under probe).
 export const DEFAULT_MISTRAL_MODEL = "mistral-medium-latest";
+/**
+ * OpenCode Zen default free model.
+ *
+ * Verified 2026-10-16: present in live catalog
+ * https://opencode.ai/zen/v1/models AND listed "Free" per 1M tokens in the
+ * official pricing table, with endpoint
+ * https://opencode.ai/inference/openai/v1/chat/completions (chat-completions
+ * protocol, served identically via https://opencode.ai/zen/v1/chat/completions).
+ * Override via OPENCODE_ZEN_MODEL without code changes when the catalog rotates.
+ */
+export const DEFAULT_OPENCODE_ZEN_MODEL = "mimo-v2.6-flash-free";
+/**
+ * Chat-completions free-model allowlist (pricing table "Free" + live-catalog
+ * presence 2026-10-16). Responses-only (muse-spark-*-contributor-free) and
+ * SystemOne (jev-*) models are intentionally excluded: this adapter speaks
+ * only OpenAI-compatible chat completions. Override via
+ * OPENCODE_ZEN_FREE_MODELS (comma-separated) without code changes.
+ *
+ * NOTE: mimo-v2.5-free and exo-free appeared in older docs but were ABSENT
+ * from the live catalog on 2026-10-16, so they are NOT in this default.
+ * big-pickle IS present + Free + chat endpoint, so it stays.
+ */
+export const DEFAULT_OPENCODE_ZEN_FREE_MODELS: readonly string[] = [
+  "big-pickle",
+  "mimo-v2.6-flash-free",
+  "deepseek-v4.1-flash-free",
+  "space-bunny-free",
+  "cat-jam-free",
+  "longcat-2.5-preview-free",
+  "nemotron-3-ultra-free",
+  "nemotron-3.5-lightning-free",
+  "nemotron-3.5-super-vl-free",
+];
+/** Paid providers: every billable hop the zero-cost policy can block. */
+export const PAID_PROVIDERS: readonly LLMProviderName[] = ["gemini", "groq", "mistral"];
 
 export type LLMFailureClass =
   | "AUTH"
@@ -139,6 +179,8 @@ export function getProviderModel(provider: LLMProviderName): string {
       return envModel("GROQ_MODEL", DEFAULT_GROQ_MODEL);
     case "mistral":
       return envModel("MISTRAL_MODEL", DEFAULT_MISTRAL_MODEL);
+    case "opencode":
+      return envModel("OPENCODE_ZEN_MODEL", DEFAULT_OPENCODE_ZEN_MODEL);
   }
 }
 
@@ -150,7 +192,83 @@ export function getProviderApiKey(provider: LLMProviderName): string | undefined
       return process.env.GROQ_API_KEY?.trim() || undefined;
     case "mistral":
       return process.env.MISTRAL_API_KEY?.trim() || undefined;
+    case "opencode":
+      return process.env.OPENCODE_ZEN_API_KEY?.trim() || undefined;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Zero-cost routing policy (OpenCode Zen free tier)                     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Explicit free-model allowlist. Env override keeps the catalog rotation a
+ * config change, never a code change. Comparison is exact (case-sensitive):
+ * model IDs are opaque provider strings.
+ */
+export function getOpencodeFreeModels(): string[] {
+  const raw = process.env.OPENCODE_ZEN_FREE_MODELS;
+  if (raw !== undefined && raw.trim() !== "") {
+    return raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [...DEFAULT_OPENCODE_ZEN_FREE_MODELS];
+}
+
+/** True when the configured Zen model is on the explicit free allowlist. */
+export function isOpencodeModelAllowlisted(model?: string): boolean {
+  const candidate = (model ?? getProviderModel("opencode")).trim();
+  if (!candidate) return false;
+  return getOpencodeFreeModels().includes(candidate);
+}
+
+/**
+ * Zen provider switch. Disabled when OPENCODE_ZEN_ENABLED is explicitly
+ * false/0/no/off, when no API key is present, or when disabled via
+ * LLM_DISABLED_PROVIDERS. Missing model config falls back to the verified
+ * default (still allowlisted), so a key alone is enough to go zero-cost.
+ */
+export function isOpencodeEnabled(): boolean {
+  const flag = process.env.OPENCODE_ZEN_ENABLED?.trim().toLowerCase();
+  if (flag === "false" || flag === "0" || flag === "no" || flag === "off") return false;
+  if (getLLMDisabledProviders().has("opencode")) return false;
+  return Boolean(getProviderApiKey("opencode"));
+}
+
+/**
+ * Paid-fallback authorization. Defaults to DENIED: a free-primary failure
+ * must never silently become a paid bill. Set LLM_ALLOW_PAID_FALLBACK=true
+ * (or OPENCODE_ZEN_ALLOW_PAID_FALLBACK=true) only when the application owner
+ * explicitly authorizes paid spend.
+ */
+export function isPaidFallbackAllowed(): boolean {
+  const generic = process.env.LLM_ALLOW_PAID_FALLBACK?.trim().toLowerCase();
+  const scoped = process.env.OPENCODE_ZEN_ALLOW_PAID_FALLBACK?.trim().toLowerCase();
+  return generic === "true" || generic === "1" || scoped === "true" || scoped === "1";
+}
+
+/**
+ * Zero-cost enforcement for one provider walk: the active order routes
+ * through an allowlisted free Zen model AND paid fallback is not authorized.
+ * While enforced, paid providers are skipped with an auditable trace reason
+ * instead of being attempted. Returns false when Zen is absent from the
+ * order, unconfigured, non-allowlisted, or when paid fallback is authorized.
+ */
+export function isZeroCostEnforced(activeOrder: readonly LLMProviderName[]): boolean {
+  if (!activeOrder.includes("opencode")) return false;
+  if (!isOpencodeEnabled()) return false;
+  if (!isOpencodeModelAllowlisted()) return false;
+  return !isPaidFallbackAllowed();
+}
+
+/** Pricing tier for observability. Never inferred from the name alone. */
+export function getProviderPricingTier(provider: LLMProviderName): "free" | "paid" | "unknown" {
+  if (provider === "opencode") {
+    return isOpencodeModelAllowlisted() ? "free" : "unknown";
+  }
+  return "paid";
 }
 
 export interface LLMProviderStatus {
@@ -248,6 +366,7 @@ export function resolveProviderModel(provider: LLMProviderName): string {
   if (configured) return configured;
   if (provider === "gemini") return DEFAULT_GEMINI_MODEL;
   if (provider === "groq") return DEFAULT_GROQ_MODEL;
+  if (provider === "opencode") return DEFAULT_OPENCODE_ZEN_MODEL;
   return DEFAULT_MISTRAL_MODEL;
 }
 

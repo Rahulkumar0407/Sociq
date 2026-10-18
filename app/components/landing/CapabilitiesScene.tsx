@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Compass, Search, PenTool, Share2, Clock, Brain } from "lucide-react";
+import { Compass, Search, PenTool, Brain } from "lucide-react";
 
 export default function CapabilitiesScene() {
   const specs = [
@@ -24,24 +24,12 @@ export default function CapabilitiesScene() {
       icon: <PenTool className="h-5 w-5 text-purple-400" />,
     },
     {
-      title: "Platform Remodeling",
-      tag: "NATIVE SHAPES",
-      desc: "Adapts a single core thought into long-form LinkedIn essays, dense X hooks, and visual Instagram captions.",
-      icon: <Share2 className="h-5 w-5 text-emerald-400" />,
-    },
-    {
-      title: "Cadence Spacing Guard",
-      tag: "CADENCE",
-      desc: "Enforces a minimum 3-hour gap between posts and daily caps (maximum 4/24h) to prevent audience fatigue.",
-      icon: <Clock className="h-5 w-5 text-pink-400" />,
-    },
-    {
       title: "Content Memory Index",
       tag: "CONTINUITY",
       desc: "Maintains an index of published themes to reduce repetitive topics across the 7-day memory window and sequence ideas into multi-week narratives.",
       icon: <Brain className="h-5 w-5 text-[#FFBD59]" />,
     },
-  ];
+  ]; // Concise core four — remodeling + cadence live in Studio/Lifecycle above
 
   return (
     <section
@@ -68,8 +56,8 @@ export default function CapabilitiesScene() {
           </p>
         </div>
 
-        {/* 6 Architectural Bento Cards */}
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* 4 core capabilities — concise grid, remodeling + cadence covered above */}
+        <div className="mt-12 grid gap-5 sm:grid-cols-2">
           {specs.map((item, index) => (
             <div
               key={index}

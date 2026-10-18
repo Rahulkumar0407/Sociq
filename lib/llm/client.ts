@@ -8,13 +8,17 @@
  *   generateLLMResponse(prompt, systemInstruction?, jsonMode?) -> string
  *
  * Failover now happens INSIDE this layer: the same call walks
- * Gemini → Groq → Mistral on classified failures and returns plain text.
- * Callers that need provider telemetry use generateStructured() instead.
- * No caller needs to know which provider answered.
+ * OpenCode Zen (verified-free) → Gemini → Groq → Mistral on classified
+ * failures and returns plain text. When zero-cost routing is enforced
+ * (allowlisted Zen model, no paid-fallback authorization), paid providers
+ * are skipped instead of billed. Callers that need provider telemetry use
+ * generateStructured() instead. No caller needs to know which provider
+ * answered.
  */
 import { generateStructured } from "@/lib/llm/failover";
 import {
   DEFAULT_GEMINI_MODEL as CANONICAL_GEMINI_MODEL,
+  DEFAULT_OPENCODE_ZEN_MODEL,
   getProviderModel,
   hasUsableProvider,
 } from "@/lib/llm/providers";
@@ -28,11 +32,16 @@ export {
 } from "@/lib/llm/errors";
 export { generateStructured } from "@/lib/llm/failover";
 export type { LLMGenerateResult, ProviderTraceEntry } from "@/lib/llm/failoverTypes";
-export { DEFAULT_GEMINI_MODEL } from "@/lib/llm/providers";
+export { DEFAULT_GEMINI_MODEL, DEFAULT_OPENCODE_ZEN_MODEL } from "@/lib/llm/providers";
 
 /** Server-side Gemini model (override via GEMINI_MODEL; never browser). */
 export function getGeminiModel(): string {
   return getProviderModel("gemini") || CANONICAL_GEMINI_MODEL;
+}
+
+/** Server-side OpenCode Zen model (override via OPENCODE_ZEN_MODEL; never browser). */
+export function getOpencodeModel(): string {
+  return getProviderModel("opencode") || DEFAULT_OPENCODE_ZEN_MODEL;
 }
 
 /**

@@ -4,16 +4,19 @@ import React from "react";
 import FlareField from "@/app/components/landing/FlareField";
 import LandingNav from "@/app/components/landing/LandingNav";
 import HeroScene from "@/app/components/landing/HeroScene";
+import SignalUniverseScene from "@/app/components/landing/SignalUniverseScene";
 import ManifestoScene from "@/app/components/landing/ManifestoScene";
 import SieveScene from "@/app/components/landing/SieveScene";
 import StudioScene from "@/app/components/landing/StudioScene";
 import LifecycleMemoryScene from "@/app/components/landing/LifecycleMemoryScene";
+import WorkflowSection from "@/app/components/landing/WorkflowSection";
+import ComparisonSection from "@/app/components/landing/ComparisonSection";
 import CapabilitiesScene from "@/app/components/landing/CapabilitiesScene";
 import FinaleScene from "@/app/components/landing/FinaleScene";
 
 export default function LandingPage() {
   return (
-    <div className="relative min-h-screen overflow-x-clip bg-[#140B12] text-white selection:bg-[#FFBD59] selection:text-[#140B12] antialiased">
+    <div className="dark relative min-h-screen overflow-x-clip bg-[#140B12] text-white selection:bg-[#FFBD59] selection:text-[#140B12] antialiased">
       {/* Signature GPU Solar Flare WebGL Canvas */}
       <FlareField zone="flare" />
 
@@ -34,27 +37,36 @@ export default function LandingPage() {
       {/* Floating Pill Navigation */}
       <LandingNav />
 
-      {/* Main Flow: 7 Art-Directed Scenes */}
+      {/* Main Flow: conversion funnel (reference: funnel-template structure,
+          SOCIQ story: Discover → Evaluate → Research → Create → Adapt →
+          Publish → Remember). */}
       <main id="main-content" className="relative z-10">
-        {/* Scene 01: The Cinematic Hero */}
+        {/* 01: Clear hero — what SOCIQ does */}
         <HeroScene />
 
-        {/* Scene 02: The Typographic Problem Manifesto */}
+        {/* 02: The Signal Universe — exact from video */}
+        <SignalUniverseScene />
+
+        {/* 03: Concise problem statement */}
         <ManifestoScene />
 
-        {/* Scene 03: The Signature Sieve (Genuinely Functional Live Evaluation) */}
+        {/* 03: Visual workflow — 3 numbered steps */}
+        <WorkflowSection />
+
+        {/* 04: Topic discovery and relevance (representative preview) */}
         <SieveScene />
 
-        {/* Scene 04: The Creation Studio (Warm-Cream Editorial Contrast Scene) */}
+        {/* 05+06: Voice-matched creation + platform adaptation */}
         <StudioScene />
 
-        {/* Scene 05: The Content Lifecycle & Memory Graph */}
+        {/* 07+08: Scheduling/publishing controls + content memory */}
         <LifecycleMemoryScene />
 
-        {/* Scene 06: Verified Capabilities & Trust Bento */}
+        {/* 09: Concise comparison + capabilities */}
+        <ComparisonSection />
         <CapabilitiesScene />
 
-        {/* Scene 07: The Solar Flare Finale, Compact FAQ & Footer */}
+        {/* 10+11: FAQ, final CTA and quiet footer */}
         <FinaleScene />
       </main>
     </div>

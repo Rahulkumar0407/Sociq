@@ -43,3 +43,14 @@ next-env.d.ts
 
 # scratch & temporary files
 /scratch/
+
+# local dev artifacts & screenshots (not part of the app)
+/.shots/
+
+# design-intelligence skill + its build outputs (canonical copies live in ~/sociq; keep out of the app repo)
+design-intelligence/
+design-intelligence.zip
+.di-build/
+
+# local tooling config (contains API keys)
+/opencode.json
