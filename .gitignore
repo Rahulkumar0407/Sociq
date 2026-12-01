@@ -1,6 +1,6 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# dependencies
+# Dependencies
 /node_modules
 /.pnp
 .pnp.*
@@ -10,47 +10,81 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
+# Testing & Coverage
 /coverage
+/playwright-report/
+/test-results/
 
-# next.js
+# Next.js & Build Outputs
 /.next/
 /out/
-
-# production
 /build
+*.tsbuildinfo
+next-env.d.ts
 
-# misc
+# Hosting & Tooling Caches
+.vercel
+.wrangler
+
+# OS & Debug Logs
 .DS_Store
 *.pem
-
-# debug
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# Environment & Secrets (never commit real credentials)
+.env
+.env.*
 !.env.example
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-
-# scratch & temporary files
-/scratch/
-
-# local dev artifacts & screenshots (not part of the app)
-/.shots/
-
-# design-intelligence skill + its build outputs (canonical copies live in ~/sociq; keep out of the app repo)
-design-intelligence/
-design-intelligence.zip
-.di-build/
-
-# local tooling config (contains API keys)
 /opencode.json
+
+# Local AI Agent Instructions, Skills & Worktrees
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.agents/
+.opencode/
+.opencode-worktrees/
+.claude/
+.cursor/
+.gemini/
+.21st/
+/skills/
+/skills-lock.json
+/.vscode/
+
+# Internal Research, Audits, Sprint Reports & Design Scratch
+/DESIGN_RESEARCH.md
+/LANDING_AUDIT.md
+/LANDING_REDESIGN_PLAN.md
+/SOCIQ_AUDIT_AND_ROADMAP.md
+/product.md
+/design/
+/docs/
+/scratch/
+/.shots/
+/qa-evidence/
+/design-intelligence/
+/design-intelligence.zip
+/.di-build/
+
+# Raw Benchmark Outputs & Provider Logs (keep eval/promptfoo & eval/README.md)
+/eval/provider-bench/
+/eval/angle-*
+/eval/*.json
+/eval/*.md
+!/eval/README.md
+
+# One-off Diagnostic & Release Verification Scripts
+/scripts/audit-sprint*.ts
+/scripts/sprint*-benchmark.ts
+/scripts/final-writing-smoke.ts
+/scripts/verify-final-responsive-ui.ts
+/scripts/verify-ux-redesign.ts
+/scripts/post-fix-regression-qa.ts
+/scripts/capture-*.ts
+/scripts/inspect-*.ts
+/scripts/render-email-previews.ts
