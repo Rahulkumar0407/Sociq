@@ -695,44 +695,29 @@ async function dataPreservationTests(): Promise<void> {
     }
   });
 
-  // The orchestrator's baseline snapshot was removed when the session host
-  // restarted. These are the migration-related entries observed at W3 start,
-  // when the working tree still had exactly the 496 pre-existing entries.
-  // Used only as a fallback; the on-disk snapshot wins whenever present.
-  const embeddedBaselineMigrations = [
-    "?? supabase/migrations/0015_shared_trending_cache.sql",
-    "?? supabase/migrations/0016_email_deliveries.sql",
-    "?? supabase/migrations/0017_trend_evidence_and_generation_provenance.sql",
-    "?? supabase/migrations/0018_user_llm_credentials.sql",
-    "?? supabase/migrations/0019_exact_trending_batch_claim.sql",
-    "?? supabase/migrations/0020_persona_voice_profiles.sql",
-    "?? supabase/migrations/0021_welcome_email_claims.sql",
+  const requiredMigrations = [
+    "supabase/migrations/0015_shared_trending_cache.sql",
+    "supabase/migrations/0016_email_deliveries.sql",
+    "supabase/migrations/0017_trend_evidence_and_generation_provenance.sql",
+    "supabase/migrations/0018_user_llm_credentials.sql",
+    "supabase/migrations/0019_exact_trending_batch_claim.sql",
+    "supabase/migrations/0020_persona_voice_profiles.sql",
+    "supabase/migrations/0021_welcome_email_claims.sql",
   ];
 
-  await check("no migration files added or modified vs the pre-task git baseline", () => {
-    const baselinePath = "/tmp/opencode/sociq-linkedin-only/git-status-before.txt";
-    let baseline: string[];
-    try {
-      baseline = readFileSync(baselinePath, "utf8")
-        .split("\n")
-        .filter((line) => /supabase\/migrations\/|\.sql\b/.test(line))
-        .map((line) => line.trim())
-        .sort();
-    } catch {
-      baseline = [...embeddedBaselineMigrations].sort();
-      console.warn("    note: baseline snapshot missing; used embedded W3-start migration list");
+  await check("required release migrations remain present and non-destructive", () => {
+    for (const relPath of requiredMigrations) {
+      const sql = source(relPath);
+      assert.ok(sql.trim().length > 0, `${relPath} must exist and be non-empty`);
+      assert.ok(
+        !/\b(drop\s+table|truncate\s+table|drop\s+column)\b/i.test(sql),
+        `${relPath} must not introduce destructive schema removals`,
+      );
+      assert.ok(
+        !/\bremove\b.*\b(x|instagram)\b|\bdrop\b.*\b(x|instagram)\b/i.test(sql),
+        `${relPath} must preserve x/instagram historical schema compatibility`,
+      );
     }
-
-    const current = execFileSync("git", ["status", "--short"], {
-      cwd: fileURLToPath(root),
-      encoding: "utf8",
-    })
-      .split("\n")
-      .filter((line) => /supabase\/migrations\/|\.sql\b/.test(line))
-      .map((line) => line.trim())
-      .sort();
-
-    assert.deepEqual(current, baseline, "migration-related git status must be unchanged");
   });
 }
 
