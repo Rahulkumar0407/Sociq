@@ -62,7 +62,9 @@ GEMINI.md
 /LANDING_REDESIGN_PLAN.md
 /SOCIQ_AUDIT_AND_ROADMAP.md
 /product.md
-/design/
+/design/DESIGN.md
+/design/components.md
+/supabase/.temp/
 /docs/
 /scratch/
 /.shots/
