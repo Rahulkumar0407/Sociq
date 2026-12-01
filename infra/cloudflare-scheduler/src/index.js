@@ -62,9 +62,78 @@ async function invoke(url, secret, timeoutMs) {
   }
 }
 
+function resolveQaDiscoveryUrl(rawUrl, qaWorkspaceId) {
+  const parsed = new URL(rawUrl);
+  if (qaWorkspaceId) {
+    const existing = parsed.searchParams.get("workspaceId");
+    if (existing && existing !== qaWorkspaceId) {
+      throw new Error("DISCOVERY_SWEEP_URL workspaceId does not match QA_WORKSPACE_ID");
+    }
+    parsed.searchParams.set("workspaceId", qaWorkspaceId);
+  }
+  return parsed.toString();
+}
+
 export default {
   async scheduled(controller, env) {
     const cron = controller && controller.cron;
+
+    // --- Isolated QA Discovery-Only Mode ------------------------------------
+    // When QA_DISCOVERY_ONLY === "true", execute ONLY DISCOVERY_SWEEP_URL
+    // (scoped to QA_WORKSPACE_ID when set). Never invoke publishing,
+    // notifications, reminders, or shared trending refresh — even if set.
+    if (env.QA_DISCOVERY_ONLY === "true") {
+      if (cron === TRENDING_CRON) {
+        console.log(
+          JSON.stringify({
+            cron,
+            qaDiscoveryOnly: true,
+            skipped: "trending_disabled_in_qa_mode",
+          }),
+        );
+        return;
+      }
+
+      if (!env.DISCOVERY_SWEEP_URL || !env.CRON_SECRET) {
+        console.log(
+          JSON.stringify({
+            cron,
+            qaDiscoveryOnly: true,
+            error: "config_missing",
+            detail: "DISCOVERY_SWEEP_URL and CRON_SECRET are required in QA mode",
+          }),
+        );
+        return;
+      }
+
+      let targetUrl;
+      try {
+        targetUrl = resolveQaDiscoveryUrl(env.DISCOVERY_SWEEP_URL, env.QA_WORKSPACE_ID);
+      } catch (err) {
+        console.log(
+          JSON.stringify({
+            cron,
+            qaDiscoveryOnly: true,
+            error: "qa_scope_mismatch",
+            detail: (err && err.message) || "Invalid QA discovery URL",
+          }),
+        );
+        return;
+      }
+
+      const sweep = await invoke(targetUrl, env.CRON_SECRET, 15_000);
+      console.log(
+        JSON.stringify({
+          cron,
+          qaDiscoveryOnly: true,
+          qaWorkspaceId: env.QA_WORKSPACE_ID ?? null,
+          at: sweep.at,
+          discoverySweepStatus: sweep.status,
+          discoverySweepError: sweep.error ?? null,
+        }),
+      );
+      return;
+    }
 
     // --- Daily trending cache refresh: 00:00 Asia/Kolkata (18:30 UTC) -------
     if (cron === TRENDING_CRON) {

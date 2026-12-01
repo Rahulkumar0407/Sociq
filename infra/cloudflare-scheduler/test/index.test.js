@@ -183,3 +183,50 @@ test("CASE K — daily trending failure is reported without escalating to fallba
   assert.ok(!r.payload.fallbackUsed);
   assert.ok(!r.text.includes(SECRET));
 });
+
+test("CASE L — QA_DISCOVERY_ONLY executes exactly one DISCOVERY_SWEEP_URL request scoped to QA_WORKSPACE_ID", async () => {
+  const qaWs = "a58681d7-7bb7-41e5-a29d-33142587a89c";
+  const qaEnv = {
+    ...TRENDING_ENV,
+    QA_DISCOVERY_ONLY: "true",
+    QA_WORKSPACE_ID: qaWs,
+    NOTIFICATIONS_URL: "https://app.invalid.test/api/cron/notifications",
+    DISCOVERY_SWEEP_URL: "https://app.invalid.test/api/agent/run?mode=midnight",
+  };
+  const r = await runTick([OK], qaEnv, "* * * * *");
+  assert.equal(r.calls.length, 1, "QA mode must make exactly one outbound request");
+  assert.equal(
+    r.calls[0].url,
+    `https://app.invalid.test/api/agent/run?mode=midnight&workspaceId=${qaWs}`,
+  );
+  assert.equal(r.calls[0].secret, SECRET);
+  assert.equal(r.payload.qaDiscoveryOnly, true);
+  assert.equal(r.payload.discoverySweepStatus, 200);
+});
+
+test("CASE M — QA_DISCOVERY_ONLY failure never triggers REMINDER_URL fallback", async () => {
+  const qaWs = "a58681d7-7bb7-41e5-a29d-33142587a89c";
+  const qaEnv = {
+    ...TRENDING_ENV,
+    QA_DISCOVERY_ONLY: "true",
+    QA_WORKSPACE_ID: qaWs,
+    DISCOVERY_SWEEP_URL: `https://app.invalid.test/api/agent/run?mode=midnight&workspaceId=${qaWs}`,
+  };
+  const r = await runTick([FAILED], qaEnv, "* * * * *");
+  assert.equal(r.calls.length, 1, "QA failure must not trigger fallback calls");
+  assert.equal(r.payload.discoverySweepStatus, 500);
+  assert.ok(!r.payload.fallbackUsed);
+});
+
+test("CASE N — QA_DISCOVERY_ONLY skips daily trending cron with zero outbound requests", async () => {
+  const qaEnv = {
+    ...TRENDING_ENV,
+    QA_DISCOVERY_ONLY: "true",
+    QA_WORKSPACE_ID: "a58681d7-7bb7-41e5-a29d-33142587a89c",
+    DISCOVERY_SWEEP_URL: "https://app.invalid.test/api/agent/run?mode=midnight",
+  };
+  const r = await runTick([OK], qaEnv, IST_MIDNIGHT_UTC_CRON);
+  assert.equal(r.calls.length, 0, "QA mode must skip trending cron completely");
+  assert.equal(r.payload.qaDiscoveryOnly, true);
+  assert.equal(r.payload.skipped, "trending_disabled_in_qa_mode");
+});

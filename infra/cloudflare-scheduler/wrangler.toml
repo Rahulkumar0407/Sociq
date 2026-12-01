@@ -31,6 +31,11 @@ crons = ["* * * * *", "30 18 * * *"]
 # Nothing about Supabase belongs in this file. The Worker reaches the database
 # only indirectly, through the application endpoint it calls.
 [vars]
+# QA-only isolation switch:
+# Set QA_DISCOVERY_ONLY = "true" and QA_WORKSPACE_ID = "a58681d7-7bb7-41e5-a29d-33142587a89c"
+# to run ONLY DISCOVERY_SWEEP_URL for that workspace (zero publish/notify/reminder/trending calls).
+# Set QA_DISCOVERY_ONLY = "false" (or remove) for normal production operation.
+QA_DISCOVERY_ONLY = "false"
 SCHEDULER_URL = "https://www.sociq.live/api/cron/publish"
 REMINDER_URL = "https://www.sociq.live/api/publications/reminders/process"
 NOTIFICATIONS_URL = "https://www.sociq.live/api/cron/notifications"
