@@ -79,16 +79,16 @@ const FALLBACK_DASHBOARD = `${FALLBACK_APP_URL}/dashboard`;
    LinkedInPublisher (it needs the store for token refresh) and cannot be
    intercepted.
    -------------------------------------------------------------------------- */
-registerPublisher("api:x", {
-  platform: "x",
+registerPublisher("api:linkedin", {
+  platform: "linkedin",
   deliveryMode: "api",
   async publish() {
     return {
       success: true,
-      platform: "x",
+      platform: "linkedin",
       publishedAt: new Date(),
-      externalPostId: "x_post_1",
-      externalUrl: "https://x.com/sociq/status/x_post_1",
+      externalPostId: "urn:li:share:test_1",
+      externalUrl: "https://www.linkedin.com/feed/update/urn:li:share:test_1",
       verified: true,
     } as PublishResult;
   },
@@ -1251,7 +1251,7 @@ interface DispatchFixture {
 /** A due API publication with all of its provider/queue preconditions. */
 async function seedDispatchFixture(
   tag: string,
-  platform: SocialPlatform = "x",
+  platform: SocialPlatform = "linkedin",
 ): Promise<DispatchFixture> {
   const store = new MemoryBackend();
   await store.init();
@@ -1337,7 +1337,7 @@ async function sectionD(): Promise<void> {
 
     const publication = await store.getPublicationById(workspaceId, publicationId);
     assert(publication?.status === "api_published", "the dispatcher publishes the API post");
-    assert(publication?.externalPostId === "x_post_1", "the provider's external post id is persisted");
+    assert(publication?.externalPostId === "urn:li:share:test_1", "the provider's external post id is persisted");
     assert(probe.getSentMessages().length === 1, "exactly one confirmation email is sent");
     assert(
       probe.lastObservation?.status === "api_published",
@@ -1382,11 +1382,11 @@ async function sectionD(): Promise<void> {
       "a platform with no API publisher never lands in api_published",
     );
     assert(
-      metadata.lastErrorCode === "API_PUBLISHER_MISMATCH",
-      "the refusal is recorded as API_PUBLISHER_MISMATCH",
+      metadata.lastErrorCode === "PLATFORM_UNAVAILABLE",
+      "the refusal is recorded as PLATFORM_UNAVAILABLE",
     );
     assert(
-      (publication?.errorMessage ?? "").startsWith("[API_PUBLISHER_MISMATCH]"),
+      (publication?.errorMessage ?? "").startsWith("[PLATFORM_UNAVAILABLE]"),
       "the stored error message is prefixed for the dashboard",
     );
     assert(probe.getSentMessages().length === 0, "no confirmation email is sent for a refused delivery");
@@ -1396,8 +1396,8 @@ async function sectionD(): Promise<void> {
       "no publication_api_published activity is written for a refused delivery",
     );
     assert(
-      batch.jobResults.every((job) => job.status !== "completed"),
-      "the job is not completed as a success",
+      activities.some((activity) => activity.event === "publication_publish_failed"),
+      "a publication_publish_failed activity is recorded for the refused delivery",
     );
   }
 

@@ -57,7 +57,7 @@ Generic AI writing tools produce interchangeable, ungrounded posts that invent p
 | **Application & API** | Next.js 16 (App Router, Turbopack), React 19, TypeScript | Unified full-stack React UI and serverless API routes with strict server/client boundaries. |
 | **Database & Auth** | Supabase (Auth, PostgreSQL, Row Level Security) | Multi-tenant SQL storage with native RLS isolation, atomic `FOR UPDATE SKIP LOCKED` RPCs, and SSR auth. |
 | **LLM Providers** | Groq (`openai/gpt-oss-120b`) + Google Gemini (`gemini-3.5-flash-lite`) | Strict JSON schema support on Groq for fast structured output, with automatic failover to Gemini on 429/5xx. |
-| **Scheduled Triggers** | Cloudflare Workers (`* * * * *` & `30 18 * * *`) + Vercel (`30 18 * * *`) | Vercel Hobby restricts crons to daily frequency; Cloudflare Workers provide reliable minute-level triggers authenticated via `CRON_SECRET`. |
+| **Scheduled Triggers** | Cloudflare Workers (`* * * * *` & `30 18 * * *`) | Single scheduler driving both minute-level sweeps and daily trending refresh via `CRON_SECRET`; Vercel hosts only the Next.js app and API endpoints. |
 | **Publishing** | LinkedIn OAuth 2.0 + REST Posts API (`/rest/posts`) | Official member-authorized OAuth with `w_member_social` scope and encrypted token refresh. |
 
 ---
@@ -153,7 +153,7 @@ sequenceDiagram
 ├── scripts/                      # Automated unit, integration, and regression test suites
 ├── supabase/
 │   └── migrations/               # PostgreSQL schema, RLS policies, and RPC migrations (0001–0021)
-├── vercel.json                   # Vercel daily trending cron configuration
+├── vercel.json                   # Vercel project configuration (no Vercel Cron required)
 └── package.json                  # Dependencies and npm scripts
 ```
 
@@ -203,7 +203,7 @@ npm run build     # Build optimized production bundle
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public Supabase client key (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`) | `<supabase-publishable-key>` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only privileged Supabase key for background cron jobs | `<supabase-service-role-key>` |
 | `SOCIQ_ENCRYPTION_KEY` | 32-byte key for encrypting OAuth tokens and user LLM keys | `<32-byte-hex-or-base64-key>` |
-| `CRON_SECRET` | Shared secret authenticating Vercel/Cloudflare cron calls | `<random-cron-secret>` |
+| `CRON_SECRET` | Shared secret authenticating Cloudflare Worker cron calls | `<random-cron-secret>` |
 | `LINKEDIN_CLIENT_ID` | LinkedIn OAuth 2.0 application client ID | `<linkedin-client-id>` |
 | `LINKEDIN_CLIENT_SECRET` | LinkedIn OAuth 2.0 application client secret | `<linkedin-client-secret>` |
 | `LINKEDIN_REDIRECT_URI` | Registered LinkedIn OAuth callback URL | `http://localhost:3000/api/social-accounts/callback` |
@@ -245,8 +245,8 @@ node --test infra/cloudflare-scheduler/test/index.test.js
 ## Deployment
 
 1. **Supabase:** Ensure migrations `0001`–`0021` are applied and RLS policies are active.
-2. **Vercel (Next.js App):** Set all production environment variables (`CRON_SECRET`, Supabase keys, `SOCIQ_ENCRYPTION_KEY`, `LINKEDIN_*` with production callback `https://<domain>/api/social-accounts/callback`). `vercel.json` schedules `/api/cron/trending` daily at `30 18 * * *`. Note that `/api/cron/trending` declares `maxDuration = 300`, which requires Vercel Pro or Fluid Compute (Hobby caps at 60s).
-3. **Cloudflare Worker (`infra/cloudflare-scheduler/`):** Deploy with `npx wrangler deploy` and set `npx wrangler secret put CRON_SECRET`. The Worker triggers `/api/cron/publish`, `/api/cron/notifications`, and `/api/agent/run?mode=midnight` every minute (`* * * * *`), plus `/api/cron/trending` daily (`30 18 * * *`).
+2. **Vercel (Next.js App):** Set all production environment variables (`CRON_SECRET`, Supabase keys, `SOCIQ_ENCRYPTION_KEY`, `LINKEDIN_*` with production callback `https://<domain>/api/social-accounts/callback`, and `EMAIL_DELIVERY_ENABLED=true` once QA completes). No Vercel Cron Jobs are required. Note that `/api/cron/trending` declares `maxDuration = 300`, which requires Vercel Pro or Fluid Compute if invoked on Vercel (Hobby caps at 60s).
+3. **Cloudflare Worker (`infra/cloudflare-scheduler/` — Single Scheduler):** Deploy with `npx wrangler deploy` and set `npx wrangler secret put CRON_SECRET`. The Worker triggers `/api/cron/publish`, `/api/cron/notifications`, and `/api/agent/run?mode=midnight` every minute (`* * * * *`), `/api/publications/reminders/process` on publish-sweep failure, and `/api/cron/trending` daily (`30 18 * * *`). Supports `QA_DISCOVERY_ONLY=true` + `QA_WORKSPACE_ID` for isolated QA verification.
 
 ---
 
@@ -255,7 +255,7 @@ node --test infra/cloudflare-scheduler/test/index.test.js
 - **LinkedIn Text Only:** Media attachments, LinkedIn organization/company pages, Instagram, and X are not supported in this release.
 - **Mocked External Publishing in Automated Suites:** End-to-end automated publishing tests use mocked `fetch` transports; live LinkedIn OAuth and external `POST /rest/posts` execution require an authorized member account in the deployed environment.
 - **Pending Live Cron Verification:** Configurable scheduling, failure classification, and `/api/cron/trending` are verified locally and in offline/Playwright suites, while live Cloudflare Worker → deployed Vercel end-to-end scheduled execution remains pending deployment of the latest release.
-- **Best-Effort Scheduling Precision:** Vercel Hobby cron timing is approximate, and the minute-level sweep processes up to `3` due workspaces per tick.
+- **Best-Effort Scheduling Precision:** Minute-level sweeps process up to `3` due workspaces per tick.
 - **Deterministic Grounding Scope:** `analyzeProvenance` catches common unverified numbers and fabricated first-person anecdotes, but deterministic rules cannot guarantee zero hallucinations across all phrasing.
 - **External Provider Rate Limits:** Free-tier LLM rate limits (e.g., Groq 8,000 TPM) can trigger failover to Gemini.
 
