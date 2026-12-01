@@ -638,6 +638,8 @@ export async function runAutonomousCycle(
     publishedPostId: undefined as string | undefined,
   };
   let sharedBatchUnavailable = false;
+  let sharedBatchFailed = false;
+  let sharedBatchError: string | undefined;
 
   try {
     // SHARED TRENDING CACHE FIRST.
@@ -696,6 +698,11 @@ export async function runAutonomousCycle(
         cacheFreshness = shared.freshness;
       } else {
         sharedBatchUnavailable = true;
+        if (shared.batch.status === "failed") {
+          sharedBatchFailed = true;
+          sharedBatchError =
+            shared.batch.lastError || "Shared topic discovery failed.";
+        }
         cacheSource = "shared-batch-unavailable";
         cacheFreshness = shared.freshness;
       }
@@ -965,6 +972,31 @@ export async function runAutonomousCycle(
       });
     }
 
+    if (sharedBatchFailed) {
+      await logActivity(workspaceId, {
+        event: "error",
+        reason: sharedBatchError,
+        metadata: { cycleId, cacheSource, cacheFreshness },
+      });
+      return {
+        success: false,
+        cycleId,
+        durationMs: Date.now() - start,
+        discoveredCount: summary.discoveredCount,
+        duplicatesCount: summary.duplicatesCount,
+        evaluatedCount: summary.evaluatedCount,
+        acceptedCount: summary.acceptedCount,
+        status: "error",
+        message: sharedBatchError,
+      };
+    }
+
+    if (!sharedBatchUnavailable) {
+      await store.updateAgentState(workspaceId, {
+        lastDiscoveryAt: new Date(),
+      });
+    }
+
     await logActivity(workspaceId, {
       event: "cycle_completed",
       metadata: { ...summary, cycleId },
@@ -1008,7 +1040,6 @@ export async function runAutonomousCycle(
   } finally {
     await store.updateAgentState(workspaceId, {
       isProcessing: false,
-      lastDiscoveryAt: new Date(),
     });
   }
 }
