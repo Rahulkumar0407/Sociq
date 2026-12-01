@@ -21,6 +21,7 @@ import {
 } from "@/lib/llm/providers";
 
 export {
+  AIProviderRequiredError,
   LLMConfigurationError,
   LLMInvalidRequestError,
   LLMModelUnavailableError,

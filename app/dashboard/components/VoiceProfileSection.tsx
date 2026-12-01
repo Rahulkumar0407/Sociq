@@ -7,6 +7,7 @@ import type {
   IPersonaVoiceProfile,
   VoiceProfileFeatures,
 } from "@/lib/types";
+import { isAiProviderRequiredError } from "./AiProviderBanner";
 
 type VoiceExampleForm = {
   topic: string;
@@ -27,17 +28,28 @@ const EMPTY_FORM: VoiceExampleForm = {
 async function responseData(response: Response): Promise<Record<string, unknown>> {
   const data = (await response.json()) as Record<string, unknown>;
   if (!response.ok || data.success !== true) {
-    throw new Error(typeof data.error === "string" ? data.error : "Voice profile request failed.");
+    const err = new Error(
+      typeof data.error === "string" ? data.error : "Voice profile request failed.",
+    ) as Error & { code?: string };
+    if (typeof data.code === "string") err.code = data.code;
+    throw err;
   }
   return data;
 }
 
-export default function VoiceProfileSection() {
+interface VoiceProfileSectionProps {
+  onNavigateToAiSettings?: () => void;
+}
+
+export default function VoiceProfileSection({
+  onNavigateToAiSettings,
+}: VoiceProfileSectionProps) {
   const [examples, setExamples] = useState<IPersonaVoiceExample[]>([]);
   const [profile, setProfile] = useState<IPersonaVoiceProfile | null>(null);
   const [profilePreferences, setProfilePreferences] = useState<VoiceProfileFeatures | null>(null);
   const [form, setForm] = useState<VoiceExampleForm>(EMPTY_FORM);
   const [isLoading, setIsLoading] = useState(true);
+  const [errorRequiresAiProvider, setErrorRequiresAiProvider] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -139,6 +151,7 @@ export default function VoiceProfileSection() {
     if (!canGenerate) return;
     setIsSaving(true);
     setError(null);
+    setErrorRequiresAiProvider(false);
     setNotice(null);
     try {
       const response = await fetch("/api/persona/voice-profile", { method: "POST" });
@@ -146,7 +159,16 @@ export default function VoiceProfileSection() {
       setNotice("Voice profile generated from approved examples.");
       await reload();
     } catch (generateError) {
-      setError(generateError instanceof Error ? generateError.message : "Could not generate voice profile.");
+      const typedErr = generateError as Error & { code?: string };
+      const needsProvider = isAiProviderRequiredError(typedErr.code, typedErr.message);
+      setErrorRequiresAiProvider(needsProvider);
+      setError(
+        needsProvider
+          ? "Connect a Groq or Gemini API key in Settings → AI Provider to generate your voice profile."
+          : typedErr instanceof Error
+            ? typedErr.message
+            : "Could not generate voice profile.",
+      );
     } finally {
       setIsSaving(false);
     }
@@ -217,7 +239,23 @@ export default function VoiceProfileSection() {
         ) : null}
       </div>
 
-      {error ? <div role="alert" className="rounded border border-[var(--dash-danger)]/30 p-3 text-sm text-[var(--dash-danger)]">{error}</div> : null}
+      {error ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded border border-[var(--dash-danger)]/30 p-3 text-sm text-[var(--dash-danger)]"
+        >
+          <span>{error}</span>
+          {errorRequiresAiProvider && onNavigateToAiSettings ? (
+            <button
+              type="button"
+              onClick={onNavigateToAiSettings}
+              className="dash-btn dash-btn-secondary h-8 px-3 text-[12px]"
+            >
+              Set up API key
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {notice ? <div role="status" className="rounded border border-[var(--dash-success)]/30 p-3 text-sm text-[var(--dash-success)]">{notice}</div> : null}
       {isLoading ? (
         <p className="flex items-center gap-2 text-sm text-[var(--dash-text-secondary)]"><Loader2 className="h-4 w-4 animate-spin" />Loading voice profile…</p>

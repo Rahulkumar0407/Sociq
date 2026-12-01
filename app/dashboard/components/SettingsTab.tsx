@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   Check,
   ChevronDown,
+  ExternalLink,
   Loader2,
   LogOut,
   Plus,
@@ -33,6 +34,7 @@ import StoryBankSection from "./StoryBankSection";
 import VoiceProfileSection from "./VoiceProfileSection";
 import { CreatorMark, PlatformChip } from "./dash/primitives";
 import PlatformAvailabilityNote from "./PlatformAvailabilityNote";
+import { isAiProviderRequiredError } from "./AiProviderBanner";
 import { disconnectSocialAccount, formatTimeUntil } from "@/lib/dashboard/service";
 import {
   COMING_SOON_PLATFORMS,
@@ -50,11 +52,17 @@ interface SettingsTabProps {
   onOpenOnboarding?: () => void;
   initialPersona?: IPersona | null;
   onPersonaChange?: (persona: IPersona) => void;
+  requestedSection?: { section: SettingsSection; nonce: number } | null;
+  onCredentialsChanged?: () => void;
 }
 
 type LLMProvider = "groq" | "gemini";
 type LLMProviderCredentialStatus = {
   configured: boolean;
+  valid: boolean;
+  errorCode: string | null;
+  lastVerifiedAt: string | null;
+  maskedHint: string | null;
   maskedApiKey: string | null;
 };
 
@@ -313,7 +321,7 @@ function safeTimeAgo(value?: Date | string | null): string | null {
   return timeAgo(date.toISOString());
 }
 
-type SettingsSection = "profile" | "automation" | "accounts" | "ai" | "account";
+export type SettingsSection = "profile" | "automation" | "accounts" | "ai" | "account";
 
 const SETTINGS_SECTIONS: Array<{ id: SettingsSection; label: string }> = [
   { id: "profile", label: "Profile & Voice" },
@@ -332,8 +340,18 @@ export default function SettingsTab({
   onOpenOnboarding,
   initialPersona,
   onPersonaChange,
+  requestedSection,
+  onCredentialsChanged,
 }: SettingsTabProps) {
-  const [activeSection, setActiveSection] = useState<SettingsSection>("profile");
+  const [activeSection, setActiveSection] = useState<SettingsSection>(
+    requestedSection?.section ?? "profile",
+  );
+
+  useEffect(() => {
+    if (requestedSection?.section) {
+      setActiveSection(requestedSection.section);
+    }
+  }, [requestedSection]);
   // Persona State
   const [persona, setPersona] = useState<IPersona | null>(initialPersona ?? null);
   const [name, setName] = useState(initialPersona?.name || userName || "Creator");
@@ -366,8 +384,22 @@ export default function SettingsTab({
   const [llmCredentialStatus, setLLMCredentialStatus] = useState<
     Record<LLMProvider, LLMProviderCredentialStatus>
   >({
-    groq: { configured: false, maskedApiKey: null },
-    gemini: { configured: false, maskedApiKey: null },
+    groq: {
+      configured: false,
+      valid: false,
+      errorCode: null,
+      lastVerifiedAt: null,
+      maskedHint: null,
+      maskedApiKey: null,
+    },
+    gemini: {
+      configured: false,
+      valid: false,
+      errorCode: null,
+      lastVerifiedAt: null,
+      maskedHint: null,
+      maskedApiKey: null,
+    },
   });
   const [isLoadingLLMCredentials, setIsLoadingLLMCredentials] = useState(true);
   const [llmCredentialAction, setLLMCredentialAction] = useState<string | null>(null);
@@ -430,6 +462,7 @@ export default function SettingsTab({
       }
 
       await reloadLLMCredentialStatus();
+      onCredentialsChanged?.();
       setLLMCredentialFeedback(`${provider === "groq" ? "Groq" : "Gemini"} key saved.`);
     } catch (error) {
       setLLMCredentialFeedback((error as Error).message);
@@ -447,9 +480,11 @@ export default function SettingsTab({
       const response = await fetch("/api/settings/llm-credentials", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider }),
+        body: JSON.stringify({ provider, validate: true }),
       });
       const result = await response.json();
+      await reloadLLMCredentialStatus();
+      onCredentialsChanged?.();
       if (!response.ok || !result.success) {
         throw new Error(result.error || "Connection test failed.");
       }
@@ -478,6 +513,7 @@ export default function SettingsTab({
         throw new Error(result.error || "Unable to remove this key.");
       }
       await reloadLLMCredentialStatus();
+      onCredentialsChanged?.();
       setLLMCredentialFeedback(
         `${provider === "groq" ? "Groq" : "Gemini"} key removed.`,
       );
@@ -1369,7 +1405,7 @@ export default function SettingsTab({
             <StoryBankSection />
 
             {/* ─── 4. Voice profile ──────────────────────────── */}
-            <VoiceProfileSection />
+            <VoiceProfileSection onNavigateToAiSettings={() => setActiveSection("ai")} />
             </div>
           )}
 
@@ -1610,17 +1646,32 @@ export default function SettingsTab({
             <section aria-labelledby="settings-writing-credentials-heading" className="flex flex-col gap-5">
               <SettingsHead
                 id="settings-writing-credentials-heading"
-                eyebrow="Writing"
+                eyebrow="AI Provider"
                 title="Provider credentials"
-                description="Use your own Groq or Gemini account for writing."
+                description="Connect at least one AI provider to enable topic discovery and content generation. Requests use your provider account's quota and billing limits."
               />
 
               <div className="dash-panel divide-y divide-[var(--dash-divider)] overflow-hidden">
                 {([
-                  { provider: "groq", label: "Groq" },
-                  { provider: "gemini", label: "Gemini" },
-                ] as const).map(({ provider, label }) => {
-                  const configured = llmCredentialStatus[provider].configured;
+                  {
+                    provider: "groq",
+                    label: "Groq",
+                    keyUrl: "https://console.groq.com/keys",
+                    keyLinkLabel: "Get Groq key",
+                  },
+                  {
+                    provider: "gemini",
+                    label: "Gemini",
+                    keyUrl: "https://aistudio.google.com/apikey",
+                    keyLinkLabel: "Get Gemini key",
+                  },
+                ] as const).map(({ provider, label, keyUrl, keyLinkLabel }) => {
+                  const statusInfo = llmCredentialStatus[provider];
+                  const configured = statusInfo.configured;
+                  const isInvalid = configured && !statusInfo.valid;
+                  const isRateLimited = statusInfo.errorCode === "RATE_LIMITED";
+                  const maskedDisplay =
+                    statusInfo.maskedHint || statusInfo.maskedApiKey || "Saved";
                   const isSavingProvider = llmCredentialAction === `${provider}:save`;
                   const isTestingProvider = llmCredentialAction === `${provider}:test`;
                   const isDeletingProvider = llmCredentialAction === `${provider}:delete`;
@@ -1628,31 +1679,65 @@ export default function SettingsTab({
                   const inputRef =
                     provider === "groq" ? groqApiKeyInputRef : geminiApiKeyInputRef;
 
+                  const statusDotColor = isLoadingLLMCredentials
+                    ? "var(--dash-text-tertiary)"
+                    : !configured
+                      ? "var(--dash-text-tertiary)"
+                      : isInvalid
+                        ? "var(--dash-danger)"
+                        : isRateLimited
+                          ? "var(--dash-warning)"
+                          : "var(--dash-success)";
+
+                  const statusText = isLoadingLLMCredentials
+                    ? "Checking…"
+                    : !configured
+                      ? "Not configured"
+                      : isInvalid
+                        ? statusInfo.errorCode === "UNREADABLE_KEY"
+                          ? "Key unreadable · Update required"
+                          : "Invalid key · Needs attention"
+                        : isRateLimited
+                          ? `Rate limited · ${maskedDisplay}`
+                          : `Configured · ${maskedDisplay}`;
+
                   return (
                     <div key={provider} className="flex flex-col gap-3 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <label
-                          htmlFor={inputId}
-                          className="text-[13.5px] font-semibold text-[var(--dash-text-primary)]"
-                        >
-                          {label} API key
-                        </label>
-                        <span className="dash-chip dash-chip-plain" role="status">
-                          <span
-                            className="dash-status-dot"
-                            style={{
-                              backgroundColor: configured
-                                ? "var(--dash-success)"
-                                : "var(--dash-text-tertiary)",
-                            }}
-                            aria-hidden="true"
-                          />
-                          {isLoadingLLMCredentials
-                            ? "Checking…"
-                            : configured
-                              ? `Saved · ${llmCredentialStatus[provider].maskedApiKey}`
-                              : "Not set"}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <label
+                            htmlFor={inputId}
+                            className="text-[13.5px] font-semibold text-[var(--dash-text-primary)]"
+                          >
+                            {label} API key
+                          </label>
+                          <a
+                            href={keyUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--dash-text-secondary)] underline decoration-[var(--dash-divider-strong)] underline-offset-2 transition-colors hover:text-[var(--dash-text-primary)]"
+                          >
+                            <span>{keyLinkLabel}</span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {configured && statusInfo.lastVerifiedAt && !isLoadingLLMCredentials && (
+                            <span className="text-[11px] text-[var(--dash-text-tertiary)]">
+                              {isInvalid
+                                ? `Check failed ${timeAgo(statusInfo.lastVerifiedAt)}`
+                                : `Verified ${timeAgo(statusInfo.lastVerifiedAt)}`}
+                            </span>
+                          )}
+                          <span className="dash-chip dash-chip-plain" role="status">
+                            <span
+                              className="dash-status-dot"
+                              style={{ backgroundColor: statusDotColor }}
+                              aria-hidden="true"
+                            />
+                            {statusText}
+                          </span>
+                        </div>
                       </div>
 
                       <form
@@ -1712,9 +1797,6 @@ export default function SettingsTab({
                 })}
               </div>
 
-              <p className="text-[11.5px] leading-relaxed text-[var(--dash-text-secondary)]">
-                Provider usage, billing, and quota remain your responsibility.
-              </p>
               {llmCredentialFeedback && (
                 <p
                   role="status"
@@ -1796,17 +1878,35 @@ export default function SettingsTab({
                 {automationSaveError && (
                   <div
                     role="alert"
-                    className="flex items-start justify-between gap-3 rounded-[var(--dash-radius-md)] border border-[var(--dash-danger)]/35 bg-[var(--dash-danger)]/[0.08] px-3.5 py-3 text-[12px] text-[var(--dash-danger)]"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--dash-radius-md)] border border-[var(--dash-danger)]/35 bg-[var(--dash-danger)]/[0.08] px-3.5 py-3 text-[12px] text-[var(--dash-danger)]"
                   >
-                    <span>{automationSaveError}</span>
-                    <button
-                      type="button"
-                      onClick={() => setAutomationSaveError(null)}
-                      aria-label="Dismiss error"
-                      className="dash-icon-btn h-5 w-5 shrink-0 text-[var(--dash-danger)]"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
+                    <span className="min-w-0 flex-1">
+                      {isAiProviderRequiredError(null, automationSaveError)
+                        ? "Connect a Groq or Gemini API key in AI Provider settings to enable AI automation."
+                        : automationSaveError}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {isAiProviderRequiredError(null, automationSaveError) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAutomationSaveError(null);
+                            setActiveSection("ai");
+                          }}
+                          className="dash-btn dash-btn-secondary h-7 px-2.5 text-[11.5px]"
+                        >
+                          Set up API key
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setAutomationSaveError(null)}
+                        aria-label="Dismiss error"
+                        className="dash-icon-btn h-5 w-5 shrink-0 text-[var(--dash-danger)]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 )}
 

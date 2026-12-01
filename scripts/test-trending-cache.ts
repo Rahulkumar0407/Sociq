@@ -695,22 +695,21 @@ async function main() {
   // ======================================================================
   console.log("\n6. AI cost and ranking discipline");
 
-  await check("shared ranking makes exactly one model call and records safe provider metadata", async () => {
+  await check("Layer A shared research cache makes ZERO LLM calls and records safe evidence metadata", async () => {
     const store = await newStore();
     const discovery = makeDiscovery();
     const callsBefore = offlineRankingCalls;
     const ref = await ensureTrendingBatch({
       store, interestKeywords: ["AI & LLMs"], batchDate: "2026-03-11", discovery,
     });
-    assert.equal(offlineRankingCalls - callsBefore, 1, "one ranking call per shared batch");
-    assert.equal(ref.batch.llmRankingCalls, 1);
-    assert.equal(ref.batch.sourceEvidence.rankingProvider, "groq");
-    assert.equal(ref.batch.sourceEvidence.rankingModel, "offline-test");
+    assert.equal(offlineRankingCalls - callsBefore, 0, "Layer A makes 0 LLM calls");
+    assert.equal(ref.batch.llmRankingCalls, 0);
+    assert.equal(ref.batch.status, "ready");
+    assert.ok(ref.batch.candidates.length > 0);
     assert.ok(Date.parse(ref.batch.sourceEvidence.expiresAt ?? "") > Date.now());
-    assert.ok(ref.batch.sourceEvidence.rankedAt);
   });
 
-  await check("many users sharing interests cost one discovery pass", async () => {
+  await check("many users sharing interests cost one discovery pass and 0 LLM calls", async () => {
     const store = await newStore();
     for (let i = 0; i < 10; i++) {
       await makeWorkspace(store, `Shared ${i}`, ["AI & LLMs", "Open Source"]);
@@ -723,7 +722,7 @@ async function main() {
     assert.equal(metrics.workspacesConsidered, 10);
     assert.equal(metrics.uniqueCombinations, 1, "10 workspaces collapse to 1 combination");
     assert.equal(discovery.calls, 1, "one discovery pass for the whole group");
-    assert.equal(metrics.llmRankingCalls, 1);
+    assert.equal(metrics.llmRankingCalls, 0);
   });
 
   await check("a fresh batch is reused across IST date rollover until its TTL expires", async () => {

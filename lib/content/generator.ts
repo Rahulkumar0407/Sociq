@@ -17,7 +17,12 @@ import {
   LLMUnavailableError,
   type LLMGenerateResult,
 } from "@/lib/llm/client";
-import { loadUserLLMCredentials, type UserLLMCredentials } from "@/lib/security/userLlmCredentials";
+import {
+  hasUsableUserLLMCredentials,
+  requireUsableUserLLMCredentials,
+  type UserLLMCredentials,
+} from "@/lib/security/userLlmCredentials";
+import { AIProviderRequiredError } from "@/lib/llm/errors";
 import {
   buildContentGenerationPrompt,
   buildShortOutputExpansionPrompt,
@@ -699,18 +704,17 @@ export async function generateContentFromIdea(params: {
     };
 
     if (!forceDeterministic) {
-      if (!userId) {
-        throw new LLMConfigurationError(
-          "Sign in with a workspace that has a configured writing provider to generate content.",
-          { errorCode: "LLM_USER_CREDENTIALS_REQUIRED" },
+      if (!userId && !explicitCredentials) {
+        throw new AIProviderRequiredError(
+          "Sign in with a workspace that has a configured Groq or Gemini API key to generate content.",
         );
       }
 
-      const userCredentials = explicitCredentials ?? (await loadUserLLMCredentials(userId, workspaceId));
-      if (!userCredentials.groqApiKey && !userCredentials.geminiApiKey) {
-        throw new LLMConfigurationError(
-          "Add a Groq or Gemini writing key in Settings before generating content.",
-          { errorCode: "LLM_USER_CREDENTIALS_REQUIRED" },
+      const userCredentials =
+        explicitCredentials ?? (await requireUsableUserLLMCredentials(userId!, workspaceId));
+      if (!hasUsableUserLLMCredentials(userCredentials)) {
+        throw new AIProviderRequiredError(
+          "Add a Groq or Gemini API key in Settings before generating content.",
         );
       }
 

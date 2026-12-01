@@ -256,7 +256,7 @@ async function runAttempt(
 
 function noProviderConfiguredMessage(): string {
   return (
-    "No LLM provider is configured. Set GEMINI_API_KEY, GROQ_API_KEY, or MISTRAL_API_KEY on the server."
+    "No AI provider API key is configured. Add your Groq or Gemini API key in Settings."
   );
 }
 

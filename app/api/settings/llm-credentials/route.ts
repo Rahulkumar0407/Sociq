@@ -10,8 +10,10 @@ import {
   isUserLLMProvider,
   testLLMProviderConnection,
   validateUserLLMApiKey,
+  type UserLLMProvider,
 } from "@/lib/security/llmCredentialProviders";
 import {
+  decryptUserLLMApiKey,
   encryptUserLLMApiKey,
   loadUserLLMCredentials,
 } from "@/lib/security/userLlmCredentials";
@@ -21,14 +23,58 @@ export const dynamic = "force-dynamic";
 const WRITABLE_WORKSPACE_ROLES = new Set(["owner", "admin", "editor"]);
 const MASKED_API_KEY = "••••••••";
 
+type CredentialErrorCode =
+  | "INVALID_API_KEY"
+  | "UNREADABLE_KEY"
+  | "RATE_LIMITED"
+  | "PROVIDER_UNREACHABLE";
+
+type ProviderVerificationRecord = {
+  updatedAt: string | null;
+  valid: boolean;
+  errorCode: CredentialErrorCode | null;
+  lastVerifiedAt: string | null;
+  rateLimited: boolean;
+};
+
+// Server-side in-memory verification cache keyed by user:workspace:provider.
+// Avoids making live LLM calls on every dashboard GET while still reflecting
+// explicit user-triggered connection checks and clearing on PUT/DELETE.
+const verificationCache = new Map<string, ProviderVerificationRecord>();
+
+function cacheKey(
+  userId: string,
+  workspaceId: string,
+  provider: UserLLMProvider,
+): string {
+  return `${userId}:${workspaceId}:${provider}`;
+}
+
+export type ProviderReadinessInfo = {
+  configured: boolean;
+  valid: boolean;
+  errorCode: CredentialErrorCode | null;
+  lastVerifiedAt: string | null;
+  maskedHint: string | null;
+  maskedApiKey: string | null;
+};
+
 type CredentialRequest = {
   workspaceId?: unknown;
   provider?: unknown;
   apiKey?: unknown;
+  validate?: unknown;
 };
 
-function responseError(message: string, status = 400): Response {
-  return Response.json({ success: false, error: message }, { status });
+function responseError(
+  message: string,
+  status = 400,
+  extra?: Record<string, unknown>,
+): Response {
+  return Response.json(
+    { success: false, error: message, ...(extra ?? {}) },
+    { status },
+  );
 }
 
 function getWorkspaceId(value: unknown): string | undefined | null {
@@ -65,6 +111,14 @@ function workspaceDenied(): Response {
   );
 }
 
+function formatMaskedHint(apiKey: string): string {
+  const trimmed = apiKey.trim();
+  if (trimmed.length >= 8) {
+    return `••••${trimmed.slice(-4)}`;
+  }
+  return MASKED_API_KEY;
+}
+
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
@@ -76,28 +130,96 @@ export async function GET(request: Request) {
     }
 
     const context = await getAuthenticatedContext(requestedWorkspaceId);
+    const userId = context.user._id!;
+    const workspaceId = context.workspace._id!;
     const supabase = await getServerSupabaseClient();
     const { data, error } = await supabase
       .from("user_llm_credentials")
-      .select("provider")
-      .eq("user_id", context.user._id!)
-      .eq("workspace_id", context.workspace._id!);
+      .select("provider, encrypted_api_key, updated_at")
+      .eq("user_id", userId)
+      .eq("workspace_id", workspaceId);
 
     if (error) return responseError("Unable to load credential status.", 500);
 
-    const providers = new Set((data ?? []).map((row) => row.provider));
+    const rowsByProvider = new Map<
+      UserLLMProvider,
+      { encrypted_api_key: string; updated_at: string | null }
+    >();
+    for (const row of data ?? []) {
+      if (isUserLLMProvider(row.provider)) {
+        rowsByProvider.set(row.provider, {
+          encrypted_api_key: row.encrypted_api_key,
+          updated_at: row.updated_at ?? null,
+        });
+      }
+    }
+
+    const rateLimitedProviders = new Set<UserLLMProvider>();
+
+    const buildProviderInfo = (provider: UserLLMProvider): ProviderReadinessInfo => {
+      const row = rowsByProvider.get(provider);
+      if (!row) {
+        return {
+          configured: false,
+          valid: false,
+          errorCode: null,
+          lastVerifiedAt: null,
+          maskedHint: null,
+          maskedApiKey: null,
+        };
+      }
+
+      let decryptedKey: string;
+      try {
+        decryptedKey = decryptUserLLMApiKey(row.encrypted_api_key);
+      } catch {
+        return {
+          configured: true,
+          valid: false,
+          errorCode: "UNREADABLE_KEY",
+          lastVerifiedAt: null,
+          maskedHint: null,
+          maskedApiKey: null,
+        };
+      }
+
+      const maskedHint = formatMaskedHint(decryptedKey);
+      const cached = verificationCache.get(cacheKey(userId, workspaceId, provider));
+      const cacheMatchesRow =
+        cached !== undefined && cached.updatedAt === row.updated_at;
+
+      if (cacheMatchesRow && cached.rateLimited) {
+        rateLimitedProviders.add(provider);
+      }
+
+      return {
+        configured: true,
+        valid: cacheMatchesRow ? cached.valid : true,
+        errorCode: cacheMatchesRow ? cached.errorCode : null,
+        lastVerifiedAt: cacheMatchesRow ? cached.lastVerifiedAt : null,
+        maskedHint,
+        maskedApiKey: maskedHint,
+      };
+    };
+
+    const groq = buildProviderInfo("groq");
+    const gemini = buildProviderInfo("gemini");
+
+    const hasUsableProvider =
+      (groq.configured && groq.valid) || (gemini.configured && gemini.valid);
+    const hasInvalidOrUnreadableProvider =
+      (groq.configured && !groq.valid) || (gemini.configured && !gemini.valid);
+    const isRateLimited = rateLimitedProviders.size > 0;
+
     return Response.json(
       {
         success: true,
+        hasUsableProvider,
+        hasInvalidOrUnreadableProvider,
+        isRateLimited,
         credentials: {
-          groq: {
-            configured: providers.has("groq"),
-            maskedApiKey: providers.has("groq") ? MASKED_API_KEY : null,
-          },
-          gemini: {
-            configured: providers.has("gemini"),
-            maskedApiKey: providers.has("gemini") ? MASKED_API_KEY : null,
-          },
+          groq,
+          gemini,
         },
       },
       { headers: { "Cache-Control": "no-store" } },
@@ -127,12 +249,14 @@ export async function PUT(request: Request) {
     const context = await getAuthenticatedContext(requestedWorkspaceId);
     if (!canManageCredentials(context.membership.role)) return workspaceDenied();
 
+    const userId = context.user._id!;
+    const workspaceId = context.workspace._id!;
     const encryptedApiKey = encryptUserLLMApiKey(apiKey);
     const supabase = await getServerSupabaseClient();
     const { error } = await supabase.from("user_llm_credentials").upsert(
       {
-        user_id: context.user._id!,
-        workspace_id: context.workspace._id!,
+        user_id: userId,
+        workspace_id: workspaceId,
         provider: body.provider,
         encrypted_api_key: encryptedApiKey,
       },
@@ -140,6 +264,8 @@ export async function PUT(request: Request) {
     );
 
     if (error) return responseError("Unable to save this credential.", 500);
+
+    verificationCache.delete(cacheKey(userId, workspaceId, body.provider));
     return Response.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
@@ -164,15 +290,19 @@ export async function DELETE(request: Request) {
     const context = await getAuthenticatedContext(requestedWorkspaceId);
     if (!canManageCredentials(context.membership.role)) return workspaceDenied();
 
+    const userId = context.user._id!;
+    const workspaceId = context.workspace._id!;
     const supabase = await getServerSupabaseClient();
     const { error } = await supabase
       .from("user_llm_credentials")
       .delete()
-      .eq("user_id", context.user._id!)
-      .eq("workspace_id", context.workspace._id!)
+      .eq("user_id", userId)
+      .eq("workspace_id", workspaceId)
       .eq("provider", body.provider);
 
     if (error) return responseError("Unable to remove this credential.", 500);
+
+    verificationCache.delete(cacheKey(userId, workspaceId, body.provider));
     return Response.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
@@ -188,6 +318,9 @@ export async function POST(request: Request) {
     if (!isUserLLMProvider(body.provider)) {
       return responseError("Choose Groq or Gemini.");
     }
+    if (body.validate === false) {
+      return responseError("Validation was not requested.");
+    }
 
     const requestedWorkspaceId = getWorkspaceId(body.workspaceId);
     if (requestedWorkspaceId === null) {
@@ -197,23 +330,111 @@ export async function POST(request: Request) {
     const context = await getAuthenticatedContext(requestedWorkspaceId);
     if (!canManageCredentials(context.membership.role)) return workspaceDenied();
 
-    const credentials = await loadUserLLMCredentials(
-      context.user._id!,
-      context.workspace._id!,
-    );
-    const apiKey =
-      body.provider === "groq"
-        ? credentials.groqApiKey
-        : credentials.geminiApiKey;
+    const userId = context.user._id!;
+    const workspaceId = context.workspace._id!;
+
+    const supabase = await getServerSupabaseClient();
+    const { data: row } = await supabase
+      .from("user_llm_credentials")
+      .select("updated_at")
+      .eq("user_id", userId)
+      .eq("workspace_id", workspaceId)
+      .eq("provider", body.provider)
+      .maybeSingle();
+
+    let apiKey: string | undefined;
+    try {
+      const credentials = await loadUserLLMCredentials(userId, workspaceId);
+      apiKey =
+        body.provider === "groq"
+          ? credentials.groqApiKey
+          : credentials.geminiApiKey;
+    } catch {
+      verificationCache.set(cacheKey(userId, workspaceId, body.provider), {
+        updatedAt: row?.updated_at ?? null,
+        valid: false,
+        errorCode: "UNREADABLE_KEY",
+        lastVerifiedAt: new Date().toISOString(),
+        rateLimited: false,
+      });
+      return responseError(
+        "Your saved API key could not be decrypted. Save a new key to continue.",
+        422,
+        { errorCode: "UNREADABLE_KEY" },
+      );
+    }
+
     if (!apiKey) return responseError("Save a key before testing the connection.");
 
-    const result = await testLLMProviderConnection(body.provider, apiKey);
-    if (!result.success) {
-      return responseError(result.error || "Connection test failed.", 502);
+    let observedStatus: number | null = null;
+    const statusCapturingFetch: typeof fetch = async (input, init) => {
+      const res = await fetch(input, init);
+      observedStatus = res.status;
+      return res;
+    };
+
+    const result = await testLLMProviderConnection(
+      body.provider,
+      apiKey,
+      statusCapturingFetch,
+    );
+    const verifiedAt = new Date().toISOString();
+
+    if (result.success) {
+      verificationCache.set(cacheKey(userId, workspaceId, body.provider), {
+        updatedAt: row?.updated_at ?? null,
+        valid: true,
+        errorCode: null,
+        lastVerifiedAt: verifiedAt,
+        rateLimited: false,
+      });
+      return Response.json(
+        { success: true, lastVerifiedAt: verifiedAt },
+        { headers: { "Cache-Control": "no-store" } },
+      );
     }
-    return Response.json(
-      { success: true },
-      { headers: { "Cache-Control": "no-store" } },
+
+    if (observedStatus === 429) {
+      verificationCache.set(cacheKey(userId, workspaceId, body.provider), {
+        updatedAt: row?.updated_at ?? null,
+        valid: true,
+        errorCode: "RATE_LIMITED",
+        lastVerifiedAt: verifiedAt,
+        rateLimited: true,
+      });
+      return responseError(
+        "Provider rate limit reached. Your key is saved; try again shortly.",
+        429,
+        { errorCode: "RATE_LIMITED", isRateLimited: true },
+      );
+    }
+
+    if (observedStatus === 401 || observedStatus === 403) {
+      verificationCache.set(cacheKey(userId, workspaceId, body.provider), {
+        updatedAt: row?.updated_at ?? null,
+        valid: false,
+        errorCode: "INVALID_API_KEY",
+        lastVerifiedAt: verifiedAt,
+        rateLimited: false,
+      });
+      return responseError(
+        result.error || "The provider rejected this key. Check it with your provider.",
+        502,
+        { errorCode: "INVALID_API_KEY" },
+      );
+    }
+
+    verificationCache.set(cacheKey(userId, workspaceId, body.provider), {
+      updatedAt: row?.updated_at ?? null,
+      valid: true,
+      errorCode: "PROVIDER_UNREACHABLE",
+      lastVerifiedAt: verifiedAt,
+      rateLimited: false,
+    });
+    return responseError(
+      result.error || "Connection test failed.",
+      502,
+      { errorCode: "PROVIDER_UNREACHABLE" },
     );
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();

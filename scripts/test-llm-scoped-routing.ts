@@ -7,7 +7,7 @@ import {
   generateWithPlatformCredentials,
   generateWithUserCredentials,
 } from "@/lib/llm/scopedGeneration";
-import { LLMInvalidRequestError } from "@/lib/llm/errors";
+import { AIProviderRequiredError, LLMInvalidRequestError } from "@/lib/llm/errors";
 import { getLLMProviderOrder, getLLMProviderStatus } from "@/lib/llm/providers";
 import type { ITopic } from "@/lib/types";
 
@@ -101,22 +101,43 @@ async function main(): Promise<void> {
   }) as typeof fetch;
 
   try {
-    const discovery = await generateWithPlatformCredentials({
-      systemPrompt: "Rank only supplied evidence.",
-      userPrompt: "Rank these candidates.",
-      jsonMode: true,
-    });
-    assert.equal(discovery.provider, "groq");
+    // 1. Platform credentials are completely disabled even when env vars are set
+    await assert.rejects(
+      () =>
+        generateWithPlatformCredentials({
+          systemPrompt: "Rank only supplied evidence.",
+          userPrompt: "Rank these candidates.",
+          jsonMode: true,
+        }),
+      (err: unknown) =>
+        err instanceof AIProviderRequiredError &&
+        err.errorCode === "AI_PROVIDER_REQUIRED",
+    );
+    assertNoRequests(requests);
+
+    // 2. User credentials use Groq first, then fail over to user Gemini on 429
+    const userGroq = await generateWithUserCredentials(
+      {
+        systemPrompt: "Rank only supplied evidence.",
+        userPrompt: "Rank these candidates.",
+        jsonMode: true,
+      },
+      { groqApiKey: "user-groq-secret", geminiApiKey: "user-gemini-secret" },
+    );
+    assert.equal(userGroq.provider, "groq");
     assert.equal(requests.length, 1);
-    assert.equal(requests[0].authorization, "Bearer platform-groq-secret");
+    assert.equal(requests[0].authorization, "Bearer user-groq-secret");
 
     clearRequests(requests);
     groqStatus = 429;
-    const fallback = await generateWithPlatformCredentials({
-      systemPrompt: "Rank only supplied evidence.",
-      userPrompt: "Rank these candidates.",
-      jsonMode: true,
-    });
+    const fallback = await generateWithUserCredentials(
+      {
+        systemPrompt: "Rank only supplied evidence.",
+        userPrompt: "Rank these candidates.",
+        jsonMode: true,
+      },
+      { groqApiKey: "user-groq-secret", geminiApiKey: "user-gemini-secret" },
+    );
     assert.equal(fallback.provider, "gemini");
     assert.deepEqual(
       requests.map((request) =>
@@ -124,17 +145,20 @@ async function main(): Promise<void> {
       ),
       ["groq", "gemini"],
     );
-    assert.equal(requests[1].geminiKey, "platform-gemini-secret");
+    assert.equal(requests[1].geminiKey, "user-gemini-secret");
 
     clearRequests(requests);
     clearCredentialRateLimitCooldowns();
     groqStatus = 404;
     groqErrorMessage = "The requested model was not found.";
-    const unavailableModelFallback = await generateWithPlatformCredentials({
-      systemPrompt: "Rank only supplied evidence.",
-      userPrompt: "Rank these candidates.",
-      jsonMode: true,
-    });
+    const unavailableModelFallback = await generateWithUserCredentials(
+      {
+        systemPrompt: "Rank only supplied evidence.",
+        userPrompt: "Rank these candidates.",
+        jsonMode: true,
+      },
+      { groqApiKey: "user-groq-secret", geminiApiKey: "user-gemini-secret" },
+    );
     assert.equal(unavailableModelFallback.provider, "gemini");
     assert.equal(unavailableModelFallback.fallbackUsed, true);
     assert.equal(unavailableModelFallback.fallbackFrom, "groq");
@@ -150,11 +174,14 @@ async function main(): Promise<void> {
     groqStatus = 400;
     groqErrorMessage =
       "Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more details.";
-    const invalidJsonFallback = await generateWithPlatformCredentials({
-      systemPrompt: "Return JSON only.",
-      userPrompt: "Return one JSON object.",
-      jsonMode: true,
-    });
+    const invalidJsonFallback = await generateWithUserCredentials(
+      {
+        systemPrompt: "Return JSON only.",
+        userPrompt: "Return one JSON object.",
+        jsonMode: true,
+      },
+      { groqApiKey: "user-groq-secret", geminiApiKey: "user-gemini-secret" },
+    );
     assert.equal(invalidJsonFallback.provider, "gemini");
     assert.equal(invalidJsonFallback.fallbackUsed, true);
     assert.equal(invalidJsonFallback.fallbackFrom, "groq");
@@ -166,11 +193,14 @@ async function main(): Promise<void> {
     clearRequests(requests);
     groqErrorMessage = "Invalid argument: unsupported request field.";
     await assert.rejects(
-      generateWithPlatformCredentials({
-        systemPrompt: "Return JSON only.",
-        userPrompt: "Return one JSON object.",
-        jsonMode: true,
-      }),
+      generateWithUserCredentials(
+        {
+          systemPrompt: "Return JSON only.",
+          userPrompt: "Return one JSON object.",
+          jsonMode: true,
+        },
+        { groqApiKey: "user-groq-secret", geminiApiKey: "user-gemini-secret" },
+      ),
       LLMInvalidRequestError,
     );
     assert.equal(requests.length, 1, "generic malformed requests must not fail over");
@@ -219,7 +249,9 @@ async function main(): Promise<void> {
         { systemPrompt: "", userPrompt: "No credentials." },
         {},
       ),
-      /No supported LLM credentials/,
+      (err: unknown) =>
+        err instanceof AIProviderRequiredError &&
+        err.errorCode === "AI_PROVIDER_REQUIRED",
     );
     assertNoRequests(requests);
 
@@ -240,7 +272,9 @@ async function main(): Promise<void> {
         null,
         {},
       ),
-      /No supported LLM credentials/,
+      (err: unknown) =>
+        err instanceof AIProviderRequiredError &&
+        err.errorCode === "AI_PROVIDER_REQUIRED",
     );
     assertNoRequests(requests);
 

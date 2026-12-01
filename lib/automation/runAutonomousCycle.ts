@@ -7,11 +7,14 @@ import {
   PlatformAvailabilityError,
 } from "@/lib/platformAvailability";
 
+import type { UserLLMCredentials } from "@/lib/llm/scopedGeneration";
+
 export interface AutonomousCycleResult {
   workspaceId: string;
   status: "completed" | "skipped" | "failed";
   reason?: string;
-  cycleSummary?: CycleResult;
+  cycleSummary?: CycleResult & { errorCode?: string };
+  errorCode?: string;
   error?: string;
 }
 
@@ -23,7 +26,7 @@ export async function executeAutonomousCycleForWorkspace(
   workspaceId: string,
   now: Date = new Date(),
   customStore?: any,
-  opts?: { force?: boolean },
+  opts?: { force?: boolean; userId?: string; credentials?: UserLLMCredentials },
 ): Promise<AutonomousCycleResult> {
   const store = customStore ?? (await ensureStore());
   await store.init();
@@ -51,12 +54,16 @@ export async function executeAutonomousCycleForWorkspace(
 
   try {
     // 2. Run the unified persona-driven pipeline
-    const cycleResult = await runAutonomousCycle(workspaceId, store);
+    const cycleResult = await runAutonomousCycle(workspaceId, store, {
+      userId: opts?.userId,
+      credentials: opts?.credentials,
+    });
     if (!cycleResult.success) {
       return {
         workspaceId,
         status: "failed",
         cycleSummary: cycleResult,
+        ...(cycleResult.errorCode ? { errorCode: cycleResult.errorCode } : {}),
         error: cycleResult.message || "Autonomous cycle execution failed.",
       };
     }

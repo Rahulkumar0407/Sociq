@@ -155,15 +155,12 @@ export function getProviderModel(provider: LLMProviderName): string {
   }
 }
 
-export function getProviderApiKey(provider: LLMProviderName): string | undefined {
-  switch (provider) {
-    case "gemini":
-      return process.env.GEMINI_API_KEY?.trim() || undefined;
-    case "groq":
-      return process.env.GROQ_API_KEY?.trim() || undefined;
-    case "mistral":
-      return process.env.MISTRAL_API_KEY?.trim() || undefined;
-  }
+/**
+ * Platform-owned LLM API keys are disabled in BYOK mode.
+ * Runtime generation must use explicit per-user credentials from `user_llm_credentials`.
+ */
+export function getProviderApiKey(_provider: LLMProviderName): string | undefined {
+  return undefined;
 }
 
 /**

@@ -13,6 +13,9 @@ interface DiscoverTabProps {
   onRunEngine: () => void;
   isRunning: boolean;
   lastRunAt?: string | Date | null;
+  engineError?: string | null;
+  engineRequiresAiProvider?: boolean;
+  onNavigateToAiSettings?: () => void;
 }
 
 function formatLastChecked(value?: string | Date | null): string {
@@ -34,6 +37,9 @@ export default function DiscoverTab({
   onRunEngine,
   isRunning,
   lastRunAt,
+  engineError,
+  engineRequiresAiProvider,
+  onNavigateToAiSettings,
 }: DiscoverTabProps) {
   const [dismissedTopicIds, setDismissedTopicIds] = useState<string[]>([]);
   const [showRejectedAudit, setShowRejectedAudit] = useState(false);
@@ -104,6 +110,24 @@ export default function DiscoverTab({
             )}
           </button>
         </DashboardPageIntro>
+
+        {engineError && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--dash-radius-md)] border border-[var(--dash-danger)]/30 border-l-[3px] border-l-[var(--dash-danger)] bg-[var(--dash-danger)]/[0.06] px-4 py-3 text-[13px] text-[var(--dash-text-primary)]"
+          >
+            <span className="min-w-0 flex-1">{engineError}</span>
+            {engineRequiresAiProvider && onNavigateToAiSettings && (
+              <button
+                type="button"
+                onClick={onNavigateToAiSettings}
+                className="dash-btn dash-btn-secondary h-8 shrink-0 px-3 text-[12px]"
+              >
+                Set up API key
+              </button>
+            )}
+          </div>
+        )}
 
         <section aria-label="Open topics" className="flex flex-col gap-5">
           <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--dash-divider)] pb-3">

@@ -9,6 +9,8 @@ import {
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
 import { canManagePublications } from "@/lib/publication/permissions";
+import { AIProviderRequiredError } from "@/lib/llm/errors";
+import { requireUsableUserLLMCredentials } from "@/lib/security/userLlmCredentials";
 import type { AutomationMode, PostingFrequency } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +37,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const { workspace, membership } = await getAuthenticatedContext();
+    const { user, workspace, membership } = await getAuthenticatedContext();
     if (!canManagePublications(membership?.role)) {
       return forbiddenResponse();
     }
@@ -100,6 +102,12 @@ export async function POST(req: NextRequest) {
           { status: 400 },
         );
       }
+    }
+
+    // BYOK gate: enabling AI-powered auto-discovery or autonomous auto-drafts
+    // requires usable user AI credentials; non-AI scheduling/consent remains intact.
+    if (body.mode === "autonomous" || body.dailyDiscoveryEnabled === true) {
+      await requireUsableUserLLMCredentials(user._id!, workspaceId);
     }
 
     const store = await ensureStore();
@@ -196,6 +204,17 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();
+    if (error instanceof AIProviderRequiredError) {
+      return Response.json(
+        {
+          success: false,
+          code: "AI_PROVIDER_REQUIRED",
+          errorCode: "AI_PROVIDER_REQUIRED",
+          error: error.message,
+        },
+        { status: 422 },
+      );
+    }
     return Response.json(
       { success: false, error: (error as Error).message },
       { status: 500 },

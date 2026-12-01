@@ -78,9 +78,15 @@ async function handleRun(req: NextRequest) {
   }
   if (workspaceId) {
     const result = await runAutonomousCycle(workspaceId);
+    const status =
+      result.status === "error"
+        ? result.errorCode === "AI_PROVIDER_REQUIRED"
+          ? 422
+          : 503
+        : 200;
     return Response.json(
       { scope: "workspace", workspaceId, ...result },
-      { status: result.status === "error" ? 503 : 200 },
+      { status },
     );
   }
 

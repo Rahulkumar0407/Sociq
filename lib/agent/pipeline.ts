@@ -40,7 +40,11 @@ import { buildEvidence } from "@/lib/content/evidence";
 import { compactResearchText } from "@/lib/content/generator";
 import { selectHookFormula } from "@/lib/content/hookFormulas";
 import type { TrendAssessment, TrendSourceEvidence } from "@/lib/types";
-import { loadUserLLMCredentials } from "@/lib/security/userLlmCredentials";
+import {
+  hasUsableUserLLMCredentials,
+  requireUsableUserLLMCredentials,
+} from "@/lib/security/userLlmCredentials";
+import { AIProviderRequiredError, LLMUnavailableError } from "@/lib/llm/errors";
 import type { UserLLMCredentials } from "@/lib/llm/client";
 import { enforcePlatformAvailable } from "@/lib/platformAvailability";
 
@@ -219,7 +223,10 @@ export async function publishTopic(
   } = {},
 ): Promise<string | undefined> {
   const store = customStore ?? (await ensureStore());
-  const research = await (dependencies.research ?? performDeepResearch)(topic);
+  const research = await (dependencies.research ?? performDeepResearch)(
+    topic,
+    writerCredentials,
+  );
   await logActivity(workspaceId, {
     event: "research_completed",
     topicTitle: topic.title,
@@ -583,7 +590,8 @@ export async function publishTopic(
 export async function runAutonomousCycle(
   workspaceId: string,
   customStore?: StorageBackend,
-): Promise<CycleResult> {
+  options?: { userId?: string; credentials?: UserLLMCredentials },
+): Promise<CycleResult & { errorCode?: string }> {
   if (!workspaceId?.trim()) {
     throw new Error("runAutonomousCycle requires an explicit workspaceId.");
   }
@@ -600,9 +608,16 @@ export async function runAutonomousCycle(
   const getWriterCredentials = (): Promise<UserLLMCredentials> => {
     if (!writerCredentialsPromise) {
       writerCredentialsPromise = (async () => {
+        if (options?.credentials !== undefined) {
+          if (!hasUsableUserLLMCredentials(options.credentials)) {
+            throw new AIProviderRequiredError();
+          }
+          return options.credentials;
+        }
         const workspace = await store.getWorkspaceById(workspaceId);
         if (!workspace) throw new Error("Workspace not found for autonomous writing.");
-        return loadUserLLMCredentials(workspace.ownerId, workspaceId);
+        const targetUserId = options?.userId ?? workspace.ownerId;
+        return requireUsableUserLLMCredentials(targetUserId, workspaceId);
       })();
     }
     return writerCredentialsPromise;
@@ -642,7 +657,13 @@ export async function runAutonomousCycle(
   let sharedBatchError: string | undefined;
 
   try {
-    // SHARED TRENDING CACHE FIRST.
+    // LAYER B BYOK GATE:
+    // Resolve and validate the user's/owner's BYOK credentials BEFORE any
+    // discovery or AI execution. Missing or unreadable credentials fail
+    // immediately with AI_PROVIDER_REQUIRED without advancing lastDiscoveryAt.
+    const userCredentials = await getWriterCredentials();
+
+    // SHARED TRENDING CACHE FIRST (Layer A: 0 LLM calls, raw public research).
     //
     // Workspaces with identical interests resolve to one shared batch, so the
     // discovery + ranking work happens once between them instead of once per
@@ -820,7 +841,9 @@ export async function runAutonomousCycle(
       if (evaluatedThisCycle >= MAX_EVALUATED_PER_CYCLE) continue;
 
       const { score, decision, rationale, origin: judgeOrigin } =
-        await evaluateTopic(topic, persona, interestKeywords);
+        await evaluateTopic(topic, persona, interestKeywords, userCredentials, {
+          throwOnLLMError: true,
+        });
       summary.evaluatedCount++;
       evaluatedThisCycle++;
 
@@ -1021,10 +1044,11 @@ export async function runAutonomousCycle(
     };
   } catch (err) {
     const errorMsg = (err as Error).message;
+    const errorCode = err instanceof LLMUnavailableError ? err.errorCode : undefined;
     await logActivity(workspaceId, {
       event: "error",
       reason: errorMsg,
-      metadata: { cycleId },
+      metadata: { cycleId, ...(errorCode ? { errorCode } : {}) },
     });
     return {
       success: false,
@@ -1035,6 +1059,7 @@ export async function runAutonomousCycle(
       evaluatedCount: summary.evaluatedCount,
       acceptedCount: summary.acceptedCount,
       status: "error",
+      ...(errorCode ? { errorCode } : {}),
       message: errorMsg,
     };
   } finally {

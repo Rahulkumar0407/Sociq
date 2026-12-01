@@ -1,6 +1,7 @@
 import { decryptSecret, encryptSecret } from "@/lib/security/encryption";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import type { UserLLMProvider } from "@/lib/security/llmCredentialProviders";
+import { AIProviderRequiredError } from "@/lib/llm/errors";
 
 export interface UserLLMCredentials {
   groqApiKey?: string;
@@ -97,4 +98,48 @@ export async function loadUserLLMCredentials(
   }
 
   return loaded;
+}
+
+export function hasUsableUserLLMCredentials(
+  credentials: UserLLMCredentials | null | undefined,
+): boolean {
+  return Boolean(credentials?.groqApiKey?.trim() || credentials?.geminiApiKey?.trim());
+}
+
+export async function resolveUsableUserLLMCredentials(
+  userId: string,
+  workspaceId: string,
+): Promise<{
+  usable: boolean;
+  credentials: UserLLMCredentials;
+  reason?: "missing" | "decryption_failed";
+}> {
+  try {
+    const credentials = await loadUserLLMCredentials(userId, workspaceId);
+    if (!hasUsableUserLLMCredentials(credentials)) {
+      return { usable: false, credentials: {}, reason: "missing" };
+    }
+    return { usable: true, credentials };
+  } catch (err) {
+    const msg = (err as Error)?.message ?? "";
+    if (/decrypt/i.test(msg)) {
+      return { usable: false, credentials: {}, reason: "decryption_failed" };
+    }
+    throw err;
+  }
+}
+
+export async function requireUsableUserLLMCredentials(
+  userId: string,
+  workspaceId: string,
+): Promise<UserLLMCredentials> {
+  const resolved = await resolveUsableUserLLMCredentials(userId, workspaceId);
+  if (!resolved.usable) {
+    throw new AIProviderRequiredError(
+      resolved.reason === "decryption_failed"
+        ? "Your saved AI provider API key could not be decrypted. Re-save your Groq or Gemini API key in Settings."
+        : "Add a Groq or Gemini API key in Settings to use AI features.",
+    );
+  }
+  return resolved.credentials;
 }

@@ -56,13 +56,21 @@ Generic AI writing tools produce interchangeable, ungrounded posts that invent p
 |---|---|---|
 | **Application & API** | Next.js 16 (App Router, Turbopack), React 19, TypeScript | Unified full-stack React UI and serverless API routes with strict server/client boundaries. |
 | **Database & Auth** | Supabase (Auth, PostgreSQL, Row Level Security) | Multi-tenant SQL storage with native RLS isolation, atomic `FOR UPDATE SKIP LOCKED` RPCs, and SSR auth. |
-| **LLM Providers** | Groq (`openai/gpt-oss-120b`) + Google Gemini (`gemini-3.5-flash-lite`) | Strict JSON schema support on Groq for fast structured output, with automatic failover to Gemini on 429/5xx. |
+| **LLM Providers (BYOK)** | User-supplied Groq (`openai/gpt-oss-120b`) + Google Gemini (`gemini-3.5-flash-lite`) | Workspace users connect their own Groq or Gemini keys in **Settings → AI Provider** (encrypted via `SOCIQ_ENCRYPTION_KEY`); no platform LLM keys are required to deploy. |
 | **Scheduled Triggers** | Cloudflare Workers (`* * * * *` & `30 18 * * *`) | Single scheduler driving both minute-level sweeps and daily trending refresh via `CRON_SECRET`; Vercel hosts only the Next.js app and API endpoints. |
 | **Publishing** | LinkedIn OAuth 2.0 + REST Posts API (`/rest/posts`) | Official member-authorized OAuth with `w_member_social` scope and encrypted token refresh. |
 
 ---
 
 ## System Architecture
+
+### BYOK & Two-Layer Discovery Architecture
+
+SOCIQ separates AI inference from platform deployment using a **Bring-Your-Own-Key (BYOK)** model and a two-layer discovery pipeline:
+
+- **Bring-Your-Own-Key (BYOK):** No platform `GROQ_API_KEY` or `GEMINI_API_KEY` is required. Each workspace user configures at least one Groq or Gemini API key in **Settings → AI Provider** (AES-256-GCM encrypted at rest with `SOCIQ_ENCRYPTION_KEY`). All AI-powered topic evaluation, voice profiling, and draft generation execute against the user's configured provider credentials.
+- **Layer A — Shared Public Signal Aggregation (No LLM required):** Deterministic ingestion of public developer and industry signals (Hacker News, GitHub, arXiv, RSS) into the shared evidence cache.
+- **Layer B — Personalized Relevance & Synthesis (BYOK):** User-scoped topic scoring, angle selection, and grounded LinkedIn draft synthesis using the workspace's configured Groq or Gemini key.
 
 ### Component Overview
 
@@ -207,9 +215,9 @@ npm run build     # Build optimized production bundle
 | `LINKEDIN_CLIENT_ID` | LinkedIn OAuth 2.0 application client ID | `<linkedin-client-id>` |
 | `LINKEDIN_CLIENT_SECRET` | LinkedIn OAuth 2.0 application client secret | `<linkedin-client-secret>` |
 | `LINKEDIN_REDIRECT_URI` | Registered LinkedIn OAuth callback URL | `http://localhost:3000/api/social-accounts/callback` |
-| `GROQ_API_KEY` | Optional platform key for shared topic discovery | `<groq-api-key>` |
-| `GEMINI_API_KEY` | Optional platform key for shared topic discovery failover | `<gemini-api-key>` |
 | `ALLOW_DEV_LOGIN` | Enables `/api/auth/dev-login` in `NODE_ENV=development` only (ignored in production) | `false` |
+
+> **Note:** `GROQ_API_KEY` and `GEMINI_API_KEY` are **not** required deployment environment variables. Users add their own Groq or Gemini keys in **Settings → AI Provider**.
 
 ---
 

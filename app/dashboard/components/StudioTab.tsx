@@ -43,6 +43,7 @@ import FadeIn from "./FadeIn";
 import DashboardPageIntro from "./DashboardPageIntro";
 import PlatformAvailabilityNote from "./PlatformAvailabilityNote";
 import { PlatformChip, PUBLICATION_STATUS_LABEL } from "./dash/primitives";
+import { isAiProviderRequiredError } from "./AiProviderBanner";
 import {
   ACTIVE_PLATFORMS,
   COMING_SOON_PLATFORMS,
@@ -55,6 +56,7 @@ interface StudioTabProps {
   initialPrompt?: string;
   publicationId?: string | null;
   onNavigateToCalendar?: () => void;
+  onNavigateToAiSettings?: () => void;
 }
 
 interface PressureTestOutput {
@@ -259,6 +261,7 @@ export default function StudioTab({
   initialPrompt = "",
   publicationId = null,
   onNavigateToCalendar,
+  onNavigateToAiSettings,
 }: StudioTabProps) {
   const scheduleModalRef = React.useRef<HTMLDivElement>(null);
 
@@ -330,6 +333,7 @@ export default function StudioTab({
   const [isConfirmingPublish, setIsConfirmingPublish] = useState(false);
   const [publishConfirmed, setPublishConfirmed] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorRequiresAiProvider, setErrorRequiresAiProvider] = useState(false);
 
   // When initialPrompt changes, automatically generate if prompt is new
   useEffect(() => {
@@ -407,6 +411,7 @@ export default function StudioTab({
     setIsGenerating(true);
     setOutput(null);
     setErrorMessage(null);
+    setErrorRequiresAiProvider(false);
 
     try {
       // LinkedIn-only generation. `generateContent` intentionally takes no
@@ -500,11 +505,15 @@ export default function StudioTab({
         setActivePlatform(firstDrafted ?? "linkedin");
       } else {
         const errorMsg = result.error || "Content generation unavailable.";
+        const needsProvider = isAiProviderRequiredError(result.code, errorMsg);
+        setErrorRequiresAiProvider(needsProvider);
         const is503 = errorMsg.includes("503") || errorMsg.includes("LLM_SERVICE_UNAVAILABLE") || errorMsg.includes("providers failed");
         setErrorMessage(
-          is503
-            ? "AI generation service is temporarily busy. Transient upstream load prevented completion. Please click 'Create Posts' to retry."
-            : errorMsg,
+          needsProvider
+            ? "Connect a Groq or Gemini API key in Settings → AI Provider to generate or regenerate drafts."
+            : is503
+              ? "AI generation service is temporarily busy. Transient upstream load prevented completion. Please click 'Create Posts' to retry."
+              : errorMsg,
         );
       }
     } catch {
@@ -1125,12 +1134,23 @@ export default function StudioTab({
         {errorMessage && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-[var(--dash-radius-md)] border border-[var(--dash-danger)]/30 border-l-[3px] border-l-[var(--dash-danger)] bg-[var(--dash-danger)]/[0.06] px-4 py-3.5"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--dash-radius-md)] border border-[var(--dash-danger)]/30 border-l-[3px] border-l-[var(--dash-danger)] bg-[var(--dash-danger)]/[0.06] px-4 py-3.5"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--dash-danger)]" />
-            <span className="text-[13px] leading-relaxed text-[var(--dash-text-primary)]">
-              {errorMessage}
-            </span>
+            <div className="flex min-w-0 flex-1 items-start gap-2.5">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--dash-danger)]" />
+              <span className="text-[13px] leading-relaxed text-[var(--dash-text-primary)]">
+                {errorMessage}
+              </span>
+            </div>
+            {errorRequiresAiProvider && onNavigateToAiSettings && (
+              <button
+                type="button"
+                onClick={onNavigateToAiSettings}
+                className="dash-btn dash-btn-secondary h-8 shrink-0 px-3 text-[12px]"
+              >
+                Set up API key
+              </button>
+            )}
           </div>
         )}
 

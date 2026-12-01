@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { attemptGemini } from "@/lib/llm/geminiProvider";
 import { attemptGroq } from "@/lib/llm/groqProvider";
 import {
-  LLMConfigurationError,
+  AIProviderRequiredError,
   LLMInvalidRequestError,
   LLMServiceUnavailableError,
 } from "@/lib/llm/errors";
@@ -135,9 +135,9 @@ async function generateWithCredentials(
     return apiKey ? [{ provider, apiKey }] : [];
   });
   if (available.length === 0) {
-    throw new LLMConfigurationError(
-      "No supported LLM credentials were provided for this generation request.",
-      { errorCode: "LLM_NO_PROVIDER_CONFIGURED" },
+    throw new AIProviderRequiredError(
+      "Add a Groq or Gemini API key in Settings to use AI features.",
+      { errorCode: "AI_PROVIDER_REQUIRED" },
     );
   }
 
@@ -311,14 +311,16 @@ async function generateWithCredentials(
   );
 }
 
-/** Discovery generation: platform credentials only, in Groq → Gemini order. */
+/** Platform-owned credentials are removed; always requires user BYOK credentials. */
 export function generateWithPlatformCredentials(
-  request: GenerateStructuredOptions,
+  _request: GenerateStructuredOptions,
 ): Promise<LLMGenerateResult> {
-  return generateWithCredentials(request, {
-    groq: process.env.GROQ_API_KEY,
-    gemini: process.env.GEMINI_API_KEY,
-  });
+  return Promise.reject(
+    new AIProviderRequiredError(
+      "Platform-owned AI keys are disabled. Add your Groq or Gemini API key in Settings.",
+      { errorCode: "AI_PROVIDER_REQUIRED" },
+    ),
+  );
 }
 
 /** Descriptive alias for discovery callers. */

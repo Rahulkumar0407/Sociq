@@ -135,14 +135,27 @@ export async function processAutomationBatch(
           break;
         }
         case "autonomous_cycle": {
-          const force = Boolean((job.payload as any)?.force ?? true);
+          const payload = job.payload as Record<string, unknown> | undefined;
+          const force = Boolean(payload?.force ?? true);
+          const userId =
+            typeof payload?.triggeredByUserId === "string" && payload.triggeredByUserId.trim()
+              ? payload.triggeredByUserId.trim()
+              : undefined;
           const res = await executeAutonomousCycleForWorkspace(
             job.workspaceId,
             new Date(),
             store,
-            { force },
+            { force, userId },
           );
           if (res.status === "failed") {
+            if (
+              res.errorCode === "AI_PROVIDER_REQUIRED" ||
+              res.cycleSummary?.errorCode === "AI_PROVIDER_REQUIRED"
+            ) {
+              throw new TerminalJobError(
+                res.error || "Add a Groq or Gemini API key in Settings to run AI discovery.",
+              );
+            }
             throw new Error(res.error || "Autonomous cycle execution failed.");
           }
           break;

@@ -1,10 +1,12 @@
 import type { EditorialScore, ITopic, IPersona } from "@/lib/types";
 import {
-  generateLLMResponseWithMeta,
-  isLLMAvailable,
+  AIProviderRequiredError,
+  generateWithUserCredentials,
   LLMModelUnavailableError,
   LLMUnavailableError,
+  type UserLLMCredentials,
 } from "@/lib/llm/client";
+import { hasUsableUserLLMCredentials } from "@/lib/security/userLlmCredentials";
 import {
   buildEditorialJudgePrompt,
   buildPersonaSystemPrompt,
@@ -126,6 +128,8 @@ export async function evaluateTopic(
   topic: ITopic,
   persona?: IPersona | null,
   interests?: string[] | null,
+  credentials?: UserLLMCredentials | null,
+  options?: { throwOnLLMError?: boolean },
 ): Promise<{
   score: EditorialScore;
   decision: "ACCEPT" | "REJECT";
@@ -144,7 +148,10 @@ export async function evaluateTopic(
   );
   const systemInstruction = buildPersonaSystemPrompt(persona);
 
-  if (!isLLMAvailable()) {
+  if (!hasUsableUserLLMCredentials(credentials)) {
+    if (options?.throwOnLLMError) {
+      throw new AIProviderRequiredError();
+    }
     const h = scoreTopicDeterministically(topic, persona, interests);
     return {
       score: {
@@ -162,11 +169,14 @@ export async function evaluateTopic(
   }
 
   try {
-    const result = await generateLLMResponseWithMeta(
-      prompt,
-      systemInstruction,
-      true,
-      "editorial-judge",
+    const result = await generateWithUserCredentials(
+      {
+        userPrompt: prompt,
+        systemPrompt: systemInstruction,
+        jsonMode: true,
+        operation: "editorial-judge",
+      },
+      credentials!,
     );
     const raw = result.text;
     const parsed = extractJson<JudgeOutput>(raw);
@@ -192,6 +202,9 @@ export async function evaluateTopic(
       model: result.model,
     };
   } catch (err) {
+    if (options?.throwOnLLMError && err instanceof LLMUnavailableError) {
+      throw err;
+    }
     if (err instanceof LLMModelUnavailableError) {
       throw err;
     }

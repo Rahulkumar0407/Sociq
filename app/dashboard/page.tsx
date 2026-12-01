@@ -32,7 +32,11 @@ import DiscoverTab from "./components/DiscoverTab";
 import ContentTab from "./components/ContentTab";
 import CalendarTab from "./components/CalendarTab";
 import AnalyticsTab from "./components/AnalyticsTab";
-import SettingsTab from "./components/SettingsTab";
+import SettingsTab, { type SettingsSection } from "./components/SettingsTab";
+import AiProviderBanner, {
+  type AiProviderReadiness,
+  isAiProviderRequiredError,
+} from "./components/AiProviderBanner";
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = "sociq_sidebar_collapsed";
 
@@ -75,6 +79,15 @@ function DashboardContent() {
   const [inspectedPost, setInspectedPost] = useState<FeedPost | null>(null);
   const [studioSeedPrompt, setStudioSeedPrompt] = useState("");
   const [selectedPublicationId, setSelectedPublicationId] = useState<string | null>(null);
+
+  // ─── AI Provider Readiness & Settings Routing ──────────────
+  const [aiReadiness, setAiReadiness] = useState<AiProviderReadiness | null>(null);
+  const [isLoadingAiReadiness, setIsLoadingAiReadiness] = useState(true);
+  const [settingsSectionRequest, setSettingsSectionRequest] = useState<{
+    section: SettingsSection;
+    nonce: number;
+  } | null>(null);
+  const [engineRequiresAiProvider, setEngineRequiresAiProvider] = useState(false);
 
   const mainRef = useRef<HTMLElement>(null);
 
@@ -166,6 +179,25 @@ function DashboardContent() {
   }, [toggleSidebar]);
 
   // ─── Data Fetching ────────────────────────────────────────
+  const refreshAiReadiness = useCallback(async () => {
+    try {
+      const res = await fetch("/api/settings/llm-credentials", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.success) {
+        setAiReadiness({
+          hasUsableProvider: Boolean(data.hasUsableProvider),
+          hasInvalidOrUnreadableProvider: Boolean(data.hasInvalidOrUnreadableProvider),
+          isRateLimited: Boolean(data.isRateLimited),
+        });
+      }
+    } catch {
+      // Keep existing readiness state on transient fetch errors.
+    } finally {
+      setIsLoadingAiReadiness(false);
+    }
+  }, []);
+
   const refresh = useCallback(async () => {
     try {
       setLoadError(null);
@@ -174,6 +206,7 @@ function DashboardContent() {
         getDashboardPublications(),
         fetch("/api/automation/status").then((res) => (res.ok ? res.json() : null)),
       ]);
+      void refreshAiReadiness();
 
       if (overviewResult.status === "rejected") {
         throw overviewResult.reason;
@@ -206,7 +239,7 @@ function DashboardContent() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [refreshAiReadiness]);
 
   // ─── Visibility-Aware Polling & Multi-Tab Synchronization ──────
   useEffect(() => {
@@ -314,6 +347,7 @@ function DashboardContent() {
   const handleRunEngine = useCallback(async () => {
     setIsRunning(true);
     setLastEngineError(null);
+    setEngineRequiresAiProvider(false);
     setEnginePhase("queued");
     setEngineMessage("Starting…");
 
@@ -323,7 +357,13 @@ function DashboardContent() {
     });
 
     if (!res.success) {
-      setLastEngineError(res.error || "Last run couldn't complete.");
+      const needsProvider = isAiProviderRequiredError(null, res.error);
+      setEngineRequiresAiProvider(needsProvider);
+      setLastEngineError(
+        needsProvider
+          ? "Connect a Groq or Gemini API key in Settings → AI Provider to discover ideas and run AI automation."
+          : res.error || "Last run couldn't complete.",
+      );
     }
 
     await refresh();
@@ -356,6 +396,11 @@ function DashboardContent() {
     }
     if (mainRef.current) mainRef.current.scrollTop = 0;
   }, []);
+
+  const navigateToAiProviderSettings = useCallback(() => {
+    setSettingsSectionRequest({ section: "ai", nonce: Date.now() });
+    navigateToTab("settings");
+  }, [navigateToTab]);
 
   const handleSelectTopicToCreate = useCallback(
     (topicTitle: string) => {
@@ -592,6 +637,12 @@ function DashboardContent() {
 
           {!isLoading && !loadError && (
             <>
+              <AiProviderBanner
+                readiness={aiReadiness}
+                isLoading={isLoadingAiReadiness}
+                onNavigateToAiSettings={navigateToAiProviderSettings}
+              />
+
               {activeTab === "overview" && (
                 <DashboardHome
                   userName={userName}
@@ -619,6 +670,7 @@ function DashboardContent() {
                   initialPrompt={studioSeedPrompt}
                   publicationId={selectedPublicationId}
                   onNavigateToCalendar={() => navigateToTab("calendar")}
+                  onNavigateToAiSettings={navigateToAiProviderSettings}
                 />
               )}
 
@@ -629,6 +681,9 @@ function DashboardContent() {
                   onRunEngine={handleRunEngine}
                   isRunning={isRunning}
                   lastRunAt={status?.lastRunAt}
+                  engineError={lastEngineError}
+                  engineRequiresAiProvider={engineRequiresAiProvider}
+                  onNavigateToAiSettings={navigateToAiProviderSettings}
                 />
               )}
 
@@ -672,6 +727,8 @@ function DashboardContent() {
                   initialPersona={persona}
                   onPersonaChange={(updated) => setPersona(updated)}
                   onOpenOnboarding={() => setIsOnboardingOpen(true)}
+                  requestedSection={settingsSectionRequest}
+                  onCredentialsChanged={refreshAiReadiness}
                 />
               )}
             </>

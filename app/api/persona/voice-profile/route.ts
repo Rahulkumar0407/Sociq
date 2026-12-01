@@ -12,6 +12,8 @@ import {
 } from "@/lib/content/voiceProfile";
 import { ensureStore } from "@/lib/db/connect";
 import { VoiceProfileSchemaUnavailableError } from "@/lib/db/backend";
+import { AIProviderRequiredError } from "@/lib/llm/errors";
+import { requireUsableUserLLMCredentials } from "@/lib/security/userLlmCredentials";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +27,17 @@ export async function GET() {
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();
+    if (error instanceof AIProviderRequiredError) {
+      return Response.json(
+        {
+          success: false,
+          code: "AI_PROVIDER_REQUIRED",
+          errorCode: "AI_PROVIDER_REQUIRED",
+          error: error.message,
+        },
+        { status: 422 },
+      );
+    }
     if (error instanceof VoiceProfileSchemaUnavailableError) {
       return Response.json({ success: false, error: error.message }, { status: 503 });
     }
@@ -37,10 +50,11 @@ export async function GET() {
 
 export async function POST() {
   try {
-    const { workspace, membership } = await getAuthenticatedContext();
+    const { user, workspace, membership } = await getAuthenticatedContext();
     if (!canManageVoiceProfile(membership.role)) {
       return forbiddenResponse("Editor access is required to generate a voice profile.");
     }
+    await requireUsableUserLLMCredentials(user._id!, workspace._id!);
     const store = await ensureStore();
     await store.init();
     if (!(await store.getPersona(workspace._id!))) {
@@ -56,6 +70,17 @@ export async function POST() {
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();
+    if (error instanceof AIProviderRequiredError) {
+      return Response.json(
+        {
+          success: false,
+          code: "AI_PROVIDER_REQUIRED",
+          errorCode: "AI_PROVIDER_REQUIRED",
+          error: error.message,
+        },
+        { status: 422 },
+      );
+    }
     if (error instanceof VoiceProfileSchemaUnavailableError) {
       return Response.json({ success: false, error: error.message }, { status: 503 });
     }
@@ -97,6 +122,17 @@ export async function PATCH(request: Request) {
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();
+    if (error instanceof AIProviderRequiredError) {
+      return Response.json(
+        {
+          success: false,
+          code: "AI_PROVIDER_REQUIRED",
+          errorCode: "AI_PROVIDER_REQUIRED",
+          error: error.message,
+        },
+        { status: 422 },
+      );
+    }
     if (error instanceof VoiceProfileSchemaUnavailableError) {
       return Response.json({ success: false, error: error.message }, { status: 503 });
     }
@@ -119,6 +155,17 @@ export async function DELETE() {
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();
+    if (error instanceof AIProviderRequiredError) {
+      return Response.json(
+        {
+          success: false,
+          code: "AI_PROVIDER_REQUIRED",
+          errorCode: "AI_PROVIDER_REQUIRED",
+          error: error.message,
+        },
+        { status: 422 },
+      );
+    }
     if (error instanceof VoiceProfileSchemaUnavailableError) {
       return Response.json({ success: false, error: error.message }, { status: 503 });
     }

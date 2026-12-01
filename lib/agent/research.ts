@@ -2,10 +2,11 @@ import type { ITopic } from "@/lib/types";
 import { extractMainContent } from "@/lib/agent/extract";
 import { fetchText } from "@/lib/agent/http";
 import {
-  generateLLMResponseWithMeta,
-  isLLMAvailable,
+  generateWithUserCredentials,
   LLMModelUnavailableError,
+  type UserLLMCredentials,
 } from "@/lib/llm/client";
+import { hasUsableUserLLMCredentials } from "@/lib/security/userLlmCredentials";
 import { BYTE_PERSONA_SYSTEM_PROMPT, RESEARCH_SYNTHESIS_PROMPT_TEMPLATE } from "@/lib/llm/prompts";
 import { stripHtml, truncate, wrapUntrusted } from "@/lib/agent/text";
 
@@ -51,6 +52,7 @@ function heuristicTakeaways(text: string): string[] {
 
 export async function performDeepResearch(
   topic: ITopic,
+  credentials?: UserLLMCredentials | null,
 ): Promise<ResearchData> {
   let raw = "";
   try {
@@ -75,17 +77,20 @@ export async function performDeepResearch(
   let researchModel: string | undefined;
 
   if (fullText) {
-    if (isLLMAvailable()) {
+    if (hasUsableUserLLMCredentials(credentials)) {
       try {
         const prompt = RESEARCH_SYNTHESIS_PROMPT_TEMPLATE.replace(
           "{untrustedContent}",
           wrapUntrusted(fullText),
         );
-        const result = await generateLLMResponseWithMeta(
-          prompt,
-          BYTE_PERSONA_SYSTEM_PROMPT,
-          true,
-          "agent-research",
+        const result = await generateWithUserCredentials(
+          {
+            userPrompt: prompt,
+            systemPrompt: BYTE_PERSONA_SYSTEM_PROMPT,
+            jsonMode: true,
+            operation: "agent-research",
+          },
+          credentials!,
         );
         const out = result.text;
         const fenced = out.match(/```(?:json)?\s*([\s\S]*?)```/i);

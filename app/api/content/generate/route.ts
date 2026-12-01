@@ -7,7 +7,8 @@ import {
 } from "@/lib/auth/context";
 import { connectToDatabase } from "@/lib/db/connect";
 import { generateContentFromIdea } from "@/lib/content/generator";
-import { LLMUnavailableError } from "@/lib/llm/client";
+import { AIProviderRequiredError, LLMUnavailableError } from "@/lib/llm/client";
+import { requireUsableUserLLMCredentials } from "@/lib/security/userLlmCredentials";
 import { getSafeErrorMessage } from "@/lib/utils/errors";
 import {
   PlatformAvailabilityError,
@@ -64,6 +65,7 @@ export async function POST(req: Request) {
     }
 
     try {
+      await requireUsableUserLLMCredentials(user._id!, workspace._id!);
       const result = await generateContentFromIdea({
         workspaceId: workspace._id!,
         request: body,
@@ -80,6 +82,25 @@ export async function POST(req: Request) {
         return Response.json(
           platformErrorBody(genError),
           { status: genError.httpStatus },
+        );
+      }
+      if (
+        genError instanceof AIProviderRequiredError ||
+        (genError instanceof LLMUnavailableError &&
+          (genError.errorCode === "AI_PROVIDER_REQUIRED" ||
+            genError.errorCode === "LLM_USER_CREDENTIALS_REQUIRED"))
+      ) {
+        return Response.json(
+          {
+            success: false,
+            code: "AI_PROVIDER_REQUIRED",
+            errorCode: "AI_PROVIDER_REQUIRED",
+            error: getSafeErrorMessage(
+              genError,
+              "Add a Groq or Gemini API key in Settings to generate content.",
+            ),
+          },
+          { status: 422 },
         );
       }
       const msg = (genError as Error)?.message || "Content generation failed.";

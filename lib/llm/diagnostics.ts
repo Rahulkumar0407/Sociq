@@ -77,8 +77,8 @@ export function getLLMConfigReport(): LLMConfigReport {
 export function assertLLMConfigured(): void {
   if (hasUsableProvider()) return;
   throw new LLMConfigurationError(
-    "No LLM provider is configured. Set GEMINI_API_KEY, GROQ_API_KEY, or MISTRAL_API_KEY on the server.",
-    { errorCode: "LLM_NO_PROVIDER_CONFIGURED" },
+    "No AI provider API key is configured. Add your Groq or Gemini API key in Settings.",
+    { errorCode: "AI_PROVIDER_REQUIRED" },
   );
 }
 

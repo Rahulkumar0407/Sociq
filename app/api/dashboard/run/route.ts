@@ -8,6 +8,8 @@ import {
 import { ensureStore } from "@/lib/db/connect";
 import { enqueueAutonomousCycleJob } from "@/lib/automation/queue";
 import { processAutomationBatch } from "@/lib/automation/dispatcher";
+import { AIProviderRequiredError } from "@/lib/llm/errors";
+import { requireUsableUserLLMCredentials } from "@/lib/security/userLlmCredentials";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +24,11 @@ export const dynamic = "force-dynamic";
  */
 export async function POST() {
   try {
-    const { workspace } = await getAuthenticatedContext();
+    const { user, workspace } = await getAuthenticatedContext();
     const workspaceId = workspace._id!;
+
+    // BYOK gate: require usable user AI credentials before enqueuing any job.
+    await requireUsableUserLLMCredentials(user._id!, workspaceId);
 
     const store = await ensureStore();
     await store.init();
@@ -52,6 +57,7 @@ export async function POST() {
       force: true,
       payload: {
         triggeredBy: "dashboard_button",
+        triggeredByUserId: user._id,
         modeAtTrigger: isManual ? "manual" : "autonomous",
       },
       customStore: store,
@@ -75,6 +81,17 @@ export async function POST() {
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();
+    if (error instanceof AIProviderRequiredError) {
+      return Response.json(
+        {
+          success: false,
+          code: "AI_PROVIDER_REQUIRED",
+          errorCode: "AI_PROVIDER_REQUIRED",
+          error: error.message,
+        },
+        { status: 422 },
+      );
+    }
     return Response.json(
       { success: false, error: (error as Error).message },
       { status: 500 },

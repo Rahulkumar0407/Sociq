@@ -54,6 +54,21 @@ export class LLMConfigurationError extends LLMUnavailableError {
   }
 }
 
+/** User BYOK credentials are missing or unusable; HTTP 422 AI_PROVIDER_REQUIRED. */
+export class AIProviderRequiredError extends LLMConfigurationError {
+  constructor(
+    message = "Add a Groq or Gemini API key in Settings to use AI features.",
+    options: LLMErrorOptions = {},
+  ) {
+    super(message, {
+      ...options,
+      status: options.status ?? 422,
+      errorCode: options.errorCode ?? "AI_PROVIDER_REQUIRED",
+    });
+    this.name = "AIProviderRequiredError";
+  }
+}
+
 /** The request is invalid at the application level: never failed over. */
 export class LLMInvalidRequestError extends LLMUnavailableError {
   constructor(message: string, options: LLMErrorOptions = {}) {
