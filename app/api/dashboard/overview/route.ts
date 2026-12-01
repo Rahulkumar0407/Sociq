@@ -9,6 +9,9 @@ import { ensureStore } from "@/lib/db/connect";
 import { getStatus, getFeed, getTopicViews, getActivities } from "@/lib/agent/queries";
 import { getSafeErrorMessage } from "@/lib/utils/errors";
 import { isLinkedInConfigured } from "@/lib/social/oauth/linkedin";
+import { assessLinkedInPublishingReadiness } from "@/lib/social/linkedin/readiness";
+import { canDecryptSecret } from "@/lib/security/encryption";
+import { processAutomationBatch } from "@/lib/automation/dispatcher";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +28,19 @@ export async function GET() {
 
     const store = await ensureStore();
     await store.init();
+
+    // Opportunistic due-job sweep: ensures due publications and reminders advance
+    // reliably even in local dev or between external cron ticks.
+    try {
+      await processAutomationBatch({
+        workspaceId,
+        batchSize: 5,
+        jobTypes: ["publish", "reminder"],
+        customStore: store,
+      });
+    } catch {
+      // Non-blocking opportunistic sweep
+    }
 
     // Concurrently fetch all sections using verified service functions
     const [
@@ -55,12 +71,44 @@ export async function GET() {
         if (status === "connected" && !hasApi) {
           status = "assisted_profile";
         }
+        const readiness =
+          rest.platform === "linkedin"
+            ? assessLinkedInPublishingReadiness(
+                {
+                  ...rest,
+                  status,
+                  encryptedAccessToken,
+                  encryptedRefreshToken,
+                },
+                {
+                  oauthConfigured: isLinkedInConfigured(),
+                  tokenReadable: hasApi
+                    ? canDecryptSecret(encryptedAccessToken)
+                    : undefined,
+                },
+              )
+            : null;
         return {
           ...rest,
           status,
           hasApiAuth: hasApi,
           authType: hasApi ? ("oauth" as const) : ("assisted" as const),
-          publishingSupported: hasApi && status !== "attention_required" && status !== "expired",
+          publishingSupported:
+            readiness?.ready ??
+            (hasApi && status !== "attention_required" && status !== "expired"),
+          needsReconnect:
+            readiness?.ready === false
+              ? !readiness.ready &&
+                Boolean(
+                  status === "attention_required" ||
+                    status === "expired" ||
+                    readiness.reasons.includes("unreadable_token") ||
+                    readiness.reasons.includes("missing_w_member_social") ||
+                    readiness.reasons.includes("missing_author_identity") ||
+                    readiness.reasons.includes("token_expired"),
+                )
+              : status === "attention_required" || status === "expired",
+          ...(readiness ? { readiness } : {}),
         };
       }
     );

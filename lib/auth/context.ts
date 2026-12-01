@@ -64,7 +64,13 @@ export async function getAuthenticatedProfile(): Promise<AuthenticatedProfile> {
     (typeof meta.picture === "string" && meta.picture) ||
     null;
 
-  return { id: user.id, email: user.email, name, image };
+  return {
+    id: user.id,
+    email: user.email,
+    name,
+    image,
+    createdAt: user.created_at ?? null,
+  };
 }
 
 /**

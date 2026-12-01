@@ -38,6 +38,8 @@ const MANAGED_ENV = [
   "LLM_PROVIDER_TIMEOUT_MS",
   "LLM_GEMINI_HEADERS_TIMEOUT_MS",
   "LLM_MAX_INFLIGHT",
+  "LLM_ALLOW_PAID_PRIMARY",
+  "LLM_ALLOW_PAID_FALLBACK",
 ];
 
 type ProviderScript =
@@ -112,6 +114,11 @@ function baseEnv(overrides: Record<string, string | undefined> = {}): void {
   process.env.GROQ_API_KEY = "test-groq-key";
   process.env.MISTRAL_API_KEY = "test-mistral-key";
   process.env.LLM_RETRY_BACKOFF_MS = "0";
+  // This suite exercises paid-provider fallback mechanics, so the fixture
+  // explicitly authorizes the paid primary and paid failover paths it asserts
+  // on. The production DEFAULT remains denied; overrides can still opt out.
+  process.env.LLM_ALLOW_PAID_PRIMARY = "true";
+  process.env.LLM_ALLOW_PAID_FALLBACK = "true";
   for (const [k, v] of Object.entries(overrides)) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;

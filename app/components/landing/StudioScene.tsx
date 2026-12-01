@@ -2,10 +2,16 @@
 
 import React, { useState } from "react";
 import { Check, Sparkles, UserCheck, Share2, Layers } from "lucide-react";
+import {
+  COMING_SOON_COPY,
+  COMING_SOON_PLATFORMS,
+} from "@/lib/platformAvailability";
 
 export default function StudioScene() {
   const [toneMode, setToneMode] = useState<"pragmatic" | "analytical" | "provocative">("pragmatic");
-  const [platform, setPlatform] = useState<"linkedin" | "x" | "instagram">("linkedin");
+  // LinkedIn is the only selectable channel. Planned channels are shown as
+  // non-interactive Coming Soon labels, never as working draft tabs.
+  const [platform, setPlatform] = useState<"linkedin">("linkedin");
 
   const tones = {
     pragmatic: {
@@ -126,8 +132,8 @@ High-agency teams measure verification velocity, not raw word count.`,
 
           <p className="mt-4 text-base leading-relaxed text-[#6E3855] sm:text-lg">
             Generic AI sounds like everyone else. SOCIQ calibrates its synthesis
-            to your personal story bank and communication principles — then remodels the
-            thought natively for each platform.
+            to your personal story bank and communication principles — then sizes the
+            thought for LinkedIn. X and Instagram are Coming Soon.
           </p>
         </div>
 
@@ -214,27 +220,30 @@ High-agency teams measure verification velocity, not raw word count.`,
               <div>
                 {/* Platform Tabs */}
                 <div className="flex items-center justify-between border-b border-[#8A2E5E]/10 pb-4">
-                  <div className="grid grid-cols-3 gap-1 rounded-lg border border-[#8A2E5E]/15 bg-[#F9EED4]/60 p-1">
-                    {(["linkedin", "x", "instagram"] as const).map((ch) => {
-                      const active = platform === ch;
-                      const labels = {
-                        linkedin: "LinkedIn",
-                        x: "X (Twitter)",
-                        instagram: "Instagram",
-                      };
+                  <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#8A2E5E]/15 bg-[#F9EED4]/60 p-1">
+                    <button
+                      type="button"
+                      aria-pressed={platform === "linkedin"}
+                      onClick={() => setPlatform("linkedin")}
+                      className="rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-[#2B0F20] shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A2E5E]/40"
+                    >
+                      LinkedIn
+                    </button>
+                    {COMING_SOON_PLATFORMS.map((key) => {
+                      const copy = COMING_SOON_COPY[key];
                       return (
-                        <button
-                          key={ch}
-                          type="button"
-                          onClick={() => setPlatform(ch)}
-                          className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
-                            active
-                              ? "bg-white text-[#2B0F20] shadow-xs"
-                              : "text-[#6E3855] hover:text-[#2B0F20]"
-                          }`}
+                        <span
+                          key={key}
+                          role="note"
+                          title={copy.description}
+                          aria-label={`${copy.title}: ${copy.label}. ${copy.description}`}
+                          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-[#6E3855]"
                         >
-                          {labels[ch]}
-                        </button>
+                          {copy.title}
+                          <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-[#966981]">
+                            {copy.label}
+                          </span>
+                        </span>
                       );
                     })}
                   </div>
@@ -242,6 +251,18 @@ High-agency teams measure verification velocity, not raw word count.`,
                   <span className="font-mono text-xs font-bold text-[#8A2E5E]">
                     {activeBudget}
                   </span>
+                </div>
+
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                  {COMING_SOON_PLATFORMS.map((key) => (
+                    <span
+                      key={key}
+                      role="note"
+                      className="font-mono text-[10px] text-[#966981]"
+                    >
+                      {COMING_SOON_COPY[key].title}: {COMING_SOON_COPY[key].description}
+                    </span>
+                  ))}
                 </div>
 
                 {/* Draft Content */}
@@ -253,13 +274,9 @@ High-agency teams measure verification velocity, not raw word count.`,
               {/* Bottom Publishing Capability Footnote */}
               <div className="mt-5 pt-3.5 border-t border-[#8A2E5E]/10 flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
                 <span className="text-[#6E3855]">
-                  {platform === "instagram"
-                    ? "Assisted flow: 1-click copies text and opens app composer"
-                    : "Direct API integration: 1-click schedule or instant publish"}
+                  LinkedIn OAuth · schedule or publish with your approval
                 </span>
-                <span className="text-[#8A2E5E] font-bold">
-                  {platform === "instagram" ? "Assisted Protocol" : "Direct API Ready"}
-                </span>
+                <span className="text-[#8A2E5E] font-bold">LinkedIn active</span>
               </div>
             </div>
           </div>

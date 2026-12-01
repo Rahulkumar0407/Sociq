@@ -1,0 +1,11 @@
+description: SOCIQ LinkedIn adversarial eval (passes only when every crafted defect is flagged)
+
+providers:
+  - id: file://outputs-provider.js
+
+prompts:
+  - "{{caseId}}"
+
+tests: file://tests-adversarial.json
+
+outputPath: eval/promptfoo/results-adversarial.json

@@ -119,7 +119,7 @@ export default function LifecycleMemoryScene() {
                   HUMAN-IN-THE-LOOP ASSISTED PUBLISHING
                 </span>
                 <p className="mt-1 text-xs text-[#D4B8C7]">
-                  Nothing auto-publishes without review. 1-click text copy, launch platform composer, confirm.
+                  Nothing auto-publishes without review. 1-click text copy, launch the LinkedIn composer, confirm.
                 </p>
               </div>
 

@@ -13,11 +13,12 @@
  *   - Central glowing orange node
  *   - Curved SVG glowing energy lines branching to 3 native social posts:
  *       1. Top: LinkedIn card (repo persona) with full dramatic stairs photo, copy, and icon-only action row
- *       2. Bottom Left: Dark X post card by @sociq with views and interactions
- *       3. Bottom Right: Instagram card by sociq with "Turn ideas into action." slide, likes, and comments
+ *       2. Bottom Left: illustrative X post card, marked Coming Soon
+ *       3. Bottom Right: illustrative Instagram card, marked Coming Soon
  */
 
 import React from "react";
+import { COMING_SOON_COPY } from "@/lib/platformAvailability";
 import { Avatar } from "@/app/components/feed/chrome";
 import {
   Bookmark,
@@ -172,6 +173,14 @@ export default function SignalUniverseScene() {
                     </div>
                     <p className="font-mono text-[10px] text-gray-400">@sociq</p>
                   </div>
+                  <span
+                    role="note"
+                    title={COMING_SOON_COPY.x.description}
+                    aria-label={`${COMING_SOON_COPY.x.title}: ${COMING_SOON_COPY.x.label}. ${COMING_SOON_COPY.x.description}`}
+                    className="ml-auto rounded border border-white/15 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-gray-300"
+                  >
+                    {COMING_SOON_COPY.x.label}
+                  </span>
                 </div>
 
                 <p className="mt-2 font-sans text-[11.5px] leading-relaxed text-gray-200">
@@ -179,7 +188,7 @@ export default function SignalUniverseScene() {
                 </p>
 
                 <div className="mt-2 border-t border-white/10 pt-1.5 font-mono text-[9.5px] text-gray-400">
-                  Illustrative preview · representative post
+                  Illustrative preview · {COMING_SOON_COPY.x.description}
                 </div>
 
                 <div className="mt-2 flex items-center justify-between text-gray-400 text-xs" aria-hidden="true">
@@ -207,7 +216,15 @@ export default function SignalUniverseScene() {
                       sociq <span className="font-normal text-sky-600">· Follow</span>
                     </p>
                   </div>
-                  <MoreHorizontal className="h-3.5 w-3.5 text-gray-400" />
+                  <span
+                      role="note"
+                      title={COMING_SOON_COPY.instagram.description}
+                      aria-label={`${COMING_SOON_COPY.instagram.title}: ${COMING_SOON_COPY.instagram.label}. ${COMING_SOON_COPY.instagram.description}`}
+                      className="rounded border border-[#8A2E5E]/20 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[#6E3855]"
+                    >
+                      {COMING_SOON_COPY.instagram.label}
+                    </span>
+                    <MoreHorizontal className="h-3.5 w-3.5 text-gray-400" />
                 </div>
 
                 <div className="mt-2 overflow-hidden rounded-xl border border-black/5 shadow-inner">
@@ -230,6 +247,12 @@ export default function SignalUniverseScene() {
                 <div className="mt-1 leading-tight">
                   <p className="font-sans text-[10.5px] text-gray-800">
                     <span className="font-bold">sociq</span> The Sieve is here.
+                  </p>
+                  <p
+                    role="note"
+                    className="mt-1 font-mono text-[9px] leading-relaxed text-[#6E3855]"
+                  >
+                    {COMING_SOON_COPY.instagram.description}
                   </p>
                 </div>
               </div>

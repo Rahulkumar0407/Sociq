@@ -1,21 +1,66 @@
+import { randomUUID } from "crypto";
 import {
   type CycleResult,
   type IActivity,
   type ITopic,
   type IPersona,
+  type IPersonaStory,
+  type PostingFrequency,
 } from "@/lib/types";
+import { enqueuePublishJob } from "@/lib/automation/queue";
 import type { StorageBackend } from "@/lib/db/backend";
 import { ensureStore } from "@/lib/db/connect";
-import { discoverTopics } from "@/lib/agent/discovery";
+import { discoverTopics, discoverTopicsWithReport } from "@/lib/agent/discovery";
 import { isDuplicateTopic, saveDiscoveredTopic } from "@/lib/agent/memory";
 import { evaluateTopic } from "@/lib/agent/judge";
 import { checkPublishingCadence } from "@/lib/agent/cadence";
 import { performDeepResearch } from "@/lib/agent/research";
 import { generatePost } from "@/lib/agent/writer";
 import { validatePost } from "@/lib/agent/validator";
+import { ensureTrendingBatch } from "@/lib/trending/service";
+import { istDateKey } from "@/lib/trending/canonical";
+import {
+  assessTrendCandidate,
+  describeFailedGates,
+  groupCandidateItems,
+  summarizeTrendAssessment,
+} from "@/lib/trending/evidence";
+import { buildGenerationProvenance, sha256Text } from "@/lib/generation/provenance";
+import {
+  runQualityGate,
+  type GateInput,
+} from "@/lib/content/qualityGate";
+import {
+  validateFinalPost,
+  type FinalValidationIssue,
+} from "@/lib/content/finalValidator";
+import { resolveContentTargets } from "@/lib/content/validator";
+import { retrieveRelevantStories } from "@/lib/content/stories";
+import { buildEvidence } from "@/lib/content/evidence";
+import { compactResearchText } from "@/lib/content/generator";
+import { selectHookFormula } from "@/lib/content/hookFormulas";
+import type { TrendAssessment, TrendSourceEvidence } from "@/lib/types";
+import { loadUserLLMCredentials } from "@/lib/security/userLlmCredentials";
+import type { UserLLMCredentials } from "@/lib/llm/client";
+import { enforcePlatformAvailable } from "@/lib/platformAvailability";
 
 const STALE_LOCK_MS = 5 * 60 * 1000;
 const MAX_EVALUATED_PER_CYCLE = 20;
+
+/** Deduplicate evidence records by source identity, keeping the first. */
+function mergeEvidence(
+  records: readonly TrendSourceEvidence[],
+): TrendSourceEvidence[] {
+  const seen = new Set<string>();
+  const out: TrendSourceEvidence[] = [];
+  for (const record of records) {
+    const key = `${record.sourceKey}|${record.providerId ?? record.canonicalUrl}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(record);
+  }
+  return out;
+}
 
 async function logActivity(
   workspaceId: string,
@@ -30,53 +75,378 @@ async function logActivity(
   });
 }
 
-async function publishTopic(
+/**
+ * Reject a topic that failed validation. Keeps the autonomous path's
+ * bookkeeping identical for both the cheap structural guard and the full
+ * gate + final-validator verdict: mark the topic rejected, count it, log it.
+ */
+async function rejectTopicForValidation(
+  store: StorageBackend,
+  workspaceId: string,
+  topic: ITopic,
+  reason: string,
+  metadata?: Record<string, unknown>,
+): Promise<undefined> {
+  await store.updateTopic(workspaceId, topic._id!, {
+    status: "REJECTED",
+    rejectionReason: reason,
+  });
+  const state = await store.getAgentState(workspaceId);
+  await store.updateAgentState(workspaceId, {
+    topicsRejected: state.topicsRejected + 1,
+  });
+  await logActivity(workspaceId, {
+    event: "validation_failed",
+    topicTitle: topic.title,
+    reason,
+    metadata,
+  }, store);
+  return undefined;
+}
+
+/**
+ * Recent LinkedIn variant texts (bounded) for angle-repetition detection.
+ * Mirrors the generator's best-effort loader: any failure returns [] and never
+ * rejects a topic.
+ */
+async function loadRecentVariantTexts(
+  store: StorageBackend,
+  workspaceId: string,
+  maxContents = 6,
+  maxChars = 600,
+): Promise<string[]> {
+  const out: string[] = [];
+  try {
+    const contents = await store.listContents(workspaceId, { limit: maxContents });
+    for (const content of contents.slice(0, maxContents)) {
+      if (!content._id) continue;
+      try {
+        const variants = await store.listContentVariantsByContent(workspaceId, content._id);
+        const linkedin = variants.find((v) => v.platform === "linkedin") ?? variants[0];
+        if (linkedin?.text) out.push(linkedin.text.slice(0, maxChars));
+      } catch {
+        // Best-effort memory; ignore.
+      }
+    }
+  } catch {
+    // Best-effort memory; ignore.
+  }
+  return out;
+}
+
+/**
+ * Compute the next UTC Date corresponding to `postingTime` ("HH:mm") in `timezone`,
+ * respecting `frequency` ("daily" | "weekdays" | "three_per_week").
+ * Midnight discovery (00:00) schedules for the user's configured daytime slot, never 00:00.
+ */
+export function computeNextPostingSlot(
+  now: Date,
+  postingTime = "09:00",
+  timezone = "Asia/Kolkata",
+  frequency: PostingFrequency = "daily",
+): Date {
+  const [targetHourStr, targetMinStr] = (postingTime || "09:00").split(":");
+  const parsedHour = Number(targetHourStr);
+  const parsedMin = Number(targetMinStr);
+  const targetHour = Number.isFinite(parsedHour)
+    ? Math.min(23, Math.max(0, parsedHour))
+    : 9;
+  const targetMin = Number.isFinite(parsedMin)
+    ? Math.min(59, Math.max(0, parsedMin))
+    : 0;
+
+  const getLocalParts = (d: Date) => {
+    const fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      weekday: "short",
+      hour12: false,
+    });
+    const parts = Object.fromEntries(
+      fmt.formatToParts(d).map((p) => [p.type, p.value]),
+    );
+    const hour = Number(parts.hour) % 24;
+    return {
+      year: Number(parts.year),
+      month: Number(parts.month),
+      day: Number(parts.day),
+      hour,
+      minute: Number(parts.minute),
+      weekday: parts.weekday,
+    };
+  };
+
+  const isAllowedDay = (weekday: string): boolean => {
+    if (frequency === "weekdays") return !["Sat", "Sun"].includes(weekday);
+    if (frequency === "three_per_week") return ["Mon", "Wed", "Fri"].includes(weekday);
+    return true;
+  };
+
+  for (let dayOffset = 0; dayOffset <= 7; dayOffset++) {
+    const probe = new Date(now.getTime() + dayOffset * 24 * 60 * 60 * 1000);
+    const lp = getLocalParts(probe);
+    if (!isAllowedDay(lp.weekday)) continue;
+
+    const utcGuess = new Date(
+      Date.UTC(lp.year, lp.month - 1, lp.day, targetHour, targetMin, 0, 0),
+    );
+    const guessLocal = getLocalParts(utcGuess);
+    const diffMs =
+      ((targetHour - guessLocal.hour) * 60 + (targetMin - guessLocal.minute)) * 60 * 1000;
+    const candidate = new Date(utcGuess.getTime() + diffMs);
+    if (candidate.getTime() > now.getTime() + 60_000) {
+      return candidate;
+    }
+  }
+  return new Date(now.getTime() + 60 * 60 * 1000);
+}
+
+export async function publishTopic(
   workspaceId: string,
   topic: ITopic,
   totalScore: number,
   breakdown: ITopic["scoreBreakdown"],
   persona?: IPersona | null,
   customStore?: StorageBackend,
+  writerCredentials: UserLLMCredentials = {},
+  dependencies: {
+    research?: typeof performDeepResearch;
+    generate?: typeof generatePost;
+  } = {},
 ): Promise<string | undefined> {
   const store = customStore ?? (await ensureStore());
-  const research = await performDeepResearch(topic);
+  const research = await (dependencies.research ?? performDeepResearch)(topic);
   await logActivity(workspaceId, {
     event: "research_completed",
     topicTitle: topic.title,
   }, store);
 
-  const draft = await generatePost(topic, research, persona);
+  const draft = await (dependencies.generate ?? generatePost)(
+    topic,
+    research,
+    persona,
+    writerCredentials,
+  );
   await logActivity(workspaceId, {
     event: "post_generated",
     topicTitle: topic.title,
+    metadata: {
+      writerOrigin: draft.generation?.origin ?? "unknown",
+      writerProvider: draft.generation?.provider,
+      writerModel: draft.generation?.model,
+      researchOrigin: research.origin,
+      researchProvider: research.provider,
+      researchModel: research.model,
+      researchExtraction: research.extraction?.method,
+      researchExtractionFallback: research.extraction?.fallbackReason,
+    },
   }, store);
 
 
+  // Cheap structural guard first: 100–400 words, hype/emoji limits, rationale
+  // and source presence. This rejects obvious junk before paying for the
+  // full quality gate, but on its own it is NOT proof of publishability.
   const validation = validatePost(draft);
   if (!validation.isValid) {
-    await store.updateTopic(workspaceId, topic._id!, {
-      status: "REJECTED",
-      rejectionReason: `Validation failed: ${validation.error}`,
-    });
-    const state = await store.getAgentState(workspaceId);
-    await store.updateAgentState(workspaceId, {
-      topicsRejected: state.topicsRejected + 1,
-    });
-    await logActivity(workspaceId, {
-      event: "validation_failed",
-      topicTitle: topic.title,
-      reason: validation.error,
-    });
-    return undefined;
+    return rejectTopicForValidation(
+      store,
+      workspaceId,
+      topic,
+      `Validation failed: ${validation.error}`,
+      { stage: "structural-validation" },
+    );
   }
 
   const personaName = persona?.name || "Creator";
+  const idea = `${topic.title}\n${topic.snippet ?? ""}`;
+  const platform = "linkedin" as const;
+  // Explicit declaration + enforcement: autopilot writes only active-platform
+  // drafts. No X/Instagram variant or publication is ever created here.
+  enforcePlatformAvailable(platform, "autonomous content generation");
+  const contentDepth = "custom" as const;
+  const targetMinChars = 900;
+  const targetMaxChars = 1600;
 
+  // Autopilot drafts now pass the same Studio-grade quality gate + final
+  // publishability validator before they are persisted. Reuse the existing
+  // validators rather than reimplementing their rules.
+  const [storyResults, recentTexts] = await Promise.all([
+    retrieveRelevantStories(
+      store,
+      workspaceId,
+      { idea: topic.title, expertise: persona?.expertise },
+      2,
+    ).catch(() => [] as Awaited<ReturnType<typeof retrieveRelevantStories>>),
+    loadRecentVariantTexts(store, workspaceId),
+  ]);
+  const stories: IPersonaStory[] = storyResults.map((result) => result.story);
+  const hookFormula = selectHookFormula({
+    idea,
+    expertise: persona?.expertise,
+    storyCategories: stories.map((story) => story.category),
+  });
+
+  // Bounded research evidence: the writer was grounded on the compacted
+  // research text and its key takeaways, so both are trusted claim sources.
+  const compactSource = compactResearchText(research.fullText || "");
+  const evidence = buildEvidence(
+    { title: topic.title, url: topic.url, text: compactSource },
+    idea,
+  );
+  const evidenceFacts = [...new Set([
+    ...evidence.keyFacts,
+    ...evidence.importantClaims,
+    ...evidence.usefulExamples,
+    ...(research.keyTakeaways || []),
+  ])];
+
+  const gateInput: GateInput = {
+    text: draft.content ?? "",
+    platform,
+    idea,
+    contentDepth,
+    targetMinChars,
+    targetMaxChars,
+    stories,
+    hookFormula,
+    personaRules: persona?.rules,
+    recentTexts,
+    evidenceFacts,
+  };
+  const gateResult = runQualityGate(gateInput);
+  const gateCodes = gateResult.issues.map((issue) => issue.code);
+
+  // Final validator context, mirroring the Studio generation path.
+  // One targeted LLM rewrite is deliberately NOT issued here: Workstream C
+  // forbids a second model call per draft. The final validator's bounded
+  // deterministic repair is the only post-gate text change.
+  const ctx = {
+    idea,
+    evidenceFacts,
+    stories: stories.map((story) => ({
+      title: story.title,
+      detail: story.detail,
+      metrics: story.metrics,
+      category: story.category,
+    })),
+    sourceUrl: topic.url,
+    userUrls: idea.match(/https?:\/\/[^\s)>"']+/gi) ?? [],
+  };
+
+  // Advisory scan of the pre-repair text: recorded, never applied.
+  const initialValidationCodes = validateFinalPost({
+    ...ctx,
+    text: gateInput.text,
+  }).issues.map((issue) => issue.code);
+
+  const finalValidation = validateFinalPost({ ...ctx, text: gateInput.text });
+  const escalated: FinalValidationIssue[] = [...finalValidation.issues];
+  const bounds = resolveContentTargets(platform, {
+    contentDepth,
+    targetMinChars,
+    targetMaxChars,
+  });
+  if (finalValidation.text.length > bounds.maxChars) {
+    escalated.push({
+      code: "platform-character-limit",
+      severity: "high",
+      blocking: true,
+      repaired: false,
+      message: `Final ${platform} text exceeds its ${bounds.maxChars}-character limit.`,
+    });
+  } else if (bounds.minChars !== undefined && finalValidation.text.length < bounds.minChars) {
+    escalated.push({
+      code: "content-depth-minimum",
+      severity: "high",
+      blocking: true,
+      repaired: false,
+      message: `Final ${platform} text is below its ${bounds.minChars}-character minimum.`,
+    });
+  }
+  // Escalation: without a rewrite, every surviving gate HIGH, plus the two
+  // materially unbacked-claim MEDIUMs, is blocking. The draft does not get a
+  // second chance to look better than it is.
+  for (const issue of gateResult.issues) {
+    if (
+      issue.severity === "high" ||
+      issue.code === "unsupported-claim" ||
+      issue.code === "possible-fabricated-experience"
+    ) {
+      if (!escalated.some((existing) => existing.code === issue.code)) {
+        escalated.push({
+          code: issue.code,
+          severity: issue.severity,
+          blocking: true,
+          repaired: false,
+          message: `Quality-gate issue persists: ${issue.message}`,
+        });
+      }
+    }
+  }
+
+  const blocked = escalated.some((issue) => issue.blocking);
+  if (blocked) {
+    const blockingCodes = [...new Set(
+      escalated.filter((issue) => issue.blocking).map((issue) => issue.code),
+    )];
+    return rejectTopicForValidation(
+      store,
+      workspaceId,
+      topic,
+      `Final validation blocked: ${blockingCodes.join(", ")}`,
+      {
+        stage: "final-validation",
+        gateIssues: gateCodes,
+        initialValidationCodes,
+        blockingIssues: blockingCodes,
+      },
+    );
+  }
+
+  // Repaired text is adopted only when the verdict is accept; a blocked draft
+  // never becomes publishable. No Publication is created here — this persists
+  // generated writing as an IPost draft only.
+  const finalContent = finalValidation.repaired ? finalValidation.text : gateInput.text;
+
+  // Provenance is stamped ONLY after acceptance. Only model-produced text that
+  // passed the final validator claims validation, against the exact hash of the
+  // persisted text. Deterministic template text stays explicitly unvalidated.
+  const writerProvenance = draft.generation;
+  const generation = buildGenerationProvenance({
+    origin: writerProvenance?.origin ?? "unknown",
+    provider: writerProvenance?.provider,
+    model: writerProvenance?.model,
+    fallbackUsed: writerProvenance?.fallbackUsed,
+    fallbackFrom: writerProvenance?.fallbackFrom,
+    fallbackOrigin: writerProvenance?.fallbackOrigin,
+    fallbackReason: writerProvenance?.fallbackReason,
+    diagnosticCode: writerProvenance?.diagnosticCode,
+    validated: writerProvenance?.origin === "model",
+    validatedAt:
+      writerProvenance?.origin === "model" ? new Date().toISOString() : undefined,
+    textSha256:
+      writerProvenance?.origin === "model" ? sha256Text(finalContent) : undefined,
+    validator:
+      writerProvenance?.origin === "model"
+        ? "final-validator"
+        : writerProvenance
+          ? "agent-validator"
+          : "agent-writer-missing-provenance",
+    researchSources: [topic.url],
+  });
+
+  // This persists generated writing, not a social publication. The post's
+  // legacy timestamp is a creation time; publication truth lives on
+  // IPublication and cannot be inferred here.
   const post = await store.savePost(workspaceId, {
     workspaceId,
     topicId: topic._id!,
     title: draft.title ?? topic.title,
-    content: draft.content ?? "",
+    content: finalContent,
     summary: draft.summary ?? "",
     whySelected: draft.whySelected ?? "",
     whyNow: draft.whyNow ?? "",
@@ -92,22 +462,113 @@ async function publishTopic(
     persona: personaName,
     keyTakeaways: draft.keyTakeaways ?? [],
     publishedAt: new Date(),
+    generation,
   });
   await store.updateTopic(workspaceId, topic._id!, {
-    status: "PUBLISHED",
-    publishedAt: new Date(),
-  });
-  const state = await store.getAgentState(workspaceId);
-  await store.updateAgentState(workspaceId, {
-    postsPublished: state.postsPublished + 1,
-    lastPublicationAt: new Date(),
+    status: "ACCEPTED",
   });
   await logActivity(workspaceId, {
-    event: "post_published",
+    event: "content_generation_completed",
     topicTitle: topic.title,
     postId: post._id,
     score: totalScore,
-  });
+    metadata: {
+      gateIssues: gateCodes,
+      initialValidationCodes,
+      validator: generation.validator,
+      repaired: finalValidation.repaired,
+    },
+  }, store);
+
+  // Autopilot-to-Publication Bridge: ONLY schedule automatic LinkedIn publishing
+  // when the workspace has explicitly enabled autonomous mode, autoPublishEnabled,
+  // and publishingConsent, and the draft is model-validated with a healthy LinkedIn account.
+  const agentState = await store.getAgentState(workspaceId);
+  const autoPublishAllowed =
+    agentState.automationMode === "autonomous" &&
+    agentState.autoPublishEnabled === true &&
+    agentState.publishingConsent === true &&
+    generation.validated === true;
+
+  if (autoPublishAllowed && post._id) {
+    const accounts = await store.listSocialAccounts(workspaceId);
+    const linkedInAccount = accounts.find(
+      (a) =>
+        a.platform === "linkedin" &&
+        a.status === "connected" &&
+        (!Array.isArray(a.scopes) || a.scopes.length === 0 || a.scopes.includes("w_member_social")),
+    );
+    if (linkedInAccount) {
+      const existingPubs = (
+        await store.listPublications(workspaceId, { platform: "linkedin" })
+      ).filter((p) => (p.metadata as Record<string, unknown> | undefined)?.postId === post._id);
+      if (existingPubs.length === 0) {
+        const tz = agentState.timezone || "Asia/Kolkata";
+        const scheduledAt = computeNextPostingSlot(
+          new Date(),
+          agentState.postingTime || "09:00",
+          tz,
+          agentState.postingFrequency || "daily",
+        );
+        const ideaRecord = await store.createContentIdea(workspaceId, {
+          workspaceId,
+          title: topic.title,
+          sourceType: "autopilot",
+          sourceTopicId: topic._id,
+        });
+        const contentRecord = await store.createContent(workspaceId, {
+          workspaceId,
+          ideaId: ideaRecord._id!,
+          canonicalText: finalContent,
+          status: "ready",
+          metadata: { generation },
+        });
+        const variantRecord = await store.createContentVariant(workspaceId, {
+          workspaceId,
+          contentId: contentRecord._id!,
+          platform: "linkedin",
+          format: "linkedin_post",
+          text: finalContent,
+          characterCount: finalContent.length,
+          metadata: { generation },
+        });
+        const pub = await store.createPublication(workspaceId, {
+          workspaceId,
+          contentId: contentRecord._id!,
+          contentVariantId: variantRecord._id!,
+          platform: "linkedin",
+          deliveryMode: "api",
+          status: "scheduled",
+          socialAccountId: linkedInAccount._id,
+          scheduledAt,
+          timezone: tz,
+          metadata: {
+            operationId: randomUUID(),
+            source: "autopilot",
+            automationAuthorized: true,
+            postId: post._id,
+            content: finalContent,
+            generation,
+          },
+        });
+        if (pub._id) {
+          await enqueuePublishJob(workspaceId, pub._id, scheduledAt, store);
+          await logActivity(workspaceId, {
+            event: "publication_scheduled",
+            topicTitle: topic.title,
+            postId: post._id,
+            metadata: {
+              source: "autopilot",
+              publicationId: pub._id,
+              scheduledAt: scheduledAt.toISOString(),
+              timezone: tz,
+            },
+          }, store);
+        }
+      }
+    }
+  }
+
   return post._id;
 }
 
@@ -135,6 +596,17 @@ export async function runAutonomousCycle(
   const persona = await store.getPersona(workspaceId);
   const interestRows = await store.listInterests(workspaceId);
   const interestKeywords = interestRows.map((i: { keyword: string }) => i.keyword);
+  let writerCredentialsPromise: Promise<UserLLMCredentials> | undefined;
+  const getWriterCredentials = (): Promise<UserLLMCredentials> => {
+    if (!writerCredentialsPromise) {
+      writerCredentialsPromise = (async () => {
+        const workspace = await store.getWorkspaceById(workspaceId);
+        if (!workspace) throw new Error("Workspace not found for autonomous writing.");
+        return loadUserLLMCredentials(workspace.ownerId, workspaceId);
+      })();
+    }
+    return writerCredentialsPromise;
+  };
 
   const current = await store.getAgentState(workspaceId);
   const lastUpdate = current.updatedAt ? new Date(current.updatedAt).getTime() : 0;
@@ -165,17 +637,112 @@ export async function runAutonomousCycle(
     acceptedCount: 0,
     publishedPostId: undefined as string | undefined,
   };
+  let sharedBatchUnavailable = false;
 
   try {
-    const items = await discoverTopics(undefined, interestKeywords);
+    // SHARED TRENDING CACHE FIRST.
+    //
+    // Workspaces with identical interests resolve to one shared batch, so the
+    // discovery + ranking work happens once between them instead of once per
+    // workspace. This only changes WHERE candidate topics come from: the loop
+    // below still runs the same duplicate checks, the same persona-aware
+    // `evaluateTopic` LLM judge, the same cadence gate and the same research +
+    // write + validation steps. Personalisation is untouched.
+    //
+    // When interests are configured, a missing shared batch is not bypassed by
+    // per-workspace discovery. Doing so would defeat deduplication and could
+    // repeatedly fetch public feeds while the shared provider/cache is down.
+    //
+    // ORDER MATTERS: the cache is consulted BEFORE any direct fetch. Running
+    // discovery first and then discarding it on a cache hit would double the
+    // network cost on exactly the runs the cache exists to make cheap.
+    let cacheSource = "direct-discovery";
+    let cacheFreshness = "n/a";
+    let items: Awaited<ReturnType<typeof discoverTopics>> | null = null;
+    /** Full per-source evidence from the shared batch, keyed by candidate URL. */
+    const sharedEvidence = new Map<string, TrendSourceEvidence[]>();
+
+    if (interestKeywords.length > 0) {
+      const shared = await ensureTrendingBatch({
+        store,
+        interestKeywords,
+        buildInline: true,
+        workerId: `cycle_${cycleId}`,
+        // Per-cycle discovery override keeps tests offline and lets the batch
+        // report per-source evidence exactly as the scheduled run does.
+        discovery: () => discoverTopicsWithReport(undefined, interestKeywords),
+      });
+
+      if (shared.batch.status === "ready" && shared.batch.candidates.length > 0) {
+        for (const candidate of shared.batch.candidates) {
+          if (candidate.evidence?.length) {
+            sharedEvidence.set(candidate.url, candidate.evidence);
+          }
+        }
+        items = shared.batch.candidates.map((candidate) => ({
+          title: candidate.title,
+          url: candidate.url,
+          source: candidate.source,
+          snippet: candidate.snippet,
+          publishedAt: candidate.publishedAt
+            ? new Date(candidate.publishedAt)
+            : undefined,
+          sourceKey: candidate.source,
+          retrievedAt: candidate.fetchedAt
+            ? new Date(candidate.fetchedAt)
+            : undefined,
+        }));
+        cacheSource = "shared-batch";
+        cacheFreshness = shared.freshness;
+      } else {
+        sharedBatchUnavailable = true;
+        cacheSource = "shared-batch-unavailable";
+        cacheFreshness = shared.freshness;
+      }
+    }
+
+    // A direct global discovery is only used when there is no personalized
+    // interest set to key and share.
+    if (items === null) {
+      items = interestKeywords.length > 0
+        ? []
+        : await discoverTopics(undefined, interestKeywords);
+    }
+
     await logActivity(workspaceId, {
       event: "discovery_started",
-      metadata: { count: items.length, cycleId, interests: interestKeywords },
+      metadata: {
+        count: items.length,
+        cycleId,
+        interests: interestKeywords,
+        cacheSource,
+        cacheFreshness,
+        batchDate: istDateKey(),
+      },
     });
 
     let evaluatedThisCycle = 0;
+    let trendRejectedCount = 0;
 
-    for (const item of items) {
+    // Group equivalent stories BEFORE acceptance so corroboration is real and
+    // no source provenance is silently dropped.
+    const candidateGroups = groupCandidateItems(items, new Date());
+    const gateFailureCounts: Record<string, number> = {};
+
+    for (const baseGroup of candidateGroups) {
+      const item = baseGroup.primary;
+      const fromSharedBatch = baseGroup.members.flatMap(
+        (member) => sharedEvidence.get(member.url) ?? [],
+      );
+      const group =
+        fromSharedBatch.length > 0
+          ? {
+              ...baseGroup,
+              evidence: mergeEvidence([...baseGroup.evidence, ...fromSharedBatch]),
+            }
+          : baseGroup;
+      const assessment = assessTrendCandidate(group, interestKeywords, new Date());
+
       const dup = await isDuplicateTopic(workspaceId, item);
       if (dup.isDuplicate) {
         summary.duplicatesCount++;
@@ -192,7 +759,12 @@ export async function runAutonomousCycle(
         continue;
       }
 
-      const topic = await saveDiscoveredTopic(workspaceId, item, "DISCOVERED");
+      const topic = await saveDiscoveredTopic(
+        workspaceId,
+        item,
+        "DISCOVERED",
+        assessment,
+      );
       summary.discoveredCount++;
       await store.updateAgentState(workspaceId, {
         topicsDiscovered:
@@ -202,15 +774,46 @@ export async function runAutonomousCycle(
         event: "topic_discovered",
         topicTitle: topic.title,
         topicUrl: topic.url,
+        metadata: {
+          trendQualified: assessment.qualified,
+          trendConfidence: assessment.confidence,
+          independentSourceCount: assessment.independentSourceCount,
+          corroboratingSources: assessment.corroboratingSources,
+        },
       });
+
+      // A candidate that cannot prove it is a trend is rejected BEFORE any
+      // LLM judgement is spent on it. No forced selection: an explicit
+      // no-qualified-trend result is a valid cycle outcome.
+      if (!assessment.qualified) {
+        trendRejectedCount++;
+        for (const failed of assessment.gates.filter((g) => !g.passed)) {
+          gateFailureCounts[failed.code] =
+            (gateFailureCounts[failed.code] ?? 0) + 1;
+        }
+        await store.updateTopic(workspaceId, topic._id!, {
+          status: "REJECTED",
+          rejectionReason: `Trend acceptance failed — ${describeFailedGates(assessment)}`,
+          trendEvidence: assessment,
+        });
+        await store.updateAgentState(workspaceId, {
+          topicsRejected:
+            (await store.getAgentState(workspaceId)).topicsRejected + 1,
+        });
+        await logActivity(workspaceId, {
+          event: "topic_rejected",
+          topicTitle: topic.title,
+          topicUrl: topic.url,
+          reason: describeFailedGates(assessment),
+          metadata: summarizeTrendAssessment(assessment),
+        });
+        continue;
+      }
 
       if (evaluatedThisCycle >= MAX_EVALUATED_PER_CYCLE) continue;
 
-      const { score, decision, rationale } = await evaluateTopic(
-        topic,
-        persona,
-        interestKeywords,
-      );
+      const { score, decision, rationale, origin: judgeOrigin } =
+        await evaluateTopic(topic, persona, interestKeywords);
       summary.evaluatedCount++;
       evaluatedThisCycle++;
 
@@ -222,17 +825,37 @@ export async function runAutonomousCycle(
         sourceQuality: score.sourceQuality,
       };
 
+      const assessed: TrendAssessment = {
+        ...assessment,
+        evaluation: {
+          origin: judgeOrigin,
+          score: score.totalScore,
+          rationale,
+        },
+      };
+
+      const acceptanceReason =
+        decision === "ACCEPT"
+          ? `Trend qualified (${assessment.confidence} confidence): ${assessment.trendSignal.detail} ${assessment.relevance.explanation} Judge (${judgeOrigin}): ${rationale}`
+          : undefined;
+      const rejectionReason =
+        decision === "REJECT"
+          ? `Evidence gates passed, but editorial review rejected: ${rationale}`
+          : undefined;
+
       await store.updateTopic(workspaceId, topic._id!, {
         status: decision === "REJECT" ? "REJECTED" : "EVALUATED",
         editorialScore: score.totalScore,
         scoreBreakdown: breakdown,
-        rejectionReason: decision === "REJECT" ? rationale : undefined,
-        acceptanceReason: decision === "ACCEPT" ? rationale : undefined,
+        rejectionReason,
+        acceptanceReason,
+        trendEvidence: assessed,
       });
       await logActivity(workspaceId, {
         event: "topic_evaluated",
         topicTitle: topic.title,
         score: score.totalScore,
+        metadata: { judgeOrigin, trendConfidence: assessment.confidence },
       });
 
       if (decision === "REJECT") {
@@ -245,7 +868,8 @@ export async function runAutonomousCycle(
           topicTitle: topic.title,
           topicUrl: topic.url,
           score: score.totalScore,
-          reason: rationale,
+          reason: rejectionReason ?? rationale,
+          metadata: { judgeOrigin, judgeScore: score.totalScore },
         });
         continue;
       }
@@ -282,6 +906,7 @@ export async function runAutonomousCycle(
         breakdown,
         persona,
         store,
+        await getWriterCredentials(),
       );
       if (pid) summary.publishedPostId = pid;
     }
@@ -317,8 +942,27 @@ export async function runAutonomousCycle(
         qBreakdown,
         persona,
         store,
+        await getWriterCredentials(),
       );
       if (pid) summary.publishedPostId = pid;
+    }
+
+    if (summary.acceptedCount === 0) {
+      await logActivity(workspaceId, {
+        event: sharedBatchUnavailable ? "discovery_waiting_for_shared_batch" : "no_qualified_trend",
+        reason: sharedBatchUnavailable
+          ? "No fresh or permitted stale shared discovery batch was available."
+          : `No candidate group satisfied the trend acceptance gates ` +
+            `(${candidateGroups.length} group(s), ${trendRejectedCount} gate rejection(s)).`,
+        metadata: {
+          cycleId,
+          candidateGroups: candidateGroups.length,
+          trendRejectedCount,
+          gateFailureCounts,
+          interestsConfigured: interestKeywords.length > 0,
+          cacheSource,
+        },
+      });
     }
 
     await logActivity(workspaceId, {
@@ -336,6 +980,12 @@ export async function runAutonomousCycle(
       acceptedCount: summary.acceptedCount,
       status: "completed",
       publishedPostId: summary.publishedPostId,
+      message:
+        sharedBatchUnavailable
+          ? "Shared topic discovery is not ready. No per-workspace feed fallback was run."
+          : summary.acceptedCount === 0
+          ? `No qualified trend: ${trendRejectedCount} candidate group(s) failed the acceptance gates.`
+          : undefined,
     };
   } catch (err) {
     const errorMsg = (err as Error).message;
@@ -405,4 +1055,3 @@ export async function runAutonomousCycleForAllWorkspaces(): Promise<
 
   return results;
 }
-

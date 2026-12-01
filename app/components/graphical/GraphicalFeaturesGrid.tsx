@@ -31,8 +31,8 @@ const FEATURES: FeatureItem[] = [
   },
   {
     icon: <Layers className="w-8 h-8 text-[#171717]" strokeWidth={1.6} />,
-    title: "Made for Every Platform",
-    description: "One idea, rewritten to fit LinkedIn, X, and Instagram.",
+    title: "Built for LinkedIn First",
+    description: "One idea, shaped for how people actually read on LinkedIn—with X and Instagram coming soon.",
   },
   {
     icon: <GitCompare className="w-8 h-8 text-[#171717]" strokeWidth={1.6} />,
@@ -63,7 +63,7 @@ const FEATURES: FeatureItem[] = [
 
 export default function GraphicalFeaturesGrid() {
   return (
-    <section className="relative px-4 sm:px-8 py-20 sm:py-28 overflow-hidden">
+    <section id="features" className="relative px-4 sm:px-8 py-16 sm:py-28 overflow-hidden">
       <div className="max-w-[840px] mx-auto">
         {/* Section Heading */}
         <h2 className="graphical-heading text-left sm:text-center text-[#171717] font-medium mb-12 sm:mb-16">

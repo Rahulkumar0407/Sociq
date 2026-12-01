@@ -1,7 +1,8 @@
 import type { ITopic } from "@/lib/types";
+import { extractMainContent } from "@/lib/agent/extract";
 import { fetchText } from "@/lib/agent/http";
 import {
-  generateLLMResponse,
+  generateLLMResponseWithMeta,
   isLLMAvailable,
   LLMModelUnavailableError,
 } from "@/lib/llm/client";
@@ -12,6 +13,16 @@ export interface ResearchData {
   fullText: string;
   codeSnippets: string[];
   keyTakeaways: string[];
+  /** Which path produced the takeaways. Never inferred from success alone. */
+  origin: "model" | "deterministic" | "none";
+  provider?: string;
+  model?: string;
+  /** Main-content extraction metadata (optional for backward compat). */
+  extraction?: {
+    method: "readability" | "striphtml" | "snippet";
+    fallbackReason?: string;
+    charCount: number;
+  };
 }
 
 function extractCodeSnippets(raw: string): string[] {
@@ -43,15 +54,26 @@ export async function performDeepResearch(
 ): Promise<ResearchData> {
   let raw = "";
   try {
-    raw = await fetchText(topic.url, {}, 12000);
+    raw = await fetchText(topic.url, { validateUrl: true, maxBytes: 2_000_000 }, 12000);
   } catch {
     raw = "";
   }
 
-  const fullText = raw ? stripHtml(raw).slice(0, 6000) : topic.snippet ?? "";
-  const codeSnippets = raw ? extractCodeSnippets(raw) : [];
+  let extraction: ResearchData["extraction"];
+  let fullText = topic.snippet ?? "";
+  let codeSnippets: string[] = [];
+  if (raw) {
+    const result = extractMainContent(raw, { url: topic.url });
+    fullText = result.text.slice(0, 6000);
+    codeSnippets = result.codeSnippets.length ? result.codeSnippets : extractCodeSnippets(raw);
+    extraction = { method: result.method, fallbackReason: result.fallbackReason, charCount: result.charCount };
+  }
 
   let keyTakeaways: string[] = [];
+  let origin: ResearchData["origin"] = "none";
+  let researchProvider: string | undefined;
+  let researchModel: string | undefined;
+
   if (fullText) {
     if (isLLMAvailable()) {
       try {
@@ -59,7 +81,13 @@ export async function performDeepResearch(
           "{untrustedContent}",
           wrapUntrusted(fullText),
         );
-        const out = await generateLLMResponse(prompt, BYTE_PERSONA_SYSTEM_PROMPT, true);
+        const result = await generateLLMResponseWithMeta(
+          prompt,
+          BYTE_PERSONA_SYSTEM_PROMPT,
+          true,
+          "agent-research",
+        );
+        const out = result.text;
         const fenced = out.match(/```(?:json)?\s*([\s\S]*?)```/i);
         const jsonStr = fenced ? fenced[1] : out;
         const parsed = JSON.parse(jsonStr) as {
@@ -70,24 +98,34 @@ export async function performDeepResearch(
         if (parsed.codeSnippets?.length) {
           codeSnippets.push(...parsed.codeSnippets.slice(0, 3).map((c) => truncate(c, 600)));
         }
+        origin = "model";
+        researchProvider = result.provider;
+        researchModel = result.model;
       } catch (error) {
         if (error instanceof LLMModelUnavailableError) {
           throw error;
         }
         keyTakeaways = heuristicTakeaways(fullText);
+        origin = "deterministic";
       }
     } else {
       keyTakeaways = heuristicTakeaways(fullText);
+      origin = "deterministic";
     }
   }
 
   if (keyTakeaways.length === 0 && topic.snippet) {
     keyTakeaways = heuristicTakeaways(topic.snippet);
+    if (origin === "none") origin = "deterministic";
   }
 
   return {
     fullText: truncate(fullText, 4000),
     codeSnippets: codeSnippets.slice(0, 6),
     keyTakeaways: keyTakeaways.slice(0, 4),
+    origin,
+    provider: researchProvider,
+    model: researchModel,
+    extraction,
   };
 }

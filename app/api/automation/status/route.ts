@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { computeNextPostingSlot } from "@/lib/agent/pipeline";
 import {
   AuthenticationRequiredError,
   WorkspaceAccessDeniedError,
@@ -7,7 +8,8 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
-import type { AutomationMode } from "@/lib/types";
+import { canManagePublications } from "@/lib/publication/permissions";
+import type { AutomationMode, PostingFrequency } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -33,10 +35,23 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership?.role)) {
+      return forbiddenResponse();
+    }
     const workspaceId = workspace._id!;
 
-    let body: { mode?: AutomationMode; intervalMinutes?: number };
+    let body: {
+      mode?: AutomationMode;
+      intervalMinutes?: number;
+      dailyDiscoveryEnabled?: boolean;
+      dailyDiscoveryTime?: string;
+      autoPublishEnabled?: boolean;
+      publishingConsent?: boolean;
+      postingTime?: string;
+      timezone?: string;
+      postingFrequency?: PostingFrequency;
+    };
     try {
       body = await req.json();
     } catch {
@@ -46,26 +61,137 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!body?.mode || !["autonomous", "manual"].includes(body.mode)) {
+    if (body?.mode !== undefined && !["autonomous", "manual"].includes(body.mode)) {
       return Response.json(
         { success: false, error: "Mode must be 'autonomous' or 'manual'." },
         { status: 400 },
       );
     }
+    if (
+      body?.dailyDiscoveryTime !== undefined &&
+      !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(body.dailyDiscoveryTime)
+    ) {
+      return Response.json(
+        { success: false, error: "dailyDiscoveryTime must be HH:mm in 24-hour format." },
+        { status: 400 },
+      );
+    }
+    if (body?.postingTime !== undefined && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(body.postingTime)) {
+      return Response.json(
+        { success: false, error: "postingTime must be HH:mm in 24-hour format." },
+        { status: 400 },
+      );
+    }
+    if (
+      body?.postingFrequency !== undefined &&
+      !["daily", "weekdays", "three_per_week"].includes(body.postingFrequency)
+    ) {
+      return Response.json(
+        { success: false, error: "postingFrequency must be daily, weekdays, or three_per_week." },
+        { status: 400 },
+      );
+    }
+    if (body?.timezone !== undefined) {
+      try {
+        new Intl.DateTimeFormat("en-US", { timeZone: body.timezone }).format(new Date());
+      } catch {
+        return Response.json(
+          { success: false, error: "Invalid IANA timezone." },
+          { status: 400 },
+        );
+      }
+    }
 
     const store = await ensureStore();
     await store.init();
 
-    const updatedState = await store.setWorkspaceAutomationMode(
-      workspaceId,
-      body.mode,
-      body.intervalMinutes,
-    );
+    const previousState = await store.getAgentState(workspaceId);
+    const updatedState = await store.setWorkspaceAutomationPreferences(workspaceId, {
+      mode: body.mode,
+      intervalMinutes: body.intervalMinutes,
+      dailyDiscoveryEnabled: body.dailyDiscoveryEnabled,
+      dailyDiscoveryTime: body.dailyDiscoveryTime,
+      autoPublishEnabled: body.autoPublishEnabled,
+      publishingConsent: body.publishingConsent,
+      postingTime: body.postingTime,
+      timezone: body.timezone,
+      postingFrequency: body.postingFrequency,
+    });
+
+    const scheduleChanged =
+      (body.postingTime !== undefined && body.postingTime !== previousState.postingTime) ||
+      (body.timezone !== undefined && body.timezone !== previousState.timezone) ||
+      (body.postingFrequency !== undefined &&
+        body.postingFrequency !== previousState.postingFrequency);
+
+    let rescheduledPublications = 0;
+    if (scheduleChanged) {
+      const now = new Date();
+      const targetTime = updatedState.postingTime || "09:00";
+      const targetTz = updatedState.timezone || "Asia/Kolkata";
+      const targetFreq = updatedState.postingFrequency || "daily";
+
+      const scheduledPubs = await store.listPublications(workspaceId, {
+        status: "scheduled",
+      });
+      const futureAutopilotPubs = scheduledPubs
+        .filter((pub) => {
+          const meta = pub.metadata as Record<string, unknown> | undefined;
+          return (
+            meta?.source === "autopilot" &&
+            pub._id &&
+            pub.scheduledAt &&
+            new Date(pub.scheduledAt).getTime() > now.getTime()
+          );
+        })
+        .sort(
+          (a, b) =>
+            new Date(a.scheduledAt!).getTime() - new Date(b.scheduledAt!).getTime(),
+        );
+
+      let cursor = now;
+      for (const pub of futureAutopilotPubs) {
+        const nextSlot = computeNextPostingSlot(
+          cursor,
+          targetTime,
+          targetTz,
+          targetFreq,
+        );
+        cursor = new Date(nextSlot.getTime() + 60_000);
+        try {
+          await store.updatePublication(
+            workspaceId,
+            pub._id!,
+            { scheduledAt: nextSlot, timezone: targetTz },
+            { expectedStatus: "scheduled" },
+          );
+          if (pub.deliveryMode === "api") {
+            await store.updateAutomationJobTiming(
+              workspaceId,
+              pub._id!,
+              nextSlot,
+              "publish",
+            );
+          }
+          rescheduledPublications++;
+        } catch {
+          // Skip publications that transitioned out of scheduled concurrently.
+        }
+      }
+    }
 
     return Response.json({
       success: true,
       automationMode: updatedState.automationMode,
       automationIntervalMinutes: updatedState.automationIntervalMinutes,
+      dailyDiscoveryEnabled: updatedState.dailyDiscoveryEnabled ?? true,
+      dailyDiscoveryTime: updatedState.dailyDiscoveryTime ?? "00:00",
+      autoPublishEnabled: updatedState.autoPublishEnabled ?? false,
+      publishingConsent: updatedState.publishingConsent ?? false,
+      postingTime: updatedState.postingTime ?? "09:00",
+      timezone: updatedState.timezone ?? "Asia/Kolkata",
+      postingFrequency: updatedState.postingFrequency ?? "daily",
+      rescheduledPublications,
     });
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();

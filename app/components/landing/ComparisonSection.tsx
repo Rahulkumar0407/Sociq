@@ -16,14 +16,14 @@ import { X, Check } from "lucide-react";
 const MANUAL = [
   "Mornings lost scouring feeds, repos and newsletters",
   "Good ideas stall in drafts, never structured",
-  "Same thesis rewritten by hand for every platform",
+  "Same thesis rewritten by hand for every channel",
   "Manual paste-and-tab publishing, weeks of silence",
 ];
 
 const SOCIQ = [
   "20 signals scored per cycle, 75/100 gate holds back noise",
   "Drafts arrive in your calibrated voice, grounded receipts",
-  "One idea remodeled natively: 3000 / 280 / 2200 budgets",
+  "One idea, sized for LinkedIn: a 3,000-character budget. X and Instagram Coming Soon.",
   "Review-first queue, 1-click copy, cadence guardrails",
   "Memory dedupes angles across a 7-day window",
 ];

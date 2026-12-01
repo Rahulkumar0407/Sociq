@@ -1,0 +1,13 @@
+# Offline deterministic evaluation for SOCIQ LinkedIn content.
+# Run: npx tsx scripts/eval-promptfoo-generate.ts && npx promptfoo eval -c eval/promptfoo/promptfooconfig.yaml
+description: SOCIQ LinkedIn offline content eval (deterministic, no network)
+
+providers:
+  - id: file://outputs-provider.js
+
+prompts:
+  - "{{caseId}}"
+
+tests: file://tests-main.json
+
+outputPath: eval/promptfoo/results.json

@@ -8,7 +8,8 @@ import {
   LINKEDIN_POSTS_ENDPOINT,
   verifyLinkedInPost,
 } from "@/lib/social/linkedin/client";
-import { resolveAuthorUrn } from "@/lib/social/linkedin/identity";
+import { isValidAuthorUrn, resolveAuthorUrn } from "@/lib/social/linkedin/identity";
+import { safeParseLinkedInPostPayload } from "@/lib/content/schemas";
 import {
   LinkedInTokenError,
   getValidLinkedInAccessToken,
@@ -73,15 +74,40 @@ export class LinkedInPublisher implements SocialPublisher {
   private fetchFn: typeof fetch;
   private timeoutMs: number;
   private tokenStore: LinkedInPublisherOptions["tokenStore"];
+  private apiBaseUrl?: string;
 
   constructor(options?: LinkedInPublisherOptions) {
     const base = (options?.apiBaseUrl || process.env.LINKEDIN_API_BASE_URL || "").trim();
+    this.apiBaseUrl = options?.apiBaseUrl;
     this.endpoint = base
       ? `${base.replace(/\/$/, "")}/rest/posts`
       : LINKEDIN_POSTS_ENDPOINT;
-    this.fetchFn = options?.fetchFn || fetch;
+    this.fetchFn =
+      options?.fetchFn ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
     this.timeoutMs = options?.timeoutMs ?? DEFAULT_PUBLISH_TIMEOUT_MS;
     this.tokenStore = options?.tokenStore;
+  }
+
+  /**
+   * Bind a workspace-scoped token store to this publisher without discarding
+   * the transport it was constructed with.
+   *
+   * The dispatcher needs to inject the request store so expired tokens rotate
+   * through the single token service. Rebuilding the publisher to do that (as
+   * it used to) silently threw away any injected `fetchFn`/timeout, which meant
+   * a publisher registered through `registerPublisher("api:linkedin", …)` was
+   * replaced by a live one — tests and platform extensions hit the real API
+   * instead of their double. Cloning preserves the seam; an existing explicit
+   * tokenStore wins over the injected one.
+   */
+  withTokenStore(tokenStore: LinkedInPublisherOptions["tokenStore"]): LinkedInPublisher {
+    if (this.tokenStore) return this;
+    return new LinkedInPublisher({
+      apiBaseUrl: this.apiBaseUrl,
+      fetchFn: this.fetchFn,
+      timeoutMs: this.timeoutMs,
+      tokenStore,
+    });
   }
 
   async publish(input: PublishInput): Promise<PublishResult> {
@@ -166,6 +192,14 @@ export class LinkedInPublisher implements SocialPublisher {
         operationId,
       );
     }
+    if (!isValidAuthorUrn(authorUrn)) {
+      return fail(
+        "MISSING_AUTHOR_IDENTITY",
+        "LinkedIn needs to be reconnected.",
+        false,
+        operationId,
+      );
+    }
 
     const payload: Record<string, unknown> = {
       author: authorUrn,
@@ -179,6 +213,17 @@ export class LinkedInPublisher implements SocialPublisher {
       lifecycleState: "PUBLISHED",
       isReshareDisabledByAuthor: false,
     };
+
+    // 5. Structural validation immediately before the network call. Shape
+    // errors must never reach LinkedIn or leak provider/Zod details to users.
+    if (!safeParseLinkedInPostPayload(payload).success) {
+      return fail(
+        "VALIDATION_FAILED",
+        "LinkedIn post payload was invalid and was not sent.",
+        false,
+        operationId,
+      );
+    }
 
     try {
       // Bounded on purpose: an unbounded fetch can hang until the job's
@@ -196,29 +241,33 @@ export class LinkedInPublisher implements SocialPublisher {
       );
 
       if (response.status === 201) {
-        const postUrn =
-          extractPostUrnFromHeaders(response.headers) ||
-          // Fallback only when the provider omits the header; keyed by
-          // operation so retries stay idempotent in our own records.
-          `urn:li:post:${operationId}`;
-        const permalink = buildLinkedInPermalink(postUrn);
+        // LinkedIn returns the created URN in `x-restli-id`. When that header
+        // is absent the post WAS accepted (201 is provider proof), but the URN
+        // is unknown. Never synthesize `urn:li:post:<operationId>`: it is not a
+        // LinkedIn identifier and produces a permalink that resolves to
+        // nothing, while looking like verified provider proof. Record success
+        // without an identifier and let verification stay unset.
+        const postUrn = extractPostUrnFromHeaders(response.headers) || null;
+        const permalink = postUrn ? buildLinkedInPermalink(postUrn) : undefined;
         const publishedAt = new Date();
 
         // Best-effort verification where read access allows it.
         let verified: boolean | undefined;
-        try {
-          const check = await verifyLinkedInPost(postUrn, accessToken, this.fetchFn);
-          verified = check.verified || undefined;
-        } catch {
-          verified = undefined;
+        if (postUrn) {
+          try {
+            const check = await verifyLinkedInPost(postUrn, accessToken, this.fetchFn);
+            verified = check.verified || undefined;
+          } catch {
+            verified = undefined;
+          }
         }
 
         return {
           success: true,
           platform: this.platform,
           publishedAt,
-          externalPostId: postUrn,
-          externalPostUrn: postUrn,
+          externalPostId: postUrn ?? undefined,
+          externalPostUrn: postUrn ?? undefined,
           externalUrl: permalink,
           permalink,
           verified,
@@ -238,15 +287,27 @@ export class LinkedInPublisher implements SocialPublisher {
       }
 
       const classified = classifyLinkedInStatus(response.status, providerMessage);
-      const retryAfter = response.headers.get("retry-after");
-      return fail(
-        classified.code,
-        retryAfter && classified.code === "RATE_LIMITED"
-          ? `${classified.userMessage} Retry after ${retryAfter}s.`
-          : classified.userMessage,
-        classified.retryable,
+      const retryAfterHeader = response.headers.get("retry-after");
+      const parsedRetryAfter = retryAfterHeader ? Number(retryAfterHeader.trim()) : NaN;
+      const retryAfterSec =
+        Number.isFinite(parsedRetryAfter) && parsedRetryAfter > 0
+          ? Math.ceil(parsedRetryAfter)
+          : undefined;
+      return {
+        success: false,
+        platform: "linkedin",
+        publishedAt: new Date(),
         operationId,
-      );
+        error: {
+          code: classified.code,
+          message:
+            retryAfterSec && classified.code === "RATE_LIMITED"
+              ? `${classified.userMessage} Retry after ${retryAfterSec}s.`
+              : classified.userMessage,
+          retryable: classified.retryable,
+          ...(retryAfterSec ? { retryAfterSec } : {}),
+        },
+      };
     } catch (networkErr) {
       // Ambiguous: transport died — LinkedIn may already have accepted, and a
       // timeout is the strongest version of that case because the request was

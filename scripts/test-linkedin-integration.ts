@@ -79,57 +79,113 @@ async function runTests() {
     console.log("  ✅ Generated authorization URL contains non-empty client_id and required permissions.\n");
 
     // ──────────────────────────────────────────────────────────────────────────
-    // TEST C: Correct Canonical Redirect URI
+    // TEST C: Correct Canonical Redirect URI Resolution & Security Validation
     // ──────────────────────────────────────────────────────────────────────────
-    console.log("▶ [Test C] Canonical Redirect URI resolution...");
-    // 1. In local dev with APP_URL
+    console.log("▶ [Test C] Canonical Redirect URI resolution and validation...");
+    // 1. In local dev default with APP_URL
     const redirectDev = getLinkedInRedirectUri();
     assert.strictEqual(redirectDev, "http://localhost:3000/api/social-accounts/callback");
 
-    // 2. Explicit LINKEDIN_REDIRECT_URI takes precedence
-    process.env.LINKEDIN_REDIRECT_URI = "https://mysite.com/api/social-accounts/callback?platform=linkedin";
-    const redirectExplicit = getLinkedInRedirectUri();
-    assert.strictEqual(redirectExplicit, "https://mysite.com/api/social-accounts/callback?platform=linkedin");
+    // 2. Local development HTTPS tunnel via LINKEDIN_REDIRECT_URI
+    const tunnelUrl = "https://otherwise-voltage-rosa-performs.trycloudflare.com/api/social-accounts/callback";
+    process.env.LINKEDIN_REDIRECT_URI = tunnelUrl;
+    const redirectTunnel = getLinkedInRedirectUri();
+    assert.strictEqual(redirectTunnel, tunnelUrl, "Supported HTTPS tunnel must be selected when LINKEDIN_REDIRECT_URI is configured");
+    const tunnelValidation = validateLinkedInConfig(redirectTunnel);
+    assert.strictEqual(tunnelValidation.isConfigured, true, "HTTPS tunnel URI must pass configuration validation in development");
     delete process.env.LINKEDIN_REDIRECT_URI;
 
-    // 3. Vercel production preview URL fallback
+    // 3. Registered portal callback: Vercel deployment (getsociq.vercel.app)
     delete process.env.APP_URL;
     process.env.VERCEL = "1";
-    process.env.VERCEL_PROJECT_PRODUCTION_URL = "sociq-prod.vercel.app";
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = "getsociq.vercel.app";
     const redirectVercel = getLinkedInRedirectUri();
-    assert.strictEqual(redirectVercel, "https://sociq-prod.vercel.app/api/social-accounts/callback");
+    assert.strictEqual(redirectVercel, "https://getsociq.vercel.app/api/social-accounts/callback");
     delete process.env.VERCEL;
     delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
+    // 4. Registered portal callback: Canonical production domain (www.sociq.live)
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    delete process.env.APP_URL;
+    const redirectProdFallback = getLinkedInRedirectUri();
+    assert.strictEqual(redirectProdFallback, "https://www.sociq.live/api/social-accounts/callback");
+
+    // 5. Production validation disallows localhost or non-https redirect URIs
+    process.env.LINKEDIN_CLIENT_ID = "test_client_id";
+    process.env.LINKEDIN_CLIENT_SECRET = "test_client_secret";
+    const prodLocalhostValidation = validateLinkedInConfig("http://localhost:3000/api/social-accounts/callback");
+    assert.strictEqual(prodLocalhostValidation.isConfigured, false, "Localhost must be rejected in production");
+
+    const prodHttpValidation = validateLinkedInConfig("http://sociq.live/api/social-accounts/callback");
+    assert.strictEqual(prodHttpValidation.isConfigured, false, "Plain HTTP must be rejected in production");
+
+    // 6. Security checks: Non-callback endpoints, sub-paths, and unsupported protocols rejected
+    const badPathValidation = validateLinkedInConfig("https://www.sociq.live/malicious/endpoint");
+    assert.strictEqual(badPathValidation.isConfigured, false, "Paths not matching /api/social-accounts/callback must be rejected");
+
+    const subPathValidation = validateLinkedInConfig("https://www.sociq.live/api/social-accounts/callback/extra");
+    assert.strictEqual(subPathValidation.isConfigured, false, "Subpaths beyond callback must be rejected");
+
+    const javascriptProtocolValidation = validateLinkedInConfig("javascript:alert(1)");
+    assert.strictEqual(javascriptProtocolValidation.isConfigured, false, "Dangerous protocols must be rejected");
+
+    // Restore dev environment
+    (process.env as Record<string, string | undefined>).NODE_ENV = "development";
     process.env.APP_URL = "http://localhost:3000";
-    console.log("  ✅ Canonical redirect URI resolves consistently across dev and production environments.\n");
+    console.log("  ✅ Canonical redirect URI resolves consistently across dev/tunnel/prod and strictly rejects insecure redirects.\n");
 
     // ──────────────────────────────────────────────────────────────────────────
-    // TEST D: State Generation, Validation & Single-Use Replay Protection
+    // TEST D: State Generation, Validation, Token-Exchange Consistency & Anti-Replay
     // ──────────────────────────────────────────────────────────────────────────
-    console.log("▶ [Test D] State generation, HMAC signature & anti-replay...");
+    console.log("▶ [Test D] State generation, HMAC signature, token-exchange URI consistency & anti-replay...");
     const workspaceId = "ws-linkedin-test-1";
-    const state = createOAuthState(workspaceId, "linkedin");
-    assert(typeof state === "string" && state.length > 20);
+    const testRedirectUri = "https://otherwise-voltage-rosa-performs.trycloudflare.com/api/social-accounts/callback";
 
-    // Verify valid state
-    const verified = verifyOAuthState(state);
+    // 1. Authorization stage: generates auth URL and seals redirectUri into encrypted state
+    const authState = createOAuthState(workspaceId, "linkedin", "/dashboard?tab=settings", undefined, testRedirectUri);
+    const authUrl = getLinkedInAuthUrl(authState, testRedirectUri);
+    const parsedAuth = new URL(authUrl);
+    assert.strictEqual(parsedAuth.searchParams.get("redirect_uri"), testRedirectUri);
+
+    // 2. Callback stage: verify tamper-proof decrypted state extracts the identical redirectUri
+    const verified = verifyOAuthState(authState);
     assert(verified !== null, "Decoded state must not be null");
     assert.strictEqual(verified.workspaceId, workspaceId);
     assert.strictEqual(verified.platform, "linkedin");
+    assert.strictEqual(verified.redirectUri, testRedirectUri, "State must securely preserve the authorization redirectUri");
 
-    // Tampered state
-    const tampered = state.substring(0, state.length - 4) + "XXXX";
+    // 3. Token-exchange stage: mock fetch inspects body sent to LinkedIn token endpoint
+    let exchangedRedirectUri: string | null = null;
+    const mockExchangeFetch: typeof fetch = async (_url, init) => {
+      const params = new URLSearchParams(init?.body as string);
+      exchangedRedirectUri = params.get("redirect_uri");
+      return Response.json({
+        access_token: "test_token_exchange_success",
+        expires_in: 3600,
+        token_type: "Bearer",
+      });
+    };
+
+    await exchangeLinkedInCode("auth_code_9988", verified.redirectUri, mockExchangeFetch);
+    assert.strictEqual(
+      exchangedRedirectUri,
+      testRedirectUri,
+      "Token-exchange request must use the exact identical redirect_uri sent during authorization"
+    );
+
+    // 4. Tampered state
+    const tampered = authState.substring(0, authState.length - 4) + "XXXX";
     const verifiedTampered = verifyOAuthState(tampered);
     assert.strictEqual(verifiedTampered, null, "Tampered state must return null");
 
-    // Single-use anti-replay consumption
-    const consumeFirst = verifyAndConsumeOAuthState(state);
+    // 5. Single-use anti-replay consumption
+    const consumeFirst = verifyAndConsumeOAuthState(authState);
     assert(consumeFirst !== null, "First consumption must succeed");
+    assert.strictEqual(consumeFirst.redirectUri, testRedirectUri);
 
-    const consumeReplay = verifyAndConsumeOAuthState(state);
+    const consumeReplay = verifyAndConsumeOAuthState(authState);
     assert.strictEqual(consumeReplay, null, "Replaying same state must return null (anti-replay)");
-    console.log("  ✅ Anti-replay and cryptographic state verification confirmed.\n");
+    console.log("  ✅ Authorization URL, state payload, and token-exchange request use the exact identical redirect URI.\n");
 
     // ──────────────────────────────────────────────────────────────────────────
     // TEST E & H: OAuth Token Exchange, Profile Fetch & social_accounts Persistence
@@ -356,6 +412,29 @@ async function runTests() {
     assert.strictEqual(body.commentary, "Excited to share our new release with the engineering community! 🚀");
     assert.strictEqual(body.visibility, "PUBLIC");
     console.log("  ✅ Publisher correctly decrypted access token, constructed LinkedIn URN & published post.\n");
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // TEST N2: 201 Without a URN Header Never Fabricates Provider Proof
+    // ──────────────────────────────────────────────────────────────────────────
+    console.log("▶ [Test N2] Accepted post without x-restli-id is not given a fake URN...");
+    const mockNoUrnFetch: typeof fetch = async () =>
+      new Response("", { status: 201 });
+
+    const noUrnResult = await new LinkedInPublisher({ fetchFn: mockNoUrnFetch }).publish({
+      publicationId: "pub-test-no-urn",
+      workspaceId,
+      content: "Accepted without a provider identifier.",
+      platform: "linkedin",
+      account: linkedInAccounts[0],
+    });
+
+    assert.strictEqual(noUrnResult.success, true, "201 is provider proof of acceptance");
+    assert.strictEqual(noUrnResult.externalPostId, undefined, "no synthesized URN");
+    assert.strictEqual(noUrnResult.externalPostUrn, undefined, "no synthesized URN");
+    assert.strictEqual(noUrnResult.externalUrl, undefined, "no permalink to a non-existent post");
+    assert.strictEqual(noUrnResult.permalink, undefined, "no permalink to a non-existent post");
+    assert.strictEqual(noUrnResult.verified, undefined, "unverifiable is not reported as verified");
+    console.log("  ✅ Missing provider identifier is recorded as unknown, never fabricated.\n");
 
     // ──────────────────────────────────────────────────────────────────────────
     // TEST O: Expired / Revoked Token Transitions to attention_required

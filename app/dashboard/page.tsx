@@ -1,38 +1,29 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState, Suspense } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Menu, ArrowRight, Bell, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { FeedPost, StatusView, TopicView, ActivityItem } from "@/app/types";
-import type { IPersona, ISocialAccount, IPublication } from "@/lib/types";
-import { getPlatformConfig } from "@/lib/publication/platforms";
+import type { IAutomationStats, IPersona, ISocialAccount, IPublication } from "@/lib/types";
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";
-import SociqLogo from "@/app/components/ui/SociqLogo";
-import ThemeToggle from "@/app/components/ui/ThemeToggle";
 import {
   type WorkspaceMode,
-  type PipelineFilter,
   type EnginePhase,
   getDashboardOverview,
+  getDashboardPublications,
   getWorkspaceMode,
-  setWorkspaceMode as persistMode,
   syncWorkspaceMode,
   runAutonomousEngine,
-  filterPipeline,
 } from "@/lib/dashboard/service";
+import {
+  isConfirmedPublicationStatus,
+  isScheduledPublication,
+} from "@/lib/dashboard/post-state";
 
 // Components
-import SolarFlareCanvas from "@/app/components/ui/SolarFlareCanvas";
 import DashboardSidebar, { type TabType } from "./components/DashboardSidebar";
 import DashboardHeader from "./components/DashboardHeader";
-import PersonaCommandCard from "./components/PersonaCommandCard";
-import NeedsAttentionSection from "./components/NeedsAttentionSection";
-import MetricLine from "./components/MetricLine";
-import ContentPipeline from "./components/ContentPipeline";
-import WorthExploring from "./components/WorthExploring";
-import UpcomingSchedule from "./components/UpcomingSchedule";
-import AIActivityStream from "./components/AIActivityStream";
+import DashboardHome from "./components/DashboardHome";
 import ContentInspector from "./components/ContentInspector";
 import SocialAccountsModal from "./components/SocialAccountsModal";
 import OnboardingModal from "./components/OnboardingModal";
@@ -42,7 +33,8 @@ import ContentTab from "./components/ContentTab";
 import CalendarTab from "./components/CalendarTab";
 import AnalyticsTab from "./components/AnalyticsTab";
 import SettingsTab from "./components/SettingsTab";
-import FadeIn from "./components/FadeIn";
+
+const SIDEBAR_COLLAPSED_STORAGE_KEY = "sociq_sidebar_collapsed";
 
 function DashboardContent() {
   const searchParams = useSearchParams();
@@ -56,6 +48,8 @@ function DashboardContent() {
   const [persona, setPersona] = useState<IPersona | null>(null);
   const [socialAccounts, setSocialAccounts] = useState<ISocialAccount[]>([]);
   const [readyPublications, setReadyPublications] = useState<IPublication[]>([]);
+  const [publications, setPublications] = useState<IPublication[] | null>(null);
+  const [automationStats, setAutomationStats] = useState<IAutomationStats | null>(null);
 
   // ─── Engine Execution State ────────────────────────────────
   const [isRunning, setIsRunning] = useState(false);
@@ -67,8 +61,8 @@ function DashboardContent() {
   const [userName, setUserName] = useState("Rahul");
   const [userEmail, setUserEmail] = useState("");
   const [mode, setMode] = useState<WorkspaceMode>("autonomous");
-  const [pipelineFilter, setPipelineFilter] = useState<PipelineFilter>("all");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isAccountsModalOpen, setIsAccountsModalOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
 
@@ -134,15 +128,58 @@ function DashboardContent() {
       if (!completed) {
         setIsOnboardingOpen(true);
       }
+      setSidebarCollapsed(
+        window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === "true",
+      );
     }
   }, []);
+
+  // ─── Sidebar collapse (persisted) + Cmd/Ctrl+B ───────────────
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed((previous) => {
+      const next = !previous;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "b" || !(event.metaKey || event.ctrlKey)) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable ||
+          target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT")
+      ) {
+        return;
+      }
+      event.preventDefault();
+      toggleSidebar();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [toggleSidebar]);
 
   // ─── Data Fetching ────────────────────────────────────────
   const refresh = useCallback(async () => {
     try {
       setLoadError(null);
-      const overview = await getDashboardOverview();
+      const [overviewResult, publicationsResult, automationResult] = await Promise.allSettled([
+        getDashboardOverview(),
+        getDashboardPublications(),
+        fetch("/api/automation/status").then((res) => (res.ok ? res.json() : null)),
+      ]);
 
+      if (overviewResult.status === "rejected") {
+        throw overviewResult.reason;
+      }
+
+      const overview = overviewResult.value;
       if (overview.status) setStatus(overview.status);
       setPosts(overview.posts || []);
       setTopics(overview.topics || []);
@@ -150,8 +187,22 @@ function DashboardContent() {
       if (overview.persona) setPersona(overview.persona);
       if (overview.socialAccounts) setSocialAccounts(overview.socialAccounts);
       if (overview.readyPublications) setReadyPublications(overview.readyPublications);
+
+      // Publication records are a separate authority. A failure here means
+      // "unknown", never "none": the UI must not claim the calendar is clear.
+      setPublications(
+        publicationsResult.status === "fulfilled" ? publicationsResult.value : null,
+      );
+
+      if (
+        automationResult.status === "fulfilled" &&
+        automationResult.value?.success &&
+        automationResult.value?.stats
+      ) {
+        setAutomationStats(automationResult.value.stats);
+      }
     } catch {
-      setLoadError("We couldn't load your workspace command center.");
+      setLoadError("We couldn't reach your workspace. Check your connection and try again.");
     } finally {
       setIsLoading(false);
     }
@@ -333,23 +384,40 @@ function DashboardContent() {
     [refresh, handleRunEngine],
   );
 
+  // Dismissing the wizard (Escape, backdrop) must NOT mark setup complete —
+  // that would silently discard first-run setup on a stray tap. The modal owns
+  // the persisted flag for its explicit "Skip to dashboard" and "Finish" paths.
+  const handleCloseOnboarding = useCallback(() => {
+    setIsOnboardingOpen(false);
+  }, []);
+
+  const handleCloseAccountsModal = useCallback(() => {
+    setIsAccountsModalOpen(false);
+  }, []);
+
   // ─── Metrics & Attention Counts ───────────────────────────
   const discoveredCount =
     status?.metrics?.topicsDiscovered ?? (topics.length > 0 ? topics.length : 0);
-  const draftsCount = status?.metrics?.topicsQueued ?? 0;
-  const scheduledCount = posts.filter(
-    (p) => p.publishedAt && new Date(p.publishedAt) > new Date(),
-  ).length;
-  const publishedCount =
-    status?.metrics?.postsPublished ??
-    posts.filter((p) => p.publishedAt && new Date(p.publishedAt) <= new Date()).length;
-
-  const filteredPosts = filterPipeline(posts, pipelineFilter);
+  const scheduledPublicationCount = publications
+    ? publications.filter(isScheduledPublication).length
+    : null;
+  const confirmedPublicationCount = publications
+    ? publications.filter((publication) =>
+        isConfirmedPublicationStatus(publication.status),
+      ).length
+    : null;
 
   // Attention conditions
+  const linkedInNeedsReconnect = socialAccounts.some(
+    (account) =>
+      account.platform === "linkedin" &&
+      Boolean(account.hasApiAuth) &&
+      !account.publishingSupported,
+  );
   const needsAttentionCount =
     readyPublications.length +
     (socialAccounts.length === 0 ? 1 : 0) +
+    (linkedInNeedsReconnect ? 1 : 0) +
     (persona && (!persona.bio?.trim() || (persona.expertise?.length || 0) === 0) ? 1 : 0) +
     (lastEngineError ? 1 : 0);
 
@@ -358,30 +426,17 @@ function DashboardContent() {
   // ─────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen h-screen bg-[var(--dash-bg)] text-[var(--dash-text-primary)] flex flex-col md:flex-row transition-colors duration-200 font-sans antialiased overflow-hidden selection:bg-[var(--accent)] selection:text-white">
-      {/* Same Solar Flare environment, moderate expression: the neutral
-          translucent veils above let currents move behind sidebar + content
-          without ever competing with dense product text. */}
-      <SolarFlareCanvas className="fixed inset-0 z-0 opacity-60 dark:opacity-25" />
-      {/* ─── Mobile Header ───────────────────────────────────── */}
-      <header className="md:hidden flex items-center justify-between px-5 py-4 border-b border-[var(--dash-divider)] bg-[var(--dash-sidebar-bg)] backdrop-blur-xl z-30 shrink-0">
-        <Link href="/" className="hover:opacity-85 transition-opacity">
-          <SociqLogo variant="full" size="sm" />
-        </Link>
-        <div className="flex items-center gap-3">
-          <ThemeToggle />
-          <button
-            type="button"
-            onClick={() => setMobileNavOpen(true)}
-            className="p-1.5 rounded-md text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)]"
-            aria-label="Open navigation menu"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-        </div>
-      </header>
+    <div
+      className="sociq-dash flex h-[100dvh] min-h-[100dvh] overflow-hidden text-[var(--dash-text-primary)] antialiased selection:bg-[var(--dash-accent-strong)] selection:text-[var(--dash-berry-deep)]"
+      data-sidebar={sidebarCollapsed ? "collapsed" : "expanded"}
+    >
+      <a
+        href="#dash-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-lg focus:bg-[var(--dash-text-primary)] focus:px-4 focus:py-2.5 focus:text-[12px] focus:font-semibold focus:text-[var(--dash-bg)]"
+      >
+        Skip to content
+      </a>
 
-      {/* ─── Persistent Sidebar ──────────────────────────────── */}
       <DashboardSidebar
         activeTab={activeTab}
         onTabChange={navigateToTab}
@@ -391,18 +446,39 @@ function DashboardContent() {
         mobileNavOpen={mobileNavOpen}
         onMobileNavClose={() => setMobileNavOpen(false)}
         needsAttentionCount={needsAttentionCount}
-        scheduledCount={scheduledCount}
+        scheduledCount={scheduledPublicationCount ?? 0}
+        collapsed={sidebarCollapsed}
+        onOpenAccountsModal={() => setIsAccountsModalOpen(true)}
+        onOpenOnboarding={() => setIsOnboardingOpen(true)}
+        enginePhase={enginePhase}
+        engineMessage={engineMessage}
+        isRunning={isRunning}
+        onRunEngine={handleRunEngine}
+        lastRunAt={status?.lastRunAt}
+        nextScheduledRun={status?.nextScheduledRun}
+        lastEngineError={lastEngineError}
+        operationalStatus={automationStats?.operationalStatus}
       />
 
-      {/* ─── Main Command Center Content ─────────────────────── */}
       <main
+        id="dash-main"
         ref={mainRef}
-        className="flex-1 flex flex-col overflow-y-auto overflow-x-hidden relative z-10 dash-scroll"
+        className="dash-sheet relative flex min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden dash-scroll"
       >
-        {/* Mode Confirmation Toast */}
+        <DashboardHeader
+          activeTab={activeTab}
+          onOpenMobileNav={() => setMobileNavOpen(true)}
+          onOpenAccountsModal={() => setIsAccountsModalOpen(true)}
+          onOpenOnboarding={() => setIsOnboardingOpen(true)}
+          isRunning={isRunning}
+          mobileNavOpen={mobileNavOpen}
+          collapsed={sidebarCollapsed}
+          onToggleCollapsed={toggleSidebar}
+        />
+
         {modeToast && (
           <div
-            className="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[12px] font-medium shadow-xl motion-safe:animate-[toastIn_0.25s_ease-out] pointer-events-none"
+            className="pointer-events-none fixed left-1/2 top-20 z-[55] -translate-x-1/2 rounded-lg border border-[var(--dash-divider)] bg-[var(--dash-surface-solid)] px-4 py-2.5 text-[12px] font-medium text-[var(--dash-text-primary)] shadow-[var(--dash-shadow-md)] motion-safe:animate-[toastIn_0.25s_ease-out]"
             role="status"
             aria-live="polite"
           >
@@ -410,184 +486,134 @@ function DashboardContent() {
           </div>
         )}
 
-        {/* Content Container */}
-        <div className="w-full max-w-[1120px] mx-auto px-6 sm:px-10 lg:px-14 py-8 md:py-12 flex flex-col gap-0">
-          {/* Error State */}
+        <div className="mx-auto flex w-full max-w-[var(--dash-content-max)] flex-1 flex-col px-5 py-7 sm:px-7 sm:py-9 lg:px-10 lg:py-11">
           {loadError && !isLoading && (
-            <FadeIn>
-              <div className="py-24 flex flex-col items-center text-center">
-                <h2 className="text-[20px] font-semibold text-[var(--dash-text-primary)] mb-2">
-                  Something went wrong.
-                </h2>
-                <p className="text-[14px] text-[var(--dash-text-secondary)] max-w-sm mb-6">
-                  {loadError}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsLoading(true);
-                    refresh();
-                  }}
-                  className="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--accent)] hover:opacity-80 transition-opacity"
-                >
-                  <span>Try again</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </FadeIn>
+            <section className="max-w-[560px] py-24 sm:py-32" role="alert">
+              <p className="dash-eyebrow">Workspace unavailable</p>
+              <h1 className="dash-display mt-3 text-[clamp(2.2rem,4vw,3.25rem)] text-[var(--dash-text-primary)]">
+                We couldn&apos;t open your workspace.
+              </h1>
+              <p className="mt-4 text-[14px] leading-relaxed text-[var(--dash-text-secondary)]">
+                {loadError}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsLoading(true);
+                  refresh();
+                }}
+                className="dash-btn dash-btn-primary mt-7 h-10"
+              >
+                Try again
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </section>
           )}
 
-          {/* Loading State */}
           {isLoading && !loadError && (
-            <div className="py-36 flex flex-col items-center justify-center text-center gap-3">
-              <div className="w-6 h-6 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
-              <p className="text-[12px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-tertiary)] tracking-wider uppercase">
-                Synchronizing persona state…
-              </p>
+            <div
+              className="dash-overview"
+              role="status"
+              aria-busy="true"
+              aria-label="Loading your workspace"
+            >
+              <span className="sr-only">Loading your workspace…</span>
+              <div className="dash-hero">
+                <div className="flex flex-col justify-center">
+                  <div className="dash-skeleton-line w-40" />
+                  <div className="dash-skeleton-line mt-4 h-10 w-[min(520px,88%)] rounded-md" />
+                  <div className="dash-skeleton-line mt-5 h-3.5 w-[min(440px,72%)]" />
+                  <div className="mt-6 flex gap-3">
+                    <div className="dash-skeleton-line h-10 w-32 rounded-[var(--dash-radius-md)]" />
+                    <div className="dash-skeleton-line h-10 w-28 rounded-[var(--dash-radius-md)]" />
+                  </div>
+                </div>
+                <div className="dash-next-frame">
+                  <div className="dash-next-ticket">
+                    <div className="dash-skeleton-line w-24" />
+                    <div className="dash-skeleton-line mt-6 h-9 w-20 rounded-md" />
+                    <div className="dash-skeleton-line mt-6 h-4 w-4/5" />
+                    <div className="dash-skeleton-line mt-2 h-4 w-2/3" />
+                    <div className="dash-skeleton-line mt-auto" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="dash-attention mt-5">
+                <div className="h-[34px] w-[34px] shrink-0 rounded-full bg-[var(--dash-surface-muted)]" />
+                <div className="flex min-w-[190px] flex-1 flex-col gap-2">
+                  <div className="dash-skeleton-line h-3.5 w-[min(320px,80%)]" />
+                  <div className="dash-skeleton-line h-3 w-[min(420px,65%)]" />
+                </div>
+              </div>
+
+              <div className="dash-workbench mt-9">
+                <div className="min-w-0">
+                  <div className="border-b border-[var(--dash-divider)] pb-4">
+                    <div className="dash-skeleton-line w-24" />
+                    <div className="dash-skeleton-line mt-3 h-5 w-36" />
+                  </div>
+                  <div className="mt-5 flex flex-col gap-4 rounded-[var(--dash-radius-lg)] border border-[var(--dash-divider)] bg-[var(--dash-card)] p-6">
+                    <div className="dash-skeleton-line w-36" />
+                    <div className="dash-skeleton-line mt-2 h-6 w-[min(460px,90%)]" />
+                    <div className="dash-skeleton-line h-3.5 w-full" />
+                    <div className="dash-skeleton-line h-3.5 w-[92%]" />
+                    <div className="dash-skeleton-line mt-4 h-8 w-24 rounded-[var(--dash-radius-sm)]" />
+                  </div>
+                  {[0, 1].map((i) => (
+                    <div
+                      key={i}
+                      className="flex items-center gap-4 border-b border-[var(--dash-divider)] py-4"
+                    >
+                      <div className="h-2 w-2 shrink-0 rounded-full bg-[var(--dash-surface-muted)]" />
+                      <div className="flex flex-1 flex-col gap-2">
+                        <div className="dash-skeleton-line w-[min(420px,80%)]" />
+                        <div className="dash-skeleton-line h-3 w-[min(340px,60%)]" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex flex-col gap-8">
+                  <div className="flex flex-col gap-3">
+                    <div className="dash-skeleton-line w-24" />
+                    <div className="dash-skeleton-line mt-1 h-5 w-40" />
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} className="flex flex-col gap-2 border-b border-[var(--dash-divider)] py-4">
+                        <div className="dash-skeleton-line w-5" />
+                        <div className="dash-skeleton-line h-3.5 w-full" />
+                        <div className="dash-skeleton-line h-3 w-2/3" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 
-          {/* Loaded Tab Content */}
           {!isLoading && !loadError && (
             <>
-              {/* Header (Greeting, Mode Badge, Notifications, Theme, Setup Guide) */}
-              <DashboardHeader
-                userName={userName}
-                persona={persona}
-                socialAccounts={socialAccounts}
-                mode={mode}
-                onModeToggle={handleModeToggle}
-                status={status}
-                isRunning={isRunning}
-                onRunEngine={handleRunEngine}
-                needsAttentionCount={needsAttentionCount}
-                onOpenAccountsModal={() => setIsAccountsModalOpen(true)}
-                onOpenSettings={() => navigateToTab("settings")}
-                onOpenOnboarding={() => setIsOnboardingOpen(true)}
-              />
-
-              {/* OVERVIEW TAB: Command Center */}
               {activeTab === "overview" && (
-                <div className="flex flex-col gap-12">
-                  {/* First-Time Guided Hero (When no posts and no topics exist yet) */}
-                  {posts.length === 0 && topics.length === 0 && (
-                    <FadeIn delay={10}>
-                      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--accent)]/[0.08] via-black/[0.01] to-black/[0.03] dark:from-[var(--accent)]/[0.12] dark:via-white/[0.01] dark:to-white/[0.03] border border-[var(--accent)]/30 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm">
-                        <div className="flex flex-col gap-2 max-w-xl">
-                          <div className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                            <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold uppercase tracking-wider text-[var(--accent)]">
-                              SOCIQ IS READY
-                            </span>
-                          </div>
-                          <h2 className="text-[20px] sm:text-[22px] font-semibold text-[var(--dash-text-primary)] tracking-[-0.02em]">
-                            Welcome to your social AI workspace.
-                          </h2>
-                          <p className="text-[13px] sm:text-[14px] text-[var(--dash-text-secondary)] leading-relaxed">
-                            You haven&apos;t created any posts yet. SOCIQ can find your first topic matching your interests, or you can create a post yourself.
-                          </p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-3 shrink-0">
-                          <button
-                            type="button"
-                            onClick={handleRunEngine}
-                            disabled={isRunning}
-                            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--accent)] text-white text-[13px] font-semibold hover:opacity-90 transition-all shadow-md shadow-[var(--accent)]/20 active:scale-[0.98] disabled:opacity-40"
-                          >
-                            <Sparkles className="w-4 h-4" />
-                            <span>Find my first topic</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => navigateToTab("create")}
-                            className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 text-[var(--dash-text-primary)] text-[13px] font-semibold transition-all active:scale-[0.98]"
-                          >
-                            <span>Create a post</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </FadeIn>
-                  )}
-                  {/* Needs Attention Panel (Only appears when attention is required) */}
-                  <NeedsAttentionSection
-                    socialAccounts={socialAccounts}
-                    persona={persona}
-                    readyPublications={readyPublications}
-                    lastError={lastEngineError}
-                    onOpenAccountsModal={() => setIsAccountsModalOpen(true)}
-                    onInspectPublication={handleInspectPublication}
-                    onNavigateToSettings={() => navigateToTab("settings")}
-                    onRetryEngine={handleRunEngine}
-                  />
-
-                  {/* Persona Identity & Live Activity Command Card */}
-                  <PersonaCommandCard
-                    persona={persona}
-                    socialAccounts={socialAccounts}
-                    mode={mode}
-                    onModeToggle={handleModeToggle}
-                    enginePhase={enginePhase}
-                    engineMessage={engineMessage}
-                    isRunning={isRunning}
-                    onRunEngine={handleRunEngine}
-                    onCreateClick={() => navigateToTab("create")}
-                    onOpenAccountsModal={() => setIsAccountsModalOpen(true)}
-                    onOpenSettings={() => navigateToTab("settings")}
-                    lastRunAt={status?.lastRunAt}
-                    nextScheduledRun={status?.nextScheduledRun}
-                  />
-
-                  {/* Horizontal Metric Line */}
-                  <MetricLine
-                    discoveredCount={discoveredCount}
-                    draftsCount={draftsCount}
-                    scheduledCount={scheduledCount}
-                    publishedCount={publishedCount}
-                    onNavigate={navigateToTab}
-                  />
-
-                  {/* Editorial Content Output Pipeline */}
-                  <ContentPipeline
-                    posts={filteredPosts}
-                    filter={pipelineFilter}
-                    onFilterChange={setPipelineFilter}
-                    onInspectPost={setInspectedPost}
-                    inspectedPostId={inspectedPost?._id}
-                    onCreateClick={() => navigateToTab("create")}
-                    mode={mode}
-                  />
-
-                  {/* Two-Column: Worth Exploring Radar + Upcoming Schedule */}
-                  <FadeIn delay={200}>
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 pt-4 border-t border-[var(--dash-divider)]">
-                      <WorthExploring
-                        topics={topics}
-                        onSelectTopic={handleSelectTopicToCreate}
-                        onRunEngine={handleRunEngine}
-                      />
-                      <UpcomingSchedule
-                        posts={posts}
-                        onCreateClick={() => navigateToTab("create")}
-                        onInspectPost={setInspectedPost}
-                        publishedCount={publishedCount}
-                        discoveredCount={discoveredCount}
-                      />
-                    </div>
-                  </FadeIn>
-
-                  {/* Recent Autonomous Activity Stream */}
-                  <AIActivityStream
-                    activities={activities}
-                    onInspectPost={setInspectedPost}
-                    onExploreTopics={() => navigateToTab("discover")}
-                  />
-                </div>
+                <DashboardHome
+                  userName={userName}
+                  mode={mode}
+                  onRunEngine={handleRunEngine}
+                  posts={posts}
+                  topics={topics}
+                  activities={activities}
+                  persona={persona}
+                  socialAccounts={socialAccounts}
+                  readyPublications={readyPublications}
+                  publications={publications}
+                  lastEngineError={lastEngineError}
+                  onNavigate={navigateToTab}
+                  onInspectPost={setInspectedPost}
+                  onInspectPublication={handleInspectPublication}
+                  onSelectTopic={handleSelectTopicToCreate}
+                  onOpenAccountsModal={() => setIsAccountsModalOpen(true)}
+                  operationalStatus={automationStats?.operationalStatus}
+                />
               )}
 
-              {/* CREATE / STUDIO TAB */}
               {activeTab === "create" && (
                 <StudioTab
                   initialPrompt={studioSeedPrompt}
@@ -596,26 +622,26 @@ function DashboardContent() {
                 />
               )}
 
-              {/* DISCOVER TAB */}
               {activeTab === "discover" && (
                 <DiscoverTab
                   topics={topics}
                   onSelectTopic={handleSelectTopicToCreate}
                   onRunEngine={handleRunEngine}
                   isRunning={isRunning}
+                  lastRunAt={status?.lastRunAt}
                 />
               )}
 
-              {/* CONTENT TAB */}
               {activeTab === "content" && (
                 <ContentTab
                   posts={posts}
+                  publications={publications}
                   onInspectPost={setInspectedPost}
+                  onInspectPublication={handleInspectPublication}
                   onCreateClick={() => navigateToTab("create")}
                 />
               )}
 
-              {/* CALENDAR TAB */}
               {activeTab === "calendar" && (
                 <CalendarTab
                   posts={posts}
@@ -624,18 +650,18 @@ function DashboardContent() {
                 />
               )}
 
-              {/* ANALYTICS TAB */}
               {activeTab === "analytics" && (
                 <AnalyticsTab
                   posts={posts}
-                  status={status}
                   discoveredCount={discoveredCount}
-                  publishedCount={publishedCount}
-                  scheduledCount={scheduledCount}
+                  publishedCount={confirmedPublicationCount}
+                  scheduledCount={scheduledPublicationCount}
+                  publications={publications}
+                  metrics={status?.metrics}
+                  activities={activities}
                 />
               )}
 
-              {/* SETTINGS TAB */}
               {activeTab === "settings" && (
                 <SettingsTab
                   userName={userName}
@@ -643,6 +669,8 @@ function DashboardContent() {
                   mode={mode}
                   onModeChange={handleModeToggle}
                   status={status}
+                  initialPersona={persona}
+                  onPersonaChange={(updated) => setPersona(updated)}
                   onOpenOnboarding={() => setIsOnboardingOpen(true)}
                 />
               )}
@@ -651,24 +679,21 @@ function DashboardContent() {
         </div>
       </main>
 
-      {/* ─── Content Inspector Drawer ─────────────────────────── */}
       <ContentInspector
         post={inspectedPost}
         onClose={() => setInspectedPost(null)}
       />
 
-      {/* ─── Social Accounts Modal ────────────────────────────── */}
       <SocialAccountsModal
         isOpen={isAccountsModalOpen}
-        onClose={() => setIsAccountsModalOpen(false)}
+        onClose={handleCloseAccountsModal}
         accounts={socialAccounts}
         onAccountsChange={refresh}
       />
 
-      {/* ─── First-Time Onboarding Wizard Modal ──────────────── */}
       <OnboardingModal
         isOpen={isOnboardingOpen}
-        onClose={() => setIsOnboardingOpen(false)}
+        onClose={handleCloseOnboarding}
         onComplete={handleOnboardingComplete}
         userName={userName}
         initialPersona={persona}
@@ -684,8 +709,8 @@ export default function DashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[var(--dash-bg)] flex items-center justify-center">
-          <div className="w-6 h-6 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
+        <div className="sociq-dash flex min-h-[100dvh] items-center justify-center bg-[var(--dash-bg)]">
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--dash-accent)] border-t-transparent" />
         </div>
       }
     >

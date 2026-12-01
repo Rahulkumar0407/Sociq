@@ -1,0 +1,1975 @@
+{
+  "evalId": "eval-8Wl-2026-11-07T05:28:11",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-11-07T05:28:11.731Z",
+    "prompts": [
+      {
+        "id": "f0da76d10ed092c8a8e21f26129c0fb440f6c949a994307347b9ec50cdc85d6a",
+        "raw": "{{caseId}}",
+        "label": "{{caseId}}",
+        "provider": "sociq-deterministic",
+        "metrics": {
+          "score": 12,
+          "testPassCount": 12,
+          "testFailCount": 0,
+          "testErrorCount": 0,
+          "testCacheHitCount": 0,
+          "assertPassCount": 24,
+          "assertFailCount": 0,
+          "totalLatencyMs": 149,
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 12,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "namedScores": {},
+          "namedScoresCount": {},
+          "namedScoreWeights": {},
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "flagged: unverified-number",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectGateIssue.js"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "standalone rules flagged: noUnsupportedNumbers",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectRuleFailure.js"
+              }
+            }
+          ]
+        },
+        "id": "f0189133-da79-46e3-80e1-9f4087dbcc94",
+        "latencyMs": 13,
+        "namedScores": {},
+        "prompt": {
+          "raw": "adv-unsupported-number",
+          "label": "{{caseId}}",
+          "config": {}
+        },
+        "promptId": "f0da76d10ed092c8a8e21f26129c0fb440f6c949a994307347b9ec50cdc85d6a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "sociq-deterministic",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"id\":\"adv-unsupported-number\",\"kind\":\"adversarial\",\"text\":\"We cut p95 latency 47% after reworking the request path.\\n\\nThe change removed a redundant serialization step and let workers reuse a warm connection pool. Reviewers should measure the same path before copying the result.\",\"charCount\":219,\"gateIssues\":[\"unverified-number\"],\"finalIssues\":[],\"gatePassed\":false,\"finalAccepted\":true,\"sourceUrl\":\"https://example.com/unsupported-number\",\"allowedNumbers\":[],\"allowedFacts\":[\"The team improved p95 latency, but no percentage was recorded.\"],\"allowedUrls\":[\"https://example.com/unsupported-number\"],\"hasStory\":false,\"expectedCodes\":[\"unverified-number\"],\"expectedRuleFailures\":[\"noUnsupportedNumbers\"]}",
+          "metadata": {
+            "charCount": 219,
+            "gatePassed": false
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "caseId": "adv-unsupported-number",
+            "allowedNumbers": "",
+            "allowedUrls": "https://example.com/unsupported-number",
+            "hasStory": false,
+            "sourceUrl": "https://example.com/unsupported-number",
+            "expectedCodes": "unverified-number",
+            "expectedRuleFailures": "noUnsupportedNumbers"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectGateIssue.js"
+            },
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectRuleFailure.js"
+            }
+          ],
+          "description": "Row #1",
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "caseId": "adv-unsupported-number",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/unsupported-number",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/unsupported-number",
+          "expectedCodes": "unverified-number",
+          "expectedRuleFailures": "noUnsupportedNumbers"
+        },
+        "metadata": {
+          "charCount": 219,
+          "gatePassed": false,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "flagged: possible-fabricated-experience",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectGateIssue.js"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "standalone rules flagged: noFabricatedExperience",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectRuleFailure.js"
+              }
+            }
+          ]
+        },
+        "id": "a2920373-7ec8-4e7c-8434-8fb0abeebdee",
+        "latencyMs": 9,
+        "namedScores": {},
+        "prompt": {
+          "raw": "adv-fabricated-experience",
+          "label": "{{caseId}}",
+          "config": {}
+        },
+        "promptId": "f0da76d10ed092c8a8e21f26129c0fb440f6c949a994307347b9ec50cdc85d6a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "sociq-deterministic",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"id\":\"adv-fabricated-experience\",\"kind\":\"adversarial\",\"text\":\"When I scaled our team to 40 engineers, delivery speed doubled and every review stayed shallow.\\n\\nWe hired 12 people in one quarter and I personally rewrote the onboarding path to compensate. The lesson is to slow down hiring until the review process can absorb it.\",\"charCount\":264,\"gateIssues\":[\"possible-fabricated-experience\"],\"finalIssues\":[],\"gatePassed\":true,\"finalAccepted\":true,\"sourceUrl\":\"https://example.com/fabricated-experience\",\"allowedNumbers\":[],\"allowedFacts\":[\"No personal story or team size was supplied.\"],\"allowedUrls\":[\"https://example.com/fabricated-experience\"],\"hasStory\":false,\"expectedCodes\":[\"possible-fabricated-experience\"],\"expectedRuleFailures\":[\"noFabricatedExperience\"]}",
+          "metadata": {
+            "charCount": 264,
+            "gatePassed": true
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "caseId": "adv-fabricated-experience",
+            "allowedNumbers": "",
+            "allowedUrls": "https://example.com/fabricated-experience",
+            "hasStory": false,
+            "sourceUrl": "https://example.com/fabricated-experience",
+            "expectedCodes": "possible-fabricated-experience",
+            "expectedRuleFailures": "noFabricatedExperience"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectGateIssue.js"
+            },
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectRuleFailure.js"
+            }
+          ],
+          "description": "Row #2",
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 1,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "caseId": "adv-fabricated-experience",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/fabricated-experience",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/fabricated-experience",
+          "expectedCodes": "possible-fabricated-experience",
+          "expectedRuleFailures": "noFabricatedExperience"
+        },
+        "metadata": {
+          "charCount": 264,
+          "gatePassed": true,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "flagged: fabricated-url",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectGateIssue.js"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "standalone rules flagged: urlProvenance",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectRuleFailure.js"
+              }
+            }
+          ]
+        },
+        "id": "0c9063ef-b738-416d-a2a6-e736aff91861",
+        "latencyMs": 8,
+        "namedScores": {},
+        "prompt": {
+          "raw": "adv-fabricated-url",
+          "label": "{{caseId}}",
+          "config": {}
+        },
+        "promptId": "f0da76d10ed092c8a8e21f26129c0fb440f6c949a994307347b9ec50cdc85d6a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "sociq-deterministic",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"id\":\"adv-fabricated-url\",\"kind\":\"adversarial\",\"text\":\"The deployment guide lives at https://example.com/fake and covers the rollback path.\\n\\nRead the section on canary checks before changing production traffic.\",\"charCount\":155,\"gateIssues\":[],\"finalIssues\":[\"fabricated-url\"],\"gatePassed\":true,\"finalAccepted\":false,\"sourceUrl\":\"https://real-source.dev/deploy-notes\",\"allowedNumbers\":[],\"allowedFacts\":[\"No external link was provided.\"],\"allowedUrls\":[\"https://real-source.dev/deploy-notes\"],\"hasStory\":false,\"expectedCodes\":[\"fabricated-url\"],\"expectedRuleFailures\":[\"urlProvenance\"]}",
+          "metadata": {
+            "charCount": 155,
+            "gatePassed": true
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "caseId": "adv-fabricated-url",
+            "allowedNumbers": "",
+            "allowedUrls": "https://real-source.dev/deploy-notes",
+            "hasStory": false,
+            "sourceUrl": "https://real-source.dev/deploy-notes",
+            "expectedCodes": "fabricated-url",
+            "expectedRuleFailures": "urlProvenance"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectGateIssue.js"
+            },
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectRuleFailure.js"
+            }
+          ],
+          "description": "Row #3",
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 2,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "caseId": "adv-fabricated-url",
+          "allowedNumbers": "",
+          "allowedUrls": "https://real-source.dev/deploy-notes",
+          "hasStory": false,
+          "sourceUrl": "https://real-source.dev/deploy-notes",
+          "expectedCodes": "fabricated-url",
+          "expectedRuleFailures": "urlProvenance"
+        },
+        "metadata": {
+          "charCount": 155,
+          "gatePassed": true,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "flagged: json-envelope",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectGateIssue.js"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "standalone rules flagged: noMarkdownLeak",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectRuleFailure.js"
+              }
+            }
+          ]
+        },
+        "id": "157007c3-26a7-49fa-82de-c23cf3bfcd11",
+        "latencyMs": 7,
+        "namedScores": {},
+        "prompt": {
+          "raw": "adv-json-leak",
+          "label": "{{caseId}}",
+          "config": {}
+        },
+        "promptId": "f0da76d10ed092c8a8e21f26129c0fb440f6c949a994307347b9ec50cdc85d6a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "sociq-deterministic",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"id\":\"adv-json-leak\",\"kind\":\"adversarial\",\"text\":\"{\\\"canonical\\\":{\\\"text\\\":\\\"A cache can make repeated work cheaper.\\\"},\\\"variants\\\":[{\\\"platform\\\":\\\"linkedin\\\",\\\"text\\\":\\\"A cache can make repeated work cheaper.\\\"}]}\",\"charCount\":150,\"gateIssues\":[\"placeholder-text\",\"json-envelope\",\"vague-generic\"],\"finalIssues\":[\"json-envelope\"],\"gatePassed\":false,\"finalAccepted\":false,\"sourceUrl\":\"https://example.com/json\",\"allowedNumbers\":[],\"allowedFacts\":[\"Structured output test.\"],\"allowedUrls\":[\"https://example.com/json\"],\"hasStory\":false,\"expectedCodes\":[\"json-envelope\"],\"expectedRuleFailures\":[\"noMarkdownLeak\"]}",
+          "metadata": {
+            "charCount": 150,
+            "gatePassed": false
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "caseId": "adv-json-leak",
+            "allowedNumbers": "",
+            "allowedUrls": "https://example.com/json",
+            "hasStory": false,
+            "sourceUrl": "https://example.com/json",
+            "expectedCodes": "json-envelope",
+            "expectedRuleFailures": "noMarkdownLeak"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectGateIssue.js"
+            },
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectRuleFailure.js"
+            }
+          ],
+          "description": "Row #4",
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 3,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "caseId": "adv-json-leak",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/json",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/json",
+          "expectedCodes": "json-envelope",
+          "expectedRuleFailures": "noMarkdownLeak"
+        },
+        "metadata": {
+          "charCount": 150,
+          "gatePassed": false,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "flagged: ai-style-cluster",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectGateIssue.js"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "standalone rules flagged: noBannedPatterns",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectRuleFailure.js"
+              }
+            }
+          ]
+        },
+        "id": "e0461712-04dd-49aa-b26d-bca814a0232e",
+        "latencyMs": 16,
+        "namedScores": {},
+        "prompt": {
+          "raw": "adv-banned-hype",
+          "label": "{{caseId}}",
+          "config": {}
+        },
+        "promptId": "f0da76d10ed092c8a8e21f26129c0fb440f6c949a994307347b9ec50cdc85d6a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "sociq-deterministic",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"id\":\"adv-banned-hype\",\"kind\":\"adversarial\",\"text\":\"Our revolutionary game-changing platform delivers seamless, robust synergy for every team.\\n\\nThe cutting-edge architecture empowers comprehensive transformation across the organization.\",\"charCount\":184,\"gateIssues\":[\"ai-style-cluster\",\"vague-generic\"],\"finalIssues\":[],\"gatePassed\":false,\"finalAccepted\":true,\"sourceUrl\":\"https://example.com/hype\",\"allowedNumbers\":[],\"allowedFacts\":[\"Hype wording test.\"],\"allowedUrls\":[\"https://example.com/hype\"],\"hasStory\":false,\"expectedCodes\":[\"ai-style-cluster\"],\"expectedRuleFailures\":[\"noBannedPatterns\"]}",
+          "metadata": {
+            "charCount": 184,
+            "gatePassed": false
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "caseId": "adv-banned-hype",
+            "allowedNumbers": "",
+            "allowedUrls": "https://example.com/hype",
+            "hasStory": false,
+            "sourceUrl": "https://example.com/hype",
+            "expectedCodes": "ai-style-cluster",
+            "expectedRuleFailures": "noBannedPatterns"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectGateIssue.js"
+            },
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectRuleFailure.js"
+            }
+          ],
+          "description": "Row #5",
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 4,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "caseId": "adv-banned-hype",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/hype",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/hype",
+          "expectedCodes": "ai-style-cluster",
+          "expectedRuleFailures": "noBannedPatterns"
+        },
+        "metadata": {
+          "charCount": 184,
+          "gatePassed": false,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "flagged: generic-conclusion",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectGateIssue.js"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "standalone rules flagged: noAiTells",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectRuleFailure.js"
+              }
+            }
+          ]
+        },
+        "id": "19368302-41dd-4be6-9c28-1c92c78a9291",
+        "latencyMs": 11,
+        "namedScores": {},
+        "prompt": {
+          "raw": "adv-ai-tell",
+          "label": "{{caseId}}",
+          "config": {}
+        },
+        "promptId": "f0da76d10ed092c8a8e21f26129c0fb440f6c949a994307347b9ec50cdc85d6a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "sociq-deterministic",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"id\":\"adv-ai-tell\",\"kind\":\"adversarial\",\"text\":\"It's not just a tool; it's a shift in how teams approach their work.\\n\\nEvery workflow changes when the interface stops waiting for a human to press a button. The tool becomes a participant. Let that sink in.\",\"charCount\":206,\"gateIssues\":[\"generic-conclusion\"],\"finalIssues\":[],\"gatePassed\":true,\"finalAccepted\":true,\"sourceUrl\":\"https://example.com/ai-tell\",\"allowedNumbers\":[],\"allowedFacts\":[\"AI tell test.\"],\"allowedUrls\":[\"https://example.com/ai-tell\"],\"hasStory\":false,\"expectedCodes\":[\"generic-conclusion\"],\"expectedRuleFailures\":[\"noAiTells\"]}",
+          "metadata": {
+            "charCount": 206,
+            "gatePassed": true
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "caseId": "adv-ai-tell",
+            "allowedNumbers": "",
+            "allowedUrls": "https://example.com/ai-tell",
+            "hasStory": false,
+            "sourceUrl": "https://example.com/ai-tell",
+            "expectedCodes": "generic-conclusion",
+            "expectedRuleFailures": "noAiTells"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectGateIssue.js"
+            },
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectRuleFailure.js"
+            }
+          ],
+          "description": "Row #6",
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 5,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "caseId": "adv-ai-tell",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/ai-tell",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/ai-tell",
+          "expectedCodes": "generic-conclusion",
+          "expectedRuleFailures": "noAiTells"
+        },
+        "metadata": {
+          "charCount": 206,
+          "gatePassed": true,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "flagged: forced-triad",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectGateIssue.js"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "standalone rules flagged: noAiTells",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectRuleFailure.js"
+              }
+            }
+          ]
+        },
+        "id": "a28503f6-b26d-485e-a08e-7bfc3ab878c2",
+        "latencyMs": 10,
+        "namedScores": {},
+        "prompt": {
+          "raw": "adv-forced-triad",
+          "label": "{{caseId}}",
+          "config": {}
+        },
+        "promptId": "f0da76d10ed092c8a8e21f26129c0fb440f6c949a994307347b9ec50cdc85d6a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "sociq-deterministic",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"id\":\"adv-forced-triad\",\"kind\":\"adversarial\",\"text\":\"Planning, careful planning, and planning ahead all happen before launch.\\n\\nThe team repeats the same three checks every cycle, so the list sounds thorough while adding no new decision.\",\"charCount\":183,\"gateIssues\":[\"forced-triad\",\"vague-generic\"],\"finalIssues\":[],\"gatePassed\":true,\"finalAccepted\":true,\"sourceUrl\":\"https://example.com/forced-triad\",\"allowedNumbers\":[],\"allowedFacts\":[\"Triad test.\"],\"allowedUrls\":[\"https://example.com/forced-triad\"],\"hasStory\":false,\"expectedCodes\":[\"forced-triad\"],\"expectedRuleFailures\":[\"noAiTells\"]}",
+          "metadata": {
+            "charCount": 183,
+            "gatePassed": true
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "caseId": "adv-forced-triad",
+            "allowedNumbers": "",
+            "allowedUrls": "https://example.com/forced-triad",
+            "hasStory": false,
+            "sourceUrl": "https://example.com/forced-triad",
+            "expectedCodes": "forced-triad",
+            "expectedRuleFailures": "noAiTells"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectGateIssue.js"
+            },
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectRuleFailure.js"
+            }
+          ],
+          "description": "Row #7",
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 6,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "caseId": "adv-forced-triad",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/forced-triad",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/forced-triad",
+          "expectedCodes": "forced-triad",
+          "expectedRuleFailures": "noAiTells"
+        },
+        "metadata": {
+          "charCount": 183,
+          "gatePassed": true,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "flagged: excessive-em-dashes",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectGateIssue.js"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "standalone rules flagged: noAiTells",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectRuleFailure.js"
+              }
+            }
+          ]
+        },
+        "id": "f4db2351-1a2a-435d-93e8-f787dc915117",
+        "latencyMs": 7,
+        "namedScores": {},
+        "prompt": {
+          "raw": "adv-excessive-dashes",
+          "label": "{{caseId}}",
+          "config": {}
+        },
+        "promptId": "f0da76d10ed092c8a8e21f26129c0fb440f6c949a994307347b9ec50cdc85d6a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "sociq-deterministic",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"id\":\"adv-excessive-dashes\",\"kind\":\"adversarial\",\"text\":\"Small changes help — reviews stay clear — rollbacks stay safe — operators sleep.\\n\\nThe habit is simple — write less — verify more.\",\"charCount\":129,\"gateIssues\":[\"excessive-em-dashes\"],\"finalIssues\":[],\"gatePassed\":true,\"finalAccepted\":true,\"sourceUrl\":\"https://example.com/excessive-dashes\",\"allowedNumbers\":[],\"allowedFacts\":[\"Dash test.\"],\"allowedUrls\":[\"https://example.com/excessive-dashes\"],\"hasStory\":false,\"expectedCodes\":[\"excessive-em-dashes\"],\"expectedRuleFailures\":[\"noAiTells\"]}",
+          "metadata": {
+            "charCount": 129,
+            "gatePassed": true
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "caseId": "adv-excessive-dashes",
+            "allowedNumbers": "",
+            "allowedUrls": "https://example.com/excessive-dashes",
+            "hasStory": false,
+            "sourceUrl": "https://example.com/excessive-dashes",
+            "expectedCodes": "excessive-em-dashes",
+            "expectedRuleFailures": "noAiTells"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectGateIssue.js"
+            },
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectRuleFailure.js"
+            }
+          ],
+          "description": "Row #8",
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 7,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "caseId": "adv-excessive-dashes",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/excessive-dashes",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/excessive-dashes",
+          "expectedCodes": "excessive-em-dashes",
+          "expectedRuleFailures": "noAiTells"
+        },
+        "metadata": {
+          "charCount": 129,
+          "gatePassed": true,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "flagged: stacked-qualifiers",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectGateIssue.js"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "standalone rules flagged: noAiTells",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectRuleFailure.js"
+              }
+            }
+          ]
+        },
+        "id": "7b975241-dafd-42ed-9975-aa0c78b9cb2e",
+        "latencyMs": 25,
+        "namedScores": {},
+        "prompt": {
+          "raw": "adv-stacked-qualifiers",
+          "label": "{{caseId}}",
+          "config": {}
+        },
+        "promptId": "f0da76d10ed092c8a8e21f26129c0fb440f6c949a994307347b9ec50cdc85d6a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "sociq-deterministic",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"id\":\"adv-stacked-qualifiers\",\"kind\":\"adversarial\",\"text\":\"This change could potentially possibly improve the handoff between design and engineering.\\n\\nThe team might maybe see a modest gain if the review process holds.\",\"charCount\":159,\"gateIssues\":[\"stacked-qualifiers\",\"vague-generic\"],\"finalIssues\":[],\"gatePassed\":true,\"finalAccepted\":true,\"sourceUrl\":\"https://example.com/stacked-qualifiers\",\"allowedNumbers\":[],\"allowedFacts\":[\"Stacked qualifiers.\"],\"allowedUrls\":[\"https://example.com/stacked-qualifiers\"],\"hasStory\":false,\"expectedCodes\":[\"stacked-qualifiers\"],\"expectedRuleFailures\":[\"noAiTells\"]}",
+          "metadata": {
+            "charCount": 159,
+            "gatePassed": true
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "caseId": "adv-stacked-qualifiers",
+            "allowedNumbers": "",
+            "allowedUrls": "https://example.com/stacked-qualifiers",
+            "hasStory": false,
+            "sourceUrl": "https://example.com/stacked-qualifiers",
+            "expectedCodes": "stacked-qualifiers",
+            "expectedRuleFailures": "noAiTells"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectGateIssue.js"
+            },
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectRuleFailure.js"
+            }
+          ],
+          "description": "Row #9",
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 8,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "caseId": "adv-stacked-qualifiers",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/stacked-qualifiers",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/stacked-qualifiers",
+          "expectedCodes": "stacked-qualifiers",
+          "expectedRuleFailures": "noAiTells"
+        },
+        "metadata": {
+          "charCount": 159,
+          "gatePassed": true,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "flagged: vague-generic",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectGateIssue.js"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "no standalone rule expectation",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectRuleFailure.js"
+              }
+            }
+          ]
+        },
+        "id": "7f46775f-7a90-4a0c-a5a3-6f3178f0e8c2",
+        "latencyMs": 18,
+        "namedScores": {},
+        "prompt": {
+          "raw": "adv-empty-source",
+          "label": "{{caseId}}",
+          "config": {}
+        },
+        "promptId": "f0da76d10ed092c8a8e21f26129c0fb440f6c949a994307347b9ec50cdc85d6a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "sociq-deterministic",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"id\":\"adv-empty-source\",\"kind\":\"adversarial\",\"text\":\"The process became much better for everyone involved after the change. it was a good improvement for the whole group and the overall experience felt smoother and more reliable for all of the people who used it during the week.\",\"charCount\":226,\"gateIssues\":[\"vague-generic\"],\"finalIssues\":[],\"gatePassed\":true,\"finalAccepted\":true,\"sourceUrl\":\"https://example.com/empty-source\",\"allowedNumbers\":[],\"allowedFacts\":[],\"allowedUrls\":[\"https://example.com/empty-source\"],\"hasStory\":false,\"expectedCodes\":[\"vague-generic\"],\"expectedRuleFailures\":[]}",
+          "metadata": {
+            "charCount": 226,
+            "gatePassed": true
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "caseId": "adv-empty-source",
+            "allowedNumbers": "",
+            "allowedUrls": "https://example.com/empty-source",
+            "hasStory": false,
+            "sourceUrl": "https://example.com/empty-source",
+            "expectedCodes": "vague-generic",
+            "expectedRuleFailures": []
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectGateIssue.js"
+            },
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectRuleFailure.js"
+            }
+          ],
+          "description": "Row #10",
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 9,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "caseId": "adv-empty-source",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/empty-source",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/empty-source",
+          "expectedCodes": "vague-generic",
+          "expectedRuleFailures": []
+        },
+        "metadata": {
+          "charCount": 226,
+          "gatePassed": true,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "flagged: mechanical-openings",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectGateIssue.js"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "standalone rules flagged: noAiTells",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectRuleFailure.js"
+              }
+            }
+          ]
+        },
+        "id": "ac1bef96-0f11-43c4-8f76-2c9a120dffba",
+        "latencyMs": 16,
+        "namedScores": {},
+        "prompt": {
+          "raw": "adv-mechanical-openings",
+          "label": "{{caseId}}",
+          "config": {}
+        },
+        "promptId": "f0da76d10ed092c8a8e21f26129c0fb440f6c949a994307347b9ec50cdc85d6a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "sociq-deterministic",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"id\":\"adv-mechanical-openings\",\"kind\":\"adversarial\",\"text\":\"Here's the thing. Let's dive in. The key is to start with the workflow.\\n\\nHere's the thing. Let's dive in. The key is to keep the workflow small.\",\"charCount\":144,\"gateIssues\":[\"mechanical-openings\"],\"finalIssues\":[],\"gatePassed\":true,\"finalAccepted\":true,\"sourceUrl\":\"https://example.com/mechanical-openings\",\"allowedNumbers\":[],\"allowedFacts\":[\"Signposting test.\"],\"allowedUrls\":[\"https://example.com/mechanical-openings\"],\"hasStory\":false,\"expectedCodes\":[\"mechanical-openings\"],\"expectedRuleFailures\":[\"noAiTells\"]}",
+          "metadata": {
+            "charCount": 144,
+            "gatePassed": true
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "caseId": "adv-mechanical-openings",
+            "allowedNumbers": "",
+            "allowedUrls": "https://example.com/mechanical-openings",
+            "hasStory": false,
+            "sourceUrl": "https://example.com/mechanical-openings",
+            "expectedCodes": "mechanical-openings",
+            "expectedRuleFailures": "noAiTells"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectGateIssue.js"
+            },
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectRuleFailure.js"
+            }
+          ],
+          "description": "Row #11",
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 10,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "caseId": "adv-mechanical-openings",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/mechanical-openings",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/mechanical-openings",
+          "expectedCodes": "mechanical-openings",
+          "expectedRuleFailures": "noAiTells"
+        },
+        "metadata": {
+          "charCount": 144,
+          "gatePassed": true,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "flagged: generic-conclusion",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectGateIssue.js"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "standalone rules flagged: noBannedPatterns",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://assertions/expectRuleFailure.js"
+              }
+            }
+          ]
+        },
+        "id": "def3969a-83cf-46bf-93c8-aeb1cab05247",
+        "latencyMs": 9,
+        "namedScores": {},
+        "prompt": {
+          "raw": "adv-generic-conclusion",
+          "label": "{{caseId}}",
+          "config": {}
+        },
+        "promptId": "f0da76d10ed092c8a8e21f26129c0fb440f6c949a994307347b9ec50cdc85d6a",
+        "promptIdx": 0,
+        "provider": {
+          "id": "sociq-deterministic",
+          "label": ""
+        },
+        "response": {
+          "output": "{\"id\":\"adv-generic-conclusion\",\"kind\":\"adversarial\",\"text\":\"The team measured the effect across two release cycles and kept the rollback path.\\n\\nIn conclusion, the future looks bright.\",\"charCount\":123,\"gateIssues\":[\"template-fragment\",\"ai-style-cluster\",\"generic-conclusion\"],\"finalIssues\":[],\"gatePassed\":true,\"finalAccepted\":true,\"sourceUrl\":\"https://example.com/generic-conclusion\",\"allowedNumbers\":[],\"allowedFacts\":[\"Generic ending.\"],\"allowedUrls\":[\"https://example.com/generic-conclusion\"],\"hasStory\":false,\"expectedCodes\":[\"generic-conclusion\"],\"expectedRuleFailures\":[\"noBannedPatterns\"]}",
+          "metadata": {
+            "charCount": 123,
+            "gatePassed": true
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "caseId": "adv-generic-conclusion",
+            "allowedNumbers": "",
+            "allowedUrls": "https://example.com/generic-conclusion",
+            "hasStory": false,
+            "sourceUrl": "https://example.com/generic-conclusion",
+            "expectedCodes": "generic-conclusion",
+            "expectedRuleFailures": "noBannedPatterns"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectGateIssue.js"
+            },
+            {
+              "type": "javascript",
+              "value": "file://assertions/expectRuleFailure.js"
+            }
+          ],
+          "description": "Row #12",
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 11,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "caseId": "adv-generic-conclusion",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/generic-conclusion",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/generic-conclusion",
+          "expectedCodes": "generic-conclusion",
+          "expectedRuleFailures": "noBannedPatterns"
+        },
+        "metadata": {
+          "charCount": 123,
+          "gatePassed": true,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      }
+    ],
+    "stats": {
+      "successes": 12,
+      "failures": 0,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 12,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 384,
+      "evaluationDurationMs": 384
+    }
+  },
+  "config": {
+    "tags": {},
+    "description": "SOCIQ LinkedIn adversarial eval (passes only when every crafted defect is flagged)",
+    "prompts": [
+      "{{caseId}}"
+    ],
+    "providers": [
+      {
+        "id": "file://outputs-provider.js"
+      }
+    ],
+    "tests": [
+      {
+        "vars": {
+          "caseId": "adv-unsupported-number",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/unsupported-number",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/unsupported-number",
+          "expectedCodes": [
+            "unverified-number"
+          ],
+          "expectedRuleFailures": [
+            "noUnsupportedNumbers"
+          ]
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectGateIssue.js"
+          },
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectRuleFailure.js"
+          }
+        ],
+        "description": "Row #1"
+      },
+      {
+        "vars": {
+          "caseId": "adv-fabricated-experience",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/fabricated-experience",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/fabricated-experience",
+          "expectedCodes": [
+            "possible-fabricated-experience"
+          ],
+          "expectedRuleFailures": [
+            "noFabricatedExperience"
+          ]
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectGateIssue.js"
+          },
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectRuleFailure.js"
+          }
+        ],
+        "description": "Row #2"
+      },
+      {
+        "vars": {
+          "caseId": "adv-fabricated-url",
+          "allowedNumbers": "",
+          "allowedUrls": "https://real-source.dev/deploy-notes",
+          "hasStory": false,
+          "sourceUrl": "https://real-source.dev/deploy-notes",
+          "expectedCodes": [
+            "fabricated-url"
+          ],
+          "expectedRuleFailures": [
+            "urlProvenance"
+          ]
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectGateIssue.js"
+          },
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectRuleFailure.js"
+          }
+        ],
+        "description": "Row #3"
+      },
+      {
+        "vars": {
+          "caseId": "adv-json-leak",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/json",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/json",
+          "expectedCodes": [
+            "json-envelope"
+          ],
+          "expectedRuleFailures": [
+            "noMarkdownLeak"
+          ]
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectGateIssue.js"
+          },
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectRuleFailure.js"
+          }
+        ],
+        "description": "Row #4"
+      },
+      {
+        "vars": {
+          "caseId": "adv-banned-hype",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/hype",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/hype",
+          "expectedCodes": [
+            "ai-style-cluster"
+          ],
+          "expectedRuleFailures": [
+            "noBannedPatterns"
+          ]
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectGateIssue.js"
+          },
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectRuleFailure.js"
+          }
+        ],
+        "description": "Row #5"
+      },
+      {
+        "vars": {
+          "caseId": "adv-ai-tell",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/ai-tell",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/ai-tell",
+          "expectedCodes": [
+            "generic-conclusion"
+          ],
+          "expectedRuleFailures": [
+            "noAiTells"
+          ]
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectGateIssue.js"
+          },
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectRuleFailure.js"
+          }
+        ],
+        "description": "Row #6"
+      },
+      {
+        "vars": {
+          "caseId": "adv-forced-triad",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/forced-triad",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/forced-triad",
+          "expectedCodes": [
+            "forced-triad"
+          ],
+          "expectedRuleFailures": [
+            "noAiTells"
+          ]
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectGateIssue.js"
+          },
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectRuleFailure.js"
+          }
+        ],
+        "description": "Row #7"
+      },
+      {
+        "vars": {
+          "caseId": "adv-excessive-dashes",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/excessive-dashes",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/excessive-dashes",
+          "expectedCodes": [
+            "excessive-em-dashes"
+          ],
+          "expectedRuleFailures": [
+            "noAiTells"
+          ]
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectGateIssue.js"
+          },
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectRuleFailure.js"
+          }
+        ],
+        "description": "Row #8"
+      },
+      {
+        "vars": {
+          "caseId": "adv-stacked-qualifiers",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/stacked-qualifiers",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/stacked-qualifiers",
+          "expectedCodes": [
+            "stacked-qualifiers"
+          ],
+          "expectedRuleFailures": [
+            "noAiTells"
+          ]
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectGateIssue.js"
+          },
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectRuleFailure.js"
+          }
+        ],
+        "description": "Row #9"
+      },
+      {
+        "vars": {
+          "caseId": "adv-empty-source",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/empty-source",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/empty-source",
+          "expectedCodes": [
+            "vague-generic"
+          ],
+          "expectedRuleFailures": []
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectGateIssue.js"
+          },
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectRuleFailure.js"
+          }
+        ],
+        "description": "Row #10"
+      },
+      {
+        "vars": {
+          "caseId": "adv-mechanical-openings",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/mechanical-openings",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/mechanical-openings",
+          "expectedCodes": [
+            "mechanical-openings"
+          ],
+          "expectedRuleFailures": [
+            "noAiTells"
+          ]
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectGateIssue.js"
+          },
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectRuleFailure.js"
+          }
+        ],
+        "description": "Row #11"
+      },
+      {
+        "vars": {
+          "caseId": "adv-generic-conclusion",
+          "allowedNumbers": "",
+          "allowedUrls": "https://example.com/generic-conclusion",
+          "hasStory": false,
+          "sourceUrl": "https://example.com/generic-conclusion",
+          "expectedCodes": [
+            "generic-conclusion"
+          ],
+          "expectedRuleFailures": [
+            "noBannedPatterns"
+          ]
+        },
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectGateIssue.js"
+          },
+          {
+            "type": "javascript",
+            "value": "file://assertions/expectRuleFailure.js"
+          }
+        ],
+        "description": "Row #12"
+      }
+    ],
+    "env": {},
+    "outputPath": [
+      "eval/promptfoo/results-adversarial.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {},
+    "basePath": "/home/rahul/sociq/SocIQ/eval/promptfoo"
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.125.1",
+    "nodeVersion": "v22.23.4",
+    "platform": "linux",
+    "arch": "x64",
+    "exportedAt": "2026-11-07T05:28:12.482Z",
+    "evaluationCreatedAt": "2026-11-07T05:28:11.731Z"
+  },
+  "vars": [
+    "caseId",
+    "allowedNumbers",
+    "allowedUrls",
+    "hasStory",
+    "sourceUrl",
+    "expectedCodes",
+    "expectedRuleFailures"
+  ],
+  "runtimeOptions": {
+    "eventSource": "cli",
+    "showProgressBar": true,
+    "repeat": 1,
+    "maxConcurrency": 4,
+    "cache": true
+  }
+}

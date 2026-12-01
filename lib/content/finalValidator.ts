@@ -37,6 +37,14 @@ export interface FinalValidationIssue {
 
 export interface FinalValidationInput {
   text: string;
+  /**
+   * Platform this text is intended for. Shared factual/provenance checks are
+   * platform-independent; platform-specific length/format rules are applied by
+   * the caller using resolveContentTargets. An unknown or unsupported platform
+   * fails closed here so a validation result can never be minted for a platform
+   * SOCIQ does not recognise.
+   */
+  platform?: string;
   /** The user's own idea text — URLs and facts originating here are trusted. */
   idea?: string;
   /** Bounded evidence facts the writer was told to ground on. */
@@ -180,6 +188,30 @@ export function validateFinalPost(input: FinalValidationInput): FinalValidationR
   const push = (issue: FinalValidationIssue): void => {
     issues.push(issue);
   };
+
+  // Fail closed on an unknown/unsupported platform: a validation result must
+  // never be minted for a platform SOCIQ does not recognise. Known-but-disabled
+  // platforms still receive the shared factual/provenance checks so the contract
+  // is ready when they are explicitly re-enabled.
+  const ALLOWED_PLATFORMS = new Set([
+    "linkedin",
+    "x",
+    "instagram",
+    "facebook",
+    "threads",
+    "generic",
+  ]);
+  const platform = (input.platform || "linkedin").toLowerCase().trim();
+  if (!ALLOWED_PLATFORMS.has(platform)) {
+    push({
+      code: "unsupported-platform",
+      severity: "high",
+      blocking: true,
+      repaired: false,
+      message: `Final validation is not available for platform '${input.platform}'. Failing closed.`,
+    });
+    return { text, accepted: false, repaired: false, blocked: true, issues };
+  }
 
   if (!text) {
     push({

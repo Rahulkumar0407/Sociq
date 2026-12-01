@@ -1,5 +1,7 @@
 "use client";
 
+import { COMING_SOON_COPY } from "@/lib/platformAvailability";
+
 export type BeamPlatform = "LinkedIn" | "X" | "Instagram";
 
 const NODES: {
@@ -8,6 +10,7 @@ const NODES: {
   manner: string;
   budget: string;
   badge: string;
+  comingSoon?: "x" | "instagram";
 }[] = [
   {
     key: "LinkedIn",
@@ -21,7 +24,8 @@ const NODES: {
     key: "X",
     name: "X",
     manner: "direct",
-    budget: "280",
+    budget: "Coming Soon",
+    comingSoon: "x",
     badge:
       "text-[#2B0F20] dark:text-[#FFF6DE] bg-black/[0.04] dark:bg-white/[0.06] border-[var(--dash-divider)]",
   },
@@ -29,17 +33,18 @@ const NODES: {
     key: "Instagram",
     name: "Instagram",
     manner: "visual",
-    budget: "2200",
+    budget: "Coming Soon",
+    comingSoon: "instagram",
     badge:
       "text-pink-600 dark:text-pink-400 bg-pink-500/10 border-pink-500/20",
   },
 ];
 
 /**
- * PlatformBeams — "One idea. Every platform." as an open index: the held
- * argument on the left, three channel rows on hairlines to the right.
- * The active tab's row burns at full opacity; the others dim. Decorative —
- * the tab panel below carries the content.
+ * PlatformBeams — one idea, one active channel, as an open index: the held
+ * argument on the left, channel rows on hairlines to the right. LinkedIn is
+ * active; X and Instagram rows are marked Coming Soon. Decorative — the tab
+ * panel below carries the content.
  */
 export default function PlatformBeams({ active }: { active: BeamPlatform }) {
   return (
@@ -77,6 +82,11 @@ export default function PlatformBeams({ active }: { active: BeamPlatform }) {
                   <span className="hidden text-[12px] text-[#6E3855] sm:inline dark:text-[#F4DDBB]">
                     {node.manner}
                   </span>
+                  {node.comingSoon ? (
+                    <span className="hidden font-mono-tech text-[9px] normal-case tracking-normal text-[#6E3855] sm:inline dark:text-[#F4DDBB]">
+                      {COMING_SOON_COPY[node.comingSoon].description}
+                    </span>
+                  ) : null}
                 </span>
                 <span
                   className={`rounded-md border px-2 py-0.5 font-mono-tech text-[10px] font-bold ${node.badge}`}

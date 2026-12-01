@@ -59,6 +59,7 @@ export async function saveDiscoveredTopic(
   workspaceId: string,
   item: DiscoveredItem,
   status: TopicStatus = "DISCOVERED",
+  trendEvidence?: ITopic["trendEvidence"],
 ): Promise<ITopic> {
   const store = await ensureStore();
   const topic: ITopic = {
@@ -69,8 +70,9 @@ export async function saveDiscoveredTopic(
     titleHash: generateTitleHash(item.title),
     source: item.source,
     snippet: item.snippet,
-    discoveredAt: new Date(),
+    discoveredAt: item.retrievedAt ?? new Date(),
     status,
+    trendEvidence,
   };
   return store.saveTopic(workspaceId, topic);
 }

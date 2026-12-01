@@ -1,18 +1,30 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { X, Copy, Check, ExternalLink, Sparkles } from "lucide-react";
+import { X, Copy, Check, ExternalLink, Send, Loader2 } from "lucide-react";
 import type { FeedPost } from "@/app/types";
-import { formatRelativeTime } from "@/lib/dashboard/service";
 import { useModalA11y } from "@/app/hooks/useModalA11y";
+import { CreatorMark, resolvePostState } from "./dash/primitives";
 
 interface ContentInspectorProps {
   post: FeedPost | null;
   onClose: () => void;
 }
 
+/**
+ * The post reader.
+ *
+ * A slide-over that holds one piece of writing at reading size: the title
+ * is the largest thing in it, the body sits on a comfortable measure at
+ * 15px/1.65, and everything that is *about* the post — who wrote it, where
+ * it came from, why it was chosen — is set apart as secondary matter so it
+ * never competes with the writing itself.
+ */
 export default function ContentInspector({ post, onClose }: ContentInspectorProps) {
   const [copied, setCopied] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [publishSuccess, setPublishSuccess] = useState<string | null>(null);
+  const [publishError, setPublishError] = useState<string | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
 
   useModalA11y(Boolean(post), onClose, modalRef);
@@ -25,167 +37,281 @@ export default function ContentInspector({ post, onClose }: ContentInspectorProp
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback
+      // Clipboard can be unavailable in insecure contexts.
     }
   };
 
+  const handlePublishNow = async () => {
+    if (!post._id || isPublishing) return;
+    try {
+      setIsPublishing(true);
+      setPublishError(null);
+      const res = await fetch(`/api/publications/${post._id}/publish-now`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to publish.");
+      }
+      setPublishSuccess(data.externalUrl || "Published successfully!");
+    } catch (err) {
+      setPublishError((err as Error).message);
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const state = resolvePostState(post);
+  const body = post.content || post.summary || "";
+  const topic = post.topic;
+  const hasTopic = Boolean(topic && (topic.title || topic.source));
+
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/40 dark:bg-black/70 backdrop-blur-xs transition-opacity duration-300"
+      className="fixed inset-0 z-50 flex justify-end bg-[var(--dash-berry-deep)]/45 backdrop-blur-[2px]"
       onClick={onClose}
       aria-modal="true"
       role="dialog"
+      aria-label={`Post: ${post.title}`}
     >
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="w-full max-w-xl bg-[var(--background)] h-full overflow-y-auto border-l border-[var(--dash-divider)] shadow-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 motion-safe:animate-[fadeInUp_0.25s_ease-out] outline-none"
-        onClick={(e) => e.stopPropagation()}
+        className="relative flex h-full w-full max-w-[640px] flex-col overflow-hidden border-l border-[var(--dash-divider)] bg-[var(--dash-surface-solid)] shadow-[var(--dash-shadow-pop)] outline-none motion-safe:animate-[fadeInUp_0.2s_ease-out]"
+        onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex flex-col gap-6">
-          {/* Header */}
-          <div className="flex items-start justify-between gap-4 pb-4 border-b border-[var(--dash-divider)]">
-            <div className="flex flex-col gap-1">
-              <span className="text-[10px] font-[var(--font-geist-mono),monospace] font-bold text-[var(--accent)] uppercase tracking-[0.15em]">
-                CONTENT INSPECTOR
-              </span>
-              <span className="text-[12px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-tertiary)]">
-                {post.publishedAt
-                  ? `Published ${formatRelativeTime(post.publishedAt)}`
-                  : "Draft item"}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-lg text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
-              aria-label="Close inspector"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Title */}
-          <h2 className="text-[18px] sm:text-[20px] font-semibold text-[var(--dash-text-primary)] tracking-[-0.02em] leading-snug">
-            {post.title}
-          </h2>
-
-          {/* Metadata badges */}
-          <div className="flex flex-wrap items-center gap-2">
-            {post.editorialScore && (
-              <span className="text-[11px] font-[var(--font-geist-mono),monospace] px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-500/20">
-                Quality: {post.editorialScore}/100
-              </span>
-            )}
-            <span className="text-[11px] font-[var(--font-geist-mono),monospace] px-2.5 py-1 rounded-md bg-black/[0.03] dark:bg-white/[0.05] text-[var(--dash-text-secondary)] border border-[var(--dash-divider)] font-medium">
-              Platforms: LinkedIn · X
+        {/* ── Header ─────────────────────────────────────────────── */}
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--dash-divider)] px-6 py-4 sm:px-8">
+          <div className="flex min-w-0 flex-col gap-2.5">
+            <p className="dash-eyebrow">Post</p>
+            <span className="dash-chip dash-chip-plain w-fit">
+              <span
+                className="dash-status-dot"
+                style={{ background: state.dot }}
+                aria-hidden="true"
+              />
+              {state.label}
+              {state.date ? ` · ${state.date}` : ""}
             </span>
-            {post.persona && (
-              <span className="text-[11px] font-[var(--font-geist-mono),monospace] px-2.5 py-1 rounded-md bg-black/[0.03] dark:bg-white/[0.05] text-[var(--dash-text-secondary)] border border-[var(--dash-divider)] font-medium">
-                Persona: {post.persona}
-              </span>
-            )}
           </div>
 
-          {/* Content Body */}
-          <div className="flex flex-col gap-2">
-            <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold text-[var(--dash-text-tertiary)] uppercase tracking-wider">
-              GENERATED COPY
-            </span>
-            <div className="p-4 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-[var(--dash-divider)] text-[13px] text-[var(--dash-text-primary)] leading-relaxed whitespace-pre-wrap">
-              {post.content || post.summary}
-            </div>
-          </div>
-
-          {/* Editorial Rationale (Why Selected & Why Now) */}
-          {(post.whySelected || post.whyNow) && (
-            <div className="flex flex-col gap-3 p-4 rounded-xl bg-[var(--accent)]/[0.03] border border-[var(--accent)]/15">
-              <div className="flex items-center gap-1.5 text-[11px] font-[var(--font-geist-mono),monospace] font-bold text-[var(--accent)]">
-                <Sparkles className="w-3 h-3" />
-                <span>EDITORIAL RATIONALE</span>
-              </div>
-              {post.whySelected && (
-                <div>
-                  <span className="text-[11px] font-semibold text-[var(--dash-text-primary)]">Why Selected: </span>
-                  <span className="text-[12px] text-[var(--dash-text-secondary)]">{post.whySelected}</span>
-                </div>
-              )}
-              {post.whyNow && (
-                <div>
-                  <span className="text-[11px] font-semibold text-[var(--dash-text-primary)]">Timing Relevance: </span>
-                  <span className="text-[12px] text-[var(--dash-text-secondary)]">{post.whyNow}</span>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Key Takeaways */}
-          {post.keyTakeaways && post.keyTakeaways.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold text-[var(--dash-text-tertiary)] uppercase tracking-wider">
-                KEY TAKEAWAYS
-              </span>
-              <ul className="flex flex-col gap-1.5 pl-4 list-disc text-[12px] text-[var(--dash-text-secondary)]">
-                {post.keyTakeaways.map((takeaway, idx) => (
-                  <li key={idx} className="leading-normal">
-                    {takeaway}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Sources */}
-          {post.sources && post.sources.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold text-[var(--dash-text-tertiary)] uppercase tracking-wider">
-                ORIGINAL SIGNALS
-              </span>
-              <div className="flex flex-col gap-1">
-                {post.sources.map((src, idx) => (
-                  <a
-                    key={idx}
-                    href={src}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-[var(--font-geist-mono),monospace] text-[var(--accent)] hover:underline truncate max-w-full"
-                  >
-                    <span>{src}</span>
-                    <ExternalLink className="w-3 h-3 shrink-0" />
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Footer Actions */}
-        <div className="pt-4 border-t border-[var(--dash-divider)] flex items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[12px] font-semibold hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
-          >
-            {copied ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Copied to clipboard</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5" />
-                <span>Copy post content</span>
-              </>
-            )}
-          </button>
           <button
             type="button"
             onClick={onClose}
-            className="text-[12px] font-medium text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50 rounded-sm"
+            className="dash-icon-btn -mr-2 -mt-1"
+            aria-label="Close post preview"
           >
-            Close
+            <X className="h-4 w-4" />
           </button>
+        </header>
+
+        {/* ── Reading column ─────────────────────────────────────── */}
+        <div className="dash-scroll min-h-0 flex-1 overflow-y-auto">
+          <article className="mx-auto w-full max-w-[66ch] px-6 pb-12 pt-8 sm:px-8 sm:pt-10">
+            <h2 className="dash-display text-[clamp(1.6rem,3vw,2.1rem)] text-[var(--dash-text-primary)]">
+              {post.title}
+            </h2>
+
+            {/* Creator, provenance and score */}
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-y border-[var(--dash-divider)] py-3.5">
+              {post.persona && (
+                <span className="inline-flex items-center gap-2.5">
+                  <CreatorMark name={post.persona} />
+                  <span className="text-[13px] font-medium text-[var(--dash-text-primary)]">
+                    {post.persona}
+                  </span>
+                </span>
+              )}
+
+              {hasTopic && topic && (
+                <span className="inline-flex min-w-0 items-center gap-2">
+                  {topic.source && (
+                    <span className="dash-chip dash-chip-plain shrink-0">
+                      {topic.source}
+                    </span>
+                  )}
+                  {topic.url ? (
+                    <a
+                      href={topic.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="dash-link inline-flex min-w-0 items-center gap-1 text-[12.5px]"
+                    >
+                      <span className="truncate">{topic.title}</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" />
+                    </a>
+                  ) : (
+                    <span className="truncate text-[12.5px] text-[var(--dash-text-secondary)]">
+                      {topic.title}
+                    </span>
+                  )}
+                </span>
+              )}
+
+              {typeof post.editorialScore === "number" && (
+                <span className="inline-flex items-baseline gap-1.5">
+                  <span className="dash-eyebrow">Score</span>
+                  <span className="dash-figure text-[15px] font-semibold text-[var(--dash-text-primary)]">
+                    {post.editorialScore.toFixed(1)}
+                  </span>
+                </span>
+              )}
+            </div>
+
+            {/* The post itself */}
+            <div className="mt-8 whitespace-pre-wrap break-words text-[15px] leading-[1.65] text-[var(--dash-text-primary)]">
+              {body}
+            </div>
+
+            {/* Key takeaways */}
+            {post.keyTakeaways?.length > 0 && (
+              <section
+                className="mt-11 border-t border-[var(--dash-divider)] pt-7"
+                aria-label="Key takeaways"
+              >
+                <p className="dash-eyebrow">Key takeaways</p>
+                <ul className="mt-4 flex flex-col gap-3">
+                  {post.keyTakeaways.map((takeaway, index) => (
+                    <li key={index} className="flex gap-3.5">
+                      <span className="dash-figure pt-[3px] text-[10px] font-semibold text-[var(--dash-text-tertiary)]">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className="text-[13.5px] leading-[1.6] text-[var(--dash-text-secondary)]">
+                        {takeaway}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* Rationale */}
+            {(post.whySelected || post.whyNow) && (
+              <section
+                className="mt-11 border-t border-[var(--dash-divider)] pt-7"
+                aria-label="Why this, why now"
+              >
+                <p className="dash-eyebrow">Why this, why now</p>
+                <div className="mt-4 flex flex-col gap-5">
+                  {post.whySelected && (
+                    <div>
+                      <p className="text-[12.5px] font-semibold text-[var(--dash-text-primary)]">
+                        Why this
+                      </p>
+                      <p className="mt-1.5 text-[13.5px] leading-[1.6] text-[var(--dash-text-secondary)]">
+                        {post.whySelected}
+                      </p>
+                    </div>
+                  )}
+                  {post.whyNow && (
+                    <div>
+                      <p className="text-[12.5px] font-semibold text-[var(--dash-text-primary)]">
+                        Why now
+                      </p>
+                      <p className="mt-1.5 text-[13.5px] leading-[1.6] text-[var(--dash-text-secondary)]">
+                        {post.whyNow}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/* Sources */}
+            {post.sources?.length > 0 && (
+              <section
+                className="mt-11 border-t border-[var(--dash-divider)] pt-7"
+                aria-label="Sources"
+              >
+                <p className="dash-eyebrow">Sources</p>
+                <div className="mt-4 flex flex-col gap-2.5">
+                  {post.sources.map((source, index) => (
+                    <a
+                      key={index}
+                      href={source}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="dash-link inline-flex max-w-full items-center gap-1.5 text-[12.5px]"
+                    >
+                      <span className="truncate">{source}</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" />
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+          </article>
         </div>
+
+        {/* ── Footer ─────────────────────────────────────────────── */}
+        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-t border-[var(--dash-divider)] bg-[var(--dash-surface-solid)] px-6 py-4 sm:px-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isPublishing || Boolean(publishSuccess)}
+              onClick={handlePublishNow}
+              className="dash-btn dash-btn-primary h-10"
+              title="Publish immediately to LinkedIn"
+            >
+              {isPublishing ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Publishing…</span>
+                </>
+              ) : publishSuccess ? (
+                <>
+                  <Check className="h-3.5 w-3.5" />
+                  <span>Published to LinkedIn</span>
+                </>
+              ) : (
+                <>
+                  <Send className="h-3.5 w-3.5" />
+                  <span>Publish to LinkedIn now</span>
+                </>
+              )}
+            </button>
+
+            <button type="button" onClick={handleCopy} className="dash-btn dash-btn-secondary h-10">
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Copy post</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {publishSuccess && (
+              <a
+                href={publishSuccess}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="dash-link inline-flex items-center gap-1 text-[12.5px] font-medium"
+              >
+                <span>View on LinkedIn</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+            {publishError && (
+              <span className="text-[12px] text-[var(--dash-danger)]">
+                {publishError}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="dash-btn dash-btn-quiet"
+            >
+              Close
+            </button>
+          </div>
+        </footer>
       </div>
     </div>
   );

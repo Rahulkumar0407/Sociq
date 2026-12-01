@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, X, Check } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Check, ChevronDown } from "lucide-react";
 import { STORY_CATEGORIES } from "@/lib/types";
 import type { IPersonaStory, StoryCategory } from "@/lib/types";
 
@@ -99,7 +99,11 @@ export default function StoryBankSection() {
 
   const handleDelete = async (id?: string) => {
     if (!id) return;
-    if (!window.confirm("Delete this story? Generated drafts keep their text, but SOCIQ will stop referencing it.")) {
+    if (
+      !window.confirm(
+        "Delete this story? Generated drafts keep their text, but SOCIQ will stop referencing it.",
+      )
+    ) {
       return;
     }
     try {
@@ -116,154 +120,250 @@ export default function StoryBankSection() {
     }
   };
 
+  const canSave = Boolean(form.title.trim() && form.detail.trim());
+
   return (
-    <section className="flex flex-col gap-4 pt-6 border-t border-[var(--dash-divider)]" aria-label="Story Bank">
-      <div className="flex items-center justify-between">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-[14px] font-semibold text-[var(--dash-text-primary)]">
-            Story Bank
-          </h3>
-          <p className="text-[12px] text-[var(--dash-text-secondary)]">
-            Real moments from your work. SOCIQ references these when writing — never invents them.
+    <section aria-labelledby="settings-stories-heading" className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3 border-b border-[var(--dash-divider)] pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+        <div className="min-w-0">
+          <p className="dash-eyebrow">Source material</p>
+          <h2
+            id="settings-stories-heading"
+            className="dash-display mt-2 text-[1.45rem] text-[var(--dash-text-primary)] sm:text-[1.6rem]"
+          >
+            Story bank
+          </h2>
+          <p className="mt-2 max-w-[64ch] text-[12.5px] leading-relaxed text-[var(--dash-text-secondary)]">
+            Real moments from your work. SOCIQ references these when writing and never invents them.
           </p>
         </div>
         {savedTick && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-[var(--font-geist-mono),monospace] text-emerald-600 dark:text-emerald-400 font-semibold">
-            <Check className="w-3.5 h-3.5" />
+          <span
+            role="status"
+            aria-live="polite"
+            className="inline-flex shrink-0 items-center gap-1.5 pb-1 text-[11px] font-[var(--font-geist-mono),monospace] font-semibold text-[var(--dash-success)]"
+          >
+            <Check className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Saved</span>
           </span>
         )}
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-[12px] flex items-center justify-between">
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-4 rounded-[var(--dash-radius-md)] border border-[var(--dash-danger)]/30 bg-[var(--dash-danger)]/[0.08] px-4 py-3 text-[12.5px] text-[var(--dash-danger)]"
+        >
           <span>{error}</span>
-          <button type="button" onClick={() => setError(null)} className="hover:opacity-80" aria-label="Dismiss error">
-            <X className="w-4 h-4" />
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            aria-label="Dismiss error"
+            className="dash-focus shrink-0 rounded-sm transition-opacity hover:opacity-70"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
       {/* Add / edit form */}
-      <form onSubmit={handleSave} className="flex flex-col gap-2.5 p-4 rounded-2xl border border-[var(--dash-divider)] bg-black/[0.015] dark:bg-white/[0.02]">
-        <div className="flex flex-col sm:flex-row gap-2.5">
-          <select
-            value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value as StoryCategory })}
-            aria-label="Story category"
-            className="sm:w-44 px-3 py-2 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-[var(--dash-divider)] text-[12px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-secondary)] focus:outline-hidden focus:border-[var(--accent)] cursor-pointer"
-          >
-            {STORY_CATEGORIES.map((c) => (
-              <option key={c} value={c}>{c.replace(/_/g, " ")}</option>
-            ))}
-          </select>
-          <input
-            type="text"
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-            placeholder="Short title — e.g. Cut onboarding from 3 weeks to 4 days"
-            aria-label="Story title"
-            className="flex-1 px-3 py-2 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-[var(--dash-divider)] text-[13px] text-[var(--dash-text-primary)] placeholder:text-[var(--dash-text-tertiary)] focus:outline-hidden focus:border-[var(--accent)]"
+      <form onSubmit={handleSave} className="dash-panel flex flex-col gap-4 p-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[170px_minmax(0,1fr)]">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="story-category" className="dash-label">
+              Category
+            </label>
+            <div className="relative">
+              <select
+                id="story-category"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value as StoryCategory })}
+                disabled={isSaving}
+                className="dash-field cursor-pointer appearance-none pr-9 disabled:cursor-not-allowed disabled:bg-[var(--dash-surface-muted)] disabled:text-[var(--dash-text-tertiary)] disabled:opacity-70"
+              >
+                {STORY_CATEGORIES.map((c) => (
+                  <option
+                    key={c}
+                    value={c}
+                    className="bg-[var(--dash-surface-solid)] text-[var(--dash-text-primary)]"
+                  >
+                    {c.replace(/_/g, " ")}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--dash-text-tertiary)]"
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="story-title" className="dash-label">
+              Title
+            </label>
+            <input
+              id="story-title"
+              type="text"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder="e.g. Cut onboarding from 3 weeks to 4 days"
+              disabled={isSaving}
+              className="dash-field disabled:cursor-not-allowed disabled:bg-[var(--dash-surface-muted)] disabled:text-[var(--dash-text-tertiary)] disabled:opacity-70"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="story-detail" className="dash-label">
+            What happened
+          </label>
+          <textarea
+            id="story-detail"
+            rows={3}
+            value={form.detail}
+            onChange={(e) => setForm({ ...form, detail: e.target.value })}
+            placeholder="What actually happened, in your own words"
+            disabled={isSaving}
+            className="dash-field resize-y leading-relaxed disabled:cursor-not-allowed disabled:bg-[var(--dash-surface-muted)] disabled:text-[var(--dash-text-tertiary)] disabled:opacity-70"
           />
         </div>
-        <textarea
-          rows={2}
-          value={form.detail}
-          onChange={(e) => setForm({ ...form, detail: e.target.value })}
-          placeholder="What actually happened, in your own words…"
-          aria-label="Story detail"
-          className="w-full px-3 py-2 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-[var(--dash-divider)] text-[13px] text-[var(--dash-text-primary)] placeholder:text-[var(--dash-text-tertiary)] focus:outline-hidden focus:border-[var(--accent)] resize-none leading-relaxed"
-        />
-        <div className="flex flex-col sm:flex-row gap-2.5">
-          <input
-            type="text"
-            value={form.metrics}
-            onChange={(e) => setForm({ ...form, metrics: e.target.value })}
-            placeholder="Exact numbers (optional) — e.g. 3 weeks → 4 days, 40%"
-            aria-label="Story metrics"
-            className="flex-1 px-3 py-2 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-[var(--dash-divider)] text-[13px] text-[var(--dash-text-primary)] placeholder:text-[var(--dash-text-tertiary)] focus:outline-hidden focus:border-[var(--accent)]"
-          />
-          <input
-            type="text"
-            value={form.tags}
-            onChange={(e) => setForm({ ...form, tags: e.target.value })}
-            placeholder="Tags, comma separated (optional)"
-            aria-label="Story tags"
-            className="flex-1 px-3 py-2 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-[var(--dash-divider)] text-[13px] text-[var(--dash-text-primary)] placeholder:text-[var(--dash-text-tertiary)] focus:outline-hidden focus:border-[var(--accent)]"
-          />
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="story-metrics" className="dash-label">
+              Metrics
+            </label>
+            <input
+              id="story-metrics"
+              type="text"
+              value={form.metrics}
+              onChange={(e) => setForm({ ...form, metrics: e.target.value })}
+              placeholder="Optional — e.g. 3 weeks → 4 days, 40%"
+              disabled={isSaving}
+              className="dash-field disabled:cursor-not-allowed disabled:bg-[var(--dash-surface-muted)] disabled:text-[var(--dash-text-tertiary)] disabled:opacity-70"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="story-tags" className="dash-label">
+              Tags
+            </label>
+            <input
+              id="story-tags"
+              type="text"
+              value={form.tags}
+              onChange={(e) => setForm({ ...form, tags: e.target.value })}
+              placeholder="Optional — comma separated"
+              disabled={isSaving}
+              className="dash-field disabled:cursor-not-allowed disabled:bg-[var(--dash-surface-muted)] disabled:text-[var(--dash-text-tertiary)] disabled:opacity-70"
+            />
+          </div>
         </div>
-        <div className="flex items-center gap-2 pt-1">
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--dash-divider)] pt-4">
           <button
             type="submit"
-            disabled={isSaving || !form.title.trim() || !form.detail.trim()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] hover:bg-[var(--accent)] hover:text-white text-[12px] font-semibold font-[var(--font-geist-mono),monospace] transition-all disabled:opacity-40"
+            disabled={isSaving || !canSave}
+            className="dash-btn dash-btn-secondary h-10 px-4 text-[12px]"
           >
-            {editingId ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-            <span>{isSaving ? "Saving…" : editingId ? "Save changes" : "Add story"}</span>
+            {isSaving ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 animate-spin rounded-full border border-current border-t-transparent" />
+                Saving…
+              </span>
+            ) : editingId ? (
+              <>
+                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Save changes</span>
+              </>
+            ) : (
+              <>
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Add story</span>
+              </>
+            )}
           </button>
           {editingId && (
             <button
               type="button"
               onClick={cancelEdit}
-              className="px-3.5 py-2 rounded-xl text-[12px] font-medium text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)]"
+              className="dash-btn dash-btn-quiet h-10 px-2 text-[12px]"
             >
               Cancel
             </button>
           )}
+          <span className="ml-auto text-[11px] text-[var(--dash-text-tertiary)]">
+            {editingId ? "Editing a saved story" : "A story is a fact you supply"}
+          </span>
         </div>
       </form>
 
       {/* List */}
       <div className="flex flex-col gap-2">
         {isLoading ? (
-          <p className="text-[12px] text-[var(--dash-text-tertiary)] italic">Loading stories…</p>
+          <div className="flex flex-col gap-2" role="status" aria-label="Loading stories">
+            <span className="sr-only">Loading stories…</span>
+            {[0, 1].map((i) => (
+              <div
+                key={i}
+                className="flex flex-col gap-2.5 rounded-[var(--dash-radius-lg)] border border-[var(--dash-divider)] bg-[var(--dash-card)] p-4"
+              >
+                <div className="dash-skeleton-line w-40" />
+                <div className="dash-skeleton-line h-3 w-[min(420px,80%)]" />
+              </div>
+            ))}
+          </div>
         ) : stories.length > 0 ? (
-          stories.map((s) => (
-            <div
-              key={s._id}
-              className="flex items-start justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-[var(--dash-divider)] bg-black/[0.015] dark:bg-white/[0.02]"
-            >
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-[var(--font-geist-mono),monospace] font-bold text-[var(--accent)] uppercase tracking-wider">
-                    {s.category.replace(/_/g, " ")}
-                  </span>
-                  <span className="text-[13px] font-semibold text-[var(--dash-text-primary)] truncate">
-                    {s.title}
-                  </span>
-                </div>
-                <p className="text-[12px] text-[var(--dash-text-secondary)] leading-relaxed line-clamp-2">
-                  {s.detail}
-                </p>
-                {(s.metrics || (s.tags && s.tags.length > 0)) && (
-                  <p className="text-[11px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-tertiary)] truncate">
-                    {[s.metrics, (s.tags || []).join(", ")].filter(Boolean).join(" · ")}
+          <ul className="flex flex-col gap-2">
+            {stories.map((s) => (
+              <li
+                key={s._id}
+                className="flex items-start justify-between gap-4 rounded-[var(--dash-radius-lg)] border border-[var(--dash-divider)] bg-[var(--dash-card)] p-4"
+              >
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="dash-chip dash-chip-plain">
+                      {s.category.replace(/_/g, " ")}
+                    </span>
+                    <span className="truncate text-[13.5px] font-semibold text-[var(--dash-text-primary)]">
+                      {s.title}
+                    </span>
+                  </div>
+                  <p className="text-[12.5px] leading-relaxed text-[var(--dash-text-secondary)]">
+                    {s.detail}
                   </p>
-                )}
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => startEdit(s)}
-                  className="p-1.5 text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-primary)] transition-colors"
-                  aria-label={`Edit story: ${s.title}`}
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(s._id)}
-                  className="p-1.5 text-[var(--dash-text-tertiary)] hover:text-rose-500 transition-colors"
-                  aria-label={`Delete story: ${s.title}`}
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          ))
+                  {(s.metrics || (s.tags && s.tags.length > 0)) && (
+                    <p className="truncate font-[var(--font-geist-mono),monospace] text-[10.5px] text-[var(--dash-text-tertiary)]">
+                      {[s.metrics, (s.tags || []).join(", ")].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => startEdit(s)}
+                    aria-label={`Edit story: ${s.title}`}
+                    className="dash-icon-btn h-8 w-8"
+                  >
+                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(s._id)}
+                    aria-label={`Delete story: ${s.title}`}
+                    className="dash-icon-btn h-8 w-8 hover:text-[var(--dash-danger)]"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
         ) : (
-          <p className="text-[12px] text-[var(--dash-text-tertiary)] italic">
-            No stories yet. Add one real moment — SOCIQ will reference it when it fits, and leave it out when it doesn&apos;t.
+          <p className="text-[12.5px] leading-relaxed text-[var(--dash-text-tertiary)]">
+            No stories yet. Add one real moment — SOCIQ will reference it when it fits, and leave it
+            out when it does not.
           </p>
         )}
       </div>

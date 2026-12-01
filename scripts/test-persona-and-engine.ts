@@ -7,7 +7,7 @@ import {
   buildEditorialJudgePrompt,
   buildWriterPrompt,
 } from "@/lib/llm/prompts";
-import { generatePost } from "@/lib/agent/writer";
+import { generatePostDeterministic } from "@/lib/agent/writer";
 import { evaluateTopic } from "@/lib/agent/judge";
 import type { IPersona, ITopic } from "@/lib/types";
 
@@ -169,12 +169,13 @@ async function main() {
   console.log(`   Evaluation score: ${evalResult.score.totalScore}/100, Decision: ${evalResult.decision}`);
 
   // Writer
-  const postDraft = await generatePost(
+  const postDraft = generatePostDeterministic(
     candidateTopic,
     {
       fullText: "FlashAttention-3 achieves 75% utilization on H100 with asynchronous warp specialization.",
       keyTakeaways: ["FP8 tensor core support", "Asynchronous softmax and GEMM overlap"],
       codeSnippets: [],
+      origin: "deterministic",
     },
     personaTech,
   );

@@ -219,9 +219,18 @@ async function run() {
   assert.strictEqual(mediaRes.success, false);
   assert.match(mediaRes.errorCode || "", /MEDIA_NOT_YET_SUPPORTED/);
 
-  // 13. Hashtag gate: 0–3 preferred, 4+ flagged
-  const manyTags = runQualityGate({ text: "Sharp observation.\n\nDetail.\n\n#a #b #c #d #e", platform: "linkedin" });
-  assert.ok(manyTags.issues.some((i) => i.code === "excessive-hashtags"), "4+ hashtags must be flagged");
+  // 13. Hashtag gate: 3–5 preferred and ALLOWED, 6+ flagged.
+  // The gate permits up to 5 (the product rule is "usually 3–5 highly relevant
+  // hashtags"), so asserting that 4 is excessive contradicted the requirement
+  // and the gate's own message.
+  const fiveTags = "Sharp observation.\n\nDetail.\n\n#a #b #c #d #e";
+  const fiveTagsResult = runQualityGate({ text: fiveTags, platform: "linkedin" });
+  assert.ok(
+    !fiveTagsResult.issues.some((i) => i.code === "excessive-hashtags"),
+    "5 hashtags must be allowed",
+  );
+  const manyTags = runQualityGate({ text: "Sharp observation.\n\nDetail.\n\n#a #b #c #d #e #f", platform: "linkedin" });
+  assert.ok(manyTags.issues.some((i) => i.code === "excessive-hashtags"), "6+ hashtags must be flagged");
   const fewTags = runQualityGate({ text: "Sharp observation with specifics.\n\nSecond paragraph with evidence.\n\n#a #b", platform: "linkedin" });
   assert.ok(!fewTags.issues.some((i) => i.code === "excessive-hashtags"));
 

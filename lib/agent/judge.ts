@@ -1,6 +1,6 @@
 import type { EditorialScore, ITopic, IPersona } from "@/lib/types";
 import {
-  generateLLMResponse,
+  generateLLMResponseWithMeta,
   isLLMAvailable,
   LLMModelUnavailableError,
   LLMUnavailableError,
@@ -36,12 +36,24 @@ interface JudgeOutput {
   rationale: string;
 }
 
-// Deterministic fallback used when Gemini is unavailable, evaluating candidate
-// topics against workspace persona domains and interests.
-function heuristicJudge(
-  topic: ITopic,
+export type { JudgeOutput };
+
+/**
+ * Deterministic, dependency-free editorial score.
+ *
+ * Extracted from the former private `heuristicJudge` so that the shared daily
+ * trending cache ranks candidates with the SAME signal set the per-workspace
+ * judge already uses — the cache must not invent a second, drifting scale.
+ *
+ * `persona` is optional on purpose. The shared batch is persona-free by
+ * construction (it is keyed on interests only), so it calls this with
+ * `persona = null` and the workspace's interest labels; per-workspace
+ * alignment is still applied later by `evaluateTopic`.
+ */
+export function scoreTopicDeterministically(
+  topic: Pick<ITopic, "title" | "snippet" | "source">,
   persona?: IPersona | null,
-  interests?: string[] | null,
+  interests?: readonly string[] | null,
 ): JudgeOutput {
   const text = `${topic.title} ${topic.snippet ?? ""}`.toLowerCase();
   const hasVersion = /\bv?\d+\.\d+(\.\d+)?\b/.test(topic.title);
@@ -118,6 +130,10 @@ export async function evaluateTopic(
   score: EditorialScore;
   decision: "ACCEPT" | "REJECT";
   rationale: string;
+  /** Which path produced this judgement. Deterministic is never called AI. */
+  origin: "model" | "deterministic" | "safe_reject";
+  provider?: string;
+  model?: string;
 }> {
   const untrusted = wrapUntrusted(`${topic.title}\n${topic.snippet ?? ""}`);
   const prompt = buildEditorialJudgePrompt(
@@ -129,7 +145,7 @@ export async function evaluateTopic(
   const systemInstruction = buildPersonaSystemPrompt(persona);
 
   if (!isLLMAvailable()) {
-    const h = heuristicJudge(topic, persona, interests);
+    const h = scoreTopicDeterministically(topic, persona, interests);
     return {
       score: {
         technicalSignificance: h.technicalSignificance,
@@ -140,12 +156,19 @@ export async function evaluateTopic(
         totalScore: h.totalScore,
       },
       decision: h.decision,
-      rationale: h.rationale,
+      rationale: `Deterministic heuristic (no verified LLM provider configured; this is not an AI evaluation): ${h.rationale}`,
+      origin: "deterministic",
     };
   }
 
   try {
-    const raw = await generateLLMResponse(prompt, systemInstruction, true);
+    const result = await generateLLMResponseWithMeta(
+      prompt,
+      systemInstruction,
+      true,
+      "editorial-judge",
+    );
+    const raw = result.text;
     const parsed = extractJson<JudgeOutput>(raw);
     const clamp = (n: number) => Math.max(0, Math.min(20, Math.round(n)));
     const breakdown = {
@@ -164,13 +187,16 @@ export async function evaluateTopic(
       score: { ...breakdown, totalScore },
       decision,
       rationale: parsed.rationale ?? "No rationale provided.",
+      origin: "model",
+      provider: result.provider,
+      model: result.model,
     };
   } catch (err) {
     if (err instanceof LLMModelUnavailableError) {
       throw err;
     }
     if (err instanceof LLMUnavailableError) {
-      const h = heuristicJudge(topic, persona, interests);
+      const h = scoreTopicDeterministically(topic, persona, interests);
       return {
         score: {
           technicalSignificance: h.technicalSignificance,
@@ -181,7 +207,8 @@ export async function evaluateTopic(
           totalScore: h.totalScore,
         },
         decision: h.decision,
-        rationale: h.rationale,
+        rationale: `Deterministic heuristic (no verified LLM provider was available; this is not an AI evaluation): ${h.rationale}`,
+        origin: "deterministic",
       };
     }
     // Parse/other failure → safe reject, never hallucinate an acceptance.
@@ -195,7 +222,9 @@ export async function evaluateTopic(
         totalScore: 0,
       },
       decision: "REJECT",
-      rationale: "Couldn't fully evaluate this topic right now.",
+      rationale:
+        "A verified LLM provider was configured but evaluation failed; safe-rejected rather than accepted without a judgement.",
+      origin: "safe_reject",
     };
   }
 }

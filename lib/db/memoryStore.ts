@@ -16,10 +16,13 @@ import type {
   IMembership,
   IPersona,
   IPersonaStory,
+  IPersonaVoiceExample,
+  IPersonaVoiceProfile,
   IPost,
   IPublication,
   ISocialAccount,
   ITopic,
+  ITrendingBatch,
   IUser,
   IWorkspace,
   IWorkspaceInterest,
@@ -28,12 +31,23 @@ import type {
   PublicationStatus,
   SocialPlatform,
   TopicStatus,
+  TrendingBatchKey,
 } from "@/lib/types";
 import {
   STALE_JOB_LOCK_MS,
+  STALE_TRENDING_BATCH_LOCK_MS,
+  TRENDING_MAX_ATTEMPTS,
   type CreateUserInput,
   type StorageBackend,
+  type TrendingClaimFence,
 } from "@/lib/db/backend";
+import { buildAutomationStatsSummary } from "@/lib/automation/statusCalculator";
+import type {
+  EmailDeliveryClaim,
+  EmailDeliveryClaimResult,
+  EmailDeliveryRecord,
+  EmailDeliveryUpdate,
+} from "@/lib/email/types";
 
 export { STALE_JOB_LOCK_MS };
 
@@ -53,9 +67,13 @@ interface Snapshot {
   personas?: IPersona[];
   workspaceInterests?: IWorkspaceInterest[];
   personaStories?: IPersonaStory[];
+  personaVoiceProfiles?: IPersonaVoiceProfile[];
+  personaVoiceExamples?: IPersonaVoiceExample[];
   automationJobs?: IAutomationJob[];
   socialAccounts?: ISocialAccount[];
   inAppNotifications?: IInAppNotification[];
+  trendingBatches?: ITrendingBatch[];
+  emailDeliveries?: EmailDeliveryRecord[];
 }
 
 
@@ -111,9 +129,13 @@ export class MemoryBackend implements StorageBackend {
   private personas: IPersona[] = [];
   private workspaceInterests: IWorkspaceInterest[] = [];
   private personaStories: IPersonaStory[] = [];
+  private personaVoiceProfiles: IPersonaVoiceProfile[] = [];
+  private personaVoiceExamples: IPersonaVoiceExample[] = [];
   private automationJobs: IAutomationJob[] = [];
   private socialAccounts: ISocialAccount[] = [];
   private inAppNotifications: IInAppNotification[] = [];
+  private trendingBatches: ITrendingBatch[] = [];
+  private emailDeliveries = new Map<string, EmailDeliveryRecord>();
   private filePath: string | null = null;
   private loaded = false;
 
@@ -149,9 +171,18 @@ export class MemoryBackend implements StorageBackend {
         this.personas = snap.personas ?? [];
         this.workspaceInterests = snap.workspaceInterests ?? [];
         this.personaStories = snap.personaStories ?? [];
+        this.personaVoiceProfiles = snap.personaVoiceProfiles ?? [];
+        this.personaVoiceExamples = snap.personaVoiceExamples ?? [];
         this.automationJobs = snap.automationJobs ?? [];
         this.socialAccounts = snap.socialAccounts ?? [];
         this.inAppNotifications = snap.inAppNotifications ?? [];
+        this.trendingBatches = snap.trendingBatches ?? [];
+        this.emailDeliveries = new Map(
+          (snap.emailDeliveries ?? []).map((record) => {
+            this.reviveDates(record as unknown as Record<string, unknown>);
+            return [record.idempotencyKey, record] as const;
+          }),
+        );
         for (const state of snap.agentStates ?? []) {
           this.reviveDates(state as unknown as Record<string, unknown>);
           this.agentStates.set(state.workspaceId, state);
@@ -170,9 +201,19 @@ export class MemoryBackend implements StorageBackend {
         this.personas.forEach((per) => this.reviveDates(per as unknown as Record<string, unknown>));
         this.workspaceInterests.forEach((wi) => this.reviveDates(wi as unknown as Record<string, unknown>));
         this.personaStories.forEach((s) => this.reviveDates(s as unknown as Record<string, unknown>));
+        this.personaVoiceProfiles.forEach((profile) =>
+          this.reviveDates(profile as unknown as Record<string, unknown>),
+        );
+        this.personaVoiceExamples.forEach((example) =>
+          this.reviveDates(example as unknown as Record<string, unknown>),
+        );
         this.automationJobs.forEach((job) => this.reviveDates(job as unknown as Record<string, unknown>));
         this.socialAccounts.forEach((sa) => this.reviveDates(sa as unknown as Record<string, unknown>));
         this.inAppNotifications.forEach((n) => this.reviveDates(n as unknown as Record<string, unknown>));
+        this.trendingBatches.forEach((b) => this.reviveDates(b as unknown as Record<string, unknown>));
+        this.emailDeliveries.forEach((record) =>
+          this.reviveDates(record as unknown as Record<string, unknown>),
+        );
       } catch {
         // No file yet — start fresh.
       }
@@ -188,6 +229,8 @@ export class MemoryBackend implements StorageBackend {
   private reviveDates(obj: Record<string, unknown>): void {
     for (const key of [
       "createdAt",
+      "approvedAt",
+      "generatedAt",
       "discoveredAt",
       "publishedAt",
       "scheduledAt",
@@ -208,6 +251,9 @@ export class MemoryBackend implements StorageBackend {
       "failedAt",
       "connectedAt",
       "lastSyncedAt",
+      "leaseExpiresAt",
+      "nextAttemptAt",
+      "nextRetryAt",
     ]) {
       const v = obj[key];
       if (typeof v === "string") obj[key] = new Date(v);
@@ -233,9 +279,13 @@ export class MemoryBackend implements StorageBackend {
         personas: this.personas,
         workspaceInterests: this.workspaceInterests,
         personaStories: this.personaStories,
+        personaVoiceProfiles: this.personaVoiceProfiles,
+        personaVoiceExamples: this.personaVoiceExamples,
         automationJobs: this.automationJobs,
         socialAccounts: this.socialAccounts,
         inAppNotifications: this.inAppNotifications,
+        trendingBatches: this.trendingBatches,
+        emailDeliveries: [...this.emailDeliveries.values()],
       };
       fs.writeFileSync(this.filePath, JSON.stringify(snap, null, 2), "utf-8");
     } catch {
@@ -807,6 +857,58 @@ export class MemoryBackend implements StorageBackend {
     return out;
   }
 
+  async findActiveDuplicateForAccount(params: {
+    platform: SocialPlatform;
+    accountId?: string;
+    accountHandle?: string;
+    textSha256?: string;
+    exactText?: string;
+    excludePublicationId?: string;
+  }): Promise<IPublication | null> {
+    const { platform, accountId, accountHandle, textSha256, exactText, excludePublicationId } = params;
+    if (!accountId && !accountHandle) return null;
+
+    const matchedAccountIds = new Set<string>();
+    for (const acc of this.socialAccounts) {
+      if (acc.platform !== platform) continue;
+      if (accountId && acc.accountId === accountId) {
+        if (acc._id) matchedAccountIds.add(acc._id);
+      } else if (accountHandle && acc.accountHandle.toLowerCase() === accountHandle.toLowerCase()) {
+        if (acc._id) matchedAccountIds.add(acc._id);
+      }
+    }
+
+    const activeStatuses: PublicationStatus[] = [
+      "scheduled",
+      "publishing",
+      "reconciling",
+      "ready_to_publish",
+      "api_published",
+      "published",
+    ];
+
+    for (const pub of this.publications) {
+      if (excludePublicationId && pub._id === excludePublicationId) continue;
+      if (pub.platform !== platform) continue;
+      if (!activeStatuses.includes(pub.status)) continue;
+
+      const matchesAccount = pub.socialAccountId && matchedAccountIds.has(pub.socialAccountId);
+      if (!matchesAccount) continue;
+
+      const pubMeta = (pub.metadata || {}) as Record<string, unknown>;
+      const pubSha = (pubMeta.textSha256 as string) || (pubMeta.exactTextSha256 as string);
+      const pubText = (pubMeta.customEditedText as string) || (pubMeta.content as string);
+
+      if (textSha256 && pubSha && textSha256 === pubSha) {
+        return pub;
+      }
+      if (exactText && pubText && exactText.trim() === pubText.trim()) {
+        return pub;
+      }
+    }
+    return null;
+  }
+
   async listPublications(
     workspaceId: string,
     opts?: {
@@ -1014,6 +1116,204 @@ export class MemoryBackend implements StorageBackend {
   }
 
   /* --------------------------------------------------------------------------
+     SYSTEM-WIDE DAILY TRENDING TOPIC CACHE
+     Cross-tenant by design. Mirrors the SQL claim semantics in
+     `claim_trending_batches` so behaviour cannot depend on which backend runs.
+     -------------------------------------------------------------------------- */
+
+  async listAllWorkspaceInterests(): Promise<IWorkspaceInterest[]> {
+    return this.workspaceInterests.map((i) => ({ ...i }));
+  }
+
+  async getTrendingBatch(key: TrendingBatchKey): Promise<ITrendingBatch | null> {
+    const found = this.trendingBatches.find((b) => this.sameBatchKey(b, key));
+    return found ? { ...found } : null;
+  }
+
+  async createTrendingBatch(
+    batch: Omit<
+      ITrendingBatch,
+      "_id" | "createdAt" | "updatedAt" | "attemptCount" | "maxAttempts"
+    > & { maxAttempts?: number },
+  ): Promise<ITrendingBatch> {
+    const key: TrendingBatchKey = {
+      batchDate: batch.batchDate,
+      interestFingerprint: batch.interestFingerprint,
+      taxonomyVersion: batch.taxonomyVersion,
+      discoveryLanguage: batch.discoveryLanguage,
+      discoveryRegion: batch.discoveryRegion,
+    };
+
+    // Insert-if-absent: the logical key is the identity, so a racing caller
+    // converges on the existing row instead of creating a duplicate batch.
+    const existing = this.trendingBatches.find((b) => this.sameBatchKey(b, key));
+    if (existing) return { ...existing };
+
+    const now = new Date();
+    const created: ITrendingBatch = {
+      _id: randomUUID(),
+      ...batch,
+      attemptCount: 0,
+      maxAttempts: batch.maxAttempts ?? TRENDING_MAX_ATTEMPTS,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.trendingBatches.push(created);
+    this.persist();
+    return { ...created };
+  }
+
+  async claimTrendingBatches(
+    workerId: string,
+    batchSize: number,
+    opts?: { batchDate?: string; key?: TrendingBatchKey },
+  ): Promise<ITrendingBatch[]> {
+    const now = new Date();
+    const staleBefore = new Date(now.getTime() - STALE_TRENDING_BATCH_LOCK_MS);
+    const leaseExpired = (batch: ITrendingBatch) =>
+      batch.leaseExpiresAt
+        ? batch.leaseExpiresAt <= now
+        : !!batch.lockedAt && batch.lockedAt <= staleBefore;
+
+    let changed = false;
+    for (const batch of this.trendingBatches) {
+      if (
+        batch.status === "running" &&
+        leaseExpired(batch) &&
+        batch.attemptCount >= batch.maxAttempts
+      ) {
+        batch.status = "failed";
+        batch.lastError = "Lease expired after the final attempt.";
+        batch.nextAttemptAt = undefined;
+        batch.lockedAt = undefined;
+        batch.lockedBy = undefined;
+        batch.leaseExpiresAt = undefined;
+        batch.updatedAt = now;
+        changed = true;
+      }
+    }
+
+    // Same due predicate as the SQL RPC: queued work, a crashed worker's
+    // abandoned lease, and retryable failures whose backoff has elapsed.
+    const due = this.trendingBatches
+      .filter((b) => !opts?.batchDate || b.batchDate === opts.batchDate)
+      .filter((b) => !opts?.key || this.sameBatchKey(b, opts.key))
+      .filter((b) => {
+        if (b.status === "pending") return true;
+        if (b.status === "failed") {
+          return b.attemptCount < b.maxAttempts && (!b.nextAttemptAt || b.nextAttemptAt <= now);
+        }
+        if (b.status === "ready") {
+          const expiresAt = b.sourceEvidence.expiresAt
+            ? new Date(b.sourceEvidence.expiresAt)
+            : null;
+          return !!expiresAt && expiresAt <= now;
+        }
+        return b.status === "running" && leaseExpired(b);
+      })
+      .filter(
+        (b) =>
+          b.status === "ready" ||
+          b.attemptCount < b.maxAttempts,
+      )
+      .sort(
+        (a, b) =>
+          a.batchDate.localeCompare(b.batchDate) ||
+          (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0) ||
+          (a._id ?? "").localeCompare(b._id ?? ""),
+      )
+      .slice(0, batchSize);
+
+    for (const batch of due) {
+      const refreshingReadyBatch = batch.status === "ready";
+      batch.status = "running";
+      batch.lockedAt = now;
+      batch.lockedBy = workerId;
+      batch.leaseExpiresAt = new Date(now.getTime() + STALE_TRENDING_BATCH_LOCK_MS);
+      batch.startedAt = batch.startedAt ?? now;
+      batch.attemptCount = refreshingReadyBatch ? 1 : batch.attemptCount + 1;
+      batch.nextAttemptAt = undefined;
+      batch.updatedAt = now;
+    }
+
+    if (due.length || changed) this.persist();
+    return due.map((b) => ({ ...b }));
+  }
+
+  async updateTrendingBatch(
+    id: string,
+    update: Partial<Omit<ITrendingBatch, "_id" | "batchDate" | "interestFingerprint">>,
+    expectedClaim?: TrendingClaimFence,
+    options?: { expectedStatus?: ITrendingBatch["status"] },
+  ): Promise<ITrendingBatch | null> {
+    const batch = this.trendingBatches.find((b) => b._id === id);
+    if (!batch) return null;
+    if (options?.expectedStatus && batch.status !== options.expectedStatus) return null;
+    if (expectedClaim) {
+      const now = new Date();
+      if (
+        batch.status !== "running" ||
+        batch.lockedBy !== expectedClaim.workerId ||
+        batch.attemptCount !== expectedClaim.attemptCount ||
+        !batch.leaseExpiresAt ||
+        batch.leaseExpiresAt <= now
+      ) {
+        return null;
+      }
+    }
+    Object.assign(batch, update, { updatedAt: new Date() });
+    this.persist();
+    return { ...batch };
+  }
+
+  async getLatestReadyTrendingBatch(
+    interestFingerprint: string,
+    dims: Omit<TrendingBatchKey, "batchDate" | "interestFingerprint">,
+    beforeDate: string,
+    notBeforeDate?: string,
+  ): Promise<ITrendingBatch | null> {
+    const matches = this.trendingBatches
+      .filter(
+        (b) =>
+          b.status === "ready" &&
+          b.interestFingerprint === interestFingerprint &&
+          b.taxonomyVersion === dims.taxonomyVersion &&
+          b.discoveryLanguage === dims.discoveryLanguage &&
+          b.discoveryRegion === dims.discoveryRegion &&
+          b.batchDate < beforeDate &&
+          (!notBeforeDate || b.batchDate >= notBeforeDate),
+      )
+      .sort((a, b) => b.batchDate.localeCompare(a.batchDate));
+    return matches[0] ? { ...matches[0] } : null;
+  }
+
+  async countReadyTrendingBatches(batchDate: string): Promise<number> {
+    return this.trendingBatches.filter(
+      (b) => b.batchDate === batchDate && b.status === "ready",
+    ).length;
+  }
+
+  async deleteTrendingBatchesBefore(batchDate: string): Promise<number> {
+    const before = this.trendingBatches.length;
+    this.trendingBatches = this.trendingBatches.filter(
+      (b) => b.batchDate >= batchDate || b.status === "running",
+    );
+    const removed = before - this.trendingBatches.length;
+    if (removed) this.persist();
+    return removed;
+  }
+
+  private sameBatchKey(batch: ITrendingBatch, key: TrendingBatchKey): boolean {
+    return (
+      batch.batchDate === key.batchDate &&
+      batch.interestFingerprint === key.interestFingerprint &&
+      batch.taxonomyVersion === key.taxonomyVersion &&
+      batch.discoveryLanguage === key.discoveryLanguage &&
+      batch.discoveryRegion === key.discoveryRegion
+    );
+  }
+
+  /* --------------------------------------------------------------------------
      PERSONA STORY BANK (LinkedIn Intelligence Phase 1)
      -------------------------------------------------------------------------- */
 
@@ -1067,6 +1367,158 @@ export class MemoryBackend implements StorageBackend {
     this.persist();
   }
 
+  async getVoiceProfile(workspaceId: string): Promise<IPersonaVoiceProfile | null> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const profile = this.personaVoiceProfiles.find((item) => item.workspaceId === scoped);
+    return profile
+      ? {
+          ...profile,
+          profile: structuredClone(profile.profile),
+          sourceExampleIds: [...profile.sourceExampleIds],
+          generatedAt: new Date(profile.generatedAt),
+          updatedAt: profile.updatedAt ? new Date(profile.updatedAt) : undefined,
+        }
+      : null;
+  }
+
+  async saveVoiceProfile(
+    workspaceId: string,
+    profile: IPersonaVoiceProfile,
+  ): Promise<IPersonaVoiceProfile> {
+    const scoped = requireWorkspaceId(workspaceId);
+    assertWorkspaceMatch(scoped, profile.workspaceId);
+    if (!this.personas.some((persona) => persona.workspaceId === scoped)) {
+      throw new Error("A persona is required before saving its voice profile.");
+    }
+    const approvedIds = new Set(
+      this.personaVoiceExamples
+        .filter((example) => example.workspaceId === scoped && example.approvalStatus === "approved")
+        .map((example) => example._id),
+    );
+    if (
+      profile.sourceExampleIds.length < 3 ||
+      profile.sourceExampleIds.length > 5 ||
+      profile.sourceExampleIds.some((id) => !approvedIds.has(id))
+    ) {
+      throw new Error("Voice profiles may only use 3–5 currently approved examples.");
+    }
+    const saved: IPersonaVoiceProfile = {
+      ...profile,
+      workspaceId: scoped,
+      profile: structuredClone(profile.profile),
+      sourceExampleIds: [...profile.sourceExampleIds],
+      generatedAt: new Date(profile.generatedAt),
+      updatedAt: new Date(),
+    };
+    const index = this.personaVoiceProfiles.findIndex((item) => item.workspaceId === scoped);
+    if (index >= 0) this.personaVoiceProfiles[index] = saved;
+    else this.personaVoiceProfiles.push(saved);
+    this.persist();
+    return {
+      ...saved,
+      profile: structuredClone(saved.profile),
+      sourceExampleIds: [...saved.sourceExampleIds],
+    };
+  }
+
+  async deleteVoiceProfile(workspaceId: string): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    this.personaVoiceProfiles = this.personaVoiceProfiles.filter(
+      (profile) => profile.workspaceId !== scoped,
+    );
+    this.persist();
+  }
+
+  async listVoiceExamples(workspaceId: string): Promise<IPersonaVoiceExample[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    return this.personaVoiceExamples
+      .filter((example) => example.workspaceId === scoped)
+      .sort((a, b) => +new Date(b.createdAt ?? 0) - +new Date(a.createdAt ?? 0))
+      .map((example) => ({
+        ...example,
+        createdAt: example.createdAt ? new Date(example.createdAt) : undefined,
+        updatedAt: example.updatedAt ? new Date(example.updatedAt) : undefined,
+        approvedAt: example.approvedAt ? new Date(example.approvedAt) : undefined,
+      }));
+  }
+
+  async createVoiceExample(
+    workspaceId: string,
+    example: Omit<
+      IPersonaVoiceExample,
+      "_id" | "createdAt" | "updatedAt" | "approvedAt" | "approvedBy"
+    >,
+  ): Promise<IPersonaVoiceExample> {
+    const scoped = requireWorkspaceId(workspaceId);
+    assertWorkspaceMatch(scoped, example.workspaceId);
+    if (!this.personas.some((persona) => persona.workspaceId === scoped)) {
+      throw new Error("A persona is required before adding voice examples.");
+    }
+    const now = new Date();
+    const created: IPersonaVoiceExample = {
+      ...example,
+      _id: randomUUID(),
+      workspaceId: scoped,
+      approvalStatus: "pending",
+      source: "user_submitted",
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.personaVoiceExamples.push(created);
+    this.persist();
+    return { ...created };
+  }
+
+  async updateVoiceExample(
+    workspaceId: string,
+    id: string,
+    update: Omit<
+      Partial<IPersonaVoiceExample>,
+      "_id" | "workspaceId" | "createdAt" | "updatedAt"
+    >,
+  ): Promise<IPersonaVoiceExample> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const existing = this.personaVoiceExamples.find(
+      (example) => example._id === id && example.workspaceId === scoped,
+    );
+    if (!existing) throw new Error("Voice example not found.");
+    if (update.approvalStatus === "approved" && existing.approvalStatus !== "approved") {
+      const approvedCount = this.personaVoiceExamples.filter(
+        (example) => example.workspaceId === scoped && example.approvalStatus === "approved",
+      ).length;
+      if (approvedCount >= 5) throw new Error("A persona can have at most 5 approved voice examples.");
+    }
+    const wasApproved = existing.approvalStatus === "approved";
+    Object.assign(existing, update, {
+      workspaceId: scoped,
+      updatedAt: new Date(),
+      ...(update.approvalStatus === "approved" && !wasApproved
+        ? { approvedAt: new Date() }
+        : update.approvalStatus === "pending"
+          ? { approvedAt: undefined, approvedBy: undefined }
+          : {}),
+    });
+    if (wasApproved || existing.approvalStatus === "approved") {
+      this.personaVoiceProfiles = this.personaVoiceProfiles.filter(
+        (profile) => profile.workspaceId !== scoped,
+      );
+    }
+    this.persist();
+    return { ...existing };
+  }
+
+  async deleteVoiceExample(workspaceId: string, id: string): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    this.personaVoiceExamples = this.personaVoiceExamples.filter(
+      (example) => !(example._id === id && example.workspaceId === scoped),
+    );
+    this.personaVoiceProfiles = this.personaVoiceProfiles.filter(
+      (profile) =>
+        profile.workspaceId !== scoped || !profile.sourceExampleIds.includes(id),
+    );
+    this.persist();
+  }
+
   /* --------------------------------------------------------------------------
      AUTOMATION ENGINE & JOBS (Phase 3)
      -------------------------------------------------------------------------- */
@@ -1076,6 +1528,30 @@ export class MemoryBackend implements StorageBackend {
   ): Promise<IAutomationJob> {
     const scoped = requireWorkspaceId(job.workspaceId);
     const now = new Date();
+    // Emulate Postgres unique constraint (automation_jobs_active_reminder_idx & automation_jobs_active_cycle_idx)
+    if (job.publicationId) {
+      const existingActive = this.automationJobs.find(
+        (j) =>
+          j.workspaceId === scoped &&
+          j.publicationId === job.publicationId &&
+          j.jobType === job.jobType &&
+          (j.status === "queued" || j.status === "processing"),
+      );
+      if (existingActive) {
+        return { ...existingActive };
+      }
+    } else if (job.jobType === "autonomous_cycle") {
+      const existingActive = this.automationJobs.find(
+        (j) =>
+          j.workspaceId === scoped &&
+          j.jobType === "autonomous_cycle" &&
+          (j.status === "queued" || j.status === "processing"),
+      );
+      if (existingActive) {
+        return { ...existingActive };
+      }
+    }
+
     const created: IAutomationJob = {
       _id: randomUUID(),
       workspaceId: scoped,
@@ -1105,21 +1581,25 @@ export class MemoryBackend implements StorageBackend {
     const eligible = this.automationJobs
       .filter((j) => {
         // Due: run_at has arrived. Uses an absolute comparison against `now`
-        // — no rounding, no tolerance window, so a job can never be claimed
-        // early.
-        const due = j.runAt.getTime() <= now.getTime();
+        const runAtTime = j.runAt instanceof Date ? j.runAt.getTime() : new Date(j.runAt).getTime();
+        const due = runAtTime <= now.getTime();
         const isQueued = j.status === "queued";
         // Stale-lock recovery, matching the SQL RPC: a job stuck in
         // `processing` past the lease is re-claimable so a crashed worker
         // cannot strand it forever.
-        const isStaleLock = j.status === "processing" && !!j.lockedAt && j.lockedAt < staleBefore;
+        const lockedAtTime = j.lockedAt instanceof Date ? j.lockedAt.getTime() : j.lockedAt ? new Date(j.lockedAt).getTime() : 0;
+        const isStaleLock = j.status === "processing" && lockedAtTime > 0 && lockedAtTime < staleBefore.getTime();
         if (!isQueued && !isStaleLock) return false;
         if (!due && !isStaleLock) return false;
         if (workspaceId && j.workspaceId !== workspaceId) return false;
         if (jobTypes && jobTypes.length > 0 && !jobTypes.includes(j.jobType)) return false;
         return true;
       })
-      .sort((a, b) => a.runAt.getTime() - b.runAt.getTime())
+      .sort((a, b) => {
+        const aTime = a.runAt instanceof Date ? a.runAt.getTime() : new Date(a.runAt).getTime();
+        const bTime = b.runAt instanceof Date ? b.runAt.getTime() : new Date(b.runAt).getTime();
+        return aTime - bTime;
+      })
       .slice(0, batchSize);
 
     const claimed: IAutomationJob[] = [];
@@ -1202,6 +1682,57 @@ export class MemoryBackend implements StorageBackend {
     return job ? { ...job } : null;
   }
 
+  async listAutomationJobs(
+    workspaceId: string,
+    opts?: { status?: JobStatus | JobStatus[]; limit?: number },
+  ): Promise<IAutomationJob[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const statuses = opts?.status
+      ? Array.isArray(opts.status)
+        ? opts.status
+        : [opts.status]
+      : null;
+    let items = this.automationJobs.filter((j) => {
+      if (j.workspaceId !== scoped) return false;
+      if (statuses && !statuses.includes(j.status)) return false;
+      return true;
+    });
+    items = [...items].sort(
+      (a, b) =>
+        new Date(b.createdAt ?? 0).getTime() -
+        new Date(a.createdAt ?? 0).getTime(),
+    );
+    if (opts?.limit && opts.limit > 0) {
+      items = items.slice(0, opts.limit);
+    }
+    return items.map((j) => ({ ...j }));
+  }
+
+  async requeueAutomationJob(
+    workspaceId: string,
+    jobId: string,
+    runAt = new Date(),
+  ): Promise<IAutomationJob | null> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const job = this.automationJobs.find(
+      (j) =>
+        j.workspaceId === scoped &&
+        j._id === jobId &&
+        (j.status === "failed" || j.status === "dead_letter"),
+    );
+    if (!job) return null;
+    const now = new Date();
+    job.status = "queued";
+    job.runAt = runAt;
+    job.attempts = 0;
+    job.lockedAt = undefined;
+    job.lockedBy = undefined;
+    job.failedAt = undefined;
+    job.updatedAt = now;
+    this.persist();
+    return { ...job };
+  }
+
   async cancelAutomationJobsForPublication(workspaceId: string, publicationId: string): Promise<void> {
     const scoped = requireWorkspaceId(workspaceId);
     const now = new Date();
@@ -1247,33 +1778,22 @@ export class MemoryBackend implements StorageBackend {
 
   async getAutomationStats(workspaceId: string): Promise<IAutomationStats> {
     const scoped = requireWorkspaceId(workspaceId);
-    const agentState = await this.getAgentState(scoped);
+    const [agentState, jobs, publications, socialAccounts, activities] =
+      await Promise.all([
+        this.getAgentState(scoped),
+        this.listAutomationJobs(scoped),
+        this.listPublications(scoped),
+        this.listSocialAccounts(scoped),
+        this.getActivities(scoped, 200),
+      ]);
 
-    const jobs = this.automationJobs.filter((j) => j.workspaceId === scoped);
-    const counts = {
-      queued: 0,
-      processing: 0,
-      completed: 0,
-      failed: 0,
-      dead_letter: 0,
-    };
-
-    for (const j of jobs) {
-      if (j.status in counts) {
-        counts[j.status as keyof typeof counts]++;
-      }
-    }
-
-    return {
-      activeMode: agentState.automationMode || "autonomous",
-      lastRunAt: agentState.lastRunAt,
-      nextRunAt: agentState.nextAutomationRunAt,
-      queuedJobs: counts.queued,
-      processingJobs: counts.processing,
-      completedJobs: counts.completed,
-      failedJobs: counts.failed,
-      deadLetterJobs: counts.dead_letter,
-    };
+    return buildAutomationStatsSummary({
+      agentState,
+      jobs,
+      publications,
+      socialAccounts,
+      activities,
+    });
   }
 
   async setWorkspaceAutomationMode(
@@ -1281,13 +1801,35 @@ export class MemoryBackend implements StorageBackend {
     mode: AutomationMode,
     intervalMinutes?: number,
   ): Promise<IAgentState> {
+    return this.setWorkspaceAutomationPreferences(workspaceId, { mode, intervalMinutes });
+  }
+
+  async setWorkspaceAutomationPreferences(
+    workspaceId: string,
+    patch: {
+      mode?: AutomationMode;
+      intervalMinutes?: number;
+      dailyDiscoveryEnabled?: boolean;
+      dailyDiscoveryTime?: string;
+      autoPublishEnabled?: boolean;
+      publishingConsent?: boolean;
+      postingTime?: string;
+      timezone?: string;
+      postingFrequency?: import("@/lib/types").PostingFrequency;
+    },
+  ): Promise<IAgentState> {
     const scoped = requireWorkspaceId(workspaceId);
     const state = await this.getAgentState(scoped);
 
-    state.automationMode = mode;
-    if (intervalMinutes !== undefined) {
-      state.automationIntervalMinutes = intervalMinutes;
-    }
+    if (patch.mode !== undefined) state.automationMode = patch.mode;
+    if (patch.intervalMinutes !== undefined) state.automationIntervalMinutes = patch.intervalMinutes;
+    if (patch.dailyDiscoveryEnabled !== undefined) state.dailyDiscoveryEnabled = patch.dailyDiscoveryEnabled;
+    if (patch.dailyDiscoveryTime !== undefined) state.dailyDiscoveryTime = patch.dailyDiscoveryTime;
+    if (patch.autoPublishEnabled !== undefined) state.autoPublishEnabled = patch.autoPublishEnabled;
+    if (patch.publishingConsent !== undefined) state.publishingConsent = patch.publishingConsent;
+    if (patch.postingTime !== undefined) state.postingTime = patch.postingTime;
+    if (patch.timezone !== undefined) state.timezone = patch.timezone;
+    if (patch.postingFrequency !== undefined) state.postingFrequency = patch.postingFrequency;
     state.updatedAt = new Date();
 
     this.agentStates.set(scoped, state);
@@ -1525,6 +2067,100 @@ export class MemoryBackend implements StorageBackend {
     const scoped = requireWorkspaceId(workspaceId);
     return this.inAppNotifications.filter((n) => n.workspaceId === scoped && !n.isRead).length;
   }
+
+  /* --------------------------------------------------------------------------
+     DURABLE EMAIL DELIVERY LEDGER
+     The Map is keyed by idempotency key. Claim is a synchronous
+     check-and-set, so two callers in one process cannot both win the same
+     notification (no await between the check and the insert).
+     -------------------------------------------------------------------------- */
+
+  async claimEmailDelivery(
+    claim: EmailDeliveryClaim,
+    now: Date = new Date(),
+  ): Promise<EmailDeliveryClaimResult> {
+    const existing = this.emailDeliveries.get(claim.idempotencyKey);
+    if (existing) {
+      return { claimed: false, durable: true, record: cloneEmailDelivery(existing) };
+    }
+
+    const record: EmailDeliveryRecord = {
+      ...claim,
+      payload: claim.payload ? { ...claim.payload } : undefined,
+      status: "pending",
+      attempts: 0,
+      createdAt: new Date(now),
+      updatedAt: new Date(now),
+    };
+    this.emailDeliveries.set(claim.idempotencyKey, record);
+    this.persist();
+    return { claimed: true, durable: true, record: cloneEmailDelivery(record) };
+  }
+
+  async updateEmailDelivery(
+    idempotencyKey: string,
+    update: EmailDeliveryUpdate,
+    now: Date = new Date(),
+  ): Promise<void> {
+    const record = this.emailDeliveries.get(idempotencyKey);
+    if (!record) return;
+
+    if (update.status !== undefined) record.status = update.status;
+    if (update.attempts !== undefined) record.attempts = update.attempts;
+    if (update.lastError !== undefined) record.lastError = update.lastError;
+    if (update.providerMessageId !== undefined) {
+      record.providerMessageId = update.providerMessageId;
+    }
+    if (update.nextRetryAt !== undefined) {
+      record.nextRetryAt = update.nextRetryAt ? new Date(update.nextRetryAt) : undefined;
+    }
+    record.updatedAt = new Date(now);
+    this.persist();
+  }
+
+  async getEmailDelivery(
+    idempotencyKey: string,
+  ): Promise<EmailDeliveryRecord | null> {
+    const record = this.emailDeliveries.get(idempotencyKey);
+    return record ? cloneEmailDelivery(record) : null;
+  }
+
+  async listRetryableEmailDeliveries(
+    now: Date,
+    limit: number = 25,
+  ): Promise<EmailDeliveryRecord[]> {
+    const nowMs = now.getTime();
+    const stalePendingBefore = nowMs - 10 * 60 * 1000;
+
+    const due = [...this.emailDeliveries.values()].filter((record) => {
+      if (record.status === "failed") {
+        return !!record.nextRetryAt && record.nextRetryAt.getTime() <= nowMs;
+      }
+      if (record.status === "pending") {
+        // A `pending` row older than the lease means the process died after
+        // claiming but before recording an outcome; it is safe to retry.
+        return record.createdAt.getTime() <= stalePendingBefore;
+      }
+      return false;
+    });
+
+    due.sort((a, b) => {
+      const aDue = a.nextRetryAt?.getTime() ?? a.createdAt.getTime();
+      const bDue = b.nextRetryAt?.getTime() ?? b.createdAt.getTime();
+      return aDue - bDue || a.createdAt.getTime() - b.createdAt.getTime();
+    });
+
+    const cap = Math.min(Math.max(Math.floor(limit) || 25, 1), 100);
+    return due.slice(0, cap).map(cloneEmailDelivery);
+  }
 }
 
-
+function cloneEmailDelivery(record: EmailDeliveryRecord): EmailDeliveryRecord {
+  return {
+    ...record,
+    payload: record.payload ? { ...record.payload } : undefined,
+    nextRetryAt: record.nextRetryAt ? new Date(record.nextRetryAt) : undefined,
+    createdAt: new Date(record.createdAt),
+    updatedAt: new Date(record.updatedAt),
+  };
+}

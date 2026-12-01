@@ -1,16 +1,31 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowRight, Sparkles, X, Compass, Loader2, ExternalLink, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ExternalLink, Loader2, X } from "lucide-react";
 import type { TopicView } from "@/app/types";
 import FadeIn from "./FadeIn";
 import EmptyState from "./EmptyState";
+import DashboardPageIntro from "./DashboardPageIntro";
 
 interface DiscoverTabProps {
   topics: TopicView[];
   onSelectTopic: (topicTitle: string) => void;
   onRunEngine: () => void;
   isRunning: boolean;
+  lastRunAt?: string | Date | null;
+}
+
+function formatLastChecked(value?: string | Date | null): string {
+  if (!value) return "Not checked yet";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not checked yet";
+  const diff = Date.now() - date.getTime();
+  const minutes = Math.round(diff / 60000);
+  if (minutes < 1) return "Checked just now";
+  if (minutes < 60) return `Checked ${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `Checked ${hours}h ago`;
+  return `Checked ${Math.round(hours / 24)}d ago`;
 }
 
 export default function DiscoverTab({
@@ -18,24 +33,24 @@ export default function DiscoverTab({
   onSelectTopic,
   onRunEngine,
   isRunning,
+  lastRunAt,
 }: DiscoverTabProps) {
   const [dismissedTopicIds, setDismissedTopicIds] = useState<string[]>([]);
   const [showRejectedAudit, setShowRejectedAudit] = useState(false);
 
-  // Separate active accepted topics from rejected topics
   const activeTopics = topics.filter(
-    (t) =>
-      t.status !== "REJECTED" &&
-      t.status !== "DISMISSED" &&
-      t.decision !== "REJECT" &&
-      !dismissedTopicIds.includes(t._id || t.title),
+    (topic) =>
+      topic.status !== "REJECTED" &&
+      topic.status !== "DISMISSED" &&
+      topic.decision !== "REJECT" &&
+      !dismissedTopicIds.includes(topic._id || topic.title),
   );
 
   const rejectedTopics = topics.filter(
-    (t) =>
-      (t.status === "REJECTED" || t.decision === "REJECT") &&
-      t.status !== "DISMISSED" &&
-      !dismissedTopicIds.includes(t._id || t.title),
+    (topic) =>
+      (topic.status === "REJECTED" || topic.decision === "REJECT") &&
+      topic.status !== "DISMISSED" &&
+      !dismissedTopicIds.includes(topic._id || topic.title),
   );
 
   const handleDismiss = async (id: string, title?: string) => {
@@ -47,183 +62,200 @@ export default function DiscoverTab({
         body: JSON.stringify({ topicId: id, title }),
       });
     } catch {
-      // Non-blocking fallback
+      // Optimistic dismissal; the next refresh reconciles it.
     }
   };
 
-  const getCleanReason = (text?: string, fallback = "Matches your focus areas and community signals.") => {
-    if (!text) return fallback;
+  const cleanReason = (text?: string) => {
+    if (!text) return null;
     if (
       text.includes("LLM unavailable") ||
       text.includes("low-confidence fallback") ||
       text.includes("heuristic reject") ||
-      text.includes("Heuristic reject")
+      text.includes("Heuristic reject") ||
+      text.includes("Heuristic pass")
     ) {
-      return "Doesn't strongly align with your editorial interests.";
-    }
-    if (text.includes("Heuristic pass")) {
-      return "Aligned with your focus domains.";
+      return null;
     }
     return text;
   };
 
   return (
     <FadeIn delay={40}>
-      <div className="flex flex-col gap-8 max-w-3xl">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.03em] text-[var(--dash-text-primary)]">
-              Topic Discovery
-            </h2>
-            <p className="text-[14px] text-[var(--dash-text-secondary)] leading-relaxed">
-              SOCIQ checks the web for discussions, releases, and stories that match what you talk about.
-            </p>
-          </div>
-
+      <div className="flex flex-col gap-8">
+        <DashboardPageIntro
+          eyebrow="Discover"
+          title="Ideas from the web"
+          description="SOCIQ reads the stream and brings back only what fits your voice and your audience. Pick one to write, or pass."
+        >
           <button
             type="button"
             onClick={onRunEngine}
             disabled={isRunning}
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[12px] font-semibold hover:opacity-90 disabled:opacity-40 transition-all shrink-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
+            className="dash-btn dash-btn-secondary h-9 px-4"
           >
             {isRunning ? (
               <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Checking web…</span>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Checking…
               </>
             ) : (
-              <>
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Check for topics now</span>
-              </>
+              "Check now"
             )}
           </button>
-        </div>
+        </DashboardPageIntro>
 
-        {/* Topic List */}
-        <div className="flex flex-col divide-y divide-[var(--dash-divider)] border-y border-[var(--dash-divider)]">
+        <section aria-label="Open topics" className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--dash-divider)] pb-3">
+            <div className="flex items-baseline gap-3">
+              <p className="dash-eyebrow">Open topics</p>
+              <span className="text-[11px] text-[var(--dash-text-tertiary)]">
+                {formatLastChecked(lastRunAt)}
+              </span>
+            </div>
+            <span className="dash-figure text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--dash-text-tertiary)]">
+              {activeTopics.length} found
+            </span>
+          </div>
+
           {activeTopics.length > 0 ? (
-            activeTopics.map((t, idx) => {
-              const topicId = t._id || t.title;
-              return (
-                <div
-                  key={topicId}
-                  className="py-5 px-3 flex flex-col sm:flex-row sm:items-start justify-between gap-4 hover:bg-black/[0.015] dark:hover:bg-white/[0.015] rounded-xl transition-colors"
-                >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <span className="text-[12px] font-[var(--font-geist-mono),monospace] font-bold text-[var(--accent)] pt-0.5 tabular-nums">
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
+            <div className="columns-1 gap-3.5 xl:columns-2">
+              {activeTopics.map((topic, index) => {
+                const topicId = topic._id || topic.title;
+                const reason = cleanReason(
+                  topic.editorialAngle || topic.acceptanceReason,
+                );
+                return (
+                  <article
+                    key={topicId}
+                    className="dash-card mb-3.5 flex break-inside-avoid flex-col p-4 sm:p-5"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start gap-3">
+                          <span className="dash-figure w-6 shrink-0 pt-0.5 text-[10px] font-semibold text-[var(--dash-text-tertiary)]">
+                            {String(index + 1).padStart(2, "0")}
+                          </span>
 
-                    <div className="flex flex-col gap-2 min-w-0">
-                      <h3 className="text-[15px] font-semibold text-[var(--dash-text-primary)] leading-snug">
-                        {t.title}
-                      </h3>
+                          <h3 className="min-w-0 flex-1">
+                            <button
+                              type="button"
+                              onClick={() => onSelectTopic(topic.title)}
+                              className="block w-full break-words text-left text-[15px] font-medium leading-[1.35] text-[var(--dash-text-primary)] transition-colors hover:text-[var(--dash-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dash-accent)]/40 rounded-sm"
+                            >
+                              {topic.title}
+                            </button>
+                          </h3>
+                        </div>
 
-                      {/* Why it matters */}
-                      <div className="text-[13px] text-[var(--dash-text-secondary)] leading-relaxed">
-                        <strong className="text-[var(--dash-text-primary)] font-medium">Why it matters: </strong>
-                        <span>
-                          {getCleanReason(t.editorialAngle || t.acceptanceReason)}
-                        </span>
+                        <div className="mt-3 flex flex-wrap items-center gap-2 pl-9">
+                          {topic.source && (
+                            <span className="dash-chip dash-chip-plain text-[9.5px]">
+                              {topic.source}
+                            </span>
+                          )}
+                          {topic.url && (
+                            <a
+                              href={topic.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--dash-text-tertiary)] transition-colors hover:text-[var(--dash-text-primary)]"
+                            >
+                              Open source
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+
+                        {reason && (
+                          <p className="mt-2.5 line-clamp-3 max-w-[68ch] pl-9 text-[13px] leading-[1.55] text-[var(--dash-text-secondary)]">
+                            {reason}
+                          </p>
+                        )}
                       </div>
 
-                      {/* Sources and Metadata */}
-                      <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-tertiary)]">
-                        <span>Source: {t.source || "Web"}</span>
-                        <span>·</span>
-                        {t.url ? (
-                          <a
-                            href={t.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline font-medium"
-                          >
-                            <span>Open source</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        ) : (
-                          <span>Source unavailable</span>
-                        )}
-                        <span>·</span>
-                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                          {t.editorialScore ? `Relevance Score: ${t.editorialScore}/100` : "Discovered"}
-                        </span>
+                      <div className="flex shrink-0 items-center gap-2 pl-9 sm:pl-0">
+                        <button
+                          type="button"
+                          onClick={() => handleDismiss(topicId, topic.title)}
+                          className="dash-icon-btn h-10 w-10 text-[var(--dash-text-tertiary)] sm:h-8 sm:w-8"
+                          title="Not for me"
+                          aria-label={`Dismiss topic: ${topic.title}`}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onSelectTopic(topic.title)}
+                          className="dash-btn dash-btn-secondary h-10 px-3.5 text-[12.5px] sm:h-9"
+                          aria-label={`Create post from: ${topic.title}`}
+                        >
+                          Create post
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 self-end sm:self-start shrink-0 pt-0.5">
-                    <button
-                      type="button"
-                      onClick={() => handleDismiss(topicId, t.title)}
-                      className="p-2 rounded-lg text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-primary)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors text-[12px]"
-                      title="Not for me"
-                      aria-label="Dismiss topic"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onSelectTopic(t.title)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--accent)] text-white text-[12px] font-semibold hover:opacity-90 transition-all shrink-0 shadow-xs"
-                      aria-label={`Create post from: ${t.title}`}
-                    >
-                      <span>Create Post</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })
+                  </article>
+                );
+              })}
+            </div>
           ) : (
             <EmptyState
-              icon={<Compass className="w-7 h-7" />}
-              title="No active topics"
-              description="SOCIQ hasn't found fresh topics matching your interests right now. Try scanning now or refine what you talk about in Settings."
-              action="Check for topics now →"
+              title="Nothing new right now"
+              description="SOCIQ has not found a topic that clears your bar. Check again now, or refine what you talk about in Settings."
+              action="Check for topics"
               onAction={onRunEngine}
             />
           )}
-        </div>
+        </section>
 
-        {/* Audit: Filtered Topics */}
         {rejectedTopics.length > 0 && (
-          <div className="pt-2">
+          <section aria-label="Filtered topics audit" className="flex flex-col">
             <button
               type="button"
               onClick={() => setShowRejectedAudit((prev) => !prev)}
-              className="text-[12px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-secondary)] transition-colors flex items-center gap-1.5"
+              className="dash-btn dash-btn-quiet self-start text-[12px]"
+              aria-expanded={showRejectedAudit}
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${
+                  showRejectedAudit ? "rotate-180" : ""
+                }`}
+              />
               <span>
-                {showRejectedAudit ? "Hide filtered topics" : `View ${rejectedTopics.length} filtered topics (editorial audit)`}
+                {showRejectedAudit ? "Hide" : "Show"}{" "}
+                <span className="dash-figure">{rejectedTopics.length}</span>{" "}
+                filtered topics
               </span>
             </button>
 
             {showRejectedAudit && (
-              <div className="mt-3 flex flex-col divide-y divide-[var(--dash-divider)] border border-[var(--dash-divider)] rounded-2xl p-4 bg-black/[0.01] dark:bg-white/[0.01]">
-                <p className="text-[12px] text-[var(--dash-text-secondary)] pb-3">
-                  These topics were reviewed by editorial evaluation and filtered out because they did not meet your quality bar. They cannot be published.
+              <div className="dash-panel mt-4 p-5">
+                <p className="max-w-[68ch] text-[12.5px] leading-[1.55] text-[var(--dash-text-secondary)]">
+                  These topics were reviewed and left out because they did not meet
+                  your editorial bar. They were never written or published.
                 </p>
-                {rejectedTopics.map((rt) => (
-                  <div key={rt._id || rt.title} className="py-3 flex flex-col gap-1 text-[12px]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[var(--dash-text-primary)]">{rt.title}</span>
-                      <span className="px-2 py-0.5 rounded-sm bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[10px] font-bold font-[var(--font-geist-mono),monospace]">
-                        FILTERED
-                      </span>
-                    </div>
-                    <span className="text-[var(--dash-text-secondary)]">
-                      Reason: {getCleanReason(rt.rejectionReason, "Did not strongly align with your editorial interests.")}
-                    </span>
-                  </div>
-                ))}
+                <ul className="mt-4 flex flex-col">
+                  {rejectedTopics.map((topic) => {
+                    const reason = cleanReason(topic.rejectionReason);
+                    return (
+                      <li
+                        key={topic._id || topic.title}
+                        className="border-b border-[var(--dash-divider)] py-3 last:border-b-0 last:pb-0"
+                      >
+                        <p className="text-[13px] font-medium leading-snug text-[var(--dash-text-primary)]">
+                          {topic.title}
+                        </p>
+                        <p className="mt-1 max-w-[68ch] text-[12px] leading-[1.5] text-[var(--dash-text-tertiary)]">
+                          {reason || "No reason recorded."}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             )}
-          </div>
+          </section>
         )}
       </div>
     </FadeIn>

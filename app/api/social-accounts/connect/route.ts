@@ -7,9 +7,19 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { createOAuthState, generatePkce } from "@/lib/social/oauth/state";
-import { getLinkedInAuthUrl, validateLinkedInConfig, LINKEDIN_UNAVAILABLE_MESSAGE } from "@/lib/social/oauth/linkedin";
+import {
+  getLinkedInAuthUrl,
+  getLinkedInRedirectUri,
+  validateLinkedInConfig,
+  LINKEDIN_UNAVAILABLE_MESSAGE,
+} from "@/lib/social/oauth/linkedin";
 import { getInstagramAuthUrl } from "@/lib/social/oauth/instagram";
 import { getXAuthUrl } from "@/lib/social/oauth/x";
+import {
+  enforcePlatformAvailable,
+  PlatformAvailabilityError,
+  platformErrorBody,
+} from "@/lib/platformAvailability";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +40,27 @@ export async function GET(req: NextRequest) {
         { success: false, error: `Platform '${platform}' is not supported for OAuth yet.` },
         { status: 400 }
       );
+    }
+
+    // OAuth integration code for x/instagram is preserved, but starting a new
+    // connection for a temporarily unavailable platform is a controlled
+    // rejection rather than a misleading 500 or a live OAuth round-trip.
+    try {
+      enforcePlatformAvailable(platform, "connect this platform");
+    } catch (platformError) {
+      if (platformError instanceof PlatformAvailabilityError) {
+        if (isBrowserNavigation) {
+          const originUrl = req.nextUrl.origin || process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+          return NextResponse.redirect(
+            new URL(`/dashboard?tab=settings&oauth_error=${encodeURIComponent(platformError.message)}`, originUrl)
+          );
+        }
+        return NextResponse.json(
+          platformErrorBody(platformError),
+          { status: platformError.httpStatus }
+        );
+      }
+      throw platformError;
     }
 
     if (platform === "linkedin") {
@@ -56,8 +87,9 @@ export async function GET(req: NextRequest) {
       const state = createOAuthState(workspaceId, platform, redirectTo);
       authUrl = getInstagramAuthUrl(state);
     } else {
-      const state = createOAuthState(workspaceId, platform, redirectTo);
-      authUrl = getLinkedInAuthUrl(state);
+      const redirectUri = getLinkedInRedirectUri();
+      const state = createOAuthState(workspaceId, platform, redirectTo, undefined, redirectUri);
+      authUrl = getLinkedInAuthUrl(state, redirectUri);
     }
 
     // If request accepts HTML / browser navigation, redirect directly

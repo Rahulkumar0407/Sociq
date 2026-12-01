@@ -33,17 +33,17 @@ function formatRelativeTime(dateInput?: Date | string): string {
 function getEventIcon(eventType: string) {
   switch (eventType) {
     case "post_published":
-      return <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />;
+      return <CheckCircle2 className="w-4 h-4 shrink-0 text-[var(--dash-success)]" />;
     case "post_scheduled":
-      return <Calendar className="w-4 h-4 text-[#5B5BF7] shrink-0" />;
+      return <Calendar className="w-4 h-4 shrink-0 text-[var(--dash-accent)]" />;
     case "post_failed":
-      return <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />;
+      return <AlertTriangle className="w-4 h-4 shrink-0 text-[var(--dash-danger)]" />;
     case "post_cancelled":
-      return <XCircle className="w-4 h-4 text-amber-500 shrink-0" />;
+      return <XCircle className="w-4 h-4 shrink-0 text-[var(--dash-warning)]" />;
     case "account_created":
-      return <Sparkles className="w-4 h-4 text-[#7B7BFF] shrink-0" />;
+      return <Sparkles className="w-4 h-4 shrink-0 text-[var(--dash-accent)]" />;
     default:
-      return <Bell className="w-4 h-4 text-[var(--dash-text-secondary)] shrink-0" />;
+      return <Bell className="w-4 h-4 shrink-0 text-[var(--dash-text-tertiary)]" />;
   }
 }
 
@@ -152,21 +152,19 @@ export default function NotificationBell() {
           setIsOpen(!isOpen);
           if (!isOpen) fetchNotifications();
         }}
-        aria-label={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ""}`}
+        aria-label={
+          unreadCount > 0
+            ? `Notifications, ${unreadCount} unread`
+            : "Notifications"
+        }
         aria-expanded={isOpen}
         aria-haspopup="true"
-        className={`relative p-2.5 rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50 ${
-          isOpen
-            ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]"
-            : unreadCount > 0
-            ? "border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)] hover:border-[var(--accent)]"
-            : "border-[var(--dash-divider)] hover:border-[var(--dash-text-primary)] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)]"
-        }`}
+        className={`dash-icon-btn relative ${isOpen ? "bg-[var(--dash-surface-muted)] text-[var(--dash-text-primary)]" : ""}`}
         title={unreadCount > 0 ? `${unreadCount} unread notifications` : "Notifications"}
       >
-        <Bell className="w-4 h-4" />
+        <Bell className="w-[17px] h-[17px]" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[var(--accent)] text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+          <span className="absolute top-0 right-0 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[var(--dash-accent-strong)] px-1 text-[9px] font-bold text-[var(--dash-berry-deep)]">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
@@ -177,14 +175,16 @@ export default function NotificationBell() {
         <div
           role="dialog"
           aria-label="Notification center"
-          className="absolute right-0 mt-2 w-[360px] sm:w-[400px] max-w-[90vw] bg-[var(--dash-card)] border border-[var(--dash-divider)] rounded-xl shadow-2xl z-50 overflow-hidden flex flex-col max-h-[500px] animate-in fade-in zoom-in-95 duration-100"
+          className="absolute right-0 z-50 mt-2 flex max-h-[min(520px,72vh)] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[var(--dash-radius-lg)] border border-[var(--dash-divider)] bg-[var(--dash-surface-solid)] shadow-[var(--dash-shadow-pop)] motion-safe:animate-[fadeInUp_0.16s_ease-out] sm:w-[400px]"
         >
           {/* Header */}
-          <div className="p-3.5 px-4 border-b border-[var(--dash-divider)] flex items-center justify-between gap-2 bg-[var(--dash-header-bg)]">
-            <div className="flex items-center gap-2">
-              <span className="text-[13px] font-semibold text-[var(--dash-text-primary)]">Notifications</span>
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--dash-divider)] px-4 py-3">
+            <div className="flex items-baseline gap-2">
+              <span className="dash-display text-[17px] text-[var(--dash-text-primary)]">
+                Notifications
+              </span>
               {unreadCount > 0 && (
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] font-[var(--font-geist-mono),monospace]">
+                <span className="dash-figure text-[11px] font-semibold text-[var(--dash-accent)]">
                   {unreadCount} unread
                 </span>
               )}
@@ -194,121 +194,142 @@ export default function NotificationBell() {
               <button
                 type="button"
                 onClick={handleMarkAllAsRead}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--dash-text-tertiary)] hover:text-[var(--accent)] transition-colors focus-visible:outline-none"
+                className="dash-btn dash-btn-quiet inline-flex items-center gap-1.5"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
-                <span>Mark all as read</span>
+                <span>Mark all read</span>
               </button>
             )}
           </div>
 
-          {/* Filter Pills */}
-          <div className="flex items-center gap-1.5 px-4 py-2 border-b border-[var(--dash-divider)] bg-[var(--dash-card-hover)]/30 text-[11px]">
+          {/* Filter tabs */}
+          <div
+            className="flex shrink-0 items-center gap-5 border-b border-[var(--dash-divider)] px-4 text-[11px]"
+            role="tablist"
+            aria-label="Notification filter"
+          >
             <button
               type="button"
               onClick={() => setFilter("all")}
-              className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-                filter === "all"
-                  ? "bg-[var(--dash-card)] text-[var(--dash-text-primary)] shadow-xs"
-                  : "text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-secondary)]"
-              }`}
+              className="dash-filter"
+              aria-selected={filter === "all"}
+              role="tab"
             >
               All ({notifications.length})
             </button>
             <button
               type="button"
               onClick={() => setFilter("unread")}
-              className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-                filter === "unread"
-                  ? "bg-[var(--dash-card)] text-[var(--dash-text-primary)] shadow-xs"
-                  : "text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-secondary)]"
-              }`}
+              className="dash-filter"
+              aria-selected={filter === "unread"}
+              role="tab"
             >
               Unread ({unreadCount})
             </button>
           </div>
 
           {/* Content List */}
-          <div className="overflow-y-auto divide-y divide-[var(--dash-divider)]/50 flex-1">
+          <div className="dash-scroll min-h-0 flex-1 overflow-y-auto">
+            <p role="status" aria-live="polite" className="sr-only">
+              {unreadCount > 0
+                ? `${unreadCount} unread notifications`
+                : "No unread notifications"}
+            </p>
+
             {isLoading && notifications.length === 0 ? (
-              <div className="p-8 flex flex-col items-center justify-center text-[var(--dash-text-tertiary)] gap-2">
-                <Loader2 className="w-5 h-5 animate-spin" />
+              <div className="flex flex-col items-center justify-center gap-2.5 p-10 text-[var(--dash-text-tertiary)]">
+                <Loader2 className="w-5 h-5 motion-safe:animate-spin" />
                 <span className="text-[12px]">Loading updates...</span>
               </div>
             ) : error ? (
-              <div className="p-6 text-center text-rose-500 text-[12px]">
+              <div className="p-6 text-center text-[12px] text-[var(--dash-danger)]">
                 <span>{error}</span>
                 <button
                   type="button"
                   onClick={fetchNotifications}
-                  className="block mx-auto mt-2 text-[11px] underline text-[var(--dash-text-secondary)]"
+                  className="dash-link mx-auto mt-2 block text-[11px]"
                 >
                   Retry
                 </button>
               </div>
             ) : filteredNotifications.length === 0 ? (
-              <div className="p-10 text-center flex flex-col items-center justify-center text-[var(--dash-text-tertiary)] gap-2">
-                <div className="w-10 h-10 rounded-full bg-[var(--dash-card-hover)] flex items-center justify-center">
-                  <Check className="w-5 h-5 opacity-60" />
+              <div className="flex flex-col items-center justify-center gap-2.5 p-10 text-center text-[var(--dash-text-tertiary)]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-[var(--dash-radius-md)] border border-[var(--dash-divider)] bg-[var(--dash-surface-muted)]">
+                  <Check className="w-4 h-4 opacity-70" />
                 </div>
-                <span className="text-[13px] font-medium text-[var(--dash-text-secondary)]">All caught up!</span>
-                <p className="text-[12px] max-w-[200px]">
+                <span className="text-[13px] font-medium text-[var(--dash-text-secondary)]">
+                  All caught up
+                </span>
+                <p className="max-w-[24ch] text-[12px] leading-relaxed">
                   {filter === "unread"
                     ? "You have no unread notifications."
                     : "No notifications recorded yet."}
                 </p>
               </div>
             ) : (
-              filteredNotifications.map((n) => {
-                const notifId = n._id || n.id;
-                return (
-                  <div
-                    key={notifId}
-                    onClick={() => {
-                      if (!n.isRead && notifId) handleMarkAsRead(notifId);
-                    }}
-                    className={`p-3.5 px-4 text-left transition-colors flex items-start gap-3 cursor-pointer ${
-                      n.isRead
-                        ? "hover:bg-[var(--dash-card-hover)]/40 opacity-75"
-                        : "bg-[var(--accent)]/5 hover:bg-[var(--accent)]/10"
-                    }`}
-                  >
-                    <div className="mt-0.5">{getEventIcon(n.eventType)}</div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-1 mb-1">
-                        <span className="text-[12px] font-semibold text-[var(--dash-text-primary)] truncate">
-                          {n.title}
-                        </span>
-                        <span className="text-[10px] text-[var(--dash-text-tertiary)] shrink-0 font-[var(--font-geist-mono),monospace]">
-                          {formatRelativeTime(n.createdAt)}
-                        </span>
-                      </div>
-                      <p className="text-[12px] text-[var(--dash-text-secondary)] line-clamp-2 leading-relaxed">
-                        {n.message}
-                      </p>
-                      {n.actionUrl && (
-                        <div className="mt-2 flex items-center gap-1.5">
-                          <a
-                            href={n.actionUrl}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (!n.isRead && notifId) handleMarkAsRead(notifId);
-                              setIsOpen(false);
-                            }}
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent)] hover:underline"
+              <ul className="flex flex-col">
+                {filteredNotifications.map((n) => {
+                  const notifId = n._id || n.id;
+                  return (
+                    <li
+                      key={notifId}
+                      onClick={() => {
+                        if (!n.isRead && notifId) handleMarkAsRead(notifId);
+                      }}
+                      className={`flex cursor-pointer items-start gap-3 border-b border-[var(--dash-divider)] px-4 py-3 transition-colors last:border-b-0 ${
+                        n.isRead
+                          ? "hover:bg-[var(--dash-surface-muted)]"
+                          : "bg-[var(--accent-soft)] hover:bg-[var(--dash-surface-muted)]"
+                      }`}
+                    >
+                      <div className="mt-0.5">{getEventIcon(n.eventType)}</div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="mb-1 flex items-baseline justify-between gap-2">
+                          <span
+                            className={`truncate text-[12.5px] text-[var(--dash-text-primary)] ${
+                              n.isRead ? "font-medium" : "font-semibold"
+                            }`}
                           >
-                            <span>View details</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
+                            {n.title}
+                          </span>
+                          <span className="dash-figure shrink-0 text-[10px] text-[var(--dash-text-tertiary)]">
+                            {formatRelativeTime(n.createdAt)}
+                          </span>
                         </div>
+
+                        <p className="text-[12px] leading-[1.55] text-[var(--dash-text-secondary)]">
+                          {n.message}
+                        </p>
+
+                        {n.actionUrl && (
+                          <div className="mt-2 flex items-center gap-1.5">
+                            <a
+                              href={n.actionUrl}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (!n.isRead && notifId) handleMarkAsRead(notifId);
+                                setIsOpen(false);
+                              }}
+                              className="dash-link inline-flex items-center gap-1 text-[11px] font-semibold"
+                            >
+                              <span>View details</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          </div>
+                        )}
+                      </div>
+
+                      {!n.isRead && (
+                        <span
+                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--dash-accent-strong)]"
+                          aria-hidden="true"
+                        />
                       )}
-                    </div>
-                    {!n.isRead && (
-                      <span className="w-2 h-2 rounded-full bg-[var(--accent)] shrink-0 mt-1.5" />
-                    )}
-                  </div>
-                );
-              })
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </div>
         </div>

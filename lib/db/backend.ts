@@ -13,22 +13,40 @@ import type {
   IMembership,
   IPersona,
   IPersonaStory,
+  IPersonaVoiceExample,
+  IPersonaVoiceProfile,
   IPost,
   IPublication,
   ISocialAccount,
   ITopic,
+  ITrendingBatch,
   IUser,
   IWorkspace,
   IWorkspaceInterest,
+  JobStatus,
   JobType,
   PublicationStatus,
   SocialPlatform,
   TopicStatus,
+  TrendingBatchKey,
 } from "@/lib/types";
+import type {
+  EmailDeliveryClaim,
+  EmailDeliveryClaimResult,
+  EmailDeliveryRecord,
+  EmailDeliveryUpdate,
+} from "@/lib/email/types";
 
 /** Input for creating a profile/user. `_id` may be provided to bind the record
  * to an existing Supabase auth.users id (profiles.id === auth.users.id). */
 export type CreateUserInput = Omit<IUser, "createdAt" | "updatedAt">;
+
+export class VoiceProfileSchemaUnavailableError extends Error {
+  constructor() {
+    super("Voice profile migration 0020 has not been applied to the configured database.");
+    this.name = "VoiceProfileSchemaUnavailableError";
+  }
+}
 
 /**
  * Lease length for a claimed automation job. A job left in `processing` for
@@ -46,6 +64,30 @@ export type CreateUserInput = Omit<IUser, "createdAt" | "updatedAt">;
  * and a FALSE reclaim is what duplicates a post.
  */
 export const STALE_JOB_LOCK_MS = 15 * 60 * 1000;
+
+/**
+ * Lease for a claimed shared trending batch.
+ *
+ * The SQL claim RPC, the Supabase fallback and the in-memory store must agree
+ * on this value. Claims persist an explicit expiry; a fencing check also
+ * prevents a worker whose lease elapsed from publishing a late result.
+ */
+export const STALE_TRENDING_BATCH_LOCK_MS = 10 * 60 * 1000;
+
+/**
+ * Attempts allowed before a failed batch stops being retried.
+ *
+ * Lives in the contract module so the claim RPC, the Supabase fallback and
+ * the in-memory store cannot drift. A batch that exhausts its attempts stays
+ * `failed` and is surfaced in the run metrics rather than retried forever.
+ */
+export const TRENDING_MAX_ATTEMPTS = 3;
+
+export interface TrendingClaimFence {
+  workerId: string;
+  /** Monotonically increasing claim generation, persisted as attempt_count. */
+  attemptCount: number;
+}
 
 export interface StorageBackend {
   init(): Promise<void>;
@@ -222,6 +264,18 @@ export interface StorageBackend {
     workspaceId?: string,
   ): Promise<IPublication[]>;
   /**
+   * Cross-workspace duplicate check: finds an active or published post for
+   * the exact same external account identity and content text/sha256.
+   */
+  findActiveDuplicateForAccount?(params: {
+    platform: SocialPlatform;
+    accountId?: string;
+    accountHandle?: string;
+    textSha256?: string;
+    exactText?: string;
+    excludePublicationId?: string;
+  }): Promise<IPublication | null>;
+  /**
    * Active (queued/processing) jobs for a publication, for the same
    * de-duplication purpose.
    */
@@ -279,6 +333,34 @@ export interface StorageBackend {
   deleteStory(workspaceId: string, id: string): Promise<void>;
 
   /* --------------------------------------------------------------------------
+     PERSONA VOICE PROFILES & EXPLICITLY APPROVED EXEMPLARS
+     -------------------------------------------------------------------------- */
+
+  getVoiceProfile(workspaceId: string): Promise<IPersonaVoiceProfile | null>;
+  saveVoiceProfile(
+    workspaceId: string,
+    profile: IPersonaVoiceProfile,
+  ): Promise<IPersonaVoiceProfile>;
+  deleteVoiceProfile(workspaceId: string): Promise<void>;
+  listVoiceExamples(workspaceId: string): Promise<IPersonaVoiceExample[]>;
+  createVoiceExample(
+    workspaceId: string,
+    example: Omit<
+      IPersonaVoiceExample,
+      "_id" | "createdAt" | "updatedAt" | "approvedAt" | "approvedBy"
+    >,
+  ): Promise<IPersonaVoiceExample>;
+  updateVoiceExample(
+    workspaceId: string,
+    id: string,
+    update: Omit<
+      Partial<IPersonaVoiceExample>,
+      "_id" | "workspaceId" | "createdAt" | "updatedAt"
+    >,
+  ): Promise<IPersonaVoiceExample>;
+  deleteVoiceExample(workspaceId: string, id: string): Promise<void>;
+
+  /* --------------------------------------------------------------------------
      AUTOMATION ENGINE & JOBS (Phase 3)
      -------------------------------------------------------------------------- */
 
@@ -307,6 +389,15 @@ export interface StorageBackend {
     workerId?: string,
   ): Promise<IAutomationJob>;
   getAutomationJob(workspaceId: string, jobId: string): Promise<IAutomationJob | null>;
+  listAutomationJobs(
+    workspaceId: string,
+    opts?: { status?: JobStatus | JobStatus[]; limit?: number },
+  ): Promise<IAutomationJob[]>;
+  requeueAutomationJob(
+    workspaceId: string,
+    jobId: string,
+    runAt?: Date,
+  ): Promise<IAutomationJob | null>;
   getActiveAutonomousJob(workspaceId: string): Promise<IAutomationJob | null>;
   cancelAutomationJobsForPublication(workspaceId: string, publicationId: string): Promise<void>;
   /**
@@ -325,6 +416,20 @@ export interface StorageBackend {
     workspaceId: string,
     mode: AutomationMode,
     intervalMinutes?: number,
+  ): Promise<IAgentState>;
+  setWorkspaceAutomationPreferences(
+    workspaceId: string,
+    patch: {
+      mode?: AutomationMode;
+      intervalMinutes?: number;
+      dailyDiscoveryEnabled?: boolean;
+      dailyDiscoveryTime?: string;
+      autoPublishEnabled?: boolean;
+      publishingConsent?: boolean;
+      postingTime?: string;
+      timezone?: string;
+      postingFrequency?: import("@/lib/types").PostingFrequency;
+    },
   ): Promise<IAgentState>;
 
   /* --------------------------------------------------------------------------
@@ -363,6 +468,80 @@ export interface StorageBackend {
   ): Promise<boolean>;
   markAllInAppNotificationsRead(workspaceId: string): Promise<number>;
   getUnreadNotificationCount(workspaceId: string): Promise<number>;
+
+  /* --------------------------------------------------------------------------
+     SYSTEM-WIDE DAILY TRENDING TOPIC CACHE
+     --------------------------------------------------------------------------
+     These rows are deliberately NOT workspace-scoped. A batch is the shared
+     result for one canonical interest combination on one IST date, so it holds
+     no workspace/user/persona reference at all. Consequence: every method here
+     is a cross-tenant read/write and must only be reached from server-side
+     service-role code paths (scheduled refresh, or a per-workspace read that
+     has already passed the authenticated context check).
+
+     Per-workspace personalisation is unaffected: candidates are materialised
+     into the workspace-owned `topics` rows by the normal pipeline.
+     -------------------------------------------------------------------------- */
+
+  /** Cross-tenant read of every saved interest. Service-role callers only. */
+  listAllWorkspaceInterests(): Promise<IWorkspaceInterest[]>;
+
+  getTrendingBatch(key: TrendingBatchKey): Promise<ITrendingBatch | null>;
+  /** Insert-if-absent. Concurrent callers converge on one row.
+   *  `maxAttempts` defaults when omitted, so callers seeding a fresh batch do
+   *  not have to restate the retry ceiling. */
+  createTrendingBatch(
+    batch: Omit<
+      ITrendingBatch,
+      "_id" | "createdAt" | "updatedAt" | "attemptCount" | "maxAttempts"
+    > & { maxAttempts?: number },
+  ): Promise<ITrendingBatch>;
+  /** Atomic, concurrency-safe claim. Returns only batches this caller won. */
+  claimTrendingBatches(
+    workerId: string,
+    batchSize: number,
+    opts?: { batchDate?: string; key?: TrendingBatchKey },
+  ): Promise<ITrendingBatch[]>;
+  updateTrendingBatch(
+    id: string,
+    update: Partial<Omit<ITrendingBatch, "_id" | "batchDate" | "interestFingerprint">>,
+    expectedClaim?: TrendingClaimFence,
+    options?: { expectedStatus?: ITrendingBatch["status"] },
+  ): Promise<ITrendingBatch | null>;
+  /** Most recent READY batch for a fingerprint, for stale-but-usable fallback. */
+  getLatestReadyTrendingBatch(
+    interestFingerprint: string,
+    dims: Omit<TrendingBatchKey, "batchDate" | "interestFingerprint">,
+    beforeDate: string,
+    notBeforeDate?: string,
+  ): Promise<ITrendingBatch | null>;
+  /** Ready batch count for a date — observability for the daily refresh. */
+  countReadyTrendingBatches(batchDate: string): Promise<number>;
+  /** Retention. Returns the number of batches removed. */
+  deleteTrendingBatchesBefore(batchDate: string): Promise<number>;
+
+  /* --------------------------------------------------------------------------
+     DURABLE EMAIL DELIVERY LEDGER
+     --------------------------------------------------------------------------
+     The ledger is the durable idempotency boundary for outbound email. A
+     claim is check-and-set: exactly one caller may win a given key, so a
+     process restart or a second service instance cannot resend the same
+     notification. Ledger failures are never allowed to fail the caller's
+     account or publication operation.
+     -------------------------------------------------------------------------- */
+
+  claimEmailDelivery(
+    claim: EmailDeliveryClaim,
+    now?: Date,
+  ): Promise<EmailDeliveryClaimResult>;
+  updateEmailDelivery(
+    idempotencyKey: string,
+    update: EmailDeliveryUpdate,
+    now?: Date,
+  ): Promise<void>;
+  getEmailDelivery(idempotencyKey: string): Promise<EmailDeliveryRecord | null>;
+  listRetryableEmailDeliveries(
+    now: Date,
+    limit?: number,
+  ): Promise<EmailDeliveryRecord[]>;
 }
-
-

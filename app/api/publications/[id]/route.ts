@@ -7,7 +7,17 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
+import { getSafeErrorMessage } from "@/lib/utils/errors";
+import {
+  canManagePublications,
+  sanitizePublicationMetadata,
+} from "@/lib/publication/permissions";
 import type { IPublication } from "@/lib/types";
+import {
+  enforcePlatformAvailable,
+  PlatformAvailabilityError,
+  platformErrorBody,
+} from "@/lib/platformAvailability";
 
 export const dynamic = "force-dynamic";
 
@@ -66,7 +76,7 @@ export async function GET(
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();
     return Response.json(
-      { success: false, error: (error as Error).message },
+      { success: false, error: getSafeErrorMessage(error, "Could not load publication.") },
       { status: 500 },
     );
   }
@@ -85,7 +95,12 @@ export async function PUT(
       );
     }
 
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse(
+        "Editor access is required to manage publications.",
+      );
+    }
     const workspaceId = workspace._id!;
 
     let body: Partial<IPublication>;
@@ -109,10 +124,44 @@ export async function PUT(
       );
     }
 
-    if (body.metadata?.customEditedText && existing.contentVariantId) {
+    // Platform is server-owned and cannot be changed by this body, but a
+    // legacy/inactive publication must still never be edited into an active
+    // publishing workflow. Return the controlled 422 before any write.
+    try {
+      enforcePlatformAvailable(existing.platform, "update publication");
+    } catch (platformError) {
+      if (platformError instanceof PlatformAvailabilityError) {
+        return Response.json(
+          platformErrorBody(platformError),
+          { status: platformError.httpStatus },
+        );
+      }
+      throw platformError;
+    }
+
+    if (body.metadata?.customEditedText !== undefined && existing.contentVariantId) {
+      const edited = body.metadata.customEditedText;
+      if (typeof edited !== "string") {
+        return Response.json(
+          { success: false, error: "customEditedText must be a string." },
+          { status: 400 },
+        );
+      }
+      if (edited.trim().length === 0) {
+        return Response.json(
+          { success: false, error: "customEditedText cannot be empty." },
+          { status: 400 },
+        );
+      }
+      if (edited.length > 10000) {
+        return Response.json(
+          { success: false, error: "customEditedText exceeds the 10,000 character limit." },
+          { status: 400 },
+        );
+      }
       await store.updateContentVariant(workspaceId, existing.contentVariantId, {
-        text: String(body.metadata.customEditedText),
-        characterCount: String(body.metadata.customEditedText).length,
+        text: edited,
+        characterCount: edited.length,
       });
     }
 
@@ -137,6 +186,16 @@ export async function PUT(
       socialAccountId: _dropAccount,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       attemptCount: _dropAttempts,
+      // deliveryMode decides whether a job becomes a network publish or a
+      // reminder. Leaving it client-writable let an assisted row be flipped to
+      // `api` and then armed by a reschedule, which turns a "copy the text
+      // yourself" publication into a real API post — and mislabels the result
+      // as API-published. Platform is equally server-owned: the publisher is
+      // resolved from it.
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      deliveryMode: _dropDeliveryMode,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      platform: _dropPlatform,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       publishedAt: _dropPublishedAt,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -170,40 +229,13 @@ export async function PUT(
     // Pin server-owned metadata keys to the stored values so a forged body
     // (operationId swap, needsReconciliation clearing, provider URN/permalink
     // injection, latency tampering) is neutralized while the client's own keys
-    // (customEditedText, mediaUrl, …) still persist.
-    if (clientWritable.metadata !== undefined && existing.metadata) {
-      const SERVER_METADATA_KEYS = [
-        "operationId",
-        "externalPostUrn",
-        "externalPostId",
-        "permalink",
-        "externalUrl",
-        "needsReconciliation",
-        "reconcileStartedAt",
-        "reconciledAt",
-        "reconciledPublishedAt",
-        "reconciliationCheckedAt",
-        "lastErrorCode",
-        "lastErrorMessage",
-        "publishStartedAt",
-        "actualStartedAt",
-        "scheduledAtCanonical",
-        "scheduleTimezone",
-        "scheduleDelayMs",
-        "publishLatencyMs",
-        "verified",
-      ] as const;
-      const incomingMeta = (clientWritable.metadata as Record<string, unknown>) || {};
-      const existingMeta = (existing.metadata as Record<string, unknown>) || {};
-      const pinned: Record<string, unknown> = { ...incomingMeta };
-      for (const key of SERVER_METADATA_KEYS) {
-        if (key in existingMeta) {
-          pinned[key] = existingMeta[key];
-        } else {
-          delete pinned[key];
-        }
-      }
-      clientWritable.metadata = pinned;
+    // (customEditedText, mediaUrl, …) still persist. The key list lives in
+    // lib/publication/permissions.ts and is shared with the create route.
+    if (clientWritable.metadata !== undefined) {
+      clientWritable.metadata = sanitizePublicationMetadata(
+        clientWritable.metadata,
+        (existing.metadata as Record<string, unknown> | undefined) ?? null,
+      );
     }
 
     const updated = await store.updatePublication(workspaceId, id, clientWritable);
@@ -211,8 +243,14 @@ export async function PUT(
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();
+    if (error instanceof PlatformAvailabilityError) {
+      return Response.json(
+        platformErrorBody(error),
+        { status: error.httpStatus },
+      );
+    }
     return Response.json(
-      { success: false, error: (error as Error).message },
+      { success: false, error: getSafeErrorMessage(error, "Could not update publication.") },
       { status: 500 },
     );
   }

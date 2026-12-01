@@ -21,8 +21,17 @@ function extract(tag: string, block: string): string {
   return m ? cleanXml(m[1]) : "";
 }
 
-export async function fetchArxiv(limit = 12): Promise<DiscoveredItem[]> {
-  const xml = await fetchText(ARXIV_URL, {}, 12000);
+/**
+ * Parse an arXiv Atom response into discovery items.
+ *
+ * Exported so tests can prove publication/update timestamps and the stable
+ * arXiv identifier survive without a network call. arXiv supplies no
+ * popularity signal, so `activity` stays absent — it is never synthesised.
+ */
+export function parseArxivEntries(
+  xml: string,
+  retrievedAt: Date = new Date(),
+): DiscoveredItem[] {
   const parts = xml
     .split(/<entry>/i)
     .slice(1)
@@ -34,6 +43,7 @@ export async function fetchArxiv(limit = 12): Promise<DiscoveredItem[]> {
     const id = extract("id", block);
     const summary = extract("summary", block);
     const published = extract("published", block);
+    const updated = extract("updated", block);
     if (!title || !id) continue;
     results.push({
       title,
@@ -41,7 +51,16 @@ export async function fetchArxiv(limit = 12): Promise<DiscoveredItem[]> {
       source: "arXiv" as TopicSource,
       snippet: truncate(summary, 500),
       publishedAt: published ? new Date(published) : undefined,
+      sourceUpdatedAt: updated ? new Date(updated) : undefined,
+      providerId: `arxiv:${id}`,
+      sourceKey: "arXiv",
+      retrievedAt,
     });
   }
-  return results.slice(0, limit);
+  return results;
+}
+
+export async function fetchArxiv(limit = 12): Promise<DiscoveredItem[]> {
+  const xml = await fetchText(ARXIV_URL, {}, 12000);
+  return parseArxivEntries(xml, new Date()).slice(0, limit);
 }

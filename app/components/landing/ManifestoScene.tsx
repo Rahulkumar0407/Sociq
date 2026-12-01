@@ -35,7 +35,7 @@ export default function ManifestoScene() {
               You know you should post, but scouring newsletters, repos, and feeds eats your entire morning. When you finally have an idea, turning raw thoughts into structured paragraphs stalls in drafts.
             </p>
             <p className="text-sm sm:text-base text-[#D4B8C7] leading-relaxed">
-              Worse, rewriting the exact same thesis for LinkedIn, X, and Instagram drains your stamina. And because publishing requires manual pasting and juggling tabs, weeks slip by in silence.
+              Worse, rewriting the exact same thesis again and again drains your stamina. And because publishing requires manual pasting and juggling tabs, weeks slip by in silence.
             </p>
           </div>
 
@@ -49,7 +49,7 @@ export default function ManifestoScene() {
               An autonomous presence engine changes the equation. SOCIQ constantly scans high-signal industry feeds while you sleep, scoring opportunities against your domain interests.
             </p>
             <p className="text-sm sm:text-base text-[#F4DDBB] leading-relaxed">
-              It drafts in your authentic voice, remodels the shape for each platform, and queues it for your 1-click review. You remain in total creative control — without the 10-hour weekly grind.
+              It drafts in your authentic voice, sizes the thought for LinkedIn, and queues it for your 1-click review. You remain in total creative control — without the 10-hour weekly grind.
             </p>
           </div>
         </div>

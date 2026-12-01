@@ -4,7 +4,8 @@
  * HeroComposePanel — the create-your-post column of the hero dashboard.
  *
  * Reads top to bottom the way the product does: one seed draft, three
- * rewrite controls, then the three platform-native outputs it adapts into.
+ * rewrite controls, then the LinkedIn output it shapes. X and Instagram are
+ * illustrative previews marked Coming Soon, never active outputs.
  * Every string is illustrative demo copy for a product preview.
  */
 
@@ -20,6 +21,14 @@ import {
   heroVoiceFaces,
   heroVoiceLabel,
 } from "./heroFixtures";
+import { COMING_SOON_COPY } from "@/lib/platformAvailability";
+
+const comingSoonCopyFor = (name: string) =>
+  name === "X (Twitter)"
+    ? COMING_SOON_COPY.x
+    : name === "Instagram"
+      ? COMING_SOON_COPY.instagram
+      : null;
 
 const CHIP_ICONS = {
   shorten: Scissors,
@@ -120,16 +129,27 @@ export default function HeroComposePanel() {
       <div className="hx-outputs">
         {heroOutputs.map((output) => {
           const Glyph = OUTPUT_GLYPHS[output.id];
+          const comingSoon = output.comingSoon ? comingSoonCopyFor(output.name) : null;
           return (
             <section
               key={output.id}
               className="hx-out"
               data-tone={output.artTone ?? "wide"}
-              aria-label={`${output.name} adaptation (preview)`}
+              aria-label={`${output.name} adaptation (preview${comingSoon ? ", Coming Soon" : ""})`}
             >
               <header className="hx-out-head">
                 <Glyph />
                 <h3 className="hx-out-name">{output.name}</h3>
+                {comingSoon ? (
+                  <span
+                    role="note"
+                    title={comingSoon.description}
+                    aria-label={`${comingSoon.title}: ${comingSoon.label}. ${comingSoon.description}`}
+                    className="ml-auto font-mono-tech text-[9px] uppercase tracking-[0.12em] text-[#966981] dark:text-[#8A91A4]"
+                  >
+                    {comingSoon.label}
+                  </span>
+                ) : null}
               </header>
 
               <OutputMedia
@@ -149,6 +169,14 @@ export default function HeroComposePanel() {
                     </div>
                   ) : null}
                   {output.tail ? <p className="hx-out-tail">{output.tail}</p> : null}
+                  {comingSoon ? (
+                    <p
+                      role="note"
+                      className="mt-2 font-mono-tech text-[9px] leading-relaxed text-[#966981] dark:text-[#8A91A4]"
+                    >
+                      {comingSoon.description}
+                    </p>
+                  ) : null}
                 </div>
               </div>
             </section>

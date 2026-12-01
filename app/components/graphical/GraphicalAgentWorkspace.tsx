@@ -25,7 +25,36 @@ interface Point {
 }
 
 export default function GraphicalAgentWorkspace() {
+  const sectionRef = useRef<HTMLElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const checkDesktop = () => setIsDesktop(window.innerWidth >= 1024);
+    checkDesktop();
+    window.addEventListener("resize", checkDesktop);
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mq.matches);
+    const onMq = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mq.addEventListener("change", onMq);
+    return () => {
+      window.removeEventListener("resize", checkDesktop);
+      mq.removeEventListener("change", onMq);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsVisible(entry.isIntersecting),
+      { rootMargin: "120px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Exact DOM port element references
   const sourcePortRef1 = useRef<HTMLDivElement>(null);
@@ -110,9 +139,16 @@ export default function GraphicalAgentWorkspace() {
     opacity: 0,
   });
 
-  // Continuous animation loop (8500ms cycle)
+  // Continuous animation loop (8500ms cycle) — paused offscreen, on mobile, or reduced motion
   useEffect(() => {
-    let start = performance.now();
+    if (!isVisible || !isDesktop || prefersReducedMotion) {
+      setConnections({ c1: true, c2: true, c3: true });
+      setDraggingWire(null);
+      setSparkingTo(null);
+      return;
+    }
+
+    const start = performance.now();
     let animId: number;
 
     const tickLoop = (now: number) => {
@@ -228,7 +264,7 @@ export default function GraphicalAgentWorkspace() {
 
     animId = requestAnimationFrame(tickLoop);
     return () => cancelAnimationFrame(animId);
-  }, [portCoords]);
+  }, [portCoords, isVisible, isDesktop, prefersReducedMotion]);
 
   // Jitter generator for high-voltage electric spark
   useEffect(() => {
@@ -267,14 +303,18 @@ export default function GraphicalAgentWorkspace() {
   const allConnected = connections.c1 && connections.c2 && connections.c3;
 
   return (
-    <section className="relative px-4 sm:px-8 py-16 sm:py-24 text-center overflow-hidden bg-white select-none">
+    <section
+      id="workspace"
+      ref={sectionRef}
+      className="relative px-4 sm:px-8 py-16 sm:py-24 text-center overflow-hidden bg-white select-none"
+    >
       <div className="max-w-[1240px] mx-auto">
         {/* Section Heading */}
         <h2 className="graphical-heading text-center text-[#171717] font-medium mb-3 text-2xl sm:text-4xl tracking-tight">
           From an idea to a ready-to-share post.
         </h2>
         <p className="text-sm sm:text-base text-[#737373] mb-8 sm:mb-12 max-w-[660px] mx-auto leading-relaxed">
-          Pick a topic you care about, match your writing style, and create drafts formatted for LinkedIn, X, and Instagram.
+          Pick a topic you care about, match your writing style, and create drafts formatted for LinkedIn (with X and Instagram coming soon).
         </p>
 
         {/* Mac Window Canvas Container */}
@@ -302,10 +342,67 @@ export default function GraphicalAgentWorkspace() {
             </div>
           </div>
 
-          {/* Interactive Canvas Viewport */}
+          {/* Mobile & Tablet Stacked Pipeline (< 1024px) */}
+          <div
+            className="lg:hidden p-4 sm:p-6 space-y-3 bg-[#0c0d12]"
+            style={{
+              backgroundImage: "radial-gradient(circle, #20232d 1.1px, transparent 1.1px)",
+              backgroundSize: "24px 24px",
+            }}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="rounded-2xl bg-[#15161c] border border-white/[0.08] p-4 text-white">
+                <div className="flex items-center gap-2 mb-2">
+                  <Terminal className="w-4 h-4 text-[#FDE047]" />
+                  <span className="font-medium text-sm">1. Pick a Topic</span>
+                </div>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  Share an interesting project you worked on, a problem you solved, or a practical lesson you learned.
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[#15161c] border border-white/[0.08] p-4 text-white">
+                <div className="flex items-center gap-2 mb-2">
+                  <Activity className="w-4 h-4 text-[#F43F5E]" />
+                  <span className="font-medium text-sm">2. Remove Clutter</span>
+                </div>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  Drops generic AI buzzwords and keeps the signal clear.
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[#15161c] border border-white/[0.08] p-4 text-white">
+                <div className="flex items-center gap-2 mb-2">
+                  <Sliders className="w-4 h-4 text-[#A855F7]" />
+                  <span className="font-medium text-sm">3. Match Your Style</span>
+                </div>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  Writes how you actually speak, ready for your review.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-[#15161c] border border-white/15 p-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Cpu className="w-4 h-4 text-[#38BDF8]" />
+                <span className="font-medium text-sm">Post Creator</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-300 font-mono">
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-[#FDE047]" /> your idea
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-[#F43F5E]" /> clear words
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-[#A855F7]" /> your voice
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Desktop Interactive Canvas Viewport (>= 1024px) */}
           <div
             ref={containerRef}
-            className="relative w-full h-[580px] bg-[#0c0d12] overflow-hidden select-none cursor-default"
+            className="hidden lg:block relative w-full h-[580px] bg-[#0c0d12] overflow-hidden select-none cursor-default"
             style={{
               backgroundImage: "radial-gradient(circle, #20232d 1.1px, transparent 1.1px)",
               backgroundSize: "24px 24px",
@@ -784,7 +881,7 @@ export default function GraphicalAgentWorkspace() {
                 <Sparkles className="w-3.5 h-3.5 text-[#FFC24B]" />
                 <span>
                   {allConnected
-                    ? "✨ Demo: One idea adapted into drafts for LinkedIn, X, and Instagram."
+                    ? "✨ Demo: One idea adapted into a ready-to-review LinkedIn draft."
                     : "Connecting your thoughts to ready-to-share posts..."}
                 </span>
               </div>
@@ -825,34 +922,34 @@ export default function GraphicalAgentWorkspace() {
                 </div>
               </div>
 
-              {/* 3 Formatted Outputs (LinkedIn, X, Instagram) */}
+              {/* Platform Outputs (LinkedIn Active; X & Instagram Coming Soon) */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="p-3 rounded-xl bg-white/[0.04] border border-white/8 hover:border-white/15 transition-colors">
+                <div className="p-3 rounded-xl bg-white/[0.04] border border-white/15 hover:border-white/25 transition-colors">
                   <div className="flex items-center justify-between mb-1.5 text-xs">
                     <span className="font-bold text-[#0A66C2]">LinkedIn Post</span>
-                    <span className="text-[10px] font-mono text-zinc-500">Short story</span>
+                    <span className="text-[10px] font-mono text-emerald-400">Active today</span>
                   </div>
                   <p className="text-[11.5px] text-zinc-300 line-clamp-2 leading-relaxed">
                     “I spent an hour debugging an issue today. The fix was just one line of code. Understanding why it worked took much longer. Here is what I learned...”
                   </p>
                 </div>
 
-                <div className="p-3 rounded-xl bg-white/[0.04] border border-white/8 hover:border-white/15 transition-colors">
+                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/8 opacity-80">
                   <div className="flex items-center justify-between mb-1.5 text-xs">
                     <span className="font-bold text-white">X / Twitter</span>
-                    <span className="text-[10px] font-mono text-zinc-500">Short post</span>
+                    <span className="text-[10px] font-mono text-zinc-400">Coming soon</span>
                   </div>
-                  <p className="text-[11.5px] text-zinc-300 line-clamp-2 leading-relaxed">
+                  <p className="text-[11.5px] text-zinc-400 line-clamp-2 leading-relaxed">
                     “One line of code fixed my bug today, but took an hour to understand. The best lessons always come from fixing things that broke.”
                   </p>
                 </div>
 
-                <div className="p-3 rounded-xl bg-white/[0.04] border border-white/8 hover:border-white/15 transition-colors">
+                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/8 opacity-80">
                   <div className="flex items-center justify-between mb-1.5 text-xs">
                     <span className="font-bold text-[#E1306C]">Instagram Slide</span>
-                    <span className="text-[10px] font-mono text-zinc-500">Visual post</span>
+                    <span className="text-[10px] font-mono text-zinc-400">Coming soon</span>
                   </div>
-                  <p className="text-[11.5px] text-zinc-300 line-clamp-2 leading-relaxed">
+                  <p className="text-[11.5px] text-zinc-400 line-clamp-2 leading-relaxed">
                     “Why the smallest code fixes often teach you the biggest lessons. Slide to read what happened.”
                   </p>
                 </div>

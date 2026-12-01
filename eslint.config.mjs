@@ -6,6 +6,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
+    files: ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
     rules: {
       // Standard data-fetching dashboards call setState inside effects to load
       // async data; this experimental rule flags that canonical pattern.

@@ -14,6 +14,7 @@ import { Bookmark, Heart, MessageCircle, Repeat2 } from "lucide-react";
 import HeroAvatar from "./HeroAvatar";
 import { VerifiedBadge, XMark } from "./PlatformGlyphs";
 import { heroConversation } from "./heroFixtures";
+import { COMING_SOON_COPY } from "@/lib/platformAvailability";
 
 export default function ConversationCard() {
   const { label, platform, author, body, metrics } = heroConversation;
@@ -26,6 +27,16 @@ export default function ConversationCard() {
         <span className="hx-convo-badge" aria-hidden="true">
           {platform === "x" ? <XMark /> : null}
         </span>
+        {platform === "x" ? (
+          <span
+            role="note"
+            title={COMING_SOON_COPY.x.description}
+            aria-label={`${COMING_SOON_COPY.x.title}: ${COMING_SOON_COPY.x.label}. ${COMING_SOON_COPY.x.description}`}
+            className="ml-auto font-mono-tech text-[9px] uppercase tracking-[0.12em] text-[#966981] dark:text-[#8A91A4]"
+          >
+            {COMING_SOON_COPY.x.label}
+          </span>
+        ) : null}
       </header>
 
       <div className="hx-convo-author">
@@ -44,6 +55,14 @@ export default function ConversationCard() {
       </div>
 
       <p className="hx-convo-body">{body}</p>
+      {platform === "x" ? (
+        <p
+          role="note"
+          className="mt-1 font-mono-tech text-[9px] leading-relaxed text-[#966981] dark:text-[#8A91A4]"
+        >
+          {COMING_SOON_COPY.x.description}
+        </p>
+      ) : null}
 
       <div className="hx-convo-actions">
         <span className="hx-convo-action">

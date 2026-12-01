@@ -10,6 +10,9 @@ import { motion } from "motion/react";
 import SunsetBands from "@/app/components/ui/SunsetBands";
 import EtherealGrainPanel from "./EtherealGrainPanel";
 
+const DEV_LOGIN_UNAVAILABLE_MESSAGE =
+  "Development login is unavailable. Check your local setup and connection, then try again.";
+
 export function SociqAuth() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -91,21 +94,22 @@ export function SociqAuth() {
     }
   };
 
-  // 5. Demo / Email Access
+  // 5. Development / Email Access
   const handleDevLogin = async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await fetch("/api/auth/dev-login", { method: "POST" });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         router.replace("/dashboard");
       } else {
-        setError(data.error || "Failed to initialize demo workspace.");
+        // Never surface raw network/provider errors or configuration details.
+        setError(DEV_LOGIN_UNAVAILABLE_MESSAGE);
         setLoading(false);
       }
     } catch {
-      setError("Network error while initializing session.");
+      setError(DEV_LOGIN_UNAVAILABLE_MESSAGE);
       setLoading(false);
     }
   };

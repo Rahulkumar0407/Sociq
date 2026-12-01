@@ -52,7 +52,6 @@ const KEY_ENV: Record<LLMProviderName, string> = {
   gemini: "GEMINI_API_KEY",
   groq: "GROQ_API_KEY",
   mistral: "MISTRAL_API_KEY",
-  opencode: "OPENCODE_ZEN_API_KEY",
 };
 
 const PACE_MS = Math.max(0, parseInt(arg("--pace") || process.env.BENCH_PACE_MS || "500", 10) || 0);

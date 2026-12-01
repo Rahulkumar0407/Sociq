@@ -1,24 +1,44 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Calendar as CalendarIcon,
-  Clock,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
-  RefreshCw,
-  XCircle,
-  CheckCircle2,
-  AlertCircle,
   Loader2,
-  ArrowRight,
-  MoreVertical,
+  RefreshCw,
+  ArrowUpRight,
+  Send,
 } from "lucide-react";
 import type { FeedPost } from "@/app/types";
 import type { IPublication, PublicationStatus } from "@/lib/types";
 import { getPlatformConfig } from "@/lib/publication/platforms";
+import { getPublicationLiveUrl } from "@/lib/dashboard/post-state";
 import { useModalA11y } from "@/app/hooks/useModalA11y";
 import FadeIn from "./FadeIn";
 import EmptyState from "./EmptyState";
+import DashboardPageIntro from "./DashboardPageIntro";
+import {
+  PlatformChip,
+  PlatformLabel,
+  PUBLICATION_STATUS_LABEL,
+  SectionHead,
+} from "./dash/primitives";
+import PlatformAvailabilityNote from "./PlatformAvailabilityNote";
+import {
+  COMING_SOON_PLATFORMS,
+  isPlatformActive,
+  isPlatformComingSoon,
+  type ComingSoonPlatform,
+} from "@/lib/platformAvailability";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { GradientButton } from "@/components/kokonutui/gradient-button";
 
 interface CalendarTabProps {
   posts: FeedPost[];
@@ -26,8 +46,129 @@ interface CalendarTabProps {
   onInspectPublication: (publicationId: string) => void;
 }
 
+/* ─── Publication state ──────────────────────────────────────────────
+ * `PublicationStatus` literals are used verbatim. Every status gets a
+ * label and a tone; the tone resolves to the dashboard's own status
+ * tokens (`--dash-accent`, `--dash-warning`, `--dash-success`,
+ * `--dash-danger`) so the state reads correctly in light and dark.
+ * The label text stays ink so it always clears WCAG AA; the tone is
+ * carried by the dot and the tinted surface.
+ * ─────────────────────────────────────────────────────────────────── */
+
+type StatusTone = "accent" | "warning" | "success" | "danger" | "neutral";
+
+const STATUS_TONE: Record<PublicationStatus, StatusTone> = {
+  draft: "neutral",
+  approved: "neutral",
+  scheduled: "warning",
+  ready_to_publish: "accent",
+  user_published: "success",
+  api_published: "success",
+  missed: "warning",
+  cancelled: "danger",
+  queued: "neutral",
+  publishing: "accent",
+  reconciling: "accent",
+  published: "success",
+  failed: "danger",
+};
+
+const TONE_SURFACE: Record<StatusTone, string> = {
+  accent: "bg-[var(--dash-accent)]/10 border-[var(--dash-accent)]/30",
+  warning: "bg-[var(--dash-warning)]/10 border-[var(--dash-warning)]/30",
+  success: "bg-[var(--dash-success)]/10 border-[var(--dash-success)]/30",
+  danger: "bg-[var(--dash-danger)]/10 border-[var(--dash-danger)]/30",
+  neutral: "bg-[var(--dash-surface-muted)] border-[var(--dash-divider)]",
+};
+
+const TONE_DOT: Record<StatusTone, string> = {
+  accent: "bg-[var(--dash-accent-strong)]",
+  warning: "bg-[var(--dash-warning)]",
+  success: "bg-[var(--dash-success)]",
+  danger: "bg-[var(--dash-danger)]",
+  neutral: "bg-[var(--dash-text-tertiary)]",
+};
+
+/** Statuses the engine is actively working on. */
+const LIVE_STATUSES: PublicationStatus[] = [
+  "ready_to_publish",
+  "publishing",
+  "reconciling",
+];
+
+function StatusPill({
+  status,
+  className = "",
+}: {
+  status: PublicationStatus;
+  className?: string;
+}) {
+  const tone = STATUS_TONE[status] ?? "neutral";
+  const isLive = LIVE_STATUSES.includes(status);
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-[var(--font-geist-mono),monospace] text-[10px] font-semibold uppercase tracking-[0.1em] ${TONE_SURFACE[tone]} ${className}`}
+    >
+      <span
+        className={`dash-status-dot ${TONE_DOT[tone]} ${
+          isLive ? "motion-safe:animate-pulse" : ""
+        }`}
+        aria-hidden="true"
+      />
+      <span className="text-[var(--dash-text-primary)]">
+        {PUBLICATION_STATUS_LABEL[status] ?? status}
+      </span>
+    </span>
+  );
+}
+
+/* ─── Publication content ────────────────────────────────────────────
+ * A publication carries its own text. `metadata.title` is used when
+ * present; otherwise the first line of the published copy becomes the
+ * headline and the rest becomes the excerpt. Nothing is invented.
+ * ─────────────────────────────────────────────────────────────────── */
+
+function publicationText(pub: IPublication): {
+  headline: string;
+  excerpt: string | null;
+} {
+  const meta = pub.metadata as Record<string, unknown> | undefined;
+  const title = meta?.title;
+  const body = meta?.customEditedText ?? meta?.text ?? meta?.body;
+
+  const lines =
+    typeof body === "string"
+      ? body
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean)
+      : [];
+
+  if (typeof title === "string" && title.trim()) {
+    const headline = title.trim();
+    const rest = lines.join(" ").trim();
+    return {
+      headline,
+      excerpt: rest ? truncate(rest, 200) : null,
+    };
+  }
+
+  if (lines.length > 0) {
+    const headline = truncate(lines[0], 150);
+    const rest = lines.slice(1).join(" ").trim();
+    return { headline, excerpt: rest ? truncate(rest, 200) : null };
+  }
+
+  return { headline: "", excerpt: null };
+}
+
+function truncate(value: string, max: number): string {
+  const clean = value.trim();
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, max - 1).trimEnd()}…`;
+}
+
 export default function CalendarTab({
-  posts,
   onCreateClick,
   onInspectPublication,
 }: CalendarTabProps) {
@@ -36,13 +177,24 @@ export default function CalendarTab({
   const [error, setError] = useState<string | null>(null);
 
   // Reschedule Modal State
-  const [reschedulingPub, setReschedulingPub] = useState<IPublication | null>(null);
+  const [reschedulingPub, setReschedulingPub] = useState<IPublication | null>(
+    null,
+  );
   const [newScheduleTime, setNewScheduleTime] = useState("");
   const [isRescheduling, setIsRescheduling] = useState(false);
   const [cancelingId, setCancelingId] = useState<string | null>(null);
+  const [publishingId, setPublishingId] = useState<string | null>(null);
+  const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
 
   const rescheduleModalRef = React.useRef<HTMLDivElement>(null);
-  useModalA11y(Boolean(reschedulingPub), () => setReschedulingPub(null), rescheduleModalRef);
+  useModalA11y(
+    Boolean(reschedulingPub),
+    () => setReschedulingPub(null),
+    rescheduleModalRef,
+  );
 
   // ─── Fetch Publications ────────────────────────────────────
   const loadPublications = async () => {
@@ -121,320 +273,760 @@ export default function CalendarTab({
     }
   };
 
+  // ─── Immediate Publish Action ──────────────────────────────
+  const handlePublishNow = async (
+    pubId: string,
+    platform?: string,
+    e?: React.MouseEvent,
+  ) => {
+    e?.stopPropagation();
+    if (publishingId) return;
+    // Legacy planned-channel records are read-only: never publish them.
+    if (!isPlatformActive(platform)) return;
+
+    try {
+      setPublishingId(pubId);
+      setError(null);
+      const res = await fetch(`/api/publications/${pubId}/publish-now`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to publish to platform.");
+      }
+
+      if (data.publication) {
+        setPublications((prev) =>
+          prev.map((p) => (p._id === pubId ? data.publication : p)),
+        );
+      }
+      loadPublications();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setPublishingId(null);
+    }
+  };
+
   // Split into upcoming and past/completed
   const upcoming = publications
     .filter((p) => p.status === "scheduled" || p.status === "ready_to_publish")
-    .sort((a, b) => new Date(a.scheduledAt || 0).getTime() - new Date(b.scheduledAt || 0).getTime());
+    .sort(
+      (a, b) =>
+        new Date(a.scheduledAt || 0).getTime() - new Date(b.scheduledAt || 0).getTime(),
+    );
 
   const completedOrCancelled = publications
     .filter((p) => p.status !== "scheduled" && p.status !== "ready_to_publish")
-    .sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
+    .sort(
+      (a, b) =>
+        new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime(),
+    );
 
-  const getStatusBadge = (status: PublicationStatus) => {
-    switch (status) {
-      case "ready_to_publish":
-        return "bg-[var(--accent)]/10 text-[var(--accent)] border-[var(--accent)]/30 motion-safe:animate-pulse font-bold";
-      case "publishing":
-        return "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30 motion-safe:animate-pulse font-bold";
-      case "scheduled":
-        return "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-bold";
-      case "api_published":
-        return "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 font-bold";
-      case "user_published":
-      case "published":
-        return "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-bold";
-      case "failed":
-        return "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 font-bold";
-      case "cancelled":
-        return "bg-rose-500/10 text-rose-500 border-rose-500/20 font-medium";
-      case "missed":
-        return "bg-amber-500/10 text-amber-500 border-amber-500/20 font-medium";
-      default:
-        return "bg-black/[0.04] dark:bg-white/[0.06] text-[var(--dash-text-secondary)] border-transparent";
+  // ─── Real, derived figures for the side rail ────────────────
+  const nowMs = new Date().getTime();
+  const sevenDaysFromNow = nowMs + 7 * 86400000;
+  const plannedThisWeek = upcoming.filter((p) => {
+    if (!p.scheduledAt) return false;
+    const at = new Date(p.scheduledAt).getTime();
+    return at >= nowMs && at <= sevenDaysFromNow;
+  }).length;
+
+  const publishedToDate = publications.filter(
+    (p) =>
+      p.status === "published" ||
+      p.status === "user_published" ||
+      p.status === "api_published",
+  ).length;
+
+  const cancelledCount = publications.filter((p) => p.status === "cancelled").length;
+
+  const channelMix = upcoming.reduce<Record<string, number>>((acc, pub) => {
+    const key = pub.platform ?? "generic";
+    acc[key] = (acc[key] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  // ─── Month grid & mobile agenda grouping ────────────────────
+  const year = calendarMonth.getFullYear();
+  const monthIdx = calendarMonth.getMonth();
+  const monthLabel = calendarMonth.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+
+  const { calendarCells, monthAgendaGroups } = useMemo(() => {
+    const firstDayOfWeek = new Date(year, monthIdx, 1).getDay();
+    const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+    const byDateKey = new Map<string, IPublication[]>();
+
+    for (const pub of publications) {
+      const rawDate = pub.scheduledAt || pub.publishedAt || pub.updatedAt;
+      if (!rawDate) continue;
+      const d = new Date(rawDate);
+      if (Number.isNaN(d.getTime())) continue;
+      if (d.getFullYear() !== year || d.getMonth() !== monthIdx) continue;
+      const key = `${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const list = byDateKey.get(key) ?? [];
+      list.push(pub);
+      byDateKey.set(key, list);
     }
+
+    const cells: Array<{ day: number | null; dateKey: string | null; items: IPublication[] }> = [];
+    for (let i = 0; i < firstDayOfWeek; i++) {
+      cells.push({ day: null, dateKey: null, items: [] });
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateKey = `${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      cells.push({ day, dateKey, items: byDateKey.get(dateKey) ?? [] });
+    }
+
+    const groups = Array.from(byDateKey.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([dateKey, items]) => {
+        const [y, m, d] = dateKey.split("-").map(Number);
+        const label = new Date(y, m - 1, d).toLocaleDateString("en-US", {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+        });
+        return { dateKey, label, items };
+      });
+
+    return { calendarCells: cells, monthAgendaGroups: groups };
+  }, [publications, year, monthIdx]);
+
+  const todayKey = (() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  })();
+
+  const openReschedule = (pub: IPublication) => {
+    const localIso = pub.scheduledAt
+      ? new Date(
+          new Date(pub.scheduledAt).getTime() -
+            new Date().getTimezoneOffset() * 60000,
+        )
+          .toISOString()
+          .slice(0, 16)
+      : "";
+    setNewScheduleTime(localIso);
+    setReschedulingPub(pub);
   };
 
   return (
     <FadeIn delay={40}>
-      <div className="flex flex-col gap-10 max-w-3xl">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.03em] text-[var(--dash-text-primary)]">
-              Publishing Schedule & Calendar
-            </h2>
-            <p className="text-[14px] text-[var(--dash-text-secondary)] leading-relaxed">
-              Active publication cadence, delivery schedule, and assisted publishing queue across LinkedIn, X, and Instagram.
-            </p>
-          </div>
+      <div className="flex flex-col gap-10">
+        <DashboardPageIntro
+          eyebrow="Calendar"
+          title="What goes out, and when"
+          description="Your publishing queue across every connected channel. Reschedule, cancel, or open a post that is waiting for you."
+        >
           <button
             type="button"
             onClick={loadPublications}
             disabled={isLoading}
-            className="p-2 rounded-xl border border-[var(--dash-divider)] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] self-start sm:self-auto transition-colors"
+            className="dash-icon-btn"
             aria-label="Refresh calendar"
+            title="Refresh calendar"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
           </button>
-        </div>
+        </DashboardPageIntro>
 
         {/* Global Error Banner */}
         {error && (
-          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-[13px] flex items-center justify-between">
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-4 rounded-[var(--dash-radius-md)] border border-[var(--dash-danger)]/30 bg-[var(--dash-danger)]/10 px-4 py-3 text-[13px] text-[var(--dash-danger)]"
+          >
             <span>{error}</span>
-            <button type="button" onClick={() => setError(null)} className="text-rose-500 hover:opacity-80">
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              className="shrink-0 rounded-sm px-1 text-[15px] leading-none text-[var(--dash-danger)] transition-opacity hover:opacity-70"
+              aria-label="Dismiss error"
+            >
               ×
             </button>
           </div>
         )}
 
-        {/* ─── 1. Upcoming Scheduled & Ready Publications ──────── */}
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[12px] font-[var(--font-geist-mono),monospace] font-bold text-[var(--dash-text-tertiary)] uppercase tracking-[0.15em]">
-              UPCOMING QUEUE ({upcoming.length})
-            </h3>
+        {/* ─── Calendar View: Desktop Grid + Mobile Agenda ────── */}
+        <section aria-label="Monthly schedule" className="dash-card p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--dash-divider)] pb-3">
+            <h2 className="text-[14px] font-semibold text-[var(--dash-text-primary)]">
+              {monthLabel}
+            </h2>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCalendarMonth(new Date(year, monthIdx - 1, 1))}
+                className="dash-icon-btn h-8 w-8"
+                aria-label="Previous month"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const now = new Date();
+                  setCalendarMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+                }}
+                className="dash-btn dash-btn-secondary h-8 px-2.5 text-[11.5px]"
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                onClick={() => setCalendarMonth(new Date(year, monthIdx + 1, 1))}
+                className="dash-icon-btn h-8 w-8"
+                aria-label="Next month"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-col divide-y divide-[var(--dash-divider)] border-y border-[var(--dash-divider)]">
-            {isLoading ? (
-              <div className="py-12 flex justify-center text-[var(--dash-text-tertiary)]">
-                <Loader2 className="w-5 h-5 animate-spin" />
-              </div>
-            ) : upcoming.length > 0 ? (
-              upcoming.map((pub) => {
-                const pConfig = getPlatformConfig(pub.platform);
-                const schedDate = pub.scheduledAt ? new Date(pub.scheduledAt) : new Date();
-                const now = new Date();
-                const isToday = schedDate.toDateString() === now.toDateString();
-                const isTomorrow =
-                  new Date(now.getTime() + 86400000).toDateString() === schedDate.toDateString();
-                const dayLabel = isToday
-                  ? "TODAY"
-                  : isTomorrow
-                  ? "TOMORROW"
-                  : schedDate
-                      .toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
-                      .toUpperCase();
-                const timeStr = schedDate.toLocaleTimeString("en-US", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                });
-
+          {/* Desktop 7-column grid */}
+          <div className="mt-4 hidden md:block">
+            <div className="grid grid-cols-7 gap-1.5 pb-2 text-center text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--dash-text-tertiary)]">
+              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+                <div key={d}>{d}</div>
+              ))}
+            </div>
+            <div className="grid grid-cols-7 gap-1.5">
+              {calendarCells.map((cell, idx) => {
+                if (!cell.day || !cell.dateKey) {
+                  return (
+                    <div
+                      key={`empty-${idx}`}
+                      className="min-h-[82px] rounded-lg bg-[var(--dash-surface-sunken)]/50"
+                      aria-hidden="true"
+                    />
+                  );
+                }
+                const isTodayCell = cell.dateKey === todayKey;
                 return (
                   <div
-                    key={pub._id}
-                    onClick={() => pub._id && onInspectPublication(pub._id)}
-                    className="py-4 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-left hover:bg-black/[0.015] dark:hover:bg-white/[0.015] rounded-xl transition-colors cursor-pointer group"
+                    key={cell.dateKey}
+                    className={`min-h-[82px] rounded-lg border p-1.5 transition-colors ${
+                      isTodayCell
+                        ? "border-[var(--dash-accent)]/60 bg-[var(--dash-accent)]/5"
+                        : "border-[var(--dash-divider)] bg-[var(--dash-surface-solid)]"
+                    }`}
                   >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold text-[var(--accent)] shrink-0 w-32">
-                        {dayLabel} · {timeStr}
-                      </span>
-                      <span className={`text-[10px] font-[var(--font-geist-mono),monospace] uppercase px-2 py-0.5 rounded-md border shrink-0 ${pConfig.badgeClass}`}>
-                        {pConfig.displayName}
-                      </span>
-                      <span className="text-[13px] text-[var(--dash-text-primary)] font-medium truncate">
-                        {pub.metadata?.title
-                          ? String(pub.metadata.title)
-                          : `${pConfig.displayName} Assisted Publication`}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
-                      <span className={`text-[10px] font-[var(--font-geist-mono),monospace] px-2.5 py-0.5 rounded-full uppercase border ${getStatusBadge(pub.status)}`}>
-                        {pub.status === "ready_to_publish" ? "READY TO PUBLISH" : pub.status.toUpperCase()}
-                      </span>
-
-                      {/* Action buttons */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const localIso = pub.scheduledAt
-                            ? new Date(new Date(pub.scheduledAt).getTime() - new Date().getTimezoneOffset() * 60000)
-                                .toISOString()
-                                .slice(0, 16)
-                            : "";
-                          setNewScheduleTime(localIso);
-                          setReschedulingPub(pub);
-                        }}
-                        className="p-1.5 rounded-md text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors text-[11px] font-[var(--font-geist-mono),monospace]"
-                        title="Reschedule publication"
+                    <div className="flex items-center justify-between">
+                      <span
+                        className={`dash-figure text-[11px] font-semibold ${
+                          isTodayCell
+                            ? "text-[var(--dash-accent)]"
+                            : "text-[var(--dash-text-tertiary)]"
+                        }`}
                       >
-                        Reschedule
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={cancelingId === pub._id}
-                        onClick={(e) => pub._id && handleCancelPublication(pub._id, e)}
-                        className="p-1.5 rounded-md text-[var(--dash-text-tertiary)] hover:text-rose-500 hover:bg-rose-500/10 transition-colors text-[11px] font-[var(--font-geist-mono),monospace] disabled:opacity-50 inline-flex items-center gap-1"
-                        title="Cancel publication"
-                      >
-                        {cancelingId === pub._id ? (
-                          <>
-                            <Loader2 className="w-3 h-3 animate-spin" />
-                            <span>Canceling…</span>
-                          </>
-                        ) : (
-                          <span>Cancel</span>
-                        )}
-                      </button>
-
-                      <ArrowRight className="w-4 h-4 text-[var(--dash-text-tertiary)] group-hover:text-[var(--dash-text-primary)] group-hover:translate-x-0.5 transition-all" />
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <EmptyState
-                title="No upcoming publications"
-                description="Your publishing calendar is clear. Generate or schedule content in the Studio to prepare your queue."
-                action="Open Content Studio →"
-                onAction={onCreateClick}
-              />
-            )}
-          </div>
-        </div>
-
-        {/* ─── 2. Past & Completed Publications ───────────────── */}
-        {completedOrCancelled.length > 0 && (
-          <div className="flex flex-col gap-4 pt-2">
-            <h3 className="text-[12px] font-[var(--font-geist-mono),monospace] font-bold text-[var(--dash-text-tertiary)] uppercase tracking-[0.15em]">
-              HISTORY & LOG ({completedOrCancelled.length})
-            </h3>
-
-            <div className="flex flex-col divide-y divide-[var(--dash-divider)] border-y border-[var(--dash-divider)]">
-              {completedOrCancelled.slice(0, 10).map((pub) => {
-                const pConfig = getPlatformConfig(pub.platform);
-                const d = pub.userPublishedAt || pub.publishedAt || pub.updatedAt || new Date();
-                const dateLabel = new Date(d).toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                });
-
-                return (
-                  <div
-                    key={pub._id}
-                    onClick={() => pub._id && onInspectPublication(pub._id)}
-                    className="py-3 px-2 flex items-center justify-between gap-4 text-left hover:bg-black/[0.015] dark:hover:bg-white/[0.015] rounded-xl transition-colors cursor-pointer group"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <span className="text-[11px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-tertiary)] shrink-0 w-20">
-                        {dateLabel}
-                      </span>
-                      <span className={`text-[10px] font-[var(--font-geist-mono),monospace] uppercase px-2 py-0.5 rounded-md border shrink-0 ${pConfig.badgeClass}`}>
-                        {pConfig.displayName}
-                      </span>
-                      <span className="text-[13px] text-[var(--dash-text-secondary)] truncate">
-                        {pub.metadata?.title
-                          ? String(pub.metadata.title)
-                          : `${pConfig.displayName} Publication`}
+                        {cell.day}
                       </span>
                     </div>
-
-                    <div className="flex items-center gap-3 shrink-0">
-                      {pub.externalUrl && (
-                        <a
-                          href={pub.externalUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 text-[11px] text-[var(--accent)] hover:underline font-medium"
-                          title="View live post on platform"
-                        >
-                          <ExternalLink className="w-3 h-3" />
-                          <span>{pub.platform === "instagram" ? "View on Instagram ↗" : "View Post"}</span>
-                        </a>
+                    <div className="mt-1 flex flex-col gap-1">
+                      {cell.items.slice(0, 2).map((pub, pIdx) => {
+                        const { headline } = publicationText(pub);
+                        const pConfig = getPlatformConfig(pub.platform);
+                        return (
+                          <button
+                            key={pub._id || pIdx}
+                            type="button"
+                            onClick={() => pub._id && onInspectPublication(pub._id)}
+                            className="w-full truncate rounded px-1.5 py-0.5 text-left text-[10.5px] font-medium bg-[var(--dash-surface-muted)] text-[var(--dash-text-primary)] hover:text-[var(--dash-accent)] transition-colors"
+                            title={`${pConfig.displayName}: ${headline}`}
+                          >
+                            {headline || pConfig.displayName}
+                          </button>
+                        );
+                      })}
+                      {cell.items.length > 2 && (
+                        <span className="px-1 text-[10px] text-[var(--dash-text-tertiary)]">
+                          +{cell.items.length - 2} more
+                        </span>
                       )}
-                      <span className={`text-[10px] font-[var(--font-geist-mono),monospace] px-2.5 py-0.5 rounded-full uppercase border ${getStatusBadge(pub.status)}`}>
-                        {pub.status === "user_published"
-                          ? "PUBLISHED (MANUAL)"
-                          : pub.status === "api_published"
-                          ? "API PUBLISHED"
-                          : pub.status.toUpperCase()}
-                      </span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[var(--dash-text-tertiary)] group-hover:text-[var(--dash-text-primary)] transition-colors" />
                     </div>
                   </div>
                 );
               })}
             </div>
           </div>
-        )}
 
-        {/* ─── 3. Reschedule Modal ────────────────────────────── */}
-        {reschedulingPub && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            onClick={() => setReschedulingPub(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs motion-safe:animate-[fadeIn_0.15s_ease-out]"
-          >
-            <div
-              ref={rescheduleModalRef}
-              tabIndex={-1}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-[var(--dash-surface-solid)] border border-[var(--dash-divider)] rounded-3xl p-6 shadow-2xl flex flex-col gap-5 outline-hidden"
-            >
-              <div className="flex items-center justify-between border-b border-[var(--dash-divider)] pb-3">
-                <div className="flex items-center gap-2">
-                  <CalendarIcon className="w-4 h-4 text-[var(--accent)]" />
-                  <h3 className="text-[15px] font-semibold text-[var(--dash-text-primary)]">
-                    Reschedule Publication
-                  </h3>
+          {/* Mobile compact agenda list grouped by date */}
+          <div className="mt-4 md:hidden">
+            {monthAgendaGroups.length > 0 ? (
+              <div className="flex flex-col divide-y divide-[var(--dash-divider)]">
+                {monthAgendaGroups.map((group) => (
+                  <div key={group.dateKey} className="py-3 first:pt-0 last:pb-0">
+                    <p className="dash-figure text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--dash-accent)]">
+                      {group.label}
+                    </p>
+                    <ul className="mt-2 flex flex-col gap-2">
+                      {group.items.map((pub, pIdx) => {
+                        const { headline } = publicationText(pub);
+                        const pConfig = getPlatformConfig(pub.platform);
+                        return (
+                          <li key={pub._id || pIdx}>
+                            <button
+                              type="button"
+                              onClick={() => pub._id && onInspectPublication(pub._id)}
+                              className="flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--dash-divider)] bg-[var(--dash-surface-solid)] px-3 py-2 text-left"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-[13px] font-medium text-[var(--dash-text-primary)]">
+                                  {headline || `${pConfig.displayName} post`}
+                                </p>
+                                <p className="text-[11px] text-[var(--dash-text-tertiary)]">
+                                  {pConfig.displayName} · {PUBLICATION_STATUS_LABEL[pub.status] ?? pub.status}
+                                </p>
+                              </div>
+                              <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--dash-text-tertiary)]" />
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="py-4 text-center text-[12.5px] text-[var(--dash-text-secondary)]">
+                Nothing scheduled in {monthLabel}.
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* ─── 1. Upcoming queue — the hero of this tab ───────── */}
+        <section aria-label="Upcoming publications" className="flex flex-col gap-5">
+          <SectionHead
+            eyebrow="Upcoming queue"
+            title="Next out"
+            count={`${upcoming.length} planned`}
+          />
+
+          {isLoading ? (
+            <div className="flex flex-col gap-5" role="status" aria-label="Loading publications">
+              <span className="sr-only">Loading your publishing queue…</span>
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex flex-col gap-3">
+                  <div className="dash-skeleton-line w-28" />
+                  <div className="dash-skeleton-line h-4 w-[min(420px,80%)]" />
+                  <div className="dash-skeleton-line h-3 w-[min(320px,60%)]" />
                 </div>
+              ))}
+            </div>
+          ) : upcoming.length > 0 ? (
+            <ol className="flex flex-col">
+              {upcoming.map((pub) => {
+                const pConfig = getPlatformConfig(pub.platform);
+                const scheduledDate = pub.scheduledAt ? new Date(pub.scheduledAt) : null;
+                const hasScheduledDate =
+                  scheduledDate !== null && !Number.isNaN(scheduledDate.getTime());
+                const now = new Date();
+                const isToday = hasScheduledDate
+                  ? scheduledDate.toDateString() === now.toDateString()
+                  : false;
+                const isTomorrow = hasScheduledDate
+                  ? new Date(now.getTime() + 86400000).toDateString() ===
+                    scheduledDate.toDateString()
+                  : false;
+                const dayLabel = !hasScheduledDate
+                  ? "Time not set"
+                  : isToday
+                    ? "Today"
+                    : isTomorrow
+                      ? "Tomorrow"
+                      : scheduledDate.toLocaleDateString("en-US", {
+                          weekday: "short",
+                          month: "short",
+                          day: "numeric",
+                        });
+                const timeStr = hasScheduledDate
+                  ? scheduledDate.toLocaleTimeString("en-US", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : "";
+                const { headline, excerpt } = publicationText(pub);
+                const title =
+                  headline || `${pConfig.displayName} Assisted Publication`;
+                const deliveryLabel =
+                  pub.deliveryMode === "api"
+                    ? "Published automatically"
+                    : pub.deliveryMode === "assisted"
+                      ? "Assisted publishing"
+                      : "Publishing mode not set";
+
+                return (
+                  <li
+                    key={pub._id}
+                    className="dash-row group grid grid-cols-1 gap-x-6 gap-y-4 border-b border-[var(--dash-divider)] py-6 sm:grid-cols-[112px_minmax(0,1fr)_auto] sm:items-start"
+                  >
+                    {/* When */}
+                    <div className="flex items-baseline gap-2.5 sm:flex-col sm:items-start sm:gap-1">
+                      <p className="dash-figure text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--dash-accent)]">
+                        {dayLabel}
+                      </p>
+                      <p className="dash-figure text-[18px] font-medium leading-none text-[var(--dash-text-primary)]">
+                        {timeStr}
+                      </p>
+                    </div>
+
+                    {/* What */}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <PlatformChip platform={pub.platform} />
+                        <span className="font-[var(--font-geist-mono),monospace] text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--dash-text-secondary)]">
+                          {pConfig.displayName}
+                        </span>
+                        {isPlatformComingSoon(pub.platform) && (
+                          <span className="dash-chip dash-chip-plain text-[9px] font-semibold text-[var(--dash-text-secondary)]">
+                            Coming Soon
+                          </span>
+                        )}
+                        <StatusPill status={pub.status} />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (pub._id) onInspectPublication(pub._id);
+                        }}
+                        className="mt-3 block max-w-full text-left"
+                      >
+                        <span className="block text-[16px] font-medium leading-snug text-[var(--dash-text-primary)] transition-colors group-hover:text-[var(--dash-accent)]">
+                          {title}
+                        </span>
+                      </button>
+
+                      {excerpt && (
+                        <p className="mt-2 max-w-[64ch] text-[12.5px] leading-relaxed text-[var(--dash-text-secondary)]">
+                          {excerpt}
+                        </p>
+                      )}
+
+                      <p className="mt-3 font-[var(--font-geist-mono),monospace] text-[10px] uppercase tracking-[0.1em] text-[var(--dash-text-tertiary)]">
+                        {deliveryLabel}
+                        {pub.deliveryMode === "assisted" && pub.status === "ready_to_publish"
+                          ? " · Ready for confirmation"
+                          : ""}
+                        {typeof pub.attemptCount === "number" && pub.attemptCount > 0
+                          ? ` · ${pub.attemptCount} attempt${pub.attemptCount > 1 ? "s" : ""}`
+                          : ""}
+                      </p>
+
+                      {isPlatformComingSoon(pub.platform) && (
+                        <div className="mt-3">
+                          <PlatformAvailabilityNote
+                            platform={pub.platform as ComingSoonPlatform}
+                            compact
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                      {isPlatformActive(pub.platform) ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={publishingId === pub._id}
+                            onClick={(e) => pub._id && handlePublishNow(pub._id, pub.platform, e)}
+                            className="dash-btn dash-btn-primary h-10 px-3 text-[12px] sm:h-8"
+                            title={`Publish now to ${pConfig.displayName}`}
+                          >
+                            {publishingId === pub._id ? (
+                              <>
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                <span>Publishing…</span>
+                              </>
+                            ) : (
+                              <>
+                                <Send className="h-3 w-3" />
+                                <span>Publish now</span>
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openReschedule(pub);
+                            }}
+                            className="dash-btn dash-btn-secondary h-10 px-3 text-[12px] sm:h-8"
+                            title="Reschedule publication"
+                          >
+                            Reschedule
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={cancelingId === pub._id}
+                            onClick={(e) => pub._id && handleCancelPublication(pub._id, e)}
+                            className="dash-btn dash-btn-quiet h-10 px-2 text-[12px] text-[var(--dash-text-tertiary)] hover:text-[var(--dash-danger)] disabled:opacity-50 sm:h-8"
+                            title="Cancel publication"
+                          >
+                            {cancelingId === pub._id ? (
+                              <>
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                <span>Canceling…</span>
+                              </>
+                            ) : (
+                              <span>Cancel</span>
+                            )}
+                          </button>
+                        </>
+                      ) : (
+                        <span className="dash-chip dash-chip-plain text-[10px] font-semibold text-[var(--dash-text-secondary)]">
+                          Read only · publishing unavailable
+                        </span>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (pub._id) onInspectPublication(pub._id);
+                        }}
+                        className="dash-icon-btn h-10 w-10 sm:h-8 sm:w-8"
+                        aria-label={`Open publication: ${title}`}
+                        title="Open publication"
+                      >
+                        <ArrowUpRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <EmptyState
+              title="No upcoming publications"
+              description="Your publishing calendar is clear. Generate or schedule content in the Studio to prepare your queue."
+              action="Open the Studio"
+              onAction={onCreateClick}
+            />
+          )}
+        </section>
+
+        {/* ─── 2. History + queue at a glance ──────────────────── */}
+        <div className="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-12">
+          <section aria-label="Publication history" className="flex flex-col gap-5">
+            <SectionHead
+              eyebrow="History"
+              title="What has already gone out"
+              count={`${completedOrCancelled.length} recorded`}
+            />
+
+            {completedOrCancelled.length > 0 ? (
+              <div className="flex flex-col">
+                {completedOrCancelled.slice(0, 10).map((pub) => {
+                  const pConfig = getPlatformConfig(pub.platform);
+                  const recordedAt = pub.userPublishedAt || pub.publishedAt || pub.updatedAt;
+                  const recordedDate = recordedAt ? new Date(recordedAt) : null;
+                  const dateLabel =
+                    recordedDate !== null && !Number.isNaN(recordedDate.getTime())
+                      ? recordedDate.toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                        })
+                      : "Date unavailable";
+                  const { headline } = publicationText(pub);
+                  const title = headline || `${pConfig.displayName} Publication`;
+                  // Planned / unsupported channels stay readable but never
+                  // open a composer or a platform link from this surface.
+                  const liveUrl = isPlatformActive(pub.platform)
+                    ? getPublicationLiveUrl(pub)
+                    : null;
+
+                  return (
+                    <div
+                      key={pub._id}
+                      className="dash-row group flex flex-col gap-3 border-b border-[var(--dash-divider)] py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <span className="dash-figure w-14 shrink-0 text-[11px] uppercase tracking-[0.08em] text-[var(--dash-text-tertiary)]">
+                          {dateLabel}
+                        </span>
+                        <PlatformChip platform={pub.platform} />
+                        {isPlatformComingSoon(pub.platform) && (
+                          <span className="dash-chip dash-chip-plain text-[9px] font-semibold text-[var(--dash-text-secondary)]">
+                            Coming Soon
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => pub._id && onInspectPublication(pub._id)}
+                          className="min-w-0 truncate text-left text-[13px] text-[var(--dash-text-secondary)] transition-colors hover:text-[var(--dash-accent)]"
+                        >
+                          {title}
+                        </button>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-3 sm:justify-end">
+                        {liveUrl && (
+                          <a
+                            href={liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="dash-link inline-flex items-center gap-1 text-[11.5px] font-medium"
+                            title="View live post on platform"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            <span>View post</span>
+                          </a>
+                        )}
+                        <StatusPill status={pub.status} />
+                      </div>
+
+                      {isPlatformComingSoon(pub.platform) && (
+                        <div className="min-w-0 sm:pl-[64px]">
+                          <PlatformAvailabilityNote
+                            platform={pub.platform as ComingSoonPlatform}
+                            compact
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="py-6 text-[13px] text-[var(--dash-text-secondary)]">
+                Nothing has been published from this workspace yet.
+              </p>
+            )}
+          </section>
+
+          <aside aria-label="Queue at a glance" className="dash-panel h-fit p-6">
+            <p className="dash-eyebrow">Queue at a glance</p>
+
+            <dl className="mt-5 flex flex-col">
+              {[
+                { label: "In the queue", value: upcoming.length },
+                { label: "Next 7 days", value: plannedThisWeek },
+                { label: "Published to date", value: publishedToDate },
+                { label: "Cancelled", value: cancelledCount },
+              ].map((row) => (
+                <div
+                  key={row.label}
+                  className="flex items-baseline justify-between gap-4 border-b border-[var(--dash-divider)] py-3 last:border-b-0 last:pb-0"
+                >
+                  <dt className="text-[12.5px] text-[var(--dash-text-secondary)]">
+                    {row.label}
+                  </dt>
+                  <dd className="dash-figure text-[16px] font-medium text-[var(--dash-text-primary)]">
+                    {row.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+
+            {Object.keys(channelMix).length > 0 && (
+              <>
+                <p className="dash-eyebrow mt-7">Channels in the queue</p>
+                <ul className="mt-4 flex flex-col gap-3">
+                  {Object.entries(channelMix).map(([platform, count]) => (
+                    <li
+                      key={platform}
+                      className="flex items-center justify-between gap-3"
+                    >
+                      <PlatformLabel platform={platform} />
+                      <span className="dash-figure text-[12.5px] text-[var(--dash-text-secondary)]">
+                        {count}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            <div className="mt-7 border-t border-[var(--dash-divider)] pt-4">
+              <p className="dash-eyebrow">Planned channels</p>
+              <div className="mt-3 flex flex-col gap-2">
+                {COMING_SOON_PLATFORMS.map((key) => (
+                  <PlatformAvailabilityNote key={key} platform={key} compact />
+                ))}
+              </div>
+            </div>
+
+            <p className="mt-7 border-t border-[var(--dash-divider)] pt-4 text-[11.5px] leading-relaxed text-[var(--dash-text-tertiary)]">
+              Counts come from this workspace’s publication records. Nothing is
+              estimated.
+            </p>
+          </aside>
+        </div>
+
+        {/* ─── 3. Reschedule Modal (Radix Dialog Portal) ───────── */}
+        <Dialog
+          open={Boolean(reschedulingPub)}
+          onOpenChange={(open) => {
+            if (!open) setReschedulingPub(null);
+          }}
+        >
+          <DialogContent className="max-w-md w-full bg-[var(--dash-surface-solid)] border-[var(--dash-divider)] text-[var(--dash-text-primary)] shadow-[var(--dash-shadow-pop)] rounded-xl p-6">
+            <DialogHeader className="border-b border-[var(--dash-divider)] pb-3">
+              <div className="flex items-center gap-2">
+                <CalendarIcon className="w-4 h-4 text-[var(--dash-accent)]" />
+                <DialogTitle className="dash-display text-[22px] text-[var(--dash-text-primary)]">
+                  Reschedule post
+                </DialogTitle>
+              </div>
+            </DialogHeader>
+
+            <form onSubmit={handleConfirmReschedule} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="reschedule-at"
+                  className="dash-label"
+                >
+                  New publication date and time
+                </label>
+                <input
+                  id="reschedule-at"
+                  type="datetime-local"
+                  value={newScheduleTime}
+                  onChange={(e) => setNewScheduleTime(e.target.value)}
+                  className="dash-field font-[var(--font-geist-mono),monospace]"
+                  required
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setReschedulingPub(null)}
-                  className="text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-primary)]"
+                  className="dash-btn dash-btn-quiet h-9"
                 >
-                  ✕
+                  Cancel
                 </button>
+                <GradientButton
+                  type="submit"
+                  variant="orange"
+                  disabled={isRescheduling}
+                  className="h-9 px-5 text-[12px]"
+                >
+                  {isRescheduling ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Rescheduling…</span>
+                    </>
+                  ) : (
+                    <span>Save schedule</span>
+                  )}
+                </GradientButton>
               </div>
-
-              <form onSubmit={handleConfirmReschedule} className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[11px] font-[var(--font-geist-mono),monospace] uppercase tracking-wider text-[var(--dash-text-tertiary)] font-bold">
-                    New Publication Date & Time
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={newScheduleTime}
-                    onChange={(e) => setNewScheduleTime(e.target.value)}
-                    className="px-3.5 py-2.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.04] border border-[var(--dash-divider)] text-[13px] text-[var(--dash-text-primary)] focus:outline-hidden focus:border-[var(--accent)] font-[var(--font-geist-mono),monospace]"
-                    required
-                  />
-                </div>
-
-                <div className="flex items-center justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setReschedulingPub(null)}
-                    className="px-4 py-2 rounded-full text-[13px] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isRescheduling}
-                    className="inline-flex items-center gap-2 px-6 py-2 rounded-full bg-[var(--accent)] text-white text-[13px] font-semibold hover:opacity-90 transition-all disabled:opacity-40"
-                  >
-                    {isRescheduling ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Rescheduling…</span>
-                      </>
-                    ) : (
-                      <span>Save Schedule</span>
-                    )}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
     </FadeIn>
   );

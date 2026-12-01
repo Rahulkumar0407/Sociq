@@ -1,0 +1,21 @@
+name: LinkedIn Eval Nightly
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  live-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx tsx scripts/eval-promptfoo-generate.ts
+      - name: Run adversarial suite
+        run: npx promptfoo eval -c eval/promptfoo/promptfooconfig.adversarial.yaml
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

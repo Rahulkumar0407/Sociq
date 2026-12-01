@@ -40,10 +40,13 @@ export type ActivityEvent =
   | "publication_missed"
   | "notification_sent"
   | "user_published"
+  /** No candidate group satisfied the evidence-backed trend gates. */
+  | "no_qualified_trend"
   | "publication_confirmed"
   | "publication_cancelled"
   | "publication_rescheduled"
   | "social_account_attention_required"
+  | "discovery_waiting_for_shared_batch"
   | "error";
 
 /**
@@ -70,10 +73,174 @@ export interface DiscoveredItem {
   source: TopicSource;
   snippet?: string;
   publishedAt?: Date;
+  /**
+   * Provider-supplied facts, preserved at the adapter boundary. Optional so
+   * existing callers keep compiling; absence means "the source did not supply
+   * it", never "zero".
+   */
+  providerId?: string;
+  publisher?: string;
+  sourceKey?: string;
+  retrievedAt?: Date;
+  sourceUpdatedAt?: Date;
+  activity?: SourceActivitySignal;
 }
 
 export interface EditorialScore extends ScoreBreakdown {
   totalScore: number;
+}
+
+/* ==========================================================================
+   TREND EVIDENCE
+
+   A topic is only a "trend" when the evidence says so. These types carry the
+   provider facts that actually arrived during discovery — never inferred
+   values. Missing evidence stays missing; it is never coerced to zero, and a
+   cumulative counter (GitHub total stars) is recorded but flagged as
+   non-qualifying.
+   ========================================================================== */
+
+export type SourceActivityKind =
+  | "points"
+  | "comments"
+  | "stars"
+  | "forks"
+  | "pushed"
+  | "published";
+
+export interface SourceActivitySignal {
+  kind: SourceActivityKind;
+  value: number;
+  /** What the number means in the source's own terms. */
+  label: string;
+  /**
+   * True only for a CURRENT popularity/activity signal that can qualify a
+   * single-source trend on its own (Hacker News points). Cumulative metrics
+   * such as GitHub total stars are false: existence is not a surge.
+   */
+  qualifiesAsTrendSignal: boolean;
+}
+
+/**
+ * One independently observed piece of source evidence for a candidate.
+ * `sourceKey` is the independence key used for corroboration: two different
+ * RSS publishers are independent; two items from the same publisher are not.
+ */
+export interface TrendSourceEvidence {
+  source: TopicSource;
+  sourceKey: string;
+  publisher?: string;
+  /** Stable provider identity (HN item id, repo full name, arXiv id, RSS guid). */
+  providerId?: string;
+  url: string;
+  canonicalUrl: string;
+  /** Provider publication timestamp, ISO-8601, when the source supplied one. */
+  sourcePublishedAt?: string;
+  /** Provider update timestamp (GH pushed_at, arXiv updated), ISO-8601. */
+  sourceUpdatedAt?: string;
+  /** When this process fetched the item, ISO-8601. Always present. */
+  retrievedAt: string;
+  activity?: SourceActivitySignal;
+}
+
+export type TrendFreshnessStatus = "fresh" | "stale" | "unknown";
+
+export interface TrendFreshness {
+  status: TrendFreshnessStatus;
+  windowHours: number;
+  ageHours?: number;
+  /** Which provider timestamp the age was computed from. */
+  basis: "published" | "updated" | "none";
+  referenceAt?: string;
+  /** Latest instant at which this evidence still counts as fresh. */
+  expiresAt?: string;
+}
+
+export interface TrendRelevance {
+  /** Configured workspace interests that matched, verbatim. */
+  matchedInterests: string[];
+  matchedTerms: string[];
+  /** True only when the workspace actually has configured interests. */
+  interestsConfigured: boolean;
+  explanation: string;
+}
+
+export type TrendConfidence = "high" | "medium" | "none";
+
+export interface TrendGateResult {
+  gate: "source" | "freshness" | "relevance" | "trend_signal";
+  passed: boolean;
+  code: string;
+  reason: string;
+}
+
+export interface TrendAssessment {
+  version: 1;
+  qualified: boolean;
+  confidence: TrendConfidence;
+  canonicalUrl: string;
+  primarySource: TopicSource;
+  independentSourceCount: number;
+  corroboratingSources: string[];
+  evidence: TrendSourceEvidence[];
+  freshness: TrendFreshness;
+  relevance: TrendRelevance;
+  trendSignal: {
+    kind: "cross_source_corroboration" | "source_popularity" | "none";
+    detail: string;
+  };
+  gates: TrendGateResult[];
+  /** Copied from the selected source facts; used to expire evidence at publish. */
+  evidenceExpiresAt?: string;
+  assessedAt: string;
+  /** Editorial judgement provenance, added after the judge runs. */
+  evaluation?: {
+    origin: "model" | "deterministic" | "safe_reject";
+    score: number;
+    rationale: string;
+  };
+}
+
+/* ==========================================================================
+   GENERATION PROVENANCE
+
+   The generation path must be recorded, not guessed. `unknown` is the
+   correct value for content written before this field existed; it is never
+   retroactively relabelled as model-generated.
+   ========================================================================== */
+
+export type GenerationOrigin =
+  | "model"
+  | "deterministic"
+  | "user"
+  | "user-edit"
+  | "unknown";
+
+export interface GenerationProvenance {
+  version: 1;
+  origin: GenerationOrigin;
+  /** Provider that actually served the call, when a model produced the text. */
+  provider?: string;
+  model?: string;
+  fallbackUsed?: boolean;
+  fallbackFrom?: string;
+  fallbackOrigin?: GenerationOrigin;
+  /** Safe diagnostic reason for fallback or failure (never leaks secrets or keys). */
+  fallbackReason?: string;
+  /** Normalized safe diagnostic code, e.g. CONFIG_MISSING, AUTH_FAILED, RATE_LIMITED. */
+  diagnosticCode?: string;
+  recordedAt: string;
+  /**
+   * True only when the exact text this record describes passed the final
+   * publishability validator. A successful generation is NOT validation.
+   */
+  validated: boolean;
+  validatedAt?: string;
+  /** SHA-256 of the validated final text; detects edits after validation. */
+  textSha256?: string;
+  validator?: string;
+  /** Verifiable HTTP(S) sources the draft was grounded in. */
+  researchSources?: string[];
 }
 
 export interface ITopic {
@@ -92,6 +259,89 @@ export interface ITopic {
   rejectionReason?: string;
   acceptanceReason?: string;
   publishedAt?: Date;
+  /** Per-gate trend evidence recorded at selection time. */
+  trendEvidence?: TrendAssessment;
+}
+
+/* ==========================================================================
+   SYSTEM-WIDE DAILY TRENDING TOPIC CACHE
+   A batch is the shared, persona-free result of ONE discovery + ranking pass
+   for one canonical interest combination on one IST calendar date.
+
+   Deliberately contains NO workspace_id, user_id, persona, voice or audience
+   fields. Personalisation happens later, per workspace, against the
+   workspace-owned `topics` rows materialised from these candidates.
+   ========================================================================== */
+
+export type TrendingBatchStatus = "pending" | "running" | "ready" | "failed";
+
+/** Discovery dimensions that genuinely change which sources are queried.
+ *  Stored explicitly so a future locale/region-aware discovery pass changes
+ *  the key instead of silently serving a wrong batch. */
+export interface TrendingDiscoveryDims {
+  taxonomyVersion: number;
+  discoveryLanguage: string;
+  discoveryRegion: string;
+}
+
+/** Identity of a batch row. Two workspaces whose canonical interest
+ *  fingerprints match share exactly one row. */
+export interface TrendingBatchKey extends TrendingDiscoveryDims {
+  batchDate: string; // "YYYY-MM-DD", IST calendar date
+  interestFingerprint: string; // sha256 hex, never contains personal data
+}
+
+/** One ranked candidate inside a batch, with the public evidence it was
+ *  derived from and the source timestamps used to score it. */
+export interface ITrendingCandidate {
+  title: string;
+  url: string;
+  urlHash: string;
+  titleHash: string;
+  source: TopicSource;
+  snippet?: string;
+  publishedAt?: string; // ISO-8601, from the source when published
+  fetchedAt: string; // ISO-8601, when this batch's source fetch happened
+  editorialScore: number;
+  scoreBreakdown: ScoreBreakdown;
+  interestMatches: string[]; // canonical interest IDs that matched
+  rationale: string;
+  /** Every source that carried this story, preserved by the batch grouping. */
+  sources?: TopicSource[];
+  /** Compact per-source evidence from every grouped member, when available. */
+  evidence?: TrendSourceEvidence[];
+}
+
+export interface ITrendingBatch extends TrendingBatchKey {
+  _id?: string;
+  canonicalInterestIds: string[];
+  status: TrendingBatchStatus;
+  candidates: ITrendingCandidate[];
+  sourceEvidence: {
+    fetchedAt: string;
+    sources: { source: TopicSource; ok: boolean; itemCount: number }[];
+    rawItemCount: number;
+    dedupedItemCount: number;
+    rankingProvider?: "groq" | "gemini";
+    rankingModel?: string;
+    rankedAt?: string;
+    expiresAt?: string;
+    /** Per-source failure classes. Contains no URLs, prompts or credentials. */
+    sourceErrors?: string[];
+  };
+  llmRankingCalls: number;
+  attemptCount: number;
+  maxAttempts: number;
+  lastError?: string;
+  /** Earliest time a failed batch may be retried. Undefined when exhausted. */
+  nextAttemptAt?: Date;
+  lockedAt?: Date;
+  lockedBy?: string;
+  leaseExpiresAt?: Date;
+  startedAt?: Date;
+  completedAt?: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 export interface IPost {
@@ -108,7 +358,10 @@ export interface IPost {
   scoreBreakdown: ScoreBreakdown;
   persona: string;
   keyTakeaways: string[];
+  /** Generation timestamp used for feed ordering; never publication proof. */
   publishedAt: Date;
+  /** Which path wrote this post, and whether that exact text was validated. */
+  generation?: GenerationProvenance;
 }
 
 export interface IActivity {
@@ -126,6 +379,8 @@ export interface IActivity {
 
 export type AutomationMode = "autonomous" | "manual";
 
+export type PostingFrequency = "daily" | "weekdays" | "three_per_week";
+
 export interface IAgentState {
   _id?: string;
   // Agent state is workspace-owned: each workspace has its own autonomous
@@ -135,9 +390,18 @@ export interface IAgentState {
   isProcessing: boolean;
   automationMode?: AutomationMode;
   automationIntervalMinutes?: number;
+  dailyDiscoveryEnabled?: boolean;
+  dailyDiscoveryTime?: string;
+  autoPublishEnabled?: boolean;
+  publishingConsent?: boolean;
+  postingTime?: string;
+  timezone?: string;
+  postingFrequency?: PostingFrequency;
   lastRunAt?: Date;
   lastDiscoveryAt?: Date;
+  lastAttemptedDiscoveryAt?: Date;
   lastPublicationAt?: Date;
+  schedulerVerified?: boolean;
   nextAutomationRunAt?: Date;
   topicsDiscovered: number;
   topicsRejected: number;
@@ -365,6 +629,54 @@ export interface CycleResult extends CycleSummary {
    AI CONTENT GENERATION ENGINE TYPES (P1-2)
    ========================================================================== */
 
+export type ContentDepth = "quick" | "standard" | "detailed" | "deep_dive" | "custom";
+
+export interface DepthSpec {
+  id: ContentDepth;
+  label: string;
+  minChars: number;
+  maxChars: number;
+  description: string;
+}
+
+export const DEPTH_CONFIGS: Record<ContentDepth, DepthSpec> = {
+  quick: {
+    id: "quick",
+    label: "Quick thought",
+    minChars: 600,
+    maxChars: 900,
+    description: "600–900 characters",
+  },
+  standard: {
+    id: "standard",
+    label: "Standard",
+    minChars: 1000,
+    maxChars: 1500,
+    description: "1,000–1,500 characters",
+  },
+  detailed: {
+    id: "detailed",
+    label: "Detailed",
+    minChars: 1500,
+    maxChars: 2200,
+    description: "1,500–2,200 characters (LinkedIn default)",
+  },
+  deep_dive: {
+    id: "deep_dive",
+    label: "Deep dive",
+    minChars: 2200,
+    maxChars: 2800,
+    description: "2,200–2,800 characters",
+  },
+  custom: {
+    id: "custom",
+    label: "Custom",
+    minChars: 600,
+    maxChars: 3000,
+    description: "Custom character target",
+  },
+};
+
 export interface IGenerationConfig {
   tone?: string;
   audience?: string;
@@ -373,6 +685,10 @@ export interface IGenerationConfig {
   instructions?: string;
   /** Hook structure selector: "auto" (default) or a hookFormulas.ts formula id. */
   hookStyle?: string;
+  /** User-selected content depth / length preference */
+  contentDepth?: ContentDepth;
+  targetMinChars?: number;
+  targetMaxChars?: number;
 }
 
 export interface ISourceContext {
@@ -390,12 +706,43 @@ export interface IGenerateContentRequest {
   sourceContext?: ISourceContext;
   platforms?: SocialPlatform[];
   generationConfig?: IGenerationConfig;
+  /** Only expand a below-preferred draft when the user explicitly requests a fuller version. */
+  expandShortDraft?: boolean;
+}
+
+export type GenerationOutcomeStatus =
+  | "accepted_in_preferred_range"
+  | "accepted_with_length_advisory"
+  | "needs_review"
+  | "needs_more_context"
+  | "malformed_output"
+  | "provider_failure";
+
+export interface LengthAdvisory {
+  platform: SocialPlatform;
+  status:
+    | "within_preferred"
+    | "below_preferred"
+    | "above_preferred"
+    | "above_platform_limit";
+  actualChars: number;
+  preferredMinChars?: number;
+  preferredMaxChars?: number;
+  platformLimit: number;
+  depth: ContentDepth;
+  message?: string;
 }
 
 export interface IGeneratedContentResponse {
   idea: IContentIdea;
   content: IContent;
   variants: IContentVariantMap;
+  isBlocked?: boolean;
+  blockedReason?: string;
+  blockingCodes?: string[];
+  blockedDraftText?: string;
+  lengthAdvisory?: LengthAdvisory;
+  outcomeStatus?: GenerationOutcomeStatus;
 }
 
 /* ==========================================================================
@@ -462,6 +809,76 @@ export interface IPersonaStory {
   updatedAt?: Date;
 }
 
+export interface VoiceProfileDistribution {
+  averageSentenceWords: number;
+  sentenceWordsStdDev: number;
+  averageParagraphWords: number;
+  averageParagraphsPerExample: number;
+  punctuationPer100Words: Record<string, number>;
+  questionsPer100Sentences: number;
+  emDashesPer100Words: number;
+  hashtagsPer100Words: number;
+}
+
+export interface VoiceProfileLexicalPreferences {
+  preferredTerms: string[];
+  disallowedPhrases: string[];
+  contractionPreference: "frequent" | "occasional" | "rare";
+  formality: "formal" | "conversational" | "mixed" | "not_inferred";
+  firstPerson: "frequent" | "occasional" | "rare";
+  secondPerson: "frequent" | "occasional" | "rare";
+  observationalLanguage: "frequent" | "occasional" | "rare";
+}
+
+export interface VoiceProfileStructure {
+  openingStyles: string[];
+  closingStyles: string[];
+  bulletPreference: "frequent" | "occasional" | "rare";
+  exampleUse: "frequent" | "occasional" | "rare";
+  numberUse: "frequent" | "occasional" | "rare";
+  linkUse: "frequent" | "occasional" | "rare";
+}
+
+export interface VoiceProfileStance {
+  assertiveness: "not_inferred" | "cautious" | "balanced" | "assertive";
+  humor: "not_inferred" | "rare" | "occasional" | "frequent";
+  opinionStrength: "not_inferred" | "measured" | "clear" | "strong";
+  firstPersonStorytelling: "not_inferred" | "rare" | "occasional" | "frequent";
+}
+
+export interface VoiceProfileFeatures {
+  distribution: VoiceProfileDistribution;
+  lexical: VoiceProfileLexicalPreferences;
+  structure: VoiceProfileStructure;
+  stance: VoiceProfileStance;
+}
+
+export interface IPersonaVoiceProfile {
+  _id?: string;
+  workspaceId: string;
+  profile: VoiceProfileFeatures;
+  sourceExampleIds: string[];
+  version: 1;
+  generatedAt: Date;
+  updatedAt?: Date;
+}
+
+export interface IPersonaVoiceExample {
+  _id?: string;
+  workspaceId: string;
+  originalText: string;
+  topic: string;
+  angle: string;
+  category: string;
+  approvalStatus: "pending" | "approved";
+  source: "user_submitted";
+  sourceReference?: string;
+  approvedAt?: Date;
+  approvedBy?: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
 /* ==========================================================================
    SUPABASE-NATIVE AUTOMATION ENGINE TYPES (Phase 3)
    ========================================================================== */
@@ -490,15 +907,63 @@ export interface IAutomationJob {
   updatedAt?: Date;
 }
 
+export type AutomationFailureCategory =
+  | "retryable"
+  | "requires_user_action"
+  | "terminal"
+  | "ambiguous";
+
+export type AutomationOperationalStatus =
+  | "disabled"
+  | "scheduled"
+  | "running"
+  | "delayed"
+  | "needs_attention"
+  | "scheduler_unavailable";
+
+export interface IFailedAutomationJobSummary {
+  id: string;
+  jobType: JobType;
+  status: JobStatus;
+  attempts: number;
+  maxAttempts: number;
+  createdAt?: string;
+  lastAttemptAt?: string;
+  category: AutomationFailureCategory;
+  errorCode?: string;
+  safeReason: string;
+  recommendedAction: string;
+  retryable: boolean;
+  publicationId?: string;
+  resolved: boolean;
+}
+
 export interface IAutomationStats {
   activeMode: AutomationMode;
+  dailyDiscoveryEnabled: boolean;
+  dailyDiscoveryTime: string;
+  autoPublishEnabled: boolean;
+  publishingConsent: boolean;
+  postingTime: string;
+  timezone: string;
+  postingFrequency: PostingFrequency;
   lastRunAt?: Date;
+  lastDiscoveryAt?: Date;
+  lastAttemptedDiscoveryAt?: Date;
+  lastPublicationAt?: Date;
+  schedulerVerified?: boolean;
   nextRunAt?: Date;
+  nextDiscoveryAt?: Date;
+  nextPublicationAt?: Date;
+  operationalStatus?: AutomationOperationalStatus;
+  operationalMessage?: string;
   queuedJobs: number;
   processingJobs: number;
   completedJobs: number;
   failedJobs: number;
   deadLetterJobs: number;
+  unresolvedFailureCount?: number;
+  recentFailures?: IFailedAutomationJobSummary[];
 }
 
 /* ==========================================================================
@@ -528,6 +993,24 @@ export interface ISocialAccount {
   publishingSupported: boolean;
   hasApiAuth?: boolean;
   authType?: "oauth" | "assisted" | "none";
+  /**
+   * Computed by the server for API responses. Never used as stored truth;
+   * it records whether the token, recorded scopes, status and member identity
+   * currently support direct publication.
+   */
+  readiness?: {
+    ready: boolean;
+    reasons: string[];
+    hasToken: boolean;
+    /** Proven readability of the stored ciphertext with this runtime's key;
+     *  null when the caller could not probe it. */
+    tokenReadable: boolean | null;
+    tokenExpired: boolean;
+    canRefreshToken: boolean;
+    scopeRecorded: boolean;
+    authorUrnResolvable: boolean;
+    reconnectAvailable: boolean;
+  };
   scopes?: string[];
   encryptedAccessToken?: string;
   encryptedRefreshToken?: string;
@@ -564,6 +1047,8 @@ export type InAppNotificationEventType =
   | "account_created"
   | "post_scheduled"
   | "post_published"
+  | "post_published_scheduled"
+  | "post_published_autonomous"
   | "post_failed"
   | "post_cancelled"
   | "system_alert";
@@ -586,4 +1071,3 @@ export interface IInAppNotification {
   createdAt?: Date;
   updatedAt?: Date;
 }
-

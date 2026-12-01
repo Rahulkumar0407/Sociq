@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import React, { useState } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import SociqLogo from "@/app/components/ui/SociqLogo";
 
 interface TokenOption {
@@ -140,7 +142,7 @@ const TOKEN_3_OPTIONS: TokenOption[] = [
   {
     id: "linkedin",
     label: "LinkedIn",
-    badgeText: "Professional posts",
+    badgeText: "Active today",
     renderIcon: () => (
       <div className="relative w-8 h-8 flex items-center justify-center">
         <div className="w-6 h-6 rounded-md bg-[#0A66C2] text-white flex items-center justify-center shadow-xs">
@@ -152,43 +154,32 @@ const TOKEN_3_OPTIONS: TokenOption[] = [
     ),
   },
   {
-    id: "x",
-    label: "X",
-    badgeText: "Short posts",
-    renderIcon: () => (
-      <div className="relative w-8 h-8 flex items-center justify-center">
-        <div className="w-6 h-6 rounded-md bg-black text-white flex items-center justify-center shadow-xs border border-white/10">
-          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-          </svg>
-        </div>
-      </div>
-    ),
-  },
-  {
-    id: "instagram",
-    label: "Instagram",
-    badgeText: "Visual slides",
-    renderIcon: () => (
-      <div className="relative w-8 h-8 flex items-center justify-center">
-        <div className="w-6 h-6 rounded-md bg-linear-to-tr from-[#FD1D1D] via-[#E1306C] to-[#833AB4] text-white flex items-center justify-center shadow-xs">
-          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689-.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
-          </svg>
-        </div>
-      </div>
-    ),
-  },
-  {
-    id: "all",
-    label: "every platform",
-    badgeText: "All in one",
+    id: "network",
+    label: "your network",
+    badgeText: "Built for LinkedIn",
     renderIcon: () => (
       <div className="relative w-8 h-8 flex items-center justify-center">
         <div className="w-6 h-6 rounded-full bg-linear-to-tr from-[#FFC24B] to-[#F4664D] p-0.5 shadow-xs">
           <div className="w-full h-full rounded-full bg-white flex items-center justify-center">
             <span className="w-2.5 h-2.5 rounded-full bg-linear-to-tr from-[#FFC24B] to-[#F4664D]" />
           </div>
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "audience",
+    label: "your readers",
+    badgeText: "Human-in-the-loop",
+    renderIcon: () => (
+      <div className="relative w-8 h-8 flex items-center justify-center">
+        <div className="w-6 h-6 rounded-md bg-[#2B0F20] text-[#FFC24B] flex items-center justify-center shadow-xs">
+          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
         </div>
       </div>
     ),
@@ -200,6 +191,7 @@ export default function GraphicalHero() {
   const [token1Idx, setToken1Idx] = useState(0);
   const [token2Idx, setToken2Idx] = useState(0);
   const [token3Idx, setToken3Idx] = useState(0);
+  const prefersReducedMotion = useReducedMotion();
 
   const token1 = TOKEN_1_OPTIONS[token1Idx];
   const token2 = TOKEN_2_OPTIONS[token2Idx];
@@ -253,24 +245,23 @@ export default function GraphicalHero() {
             type="button"
             onClick={cycleToken1}
             aria-label={`${token1.label}. Click to cycle.`}
-            className="inline-flex items-center gap-2 align-middle mx-1 sm:mx-1.5 px-3 py-1 sm:py-1.5 rounded-full border border-black/12 bg-white hover:bg-[#FAF9F5] hover:border-black/25 active:scale-95 transition-all duration-200 shadow-[0_2px_8px_rgba(0,0,0,0.04)] cursor-pointer group select-none"
+            className="inline-flex items-center gap-2 align-middle min-h-[44px] mx-1 sm:mx-1.5 my-1 px-3 py-1.5 rounded-full border border-black/12 bg-white hover:bg-[#FAF9F5] hover:border-black/25 active:scale-95 transition-all duration-200 shadow-[0_2px_8px_rgba(0,0,0,0.04)] cursor-pointer group select-none"
           >
             <motion.div
               key={token1.id}
-              initial={{ scale: 0.6, rotate: -20, opacity: 0 }}
+              initial={prefersReducedMotion ? false : { scale: 0.6, rotate: -20, opacity: 0 }}
               animate={{ scale: 1, rotate: 0, opacity: 1 }}
-              exit={{ scale: 0.6, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 25 }}
               className="shrink-0"
             >
               {token1.renderIcon()}
             </motion.div>
             <motion.span
               key={`text-${token1.id}`}
-              initial={{ y: 6, opacity: 0 }}
+              initial={prefersReducedMotion ? false : { y: 6, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.18 }}
-              className="font-medium text-[#171717] text-xl sm:text-2xl tracking-tight"
+              transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.18 }}
+              className="font-medium text-[#171717] text-lg sm:text-2xl tracking-tight"
             >
               {token1.label}
             </motion.span>
@@ -283,30 +274,29 @@ export default function GraphicalHero() {
             type="button"
             onClick={cycleToken2}
             aria-label={`${token2.label}. Click to cycle.`}
-            className="inline-flex items-center gap-2 align-middle mx-1 sm:mx-1.5 px-3 py-1 sm:py-1.5 rounded-full border border-black/12 bg-white hover:bg-[#FAF9F5] hover:border-black/25 active:scale-95 transition-all duration-200 shadow-[0_2px_8px_rgba(0,0,0,0.04)] cursor-pointer group select-none"
+            className="inline-flex items-center gap-2 align-middle min-h-[44px] mx-1 sm:mx-1.5 my-1 px-3 py-1.5 rounded-full border border-black/12 bg-white hover:bg-[#FAF9F5] hover:border-black/25 active:scale-95 transition-all duration-200 shadow-[0_2px_8px_rgba(0,0,0,0.04)] cursor-pointer group select-none"
           >
             <motion.div
               key={token2.id}
-              initial={{ scale: 0.6, rotate: 20, opacity: 0 }}
+              initial={prefersReducedMotion ? false : { scale: 0.6, rotate: 20, opacity: 0 }}
               animate={{ scale: 1, rotate: 0, opacity: 1 }}
-              exit={{ scale: 0.6, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 25 }}
               className="shrink-0"
             >
               {token2.renderIcon()}
             </motion.div>
             <motion.span
               key={`text-${token2.id}`}
-              initial={{ y: 6, opacity: 0 }}
+              initial={prefersReducedMotion ? false : { y: 6, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.18 }}
-              className="font-medium text-[#171717] text-xl sm:text-2xl tracking-tight"
+              transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.18 }}
+              className="font-medium text-[#171717] text-lg sm:text-2xl tracking-tight"
             >
               {token2.label}
             </motion.span>
           </button>
 
-          <span>, and share across </span>
+          <span>, and share on </span>
           <br className="hidden sm:inline" />
 
           {/* Token 3: Platforms */}
@@ -314,24 +304,23 @@ export default function GraphicalHero() {
             type="button"
             onClick={cycleToken3}
             aria-label={`${token3.label}. Click to cycle.`}
-            className="inline-flex items-center gap-2 align-middle mx-1 sm:mx-1.5 px-3 py-1 sm:py-1.5 rounded-full border border-black/12 bg-white hover:bg-[#FAF9F5] hover:border-black/25 active:scale-95 transition-all duration-200 shadow-[0_2px_8px_rgba(0,0,0,0.04)] cursor-pointer group select-none"
+            className="inline-flex items-center gap-2 align-middle min-h-[44px] mx-1 sm:mx-1.5 my-1 px-3 py-1.5 rounded-full border border-black/12 bg-white hover:bg-[#FAF9F5] hover:border-black/25 active:scale-95 transition-all duration-200 shadow-[0_2px_8px_rgba(0,0,0,0.04)] cursor-pointer group select-none"
           >
             <motion.div
               key={token3.id}
-              initial={{ scale: 0.6, scaleX: -1, opacity: 0 }}
+              initial={prefersReducedMotion ? false : { scale: 0.6, scaleX: -1, opacity: 0 }}
               animate={{ scale: 1, scaleX: 1, opacity: 1 }}
-              exit={{ scale: 0.6, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 25 }}
               className="shrink-0"
             >
               {token3.renderIcon()}
             </motion.div>
             <motion.span
               key={`text-${token3.id}`}
-              initial={{ y: 6, opacity: 0 }}
+              initial={prefersReducedMotion ? false : { y: 6, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.18 }}
-              className="font-medium text-[#171717] text-xl sm:text-2xl tracking-tight"
+              transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.18 }}
+              className="font-medium text-[#171717] text-lg sm:text-2xl tracking-tight"
             >
               {token3.label}
             </motion.span>
@@ -340,10 +329,31 @@ export default function GraphicalHero() {
           <span>.</span>
         </h1>
 
+        <p className="mt-5 sm:mt-6 text-[15px] sm:text-lg text-[#525252] max-w-[540px] mx-auto leading-relaxed">
+          Live for LinkedIn today — discover topics, draft in your voice, and publish with full approval. X and Instagram are coming soon.
+        </p>
+
+        {/* Primary & Secondary CTAs */}
+        <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full max-w-[360px] sm:max-w-none">
+          <Link
+            href="/login"
+            className="inline-flex items-center justify-center gap-2 min-h-[48px] px-7 py-3 rounded-full bg-[#171717] text-[#FFF6DE] font-semibold text-[15px] hover:bg-[#2B0F20] shadow-[0_10px_28px_rgba(23,23,23,0.18)] transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC24B]/40"
+          >
+            <span>Start creating on LinkedIn</span>
+            <ArrowRight className="w-4 h-4 text-[#FFC24B]" aria-hidden="true" />
+          </Link>
+          <a
+            href="#workspace"
+            className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-full border border-black/12 bg-white text-[#171717] font-semibold text-[15px] hover:border-black/30 hover:bg-[#FAF9F5] transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC24B]/40"
+          >
+            See how it works
+          </a>
+        </div>
+
         {/* 3. Handwritten cursive "try it" connector */}
-        <div className="mt-10 sm:mt-12 select-none flex items-center justify-center gap-2">
+        <div className="mt-8 sm:mt-10 select-none flex items-center justify-center gap-2">
           <span className="graphical-cursive text-xl sm:text-2xl text-[#8A2E5E]">try clicking the pills</span>
-          <svg className="w-4 h-4 text-[#8A2E5E]/60 animate-bounce" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg className="w-4 h-4 text-[#8A2E5E]/60 animate-bounce motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M12 5v14M19 12l-7 7-7-7" />
           </svg>
         </div>

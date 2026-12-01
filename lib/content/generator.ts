@@ -3,31 +3,49 @@ import type {
   IContentVariantMap,
   IGenerateContentRequest,
   IGeneratedContentResponse,
+  IGenerationConfig,
   SocialPlatform,
 } from "@/lib/types";
-import type { StorageBackend } from "@/lib/db/backend";
 import {
-  generateStructured,
-  isLLMAvailable,
+  VoiceProfileSchemaUnavailableError,
+  type StorageBackend,
+} from "@/lib/db/backend";
+import {
+  generateWithUserCredentials,
+  LLMConfigurationError,
   LLMModelUnavailableError,
   LLMUnavailableError,
   type LLMGenerateResult,
 } from "@/lib/llm/client";
+import { loadUserLLMCredentials, type UserLLMCredentials } from "@/lib/security/userLlmCredentials";
 import {
   buildContentGenerationPrompt,
+  buildShortOutputExpansionPrompt,
   CONTENT_GENERATOR_SYSTEM_PROMPT,
 } from "@/lib/content/prompts";
 import {
+  assessLengthCompliance,
   defaultFormatForPlatform,
+  resolveContentTargets,
   validateGeneratedOutput,
   validateGenerationRequest,
   type ValidatedGeneratedOutput,
 } from "@/lib/content/validator";
 import {
+  CONTENT_GENERATION_JSON_SCHEMA,
+  safeParseGeneratedOutput,
+} from "@/lib/content/schemas";
+import { getPlatformConfig } from "@/lib/publication/platforms";
+import {
   retrieveRelevantStories,
   recentlyUsedStoryIds,
 } from "@/lib/content/stories";
 import { selectHookFormula } from "@/lib/content/hookFormulas";
+import {
+  buildVoicePromptSection,
+  selectRelevantVoiceExamples,
+} from "@/lib/content/voiceProfile";
+import { buildGenerationProvenance, sha256Text } from "@/lib/generation/provenance";
 import { selectAngle, type AngleSelection } from "@/lib/content/angles";
 import {
   buildEvidence,
@@ -59,12 +77,35 @@ import {
   type FinalValidationResult,
 } from "@/lib/content/finalValidator";
 import { truncate } from "@/lib/agent/text";
+import { PlatformAvailabilityError, isPlatformActive } from "@/lib/platformAvailability";
 
 function sanitizeErrorMessage(err: unknown): string {
   if (!err) return "Generation encountered an unexpected error.";
   const msg = (err as Error)?.message || String(err);
   // Strip out API keys or url parameters from error messages if any
   return msg.replace(/key=[a-zA-Z0-9_\-]+/gi, "key=[REDACTED]").slice(0, 300);
+}
+
+async function loadVoiceProfileContext(
+  backend: StorageBackend,
+  workspaceId: string,
+): Promise<{
+  profile: Awaited<ReturnType<StorageBackend["getVoiceProfile"]>>;
+  examples: Awaited<ReturnType<StorageBackend["listVoiceExamples"]>>;
+}> {
+  try {
+    const [profile, examples] = await Promise.all([
+      backend.getVoiceProfile(workspaceId),
+      backend.listVoiceExamples(workspaceId),
+    ]);
+    return { profile, examples };
+  } catch (error) {
+    if (error instanceof VoiceProfileSchemaUnavailableError) {
+      console.warn("[voice-profile] Migration 0020 is not applied; generation will proceed without voice personalization.");
+      return { profile: null, examples: [] };
+    }
+    throw error;
+  }
 }
 
 /**
@@ -124,45 +165,139 @@ async function loadRecentVariantTexts(
 }
 
 /**
- * Deterministic fallback content generator when Gemini API is not configured or in offline test mode.
+ * Calculates a sufficient LLM output token budget based on requested platforms and content depth.
+ * Only the active platform set is passed here (today: LinkedIn only), so the
+ * budget covers canonical/internal metadata plus one LinkedIn variant. The
+ * bounds below stay unchanged so a future active platform still gets room.
+ */
+export function calculateMaxTokensForRequest(
+  platforms: readonly SocialPlatform[],
+  config?: IGenerationConfig,
+): number {
+  let estimatedTokens = 1200; // baseline for canonical text + title + summary + JSON wrapper
+  for (const p of platforms) {
+    const targets = resolveContentTargets(p, config);
+    const platformTokens = Math.ceil(targets.maxChars / 2.2);
+    estimatedTokens += platformTokens;
+  }
+  // Reasoning models (e.g. openai/gpt-oss-120b) consume output budget for internal
+  // reasoning tokens before emitting JSON; reserve +1600 headroom to avoid mid-JSON truncation.
+  return Math.max(3500, Math.min(6144, estimatedTokens + 1600));
+}
+
+/**
+ * Explicit deterministic preview/test generator. Production generation does not fall back to it.
  */
 export function generateDeterministicContent(
   idea: string,
   title: string | undefined,
   platforms: SocialPlatform[],
+  generationConfig?: IGenerationConfig,
 ): ValidatedGeneratedOutput {
-  const headline = title || truncate(idea, 70);
+  const headline = (title || truncate(idea, 70)).trim();
+  // Safely strip title/headline from start of idea without fragile unescaped RegExp
+  let cleanIdea = idea.trim();
+  if (title && cleanIdea.toLowerCase().startsWith(title.trim().toLowerCase())) {
+    cleanIdea = cleanIdea.slice(title.trim().length).replace(/^[:\s—-]+/, "").trim();
+  } else {
+    const firstLineBreak = cleanIdea.search(/[\n:]/);
+    if (firstLineBreak > 0 && firstLineBreak < 80) {
+      const candidateHeadline = cleanIdea.slice(0, firstLineBreak).trim();
+      if (candidateHeadline.length >= 10) {
+        cleanIdea = cleanIdea.slice(firstLineBreak + 1).replace(/^[:\s—-]+/, "").trim();
+      }
+    }
+  }
+  if (!cleanIdea) {
+    cleanIdea = idea.trim();
+  }
+  const rawDepth = generationConfig?.contentDepth ?? "detailed";
+  const depth = rawDepth === "custom"
+    ? ((generationConfig?.targetMinChars ?? 1200) >= 2100
+        ? "deep_dive"
+        : (generationConfig?.targetMinChars ?? 1200) >= 1400
+        ? "detailed"
+        : (generationConfig?.targetMinChars ?? 1200) >= 900
+        ? "standard"
+        : "quick")
+    : rawDepth;
+
   const canonicalText = [
-    `${headline}`,
-    ``,
-    `Core Thesis: ${idea}`,
+    `Core Thesis: ${cleanIdea}`,
     ``,
     `Key Insights:`,
-    `1. Mechanism: Architectural efficiency and optimization directly lower the baseline resource requirements.`,
-    `2. Practical Impact: Engineering teams can now achieve higher throughput with lower latency and reduced operational cost.`,
-    `3. Industry Context: As models and hardware accelerate, the bottleneck shifts from compute capacity to software efficiency.`,
+    `1. Architectural Impact: Decoupling stateful workloads from low-latency assumptions prevents runtime bottlenecks.`,
+    `2. Practical Consideration: Teams must benchmark real-world operational constraints before committing to structural changes.`,
+    `3. Ecosystem Evolution: As underlying models and tooling mature, the competitive moat shifts from raw access to software efficiency.`,
     ``,
-    `Bottom Line: Validating efficiency gains against production workloads is essential before altering architecture.`,
+    `Strategic Recommendation: Audit persistent context handling and system boundaries before scaling adoption.`,
   ].join("\n");
 
   const variants = platforms.map((platform) => {
     switch (platform) {
-      case "linkedin":
+      case "linkedin": {
+        let bodyParagraphs: string[] = [];
+
+        if (depth === "quick") {
+          // 600 - 900 chars
+          bodyParagraphs = [
+            `${cleanIdea}`,
+            `When deploying systems under variable network and compute constraints, standard assumptions around synchronous throughput quickly break down. Teams often optimize for peak speeds when they should be hardening state synchronization and failure boundaries.`,
+            `Decoupling long-running operations from synchronous request paths isolates transient hiccups before they degrade the core customer workflow.`,
+            `The practical rule: build resilience around variable latency profiles before scaling out your architecture.`,
+            `How is your team addressing these constraints in production right now?`,
+            `#SoftwareEngineering #Architecture #DevTools #CloudInfrastructure`,
+          ];
+        } else if (depth === "standard") {
+          // 1,000 - 1,500 chars
+          bodyParagraphs = [
+            `When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.`,
+            `${cleanIdea}`,
+            `Standard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.`,
+            `Decoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.`,
+            `The takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.`,
+            `What trade-offs are you prioritizing in your deployment architecture today?`,
+            `#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership`,
+          ];
+        } else if (depth === "deep_dive") {
+          // 2,200 - 2,800 chars
+          bodyParagraphs = [
+            `When technical founders and infrastructure teams evaluate emerging tooling, the deciding factor is rarely an incremental benchmark bump.`,
+            `${cleanIdea}`,
+            `Most distributed architectures operate under implicit assumptions: stable network roundtrips, uniform compute latency, and predictable queue consumption. In production environments—especially those orchestrating multi-agent pipelines, edge deployments, or remote backhauls—those assumptions consistently break down. Standard timeout heuristics and aggressive retry loops often exacerbate downstream contention rather than resolving it.`,
+            `A more defensible architectural pattern decouples asynchronous execution queues from synchronous response expectations. By treating variable latency and temporary disconnections as standard operating modes, engineering teams protect upstream dependencies while preserving deterministic state across transactions.`,
+            `From an operational standpoint, this requires auditing three specific surfaces:\n1. Context boundary isolation: ensuring long-running operations do not hold active database or job locks.\n2. Idempotency guarantees: structuring retries with persistent operation IDs to prevent duplicate execution across retries.\n3. Graceful degradation: establishing fallback degraded modes when external providers or network paths experience degraded throughput.`,
+            `Validating these distributed boundaries in practice requires continuous fault-injection testing rather than relying solely on staging environments with low artificial traffic. Simulating packet loss, throttled third-party API dependencies, and unexpected worker restarts surfaces deadlock risks and unhandled retry storms before they reach user-facing workflows.`,
+            `The critical shift is moving from reactive containment after an outage to proactive resilience baked into interface contracts. Teams that invest in clear execution boundaries and defensive retry policies consistently maintain higher system availability under load.`,
+            `Before increasing compute budgets or adopting new orchestration frameworks, run a thorough audit on how your existing services manage persistent state under variable network pressure.`,
+            `What operational constraints are currently dominating your roadmap?`,
+            `#SoftwareEngineering #DistributedSystems #SystemDesign #CloudInfrastructure #EngineeringLeadership #DevOps`,
+          ];
+        } else {
+          // "detailed" (default for LinkedIn: 1,500 - 2,200 chars)
+          bodyParagraphs = [
+            `When technical founders and infrastructure teams evaluate emerging tooling, the deciding factor is rarely an incremental benchmark bump.`,
+            `${cleanIdea}`,
+            `Most distributed architectures operate under implicit assumptions: stable network roundtrips, uniform compute latency, and predictable queue consumption. In production environments—especially those orchestrating multi-agent pipelines, edge deployments, or remote backhauls—those assumptions consistently break down. Standard timeout heuristics and aggressive retry loops often exacerbate downstream contention rather than resolving it.`,
+            `A more defensible architectural pattern decouples asynchronous execution queues from synchronous response expectations. By treating variable latency and temporary disconnections as standard operating modes, engineering teams protect upstream dependencies while preserving deterministic state across transactions.`,
+            `The practical shift is focusing on software adaptability and clear system boundaries before committing to major infrastructure overhauls. Teams that establish resilient retry policies with persistent idempotency keys avoid the hidden operational debt of cascading retries and orphaned jobs.`,
+            `Before increasing compute budgets or adopting new orchestration frameworks, run a thorough audit on how your existing services manage persistent state under variable network pressure.`,
+            `What operational constraints are currently dominating your roadmap?`,
+            `#SoftwareEngineering #DistributedSystems #SystemDesign #CloudInfrastructure #EngineeringLeadership`,
+          ];
+        }
+
+        const text = bodyParagraphs.join("\n\n");
         return {
           platform,
           format: defaultFormatForPlatform(platform),
           title: headline,
-          text: [
-            `💡 ${headline}\n`,
-            `${idea}\n`,
-            `When you look past the buzzwords, the real challenge is making sure tools and workflows work seamlessly across different environments.\n`,
-            `The key takeaway: Focus on software adaptability and clear system boundaries before overhauling infrastructure.\n`,
-            `#AI #CloudComputing #Engineering #Infrastructure`,
-          ].join("\n"),
-          characterCount: 0,
+          text,
+          characterCount: text.length,
         };
+      }
       case "x": {
-        const xText = `${truncate(headline, 110)}: ${truncate(idea, 95)}. Real takeaway: adaptability matters most. #Tech #AI`;
+        const xText = `${truncate(cleanIdea, 180)} Decouple async queues and audit boundaries before scaling. #Tech #Dev`;
         return {
           platform,
           format: defaultFormatForPlatform(platform),
@@ -170,46 +305,43 @@ export function generateDeterministicContent(
           characterCount: xText.length,
         };
       }
-      case "instagram":
+      case "instagram": {
+        const igText = [
+          `Key takeaway on ${headline}:\n`,
+          `${cleanIdea}\n`,
+          `Practical considerations for modern engineering teams:`,
+          `• Decouple asynchronous queues from synchronous client responses`,
+          `• Design for variable latency as the default state`,
+          `• Audit context boundaries before scaling infrastructure\n`,
+          `What constraints are you prioritizing in your stack right now?\n`,
+          `#Engineering #CloudComputing #TechLeadership #SoftwareArchitecture #DevOps`,
+        ].join("\n");
         return {
           platform,
           format: defaultFormatForPlatform(platform),
           title: headline,
-          text: [
-            `Understanding ${headline} 💡\n`,
-            `${idea}\n`,
-            `Here is why this matters for modern teams:`,
-            `• Clearer system performance`,
-            `• Faster deployment cycles`,
-            `• More resilient infrastructure\n`,
-            `#tech #innovation #cloud #engineering #ai`,
-          ].join("\n"),
-          characterCount: 0,
+          text: igText,
+          characterCount: igText.length,
         };
+      }
       default:
         return {
           platform,
           format: defaultFormatForPlatform(platform),
           title: headline,
-          text: `${headline}\n\n${idea}`,
-          characterCount: 0,
+          text: `${cleanIdea}`,
+          characterCount: cleanIdea.length,
         };
     }
   });
-
-  // Calculate character counts
-  const finalVariants = variants.map((v) => ({
-    ...v,
-    characterCount: v.text.length,
-  }));
 
   return {
     canonical: {
       title: headline,
       text: canonicalText,
-      summary: truncate(idea, 140),
+      summary: truncate(cleanIdea, 140),
     },
-    variants: finalVariants,
+    variants,
   };
 }
 
@@ -230,8 +362,9 @@ export async function generateContentFromIdea(params: {
    * observation and can never change the production winner.
    */
   forceShadow?: boolean;
+  userCredentials?: UserLLMCredentials;
 }): Promise<IGeneratedContentResponse> {
-  const { workspaceId, request, backend, userId, forceDeterministic, forceShadow } = params;
+  const { workspaceId, request, backend, userId, forceDeterministic, forceShadow, userCredentials: explicitCredentials } = params;
 
   if (!workspaceId?.trim()) {
     throw new Error("A workspaceId is required to generate content.");
@@ -289,16 +422,24 @@ export async function generateContentFromIdea(params: {
 
     // Parallelize independent loads: persona, recently-used stories, and
     // recent content memory (dedup). Nothing here depends on anything else.
-    const [persona, excludedStoryIds, recentContents] = await Promise.all([
+    const [persona, excludedStoryIds, recentContents, workspaceInterestRows, voiceContext] = await Promise.all([
       backend.getPersona(workspaceId).catch(() => null),
       recentlyUsedStoryIds(backend, workspaceId).catch(() => [] as string[]),
       backend.listContents(workspaceId, { limit: 8 }).catch(() => []),
+      backend.listInterests(workspaceId),
+      loadVoiceProfileContext(backend, workspaceId),
     ]);
+    const workspaceInterests = workspaceInterestRows.map((row) => row.keyword);
     const mergedConfig = {
       tone: req.generationConfig?.tone || persona?.tone || "analytical, direct, objective",
       audience: req.generationConfig?.audience || persona?.targetAudience || "Professional leaders & builders",
       style: req.generationConfig?.style || persona?.writingStyle || "editorial",
       instructions: req.generationConfig?.instructions || (persona?.rules?.length ? persona.rules.join("; ") : undefined),
+      contentDepth: req.generationConfig?.contentDepth,
+      targetMinChars: req.generationConfig?.targetMinChars,
+      targetMaxChars: req.generationConfig?.targetMaxChars,
+      hookStyle: req.generationConfig?.hookStyle,
+      language: req.generationConfig?.language,
     };
 
     // LinkedIn Intelligence context: retrieve 1-2 relevant verified stories
@@ -319,13 +460,15 @@ export async function generateContentFromIdea(params: {
     const fvState: { current: FinalValidationResult | null } = { current: null };
     let initialValidationCodes: string[] = [];
     let finalValidationMs = 0;
+    let shortOutputRecovered = false;
+    let platformErrors: Record<string, string> = {};
     try {
       const [stories, recentTexts] = await Promise.all([
         retrieveRelevantStories(
           backend,
           workspaceId,
           {
-            idea: `${req.title || ""} ${req.idea} ${req.description || ""}`,
+            idea: `${req.title || ""} ${req.idea} ${req.description || ""} ${workspaceInterests.join(" ")}`,
             expertise: persona?.expertise,
             excludeIds: excludedStoryIds,
           },
@@ -390,6 +533,11 @@ export async function generateContentFromIdea(params: {
       recentTitles: recentContents.map((c) => c.title || "").filter(Boolean).slice(0, 8),
       recentTexts: recentVariantTexts,
     });
+    const relevantVoiceExamples = selectRelevantVoiceExamples(voiceContext.examples, {
+      topic: `${req.title || ""} ${req.idea}`,
+      angle: `${angleSelection.winner.class} ${angleSelection.winner.thesis}`,
+    });
+    const voiceGuidance = buildVoicePromptSection(voiceContext.profile, relevantVoiceExamples);
     const angleMs = Date.now() - angleStart;
     const contextAssemblyMs = Date.now() - contextStart;
     // Explicit confidence profile (§4): HIGH means the deterministic winner
@@ -449,9 +597,13 @@ export async function generateContentFromIdea(params: {
     let fallbackTriggered = false;
     let fallbackFrom: string | undefined;
     let fallbackReason: string | undefined;
+    let diagnosticCode: string | undefined;
     let providerLatencyMs = 0;
     let providerTrace: LLMGenerateResult["providerTrace"] = [];
     let rewriteProvider: string | undefined;
+    let initialDraftText: string | undefined;
+    let recoveredDraftText: string | undefined;
+    let recoveryAttempted = false;
     let gateStart = Date.now();
 
     // Final publishability gate (Resilience V2 P0-1/P0-2). Provider-neutral:
@@ -473,7 +625,10 @@ export async function generateContentFromIdea(params: {
       initialText: string,
       target: { text: string; characterCount: number; platform: SocialPlatform },
     ): void => {
-      if (target.platform !== "linkedin") return;
+      // Final publishability is only enforced for active platforms. Disabled
+      // platforms never produce variants today; if one is re-enabled later, the
+      // per-platform contract below must be extended before that happens.
+      if (!isPlatformActive(target.platform)) return;
       const ctx = {
         idea: req.idea,
         evidenceFacts,
@@ -482,14 +637,35 @@ export async function generateContentFromIdea(params: {
         userUrls: userSuppliedUrls,
       };
       // Advisory scan of the pre-rewrite draft: recorded, never applied.
-      initialValidationCodes = validateFinalPost({ ...ctx, text: initialText }).issues.map((i) => i.code);
+      initialValidationCodes = validateFinalPost({ ...ctx, platform: target.platform, text: initialText }).issues.map((i) => i.code);
       const fvStart = Date.now();
-      const result = validateFinalPost({ ...ctx, text: target.text });
+      const result = validateFinalPost({ ...ctx, platform: target.platform, text: target.text });
       // Escalation: a materially unsupported claim that survives the
       // permitted rewrite must not silently become publishable. Remaining
       // gate HIGHs block; unsupported-claim / fabricated-experience MEDIUMs
       // are escalated to blocking here — the rewrite already had its chance.
       const escalated = [...result.issues];
+      const bounds = resolveContentTargets(target.platform, effectiveConfig);
+      const platformLimit = getPlatformConfig(target.platform).charLimit;
+      const isStrictCustom = effectiveConfig.contentDepth === "custom";
+      const hardMax = isStrictCustom ? bounds.maxChars : platformLimit;
+      if (result.text.length > hardMax) {
+        escalated.push({
+          code: "platform-character-limit",
+          severity: "high",
+          blocking: true,
+          repaired: false,
+          message: `Final ${target.platform} text exceeds its ${hardMax}-character limit.`,
+        });
+      } else if (isStrictCustom && bounds.minChars !== undefined && result.text.length < bounds.minChars) {
+        escalated.push({
+          code: "content-depth-minimum",
+          severity: "high",
+          blocking: true,
+          repaired: false,
+          message: `Final ${target.platform} text is below its ${bounds.minChars}-character minimum.`,
+        });
+      }
       if (gateResult) {
         for (const g of gateResult.issues) {
           if (g.severity === "high" || g.code === "unsupported-claim" || g.code === "possible-fabricated-experience") {
@@ -522,12 +698,28 @@ export async function generateContentFromIdea(params: {
       }
     };
 
-    if (isLLMAvailable() && !forceDeterministic) {
+    if (!forceDeterministic) {
+      if (!userId) {
+        throw new LLMConfigurationError(
+          "Sign in with a workspace that has a configured writing provider to generate content.",
+          { errorCode: "LLM_USER_CREDENTIALS_REQUIRED" },
+        );
+      }
+
+      const userCredentials = explicitCredentials ?? (await loadUserLLMCredentials(userId, workspaceId));
+      if (!userCredentials.groqApiKey && !userCredentials.geminiApiKey) {
+        throw new LLMConfigurationError(
+          "Add a Groq or Gemini writing key in Settings before generating content.",
+          { errorCode: "LLM_USER_CREDENTIALS_REQUIRED" },
+        );
+      }
+
       const prompt = buildContentGenerationPrompt({
         idea: req.idea,
         title: req.title,
         description: req.description,
         platforms: req.platforms,
+        workspaceInterests,
         sourceContext: compactSource,
         generationConfig: effectiveConfig,
         stories: retrievedStories.map((r) => ({
@@ -544,6 +736,8 @@ export async function generateContentFromIdea(params: {
         angle: { class: angleSelection.winner.class, thesis: angleSelection.winner.thesis },
         relevance: angleSelection.relevance,
         evidenceBlock,
+        voiceProfile: voiceContext.profile,
+        voiceExamples: relevantVoiceExamples,
       });
 
       const personaSystemInstruction = persona
@@ -551,15 +745,16 @@ export async function generateContentFromIdea(params: {
         : CONTENT_GENERATOR_SYSTEM_PROMPT;
 
       const generationStart = Date.now();
-      // Provider-neutral call: the SAME prompt goes to whichever provider
-      // serves (§10). Failover happens inside; the pipeline below (parse →
-      // validate → quality gate → conditional rewrite) runs identically.
-      const primary = await generateStructured({
+      const requestMaxTokens = calculateMaxTokensForRequest(req.platforms, effectiveConfig);
+      // Personalized writing is isolated from platform discovery credentials.
+      const primary = await generateWithUserCredentials({
         systemPrompt: personaSystemInstruction,
         userPrompt: prompt,
         jsonMode: true,
+        jsonSchema: CONTENT_GENERATION_JSON_SCHEMA,
         operation: "content-generation",
-      });
+        maxTokens: requestMaxTokens,
+      }, userCredentials);
       const rawResponse = primary.text;
       generationMs = Date.now() - generationStart;
       modelUsed = primary.model;
@@ -580,25 +775,155 @@ export async function generateContentFromIdea(params: {
       }
       const parsed = JSON.parse(sanitizeModelJson(jsonStr.slice(start, end + 1)));
 
-      // Validate output structure
-      const outputValidation = validateGeneratedOutput(parsed);
+      // Structural schema validation (shape only; semantics checked below).
+      const schemaCheck = safeParseGeneratedOutput(parsed);
+      if (!schemaCheck.success) {
+        throw new Error("AI output validation failed: malformed generated output.");
+      }
+
+      // Symmetric bounded length recovery:
+      // 1. Preserve the initial validly parsed LinkedIn draft.
+      // 2. If above hard platform limit (or preferred max), attempt deterministic paragraph fitting.
+      // 3. If below preferred min, attempt at most ONE targeted expansion without filler.
+      // 4. Never discard a usable draft solely because an ordinary depth preset missed its range.
+      const parsedVariants = schemaCheck.data.variants;
+      const linkedinDraft = parsedVariants.find((v) => v.platform?.toLowerCase().trim() === "linkedin");
+
+      const fitParagraphsWithinLimit = (text: string, maxChars: number): string | null => {
+        const paragraphs = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+        if (paragraphs.length <= 1) return null;
+        // Preserve trailing hashtag line if present so endings stay intact
+        const last = paragraphs[paragraphs.length - 1];
+        const hasHashtagTail = /^#[A-Za-z0-9_]+(?:\s+#[A-Za-z0-9_]+)*$/.test(last);
+        const tail = hasHashtagTail ? last : null;
+        const bodyParas = tail ? paragraphs.slice(0, -1) : paragraphs;
+        const reserve = tail ? tail.length + 2 : 0;
+        let candidate = "";
+        for (const p of bodyParas) {
+          const next = candidate ? `${candidate}\n\n${p}` : p;
+          if (next.length + reserve <= maxChars) {
+            candidate = next;
+          } else {
+            break;
+          }
+        }
+        if (!candidate) return null;
+        const combined = tail ? `${candidate}\n\n${tail}` : candidate;
+        return combined.length <= maxChars ? combined : null;
+      };
+
+      if (linkedinDraft && typeof linkedinDraft.text === "string") {
+        const trimmedDraftText = linkedinDraft.text.trim();
+        initialDraftText = trimmedDraftText;
+        const linkedinBounds = resolveContentTargets("linkedin", effectiveConfig);
+        const platformLimit = getPlatformConfig("linkedin").charLimit;
+
+        if (trimmedDraftText.length > platformLimit) {
+          const fitted = fitParagraphsWithinLimit(trimmedDraftText, platformLimit);
+          if (fitted) {
+            linkedinDraft.text = fitted;
+            recoveredDraftText = fitted;
+            shortOutputRecovered = true;
+          }
+        } else if (trimmedDraftText.length > linkedinBounds.maxChars) {
+          const fitted = fitParagraphsWithinLimit(trimmedDraftText, linkedinBounds.maxChars);
+          if (fitted && (linkedinBounds.minChars === undefined || fitted.length >= linkedinBounds.minChars)) {
+            linkedinDraft.text = fitted;
+            recoveredDraftText = fitted;
+            shortOutputRecovered = true;
+          }
+        } else if (
+          req.expandShortDraft === true &&
+          linkedinBounds.minChars !== undefined &&
+          trimmedDraftText.length < linkedinBounds.minChars
+        ) {
+          const initialLength = trimmedDraftText.length;
+          recoveryAttempted = true;
+          try {
+            const expansionPrompt = buildShortOutputExpansionPrompt({
+              text: trimmedDraftText,
+              platform: "linkedin",
+              currentLength: initialLength,
+              minChars: linkedinBounds.minChars,
+              maxChars: linkedinBounds.maxChars,
+              idea: req.idea,
+              evidenceFacts: [...evidence.keyFacts, ...evidence.importantClaims, ...evidence.usefulExamples],
+              stories: retrievedStories.map((r) => r.story),
+              voice: effectiveConfig.tone,
+              voiceGuidance,
+            });
+            const expansionResult = await generateWithUserCredentials({
+              systemPrompt: personaSystemInstruction,
+              userPrompt: expansionPrompt,
+              jsonMode: false,
+              operation: "short-output-expansion",
+              maxTokens: 4500,
+            }, userCredentials);
+            const expandedText = expansionResult.text.trim();
+            recoveredDraftText = expandedText;
+            let adoptedText: string | null = null;
+
+            if (expandedText.length <= platformLimit && expandedText.length >= linkedinBounds.minChars) {
+              if (expandedText.length <= linkedinBounds.maxChars) {
+                adoptedText = expandedText;
+              } else {
+                const fitted = fitParagraphsWithinLimit(expandedText, linkedinBounds.maxChars);
+                adoptedText = fitted && fitted.length >= linkedinBounds.minChars ? fitted : expandedText;
+              }
+            } else if (expandedText.length > platformLimit) {
+              const fitted = fitParagraphsWithinLimit(expandedText, platformLimit);
+              if (fitted && fitted.length > initialLength) {
+                adoptedText = fitted;
+              }
+            } else if (expandedText.length > initialLength) {
+              // Keep the longer, genuinely expanded draft even if still below preferred minChars;
+              // never append synthetic bridging filler.
+              adoptedText = expandedText;
+            }
+
+            if (adoptedText) {
+              linkedinDraft.text = adoptedText;
+              if (adoptedText.length >= linkedinBounds.minChars && adoptedText.length <= platformLimit) {
+                shortOutputRecovered = true;
+              }
+            }
+          } catch (expandErr) {
+            if (expandErr instanceof LLMModelUnavailableError) {
+              throw expandErr;
+            }
+            // Best-effort recovery; preserve initial valid draft.
+          }
+        }
+      }
+
+      // Validate output structure with advisoryDepthBounds: true so ordinary
+      // preferred depth presets return an editable draft + lengthAdvisory instead
+      // of throwing a fatal 500. Hard platform limits (3,000 chars) remain strict.
+      const outputValidation = validateGeneratedOutput(schemaCheck.data, {
+        platforms: req.platforms,
+        generationConfig: effectiveConfig,
+        allowPartial: true,
+        advisoryDepthBounds: true,
+      });
       if (!outputValidation.isValid || !outputValidation.data) {
         throw new Error(`AI output validation failed: ${outputValidation.error}`);
       }
       generatedOutput = outputValidation.data;
+      platformErrors = outputValidation.data.platformErrors ?? {};
 
       // Pre-publish quality gate on the LinkedIn variant (first variant
       // fallback). GOOD DRAFT -> untouched. PROBLEMATIC DRAFT -> one
       // targeted rewrite, accepted only when strictly better.
-      const gateTarget =
-        generatedOutput.variants.find((v) => v.platform === "linkedin") ??
-        generatedOutput.variants[0];
+      const gateTarget = generatedOutput.variants.find((v) => v.platform === "linkedin");
       gateStart = Date.now();
       if (gateTarget) {
         const gateInput = {
           text: gateTarget.text,
           platform: gateTarget.platform,
           idea: req.idea,
+          contentDepth: effectiveConfig.contentDepth,
+          targetMinChars: effectiveConfig.targetMinChars,
+          targetMaxChars: effectiveConfig.targetMaxChars,
           stories: retrievedStories.map((r) => r.story),
           hookFormula,
           personaRules: persona?.rules,
@@ -616,21 +941,17 @@ export async function generateContentFromIdea(params: {
               platform: gateTarget.platform,
               issues: gateResult.issues,
               voice: effectiveConfig.tone,
+              voiceGuidance,
             });
             const rewriteStart = Date.now();
-            // Provider-aware rewrite (§11, §12): prefer the provider that
-            // produced the draft (it already demonstrated usable output for
-            // this prompt); never return to a known-exhausted one — the
-            // failover layer skips cooling-down providers. Budget: ONE
-            // generateStructured call, which walks the chain at most once and
-            // then stops. No cascade, no loop back to the primary.
-            const rewriteResult = await generateStructured({
+            // Rewrites must use the same user's credentials as the initial
+            // draft; they can never fall back to platform discovery keys.
+            const rewriteResult = await generateWithUserCredentials({
               systemPrompt: personaSystemInstruction,
               userPrompt: rewritePrompt,
               jsonMode: false,
               operation: "quality-rewrite",
-              preferredProvider: primary.provider,
-            });
+            }, userCredentials);
             const rewritten = rewriteResult.text.trim();
             rewriteMs = Date.now() - rewriteStart;
             rewriteProvider = rewriteResult.provider;
@@ -666,7 +987,22 @@ export async function generateContentFromIdea(params: {
       }
     } else {
       // Fallback deterministic generation for offline/test environments
-      generatedOutput = generateDeterministicContent(req.idea, req.title, req.platforms);
+      fallbackTriggered = true;
+      providerUsed = "deterministic";
+      modelUsed = "deterministic";
+      fallbackReason = "Deterministic generation explicitly requested";
+      diagnosticCode = "FORCE_DETERMINISTIC";
+      generatedOutput = generateDeterministicContent(req.idea, req.title, req.platforms, effectiveConfig);
+      const outputValidation = validateGeneratedOutput(generatedOutput, {
+        platforms: req.platforms,
+        generationConfig: effectiveConfig,
+        allowPartial: true,
+      });
+      if (!outputValidation.isValid || !outputValidation.data) {
+        throw new Error(`Deterministic output validation failed: ${outputValidation.error}`);
+      }
+      generatedOutput = outputValidation.data;
+      platformErrors = outputValidation.data.platformErrors ?? {};
       const gateTarget =
         generatedOutput.variants.find((v) => v.platform === "linkedin") ??
         generatedOutput.variants[0];
@@ -675,6 +1011,9 @@ export async function generateContentFromIdea(params: {
           text: gateTarget.text,
           platform: gateTarget.platform,
           idea: req.idea,
+          contentDepth: effectiveConfig.contentDepth,
+          targetMinChars: effectiveConfig.targetMinChars,
+          targetMaxChars: effectiveConfig.targetMaxChars,
           stories: retrievedStories.map((r) => r.story),
           personaRules: persona?.rules,
           recentTexts: recentVariantTexts,
@@ -699,6 +1038,33 @@ export async function generateContentFromIdea(params: {
       }),
     );
 
+    // ------------------------------------------------------------------
+    // Generation provenance. Recorded from the branch that actually ran,
+    // never from "the call returned". The content-level record stays
+    // unvalidated on purpose: only the platform variant that the final
+    // validator actually inspected may claim validation, with the hash of
+    // that exact text.
+    // ------------------------------------------------------------------
+    const finalValidationText = fvState.current?.text ?? finalLinkedInText;
+    const finalAccepted =
+      !!fvState.current?.accepted && !fvState.current?.blocked;
+    const usedModelPath = modelUsed !== "deterministic";
+    const researchSources = [compactSource?.url, ...userSuppliedUrls].filter(
+      (url): url is string => typeof url === "string" && url.length > 0,
+    );
+    const generationBase = buildGenerationProvenance({
+      origin: usedModelPath ? "model" : "deterministic",
+      provider: usedModelPath ? providerUsed : undefined,
+      model: usedModelPath ? modelUsed : undefined,
+      fallbackUsed: fallbackTriggered,
+      fallbackFrom,
+      fallbackReason,
+      diagnosticCode,
+      validated: false,
+      validator: usedModelPath ? "final-validator-pending-variant" : "deterministic-template",
+      researchSources,
+    });
+
     const finalValidationMeta = fvState.current
       ? {
           accepted: fvState.current.accepted,
@@ -707,6 +1073,8 @@ export async function generateContentFromIdea(params: {
           issueCodes: fvState.current.issues.map((i) => i.code),
           blockingCodes: fvState.current.issues.filter((i) => i.blocking).map((i) => i.code),
           initialIssueCodes: initialValidationCodes,
+          generationOrigin: generationBase.origin,
+          textSha256: finalAccepted ? sha256Text(finalValidationText) : undefined,
         }
       : undefined;
 
@@ -748,6 +1116,12 @@ export async function generateContentFromIdea(params: {
         rewriteTriggered: gateRewrote,
         rewriteReason,
         finalValidation: finalValidationMeta,
+        generation: {
+          ...generationBase,
+          validated: false,
+          validator: "final-validator-blocked",
+          textSha256: sha256Text(fvState.current.text),
+        },
         qualityGate: gateResult
           ? {
               passed: gateResult.passed,
@@ -792,9 +1166,19 @@ export async function generateContentFromIdea(params: {
           modelUsed,
           provider: providerUsed,
           blockingCodes: blockedCodes,
+          generationOrigin: generationBase.origin,
         },
       });
-      return { idea, content: blockedContent, variants: {} };
+      return {
+        idea,
+        content: blockedContent,
+        variants: {},
+        isBlocked: true,
+        blockedReason: blockedMetadata.blockedReason,
+        blockingCodes: blockedCodes,
+        blockedDraftText: fvState.current.text.slice(0, 4000),
+        outcomeStatus: "needs_review",
+      };
     }
 
     // 5. Update Content to "ready"
@@ -807,6 +1191,8 @@ export async function generateContentFromIdea(params: {
         generationConfig: req.generationConfig,
         generatedAt: new Date().toISOString(),
         modelUsed,
+        shortOutputRecovered,
+        ...(Object.keys(platformErrors).length > 0 ? { platformErrors } : {}),
         // §14 provider telemetry (additive; existing keys untouched).
         provider: providerUsed,
         fallbackTriggered,
@@ -828,6 +1214,7 @@ export async function generateContentFromIdea(params: {
         rewriteTriggered: gateRewrote,
         rewriteReason,
         finalValidation: finalValidationMeta,
+        generation: generationBase,
         selectedAngle: {
           class: angleSelection.winner.class,
           thesis: angleSelection.winner.thesis,
@@ -884,6 +1271,21 @@ export async function generateContentFromIdea(params: {
               rewrote: gateRewrote,
             }
           : undefined,
+        lengthAdvisory: (() => {
+          const pv =
+            generatedOutput.variants.find((v) => v.platform === "linkedin") ??
+            generatedOutput.variants[0];
+          return pv ? assessLengthCompliance(pv.platform, pv.characterCount, effectiveConfig) : undefined;
+        })(),
+        stageTexts: usedModelPath
+          ? {
+              initialDraftChars: initialDraftText?.length,
+              initialDraftText,
+              recoveredDraftChars: recoveredDraftText?.length,
+              recoveredDraftText,
+              recoveryAttempted,
+            }
+          : undefined,
       },
     });
 
@@ -891,6 +1293,26 @@ export async function generateContentFromIdea(params: {
     const variants: IContentVariant[] = [];
     const variantMap: IContentVariantMap = {};
     for (const v of generatedOutput.variants) {
+      const variantValidated =
+        usedModelPath &&
+        isPlatformActive(v.platform) &&
+        finalAccepted &&
+        v.text === finalValidationText;
+      const variantMetadata = {
+        ...(v.metadata ?? {}),
+        generation: {
+          ...generationBase,
+          validated: variantValidated,
+          validatedAt: variantValidated ? new Date().toISOString() : undefined,
+          textSha256: variantValidated ? sha256Text(v.text) : undefined,
+          validator:
+            !usedModelPath
+              ? "deterministic-template"
+              : v.platform === "linkedin"
+                ? "final-validator"
+                : "final-validator-not-run-for-platform",
+        },
+      };
       const variant = await backend.createContentVariant(workspaceId, {
         workspaceId,
         contentId: updatedContent._id!,
@@ -899,7 +1321,7 @@ export async function generateContentFromIdea(params: {
         title: v.title,
         text: v.text,
         characterCount: v.characterCount,
-        metadata: v.metadata,
+        metadata: variantMetadata,
       });
       variants.push(variant);
       variantMap[variant.platform] = variant;
@@ -917,16 +1339,35 @@ export async function generateContentFromIdea(params: {
         variantCount: variants.length,
         platforms: variants.map((v) => v.platform),
         modelUsed,
+        generationOrigin: generationBase.origin,
+        generationProvider: generationBase.provider,
         selectedAngle: angleSelection.winner.class,
         rewriteTriggered: gateRewrote,
         latencyMs: (updatedContent.metadata as Record<string, unknown> | undefined)?.latencyMs,
       },
     });
 
+    const primaryVariantForLength =
+      generatedOutput.variants.find((v) => v.platform === "linkedin") ??
+      generatedOutput.variants[0];
+    const lengthAdvisory = primaryVariantForLength
+      ? assessLengthCompliance(
+          primaryVariantForLength.platform,
+          primaryVariantForLength.characterCount,
+          effectiveConfig,
+        )
+      : undefined;
+    const outcomeStatus: IGeneratedContentResponse["outcomeStatus"] =
+      lengthAdvisory && lengthAdvisory.status !== "within_preferred"
+        ? "accepted_with_length_advisory"
+        : "accepted_in_preferred_range";
+
     return {
       idea,
       content: updatedContent,
       variants: variantMap,
+      ...(lengthAdvisory ? { lengthAdvisory } : {}),
+      outcomeStatus,
     };
   } catch (error) {
     const sanitizedError = sanitizeErrorMessage(error);
@@ -954,6 +1395,11 @@ export async function generateContentFromIdea(params: {
     });
 
     if (error instanceof LLMUnavailableError) {
+      throw error;
+    }
+    // Controlled platform rejection must reach the API boundary unchanged so
+    // it can be rendered as a 422 body from platformErrorBody().
+    if (error instanceof PlatformAvailabilityError) {
       throw error;
     }
     throw new Error(`Content generation failed: ${sanitizedError}`);

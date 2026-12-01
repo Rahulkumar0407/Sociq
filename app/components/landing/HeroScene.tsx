@@ -68,8 +68,8 @@ export default function HeroScene() {
 
             <p className="hx-lede">
               SOCIQ helps you discover relevant topics, create content in your
-              voice, and adapt it for LinkedIn, X and Instagram &mdash; all in
-              one place.
+              voice, and shape it into a LinkedIn post &mdash; all in one place.
+              X and Instagram are Coming Soon.
             </p>
 
             <div className="hx-actions">

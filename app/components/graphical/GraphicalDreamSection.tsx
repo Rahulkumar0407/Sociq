@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
-import { motion } from "motion/react";
+import React, { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { FOUNDER_IMAGE_SRC } from "./founderImage";
 
 // Spline keyframes for the Left Arch (Instagram Hearts)
@@ -49,12 +49,30 @@ function interpolateSpline(kfs: typeof leftKeyframes, t: number) {
 const COUNT = 44;
 
 export default function GraphicalDreamSection() {
+  const sectionRef = useRef<HTMLElement>(null);
   const leftContainerRef = useRef<HTMLDivElement>(null);
   const rightContainerRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = useReducedMotion();
+  const [isVisible, setIsVisible] = useState(false);
+
+  // Pause offscreen animations via IntersectionObserver
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsVisible(entry.isIntersecting),
+      { rootMargin: "100px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // High-performance 60fps direct-DOM animation loop
-  // Cards continuously stream and stack along the exact serpentine curve
+  // Pauses when offscreen, on small mobile (<640px), or when reduced motion is preferred
   useEffect(() => {
+    if (!isVisible || prefersReducedMotion) return;
+    if (typeof window !== "undefined" && window.innerWidth < 640) return;
+
     let animationFrameId: number;
     let startTime: number | null = null;
     const speed = 0.045; // Smooth, hypnotic marching speed
@@ -146,23 +164,26 @@ export default function GraphicalDreamSection() {
 
     animationFrameId = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(animationFrameId);
-  }, []);
+  }, [isVisible, prefersReducedMotion]);
 
   return (
-    <section className="relative w-full pt-16 pb-24 px-4 sm:px-8 overflow-hidden select-none bg-white">
+    <section
+      ref={sectionRef}
+      className="relative w-full pt-12 sm:pt-16 pb-16 sm:pb-24 px-4 sm:px-8 overflow-hidden select-none bg-white"
+    >
       {/* 1. Pill Badge: "THE DREAM" */}
-      <div className="flex justify-center mb-10 sm:mb-12 relative z-20">
+      <div className="flex justify-center mb-8 sm:mb-12 relative z-20">
         <div className="inline-flex items-center px-4 py-1.5 rounded-full border border-black/15 bg-white/90 backdrop-blur-md shadow-[0_2px_8px_rgba(0,0,0,0.04)] text-xs font-mono tracking-[0.2em] uppercase text-zinc-600 font-semibold">
           THE DREAM
         </div>
       </div>
 
       {/* 2. Main Visual Canvas */}
-      <div className="relative max-w-[1360px] mx-auto min-h-[660px] sm:min-h-[720px] flex items-center justify-center">
+      <div className="relative max-w-[1360px] mx-auto min-h-0 sm:min-h-[720px] flex items-center justify-center">
         {/* =================================================================== */}
         {/* 3D SERPENTINE RIBBONS: CONTINUOUSLY STACKING HEARTS & LIKES         */}
         {/* =================================================================== */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-visible z-10">
+        <div className="hidden sm:flex absolute inset-0 items-center justify-center pointer-events-none overflow-visible z-10">
           <div className="relative w-full h-[640px] max-w-[1280px]">
             {/* Left Arch Container: Animated Instagram Hearts */}
             <div ref={leftContainerRef} className="absolute inset-0">
@@ -170,7 +191,10 @@ export default function GraphicalDreamSection() {
                 const u = i / (COUNT - 1);
                 const pt = interpolateSpline(leftKeyframes, u);
                 const ptNext = interpolateSpline(leftKeyframes, Math.min(1, u + 0.015));
-                const rot = (Math.atan2(ptNext.y - pt.y, ptNext.x - pt.x) * 180) / Math.PI;
+                const rot = Number(((Math.atan2(ptNext.y - pt.y, ptNext.x - pt.x) * 180) / Math.PI).toFixed(1));
+                const xRounded = Number(pt.x.toFixed(1));
+                const yRounded = Number(pt.y.toFixed(1));
+                const leftCss = xRounded < 0 ? `calc(50% - ${Math.abs(xRounded)}px)` : `calc(50% + ${xRounded}px)`;
                 const hue = Math.round(260 + u * 80);
                 const saturation = Math.round(85 + u * 10);
                 const lightness = Math.round(68 - u * 16);
@@ -180,8 +204,8 @@ export default function GraphicalDreamSection() {
                     key={`left-heart-${i}`}
                     className="absolute flex items-center justify-center pointer-events-none will-change-transform"
                     style={{
-                      left: `calc(50% + ${pt.x}px)`,
-                      top: `${pt.y}px`,
+                      left: leftCss,
+                      top: `${yRounded}px`,
                       zIndex: i + 1,
                       transform: `translate(-50%, -50%) rotate(${rot}deg)`,
                     }}
@@ -212,7 +236,10 @@ export default function GraphicalDreamSection() {
                 const u = i / (COUNT - 1);
                 const pt = interpolateSpline(rightKeyframes, u);
                 const ptNext = interpolateSpline(rightKeyframes, Math.min(1, u + 0.015));
-                const rot = (Math.atan2(ptNext.y - pt.y, ptNext.x - pt.x) * 180) / Math.PI;
+                const rot = Number(((Math.atan2(ptNext.y - pt.y, ptNext.x - pt.x) * 180) / Math.PI).toFixed(1));
+                const xRounded = Number(pt.x.toFixed(1));
+                const yRounded = Number(pt.y.toFixed(1));
+                const leftCss = xRounded < 0 ? `calc(50% - ${Math.abs(xRounded)}px)` : `calc(50% + ${xRounded}px)`;
                 const hue = Math.round(145 - u * 105);
                 const saturation = Math.round(80 + u * 15);
                 const lightness = Math.round(48 + u * 8);
@@ -222,8 +249,8 @@ export default function GraphicalDreamSection() {
                     key={`right-like-${i}`}
                     className="absolute flex items-center justify-center pointer-events-none will-change-transform"
                     style={{
-                      left: `calc(50% + ${pt.x}px)`,
-                      top: `${pt.y}px`,
+                      left: leftCss,
+                      top: `${yRounded}px`,
                       zIndex: i + 1,
                       transform: `translate(-50%, -50%) rotate(${rot}deg)`,
                     }}
@@ -265,7 +292,7 @@ export default function GraphicalDreamSection() {
 
         {/* Sticker 1: White Cat Peeking Over Top-Left of Notes Window */}
         <motion.div
-          animate={{ y: [0, -4, 0], rotate: [-6, -4, -6] }}
+          animate={prefersReducedMotion ? undefined : { y: [0, -4, 0], rotate: [-6, -4, -6] }}
           transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
           className="hidden sm:block absolute z-40 cursor-pointer pointer-events-auto"
           style={{
@@ -285,7 +312,7 @@ export default function GraphicalDreamSection() {
 
         {/* Sticker 2: Retro Pixel Among Us Character in Left Hollow */}
         <motion.div
-          animate={{ y: [0, 6, 0], rotate: [2, -2, 2] }}
+          animate={prefersReducedMotion ? undefined : { y: [0, 6, 0], rotate: [2, -2, 2] }}
           transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
           className="hidden sm:block absolute z-40 cursor-pointer pointer-events-auto"
           style={{
@@ -305,7 +332,7 @@ export default function GraphicalDreamSection() {
 
         {/* Sticker 3: Retro "You've Got Reach!" / Mail Dialog on Right Crest */}
         <motion.div
-          animate={{ y: [0, -6, 0], rotate: [2, 5, 2] }}
+          animate={prefersReducedMotion ? undefined : { y: [0, -6, 0], rotate: [2, 5, 2] }}
           transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut", delay: 0.8 }}
           className="hidden sm:block absolute z-40 cursor-pointer pointer-events-auto"
           style={{
@@ -322,7 +349,7 @@ export default function GraphicalDreamSection() {
               <p className="font-bold text-[11.5px] leading-tight text-white tracking-tight">
                 Ready to share!
               </p>
-              <p className="text-[9px] text-zinc-300 font-mono">LinkedIn, X & IG</p>
+              <p className="text-[9px] text-zinc-300 font-mono">LinkedIn Ready</p>
             </div>
             {/* Vintage Pixel Arrow Pointer */}
             <span className="text-white text-xs drop-shadow-xs ml-1">↖</span>
@@ -331,7 +358,7 @@ export default function GraphicalDreamSection() {
 
         {/* Sticker 4: Vintage Macintosh 1984 Computer in Right Hollow */}
         <motion.div
-          animate={{ y: [0, 7, 0], rotate: [-2, -5, -2] }}
+          animate={prefersReducedMotion ? undefined : { y: [0, 7, 0], rotate: [-2, -5, -2] }}
           transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut", delay: 1.2 }}
           className="hidden sm:block absolute z-40 cursor-pointer pointer-events-auto"
           style={{
@@ -390,12 +417,12 @@ export default function GraphicalDreamSection() {
               </p>
 
               <p className="font-normal">
-                One good idea, ready to share across LinkedIn, X, and Instagram in minutes.
+                One good idea, ready to share on LinkedIn in minutes — with X and Instagram coming soon.
               </p>
 
               <p className="font-normal">
                 Try it out and see what you think.
-                <span className="inline-block w-[1.5px] h-[16px] bg-zinc-900 ml-1 animate-pulse align-middle" />
+                <span className="inline-block w-[1.5px] h-[16px] bg-zinc-900 ml-1 animate-pulse motion-reduce:animate-none align-middle" />
               </p>
 
               {/* Founder Sign-off (Rahul Kumar, founder + handcrafted signature) */}

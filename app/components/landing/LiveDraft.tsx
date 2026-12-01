@@ -6,6 +6,10 @@ import { useState } from "react";
 import { useStableReducedMotion } from "@/app/components/landing/product";
 import { ACCEPT_THRESHOLD, landingCandidates } from "@/content/landing";
 import NotificationCenter from "@/components/forgeui/notification-center";
+import {
+  COMING_SOON_COPY,
+  COMING_SOON_PLATFORMS,
+} from "@/lib/platformAvailability";
 
 const angles = [
   { id: "a", label: "Explain what happened.", rationale: "Clear enough for a first post." },
@@ -13,27 +17,18 @@ const angles = [
   { id: "c", label: "Show why it matters to a real person.", rationale: "Warmer and easier to remember later." },
 ];
 
+/**
+ * Only LinkedIn produces a draft in this preview. X and Instagram are
+ * rendered as non-interactive Coming Soon labels below — the shared contract
+ * is the single source of their copy.
+ */
 const platforms = {
   LinkedIn: {
-    tag: "LinkedIn / direct",
+    tag: "LinkedIn / draft",
     title: "The useful change is the one people can feel.",
     copy: "A little context, one clear idea, and a reason to care. The long version leaves room for the thought to land.",
     budget: 3000,
     used: 186,
-  },
-  X: {
-    tag: "X / direct",
-    title: "A clear idea beats a crowded feed.",
-    copy: "Short, direct, and ready to start a conversation. The opening line carries most of the weight.",
-    budget: 280,
-    used: 118,
-  },
-  Instagram: {
-    tag: "Instagram / visual",
-    title: "A thought worth sharing.",
-    copy: "Short lines, more breathing room, and a shape made for looking at. The first line has to do the work.",
-    budget: 2200,
-    used: 94,
   },
 } as const;
 
@@ -49,7 +44,7 @@ const stageCopy: Record<Stage, { label: string; status: string; sub: string }> =
   angle: { label: "ANGLE", status: "SELECTED", sub: "The same idea can be told in different ways." },
   draft: { label: "DRAFT 001", status: "WRITING", sub: "The selected idea becomes a real post in your voice." },
   check: { label: "CHECK", status: "CHALLENGED", sub: "Claims are reviewed before anything can be approved." },
-  adapt: { label: "ADAPT", status: "EDITIONS", sub: "One idea, reformatted for each platform." },
+  adapt: { label: "ADAPT", status: "LINKEDIN", sub: "One idea, sized for LinkedIn. Other channels are Coming Soon." },
   approve: { label: "APPROVAL", status: "YOUR CALL", sub: "Nothing posts until you give the final yes." },
 };
 
@@ -203,11 +198,40 @@ export default function LiveDraft({ stage }: { stage: Stage }) {
                 <button
                   key={item}
                   type="button"
+                  aria-pressed={platform === item}
                   onClick={() => setPlatform(item)}
-                  className={`min-h-[34px] rounded-[8px] px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F4664D]/20 ${platform === item ? "bg-[#2B0F20] text-[#FFF6DE] dark:bg-[#FFC24B] dark:text-[#2B0F20]" : "border border-[#8A2E5E]/12 text-[#6E3855] dark:border-white/10 dark:text-[#F4DDBB]"}`}
+                  className="inline-flex min-h-[34px] items-center rounded-[8px] bg-[#2B0F20] px-3 text-[13px] font-semibold text-[#FFF6DE] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F4664D]/20 dark:bg-[#FFC24B] dark:text-[#2B0F20]"
                 >
                   {item}
                 </button>
+              ))}
+              {COMING_SOON_PLATFORMS.map((key) => {
+                const copy = COMING_SOON_COPY[key];
+                return (
+                  <span
+                    key={key}
+                    role="note"
+                    title={copy.description}
+                    aria-label={`${copy.title}: ${copy.label}. ${copy.description}`}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[8px] border border-[#8A2E5E]/12 px-3 text-[13px] font-medium text-[#6E3855] dark:border-white/10 dark:text-[#F4DDBB]"
+                  >
+                    {copy.title}
+                    <span className="font-mono-tech text-[9px] uppercase tracking-[0.12em] text-[#966981] dark:text-[#8A91A4]">
+                      {copy.label}
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {COMING_SOON_PLATFORMS.map((key) => (
+                <span
+                  key={key}
+                  role="note"
+                  className="font-mono-tech text-[10px] text-[#966981] dark:text-[#8A91A4]"
+                >
+                  {COMING_SOON_COPY[key].title}: {COMING_SOON_COPY[key].description}
+                </span>
               ))}
             </div>
             <div>

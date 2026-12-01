@@ -7,6 +7,12 @@
  */
 
 import type { FeedPost, StatusView, TopicView, ActivityItem } from "@/app/types";
+import { filterPostsByState } from "@/lib/dashboard/post-state";
+import {
+  ACTIVE_PLATFORMS,
+  normalizeRequestedPlatforms,
+  PlatformAvailabilityError,
+} from "@/lib/platformAvailability";
 import type {
   IPersona,
   ISocialAccount,
@@ -14,6 +20,7 @@ import type {
   IPublication,
   IGeneratedContentResponse,
   SocialPlatform,
+  ContentDepth,
 } from "@/lib/types";
 
 // ─────────────────────────────────────────────────────────────
@@ -60,6 +67,9 @@ export interface GenerateResult {
   success: boolean;
   data?: IGeneratedContentResponse;
   error?: string;
+  /** Controlled platform-rejection code, e.g. PLATFORM_COMING_SOON. */
+  code?: string;
+  platform?: string;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -203,7 +213,26 @@ export async function getReadyPublications(): Promise<IPublication[]> {
   }
 }
 
+/**
+ * Confirmed or scheduled publication records for the workspace.
+ *
+ * This is the only source the dashboard uses for scheduled/published state.
+ * Feed posts carry no reliable publication relationship, so their timestamp is
+ * never used for these states.
+ */
+export async function getDashboardPublications(): Promise<IPublication[]> {
+  const data = await fetchJson<{ success: boolean; publications: IPublication[] }>(
+    "/api/publications?status=scheduled,api_published,user_published,published",
+  );
+  if (!data.success || !Array.isArray(data.publications)) {
+    throw new Error("Publication records could not be loaded.");
+  }
+  return data.publications;
+}
+
 export async function getDashboardOverview(): Promise<DashboardOverview> {
+  let consolidatedError: unknown = null;
+
   try {
     const data = await fetchJson<{
       success: boolean;
@@ -232,30 +261,59 @@ export async function getDashboardOverview(): Promise<DashboardOverview> {
         automationStats: data.automationStats ?? null,
       };
     }
+
+    consolidatedError = new Error("The workspace overview could not be loaded.");
   } catch (err) {
+    consolidatedError = err;
     console.warn("Consolidated overview fetch failed, falling back to parallel fetch:", err);
   }
 
-  // Graceful fallback to individual endpoints if consolidated route fails
-  const [status, posts, topics, activities, persona, socialAccounts, readyPublications] =
-    await Promise.all([
-      getEngineStatus(),
-      getContentPipeline(),
-      getDiscoveredTopics(),
-      getActivityFeed(),
-      getPersona(),
-      getSocialAccounts(),
-      getReadyPublications(),
-    ]);
+  // Graceful fallback for older deployments. Unlike the lenient per-endpoint
+  // helpers above, this keeps track of whether every request failed so the
+  // dashboard can show a retry state instead of an empty-looking workspace.
+  const settled = await Promise.allSettled([
+    fetchJson<StatusView & { success: boolean }>("/api/status"),
+    fetchJson<{ posts: FeedPost[] }>("/api/feed"),
+    fetchJson<{ topics: TopicView[] }>("/api/topics"),
+    fetchJson<{ activities: ActivityItem[] }>("/api/activity"),
+    fetchJson<{ success: boolean; persona: IPersona }>("/api/persona"),
+    fetchJson<{ success: boolean; accounts: ISocialAccount[] }>("/api/social-accounts"),
+    fetchJson<{ success: boolean; publications: IPublication[] }>(
+      "/api/publications?status=ready_to_publish",
+    ),
+  ]);
+
+  if (settled.every((result) => result.status === "rejected")) {
+    throw consolidatedError instanceof Error
+      ? consolidatedError
+      : new Error("Could not load your workspace.");
+  }
+
+  const valueOr = <T, F>(result: PromiseSettledResult<T>, fallback: F): T | F =>
+    result.status === "fulfilled" ? result.value : fallback;
+
+  const [statusResult, postsResult, topicsResult, activitiesResult, personaResult, accountsResult, publicationsResult] =
+    settled;
+
+  const statusData = valueOr(statusResult, null);
+  const personaData = valueOr(personaResult, null);
+  const accountsData = valueOr(accountsResult, null);
+  const publicationsData = valueOr(publicationsResult, null);
 
   return {
-    status,
-    posts,
-    topics,
-    activities,
-    persona,
-    socialAccounts,
-    readyPublications,
+    status: statusData?.success ? statusData : null,
+    posts: valueOr(postsResult, { posts: [] }).posts ?? [],
+    topics: valueOr(topicsResult, { topics: [] }).topics ?? [],
+    activities: valueOr(activitiesResult, { activities: [] }).activities ?? [],
+    persona: personaData?.success ? personaData.persona : null,
+    socialAccounts:
+      accountsData?.success && Array.isArray(accountsData.accounts)
+        ? accountsData.accounts
+        : [],
+    readyPublications:
+      publicationsData?.success && Array.isArray(publicationsData.publications)
+        ? publicationsData.publications
+        : [],
   };
 }
 
@@ -414,23 +472,66 @@ export async function runAutonomousEngine(
 
 export async function generateContent(
   idea: string,
-  opts?: { hookStyle?: string },
+  opts?: {
+    hookStyle?: string;
+    contentDepth?: ContentDepth;
+    targetMinChars?: number;
+    targetMaxChars?: number;
+    expandShortDraft?: boolean;
+    /** Explicit platform requests are validated locally before any fetch. */
+    platforms?: readonly SocialPlatform[];
+  },
 ): Promise<GenerateResult> {
+  // Reject an explicit x/instagram request locally, using the same frozen
+  // contract as the server, BEFORE any HTTP request is issued. Omitted input
+  // normalizes to the active platform set (["linkedin"] only).
+  let platforms: SocialPlatform[];
+  try {
+    platforms = normalizeRequestedPlatforms(
+      opts?.platforms ?? ACTIVE_PLATFORMS,
+      "generate content",
+    );
+  } catch (err) {
+    if (err instanceof PlatformAvailabilityError) {
+      return { success: false, error: err.message, code: err.code, platform: err.platform };
+    }
+    throw err;
+  }
+
   try {
     const res = await fetch("/api/content/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         idea,
-        generationConfig: opts?.hookStyle ? { hookStyle: opts.hookStyle } : undefined,
+        // Only active platforms are ever sent; a coming-soon request was
+        // already rejected above, so this is always ["linkedin"] today.
+        platforms,
+        expandShortDraft: opts?.expandShortDraft,
+        generationConfig: opts
+          ? {
+              hookStyle: opts.hookStyle,
+              contentDepth: opts.contentDepth,
+              targetMinChars: opts.targetMinChars,
+              targetMaxChars: opts.targetMaxChars,
+            }
+          : undefined,
       }),
     });
     const data = (await res.json()) as {
       success?: boolean;
       data?: IGeneratedContentResponse;
       error?: string;
+      code?: string;
+      platform?: string;
     };
-    return { success: data.success ?? false, data: data.data, error: data.error };
+    return {
+      success: data.success ?? false,
+      data: data.data,
+      error: data.error,
+      ...(data.code ? { code: data.code } : {}),
+      ...(data.platform ? { platform: data.platform } : {}),
+    };
   } catch {
     return { success: false, error: "Content generation failed. Please try again." };
   }
@@ -444,21 +545,7 @@ export function filterPipeline(
   posts: FeedPost[],
   filter: PipelineFilter,
 ): FeedPost[] {
-  if (filter === "all") return posts;
-  return posts.filter((p) => {
-    const hasPublished = !!p.publishedAt;
-    switch (filter) {
-      case "published":
-        return hasPublished;
-      case "draft":
-        return !hasPublished;
-      case "scheduled":
-        if (!p.publishedAt) return false;
-        return new Date(p.publishedAt) > new Date();
-      default:
-        return true;
-    }
-  });
+  return filterPostsByState(posts, filter);
 }
 
 // ─────────────────────────────────────────────────────────────

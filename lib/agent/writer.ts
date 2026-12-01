@@ -1,10 +1,10 @@
 import type { IPost, ITopic, IPersona } from "@/lib/types";
 import type { ResearchData } from "@/lib/agent/research";
 import {
-  generateLLMResponse,
-  isLLMAvailable,
-  LLMModelUnavailableError,
+  generateWithUserCredentials,
+  type UserLLMCredentials,
 } from "@/lib/llm/client";
+import { buildGenerationProvenance } from "@/lib/generation/provenance";
 import { buildPersonaSystemPrompt, buildWriterPrompt } from "@/lib/llm/prompts";
 import { truncate, wrapUntrusted } from "@/lib/agent/text";
 
@@ -12,6 +12,7 @@ export async function generatePost(
   topic: ITopic,
   research: ResearchData,
   persona?: IPersona | null,
+  credentials: UserLLMCredentials = {},
 ): Promise<Partial<IPost>> {
   const personaName = persona?.name || "Creator";
   const researchBlob = [
@@ -33,36 +34,47 @@ export async function generatePost(
     persona,
   );
 
-  if (isLLMAvailable()) {
-    try {
-      const raw = await generateLLMResponse(prompt, systemInstruction, true);
-      const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
-      const jsonStr = fenced ? fenced[1] : raw;
-      const start = jsonStr.indexOf("{");
-      const end = jsonStr.lastIndexOf("}");
-      const parsed = JSON.parse(jsonStr.slice(start, end + 1)) as Partial<IPost>;
-      return {
-        title: topic.title,
-        content: parsed.content ?? "",
-        summary: parsed.summary ?? truncate(research.fullText, 160),
-        whySelected: parsed.whySelected ?? `Matches ${personaName}'s editorial focus and audience value bar.`,
-        whyNow: parsed.whyNow ?? "Fresh topic with immediate practical relevance.",
-        keyTakeaways: parsed.keyTakeaways ?? research.keyTakeaways,
-        sources: [topic.url],
-        persona: personaName,
-      };
-    } catch (error) {
-      if (error instanceof LLMModelUnavailableError) {
-        throw error;
-      }
-      // Other generation failures fall through to the deterministic writer.
-    }
-  }
-
-  return heuristicPost(topic, research, persona);
+  const result = await generateWithUserCredentials(
+    {
+      userPrompt: prompt,
+      systemPrompt: systemInstruction,
+      jsonMode: true,
+      operation: "agent-writer",
+    },
+    credentials,
+  );
+  const raw = result.text;
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const jsonStr = fenced ? fenced[1] : raw;
+  const start = jsonStr.indexOf("{");
+  const end = jsonStr.lastIndexOf("}");
+  const parsed = JSON.parse(jsonStr.slice(start, end + 1)) as Partial<IPost>;
+  return {
+    title: topic.title,
+    content: parsed.content ?? "",
+    summary: parsed.summary ?? truncate(research.fullText, 160),
+    whySelected: parsed.whySelected ?? `Matches ${personaName}'s editorial focus and audience value bar.`,
+    whyNow: parsed.whyNow ?? "Fresh topic with immediate practical relevance.",
+    keyTakeaways: parsed.keyTakeaways ?? research.keyTakeaways,
+    sources: [topic.url],
+    persona: personaName,
+    // A returned generation is NOT a validated one. The pipeline stamps
+    // `validated` only after `validatePost` accepts this exact text.
+    generation: buildGenerationProvenance({
+      origin: "model",
+      provider: result.provider,
+      model: result.model,
+      fallbackUsed: result.fallbackUsed,
+      fallbackFrom: result.fallbackFrom,
+      validated: false,
+      validator: "agent-validator-pending",
+      researchSources: [topic.url],
+    }),
+  };
 }
 
-function heuristicPost(
+/** Explicit deterministic preview/test path; never used by autonomous runs. */
+export function generatePostDeterministic(
   topic: ITopic,
   research: ResearchData,
   persona?: IPersona | null,
@@ -100,5 +112,11 @@ function heuristicPost(
     keyTakeaways: takeaways.slice(0, 3),
     sources: [topic.url],
     persona: personaName,
+    generation: buildGenerationProvenance({
+      origin: "deterministic",
+      validated: false,
+      validator: "none-template-text",
+      researchSources: [topic.url],
+    }),
   };
 }

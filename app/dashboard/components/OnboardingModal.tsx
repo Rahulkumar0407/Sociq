@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
-  Sparkles,
   ArrowRight,
   ArrowLeft,
   Check,
@@ -13,7 +12,6 @@ import {
   Sliders,
   CheckCircle2,
   Loader2,
-  ShieldCheck,
   Compass,
 } from "lucide-react";
 import type { IPersona, ISocialAccount, SocialPlatform, IWorkspaceInterest } from "@/lib/types";
@@ -21,6 +19,16 @@ import type { WorkspaceMode } from "@/lib/dashboard/service";
 import { getPlatformConfig } from "@/lib/publication/platforms";
 import { connectSocialAccount } from "@/lib/dashboard/service";
 import SociqLogo from "@/app/components/ui/SociqLogo";
+import { useModalA11y } from "@/app/hooks/useModalA11y";
+import { PlatformChip } from "./dash/primitives";
+import PlatformAvailabilityNote from "./PlatformAvailabilityNote";
+import {
+  ACTIVE_PLATFORM,
+  ACTIVE_PLATFORMS,
+  COMING_SOON_PLATFORMS,
+  isPlatformActive,
+  isPlatformComingSoon,
+} from "@/lib/platformAvailability";
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -32,6 +40,8 @@ interface OnboardingModalProps {
   initialMode: WorkspaceMode;
   onModeChange: (mode: WorkspaceMode) => void;
 }
+
+type Step = 1 | 2 | 3 | 4 | 5 | 6;
 
 const POPULAR_INTERESTS = [
   "AI & LLMs",
@@ -46,6 +56,30 @@ const POPULAR_INTERESTS = [
   "Product Management",
 ];
 
+const STEP_LABELS = [
+  "Welcome",
+  "Persona",
+  "Topics",
+  "Channels",
+  "Control",
+  "Ready",
+] as const;
+
+/** LinkedIn is the only channel that can be connected during onboarding. */
+const ONBOARDING_PLATFORMS: readonly SocialPlatform[] = ACTIVE_PLATFORMS;
+
+/**
+ * A hex colour with an alpha channel, so a platform's real brand colour can
+ * be used for tints and rules without hardcoding a second value.
+ */
+function withAlpha(hex: string, alpha: number): string {
+  const value = hex.replace("#", "");
+  const channel = Math.round(Math.max(0, Math.min(1, alpha)) * 255)
+    .toString(16)
+    .padStart(2, "0");
+  return `#${value}${channel}`;
+}
+
 export default function OnboardingModal({
   isOpen,
   onClose,
@@ -56,7 +90,7 @@ export default function OnboardingModal({
   initialMode,
   onModeChange,
 }: OnboardingModalProps) {
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
+  const [step, setStep] = useState<Step>(1);
 
   // Step 2: Persona state
   const [personaName, setPersonaName] = useState(initialPersona?.name || userName || "Creator");
@@ -74,7 +108,7 @@ export default function OnboardingModal({
 
   // Step 4: Social account state
   const [accounts, setAccounts] = useState<ISocialAccount[]>(initialSocialAccounts);
-  const [platform, setPlatform] = useState<SocialPlatform>("x");
+  const [platform, setPlatform] = useState<SocialPlatform>(ACTIVE_PLATFORM);
   const [handle, setHandle] = useState("");
   const [isConnectingAccount, setIsConnectingAccount] = useState(false);
   const [accountConnectError, setAccountConnectError] = useState<string | null>(null);
@@ -85,6 +119,9 @@ export default function OnboardingModal({
 
   // Step 6: Trigger initial scan
   const [triggerInitialScan, setTriggerInitialScan] = useState(true);
+
+  const modalRef = useRef<HTMLDivElement>(null);
+  useModalA11y(isOpen, onClose, modalRef);
 
   // Saving states
   const [isSavingStep, setIsSavingStep] = useState(false);
@@ -159,7 +196,7 @@ export default function OnboardingModal({
     try {
       setIsSavingStep(true);
       setStepError(null);
-      await fetch("/api/persona", {
+      const res = await fetch("/api/persona", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -168,6 +205,11 @@ export default function OnboardingModal({
           linkedinProfileUrl: linkedinProfileUrl.trim() || undefined,
         }),
       });
+      const data = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string };
+      if (!res.ok || data.success === false) {
+        setStepError(data.error || "We couldn't save your persona. Please try again.");
+        return;
+      }
       setStep(3);
     } catch {
       setStepError("We couldn't save your persona. Please try again.");
@@ -188,23 +230,37 @@ export default function OnboardingModal({
       setStepError(null);
 
       // Save expertise to persona
-      await fetch("/api/persona", {
+      const personaRes = await fetch("/api/persona", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           expertise: selectedInterests,
         }),
       });
+      const personaData = (await personaRes.json().catch(() => ({}))) as {
+        success?: boolean;
+        error?: string;
+      };
+      if (!personaRes.ok || personaData.success === false) {
+        setStepError(personaData.error || "Failed to save your persona expertise. Please try again.");
+        return;
+      }
 
-      // Save as workspace interests (first 5)
-      for (const keyword of selectedInterests.slice(0, 5)) {
-        await fetch("/api/persona/interests", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ keyword, sourceType: "all" }),
-        }).catch(() => {
-          // ignore duplicate errors
-        });
+      // Save as workspace interests (first 5) in parallel
+      const interestResults = await Promise.all(
+        selectedInterests.slice(0, 5).map(async (keyword) => {
+          const res = await fetch("/api/persona/interests", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ keyword, sourceType: "all" }),
+          });
+          // 409 means keyword already exists for this workspace
+          return res.ok || res.status === 409;
+        }),
+      );
+      if (interestResults.some((ok) => !ok)) {
+        setStepError("Some topics could not be saved. Please try again.");
+        return;
       }
 
       setStep(4);
@@ -219,6 +275,8 @@ export default function OnboardingModal({
   const handleConnectAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!handle.trim() || isConnectingAccount) return;
+    // Only LinkedIn can be connected from onboarding.
+    if (!isPlatformActive(platform)) return;
 
     try {
       setIsConnectingAccount(true);
@@ -237,7 +295,9 @@ export default function OnboardingModal({
           }),
         });
         setLinkedinProfileUrl(trimmed);
-        setAccountConnectSuccess("Saved LinkedIn profile reference for your persona context. Official publishing is connected via OAuth in Settings.");
+        setAccountConnectSuccess(
+          "Saved LinkedIn profile reference for your persona context. Official publishing is connected via OAuth in Settings."
+        );
         setHandle("");
         return;
       }
@@ -285,237 +345,217 @@ export default function OnboardingModal({
     onClose();
   };
 
+  /** One Continue button for every step in the middle of the wizard. */
+  const handleContinue = () => {
+    if (step === 2) void handleSavePersonaStep();
+    else if (step === 3) void handleSaveInterestsStep();
+    else if (step === 4) setStep(5);
+    else if (step === 5) handleSaveModeStep();
+  };
+
+  const continueDisabled =
+    isSavingStep ||
+    (step === 2 && !personaName.trim()) ||
+    (step === 3 && selectedInterests.length === 0);
+
+  const linkedinConfig = getPlatformConfig("linkedin");
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-md motion-safe:animate-[fadeIn_0.2s_ease-out]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--dash-berry-deep)]/50 p-4 backdrop-blur-[2px] sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-modal-title"
+      onClick={onClose}
     >
       <div
-        className="relative w-full max-w-xl bg-[var(--dash-surface-solid)] text-[var(--dash-text-primary)] border border-[var(--dash-divider)] rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        ref={modalRef}
+        tabIndex={-1}
+        className="relative flex max-h-[92vh] w-full max-w-[620px] flex-col overflow-hidden rounded-[var(--dash-radius-xl)] border border-[var(--dash-divider)] bg-[var(--dash-surface-solid)] text-[var(--dash-text-primary)] shadow-[var(--dash-shadow-pop)] outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Progress Bar */}
-        <div className="w-full bg-black/5 dark:bg-white/5 h-1.5 shrink-0">
-          <div
-            className="bg-[var(--accent)] h-full transition-all duration-300 rounded-r-full"
-            style={{ width: `${(step / 6) * 100}%` }}
-          />
-        </div>
-
-        {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-[var(--dash-divider)] shrink-0">
+        {/* Header */}
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-[var(--dash-divider)] px-6 py-3.5">
           <div className="flex items-center gap-2.5">
             <SociqLogo variant="mark" size="sm" />
-            <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold uppercase tracking-[0.14em] text-[var(--dash-text-tertiary)]">
-              Quick Setup · Step {step} of 6
-            </span>
+            <span className="dash-eyebrow">Quick setup</span>
           </div>
 
           <button
             type="button"
             onClick={handleSkipToDashboard}
-            className="text-[12px] font-medium text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-primary)] transition-colors"
+            className="dash-btn dash-btn-quiet"
           >
-            Skip to Dashboard
+            Skip to dashboard
           </button>
         </div>
 
+        {/* Step progress */}
+        <div className="flex shrink-0 items-center gap-4 border-b border-[var(--dash-divider)] px-6 py-3">
+          <div
+            className="flex flex-1 items-center gap-1.5"
+            role="progressbar"
+            aria-valuenow={step}
+            aria-valuemin={1}
+            aria-valuemax={6}
+            aria-label={`Step ${step} of 6 — ${STEP_LABELS[step - 1]}`}
+          >
+            {STEP_LABELS.map((label, index) => (
+              <span
+                key={label}
+                title={label}
+                className={`h-1 flex-1 rounded-full transition-colors ${
+                  index + 1 < step
+                    ? "bg-[var(--dash-berry)]"
+                    : index + 1 === step
+                      ? "bg-[var(--dash-accent-strong)]"
+                      : "bg-[var(--dash-divider-strong)]"
+                }`}
+              />
+            ))}
+          </div>
+          <span className="dash-figure shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--dash-text-tertiary)]">
+            Step {step} of 6
+          </span>
+        </div>
+
         {/* Content Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-6 sm:p-8 flex flex-col gap-6 dash-scroll">
+        <div className="dash-scroll flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-6 sm:px-8 sm:py-7">
           {/* Error Banner */}
           {stepError && (
-            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-[13px] flex items-center justify-between">
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-3 rounded-[var(--dash-radius-md)] border border-[var(--dash-danger)]/35 bg-[var(--dash-danger)]/[0.08] px-3.5 py-3 text-[12.5px] text-[var(--dash-danger)]"
+            >
               <span>{stepError}</span>
               <button
                 type="button"
                 onClick={() => setStepError(null)}
-                className="text-rose-500 hover:opacity-80"
+                className="dash-icon-btn h-6 w-6 shrink-0 text-[var(--dash-danger)]"
+                aria-label="Dismiss error"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
-          {/* ═════════════════════════════════════════════════════════ */}
-          {/* STEP 1: WELCOME */}
-          {/* ═════════════════════════════════════════════════════════ */}
+          {/* ═══════════════════════════════════════════════════════ */}
+          {/* STEP 1: WELCOME                                        */}
+          {/* ═══════════════════════════════════════════════════════ */}
           {step === 1 && (
-            <div className="flex flex-col gap-6 text-center py-4 sm:py-6">
-              <div className="w-16 h-16 rounded-3xl bg-[var(--accent)]/10 text-[var(--accent)] flex items-center justify-center mx-auto mb-2 border border-[var(--accent)]/20 shadow-lg shadow-[var(--accent)]/10">
-                <Sparkles className="w-8 h-8" />
+            <div className="flex flex-col gap-6">
+              <div className="flex h-14 w-14 items-center justify-center rounded-[var(--dash-radius-lg)] border border-[var(--dash-divider)] bg-[var(--dash-surface-muted)] text-[var(--dash-accent)]">
+                <Compass className="h-6 w-6" />
               </div>
 
-              <div className="flex flex-col gap-2">
-                <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold tracking-[0.2em] text-[var(--accent)] uppercase">
-                  Welcome to SOCIQ
-                </span>
+              <div className="flex flex-col gap-2.5">
+                <span className="dash-eyebrow">Welcome to SOCIQ</span>
                 <h2
                   id="onboarding-modal-title"
-                  className="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-[var(--dash-text-primary)]"
+                  className="dash-display text-[clamp(1.7rem,3.4vw,2.2rem)] text-[var(--dash-text-primary)]"
                 >
                   Meet your social AI.
                 </h2>
-                <p className="text-[14px] sm:text-[15px] text-[var(--dash-text-secondary)] leading-relaxed max-w-md mx-auto">
-                  SOCIQ watches for things worth talking about, helps turn them into posts, and can publish them for you.
+                <p className="max-w-[52ch] text-[14px] leading-[1.6] text-[var(--dash-text-secondary)]">
+                  SOCIQ watches for things worth talking about, helps turn them into posts,
+                  and can publish them for you.
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-[var(--dash-divider)] text-left flex flex-col gap-2 text-[13px] text-[var(--dash-text-secondary)] max-w-md mx-auto">
-                <div className="flex items-center gap-2.5 font-medium text-[var(--dash-text-primary)]">
-                  <Check className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>Setup takes only ~2 minutes</span>
-                </div>
-                <div className="flex items-center gap-2.5 font-medium text-[var(--dash-text-primary)]">
-                  <Check className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>Tailored completely to what you talk about</span>
-                </div>
-                <div className="flex items-center gap-2.5 font-medium text-[var(--dash-text-primary)]">
-                  <Check className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>You choose how much control SOCIQ has</span>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[var(--accent)] text-white text-[14px] font-semibold hover:opacity-90 transition-all shadow-md shadow-[var(--accent)]/20 active:scale-[0.98]"
-                >
-                  <span>Get started</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSkipToDashboard}
-                  className="w-full sm:w-auto px-6 py-3.5 rounded-full text-[13px] font-medium text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors"
-                >
-                  I&apos;ll explore first
-                </button>
-              </div>
+              <ul className="flex flex-col gap-2.5 rounded-[var(--dash-radius-md)] border border-[var(--dash-divider)] bg-[var(--dash-surface-sunken)] p-4">
+                {[
+                  "Setup takes only ~2 minutes",
+                  "Tailored completely to what you talk about",
+                  "You choose how much control SOCIQ has",
+                ].map((line) => (
+                  <li key={line} className="flex items-center gap-2.5">
+                    <Check className="h-3.5 w-3.5 shrink-0 text-[var(--dash-success)]" />
+                    <span className="text-[13px] text-[var(--dash-text-primary)]">{line}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
-          {/* ═════════════════════════════════════════════════════════ */}
-          {/* STEP 2: PERSONA SETUP */}
-          {/* ═════════════════════════════════════════════════════════ */}
+          {/* ═══════════════════════════════════════════════════════ */}
+          {/* STEP 2: PERSONA                                       */}
+          {/* ═══════════════════════════════════════════════════════ */}
           {step === 2 && (
             <div className="flex flex-col gap-6">
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold tracking-[0.15em] text-[var(--accent)] uppercase">
-                  Persona Setup
-                </span>
-                <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--dash-text-primary)]">
-                  Who is SOCIQ writing for?
-                </h2>
-                <p className="text-[13px] text-[var(--dash-text-secondary)] leading-relaxed">
-                  SOCIQ uses this to write posts in your authentic voice and point of view.
-                </p>
-              </div>
+              <StepHeading
+                eyebrow="Persona setup"
+                title="Who is SOCIQ writing for?"
+                description="SOCIQ uses this to write posts in your authentic voice and point of view."
+              />
 
               <div className="flex flex-col gap-5">
-                {/* Persona Name */}
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[12px] font-[var(--font-geist-mono),monospace] uppercase tracking-wider text-[var(--dash-text-tertiary)] font-bold">
+                  <label className="dash-label" htmlFor="onboarding-persona-name">
                     What should SOCIQ call your persona?
                   </label>
                   <input
+                    id="onboarding-persona-name"
                     type="text"
                     value={personaName}
                     onChange={(e) => setPersonaName(e.target.value)}
                     placeholder="e.g. Rahul Kumar or TechAuthority"
-                    className="px-4 py-3 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-[var(--dash-divider)] text-[14px] text-[var(--dash-text-primary)] focus:outline-hidden focus:border-[var(--accent)] transition-colors"
+                    className="dash-field"
                     required
                   />
                 </div>
 
-                {/* Bio / About */}
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[12px] font-[var(--font-geist-mono),monospace] uppercase tracking-wider text-[var(--dash-text-tertiary)] font-bold">
+                  <label className="dash-label" htmlFor="onboarding-persona-bio">
                     Tell SOCIQ a little about yourself
                   </label>
                   <textarea
+                    id="onboarding-persona-bio"
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                     rows={3}
                     placeholder="e.g. Software engineer building web apps and AI tools. Interested in clean code, productivity, and modern dev stacks."
-                    className="px-4 py-3 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-[var(--dash-divider)] text-[13px] text-[var(--dash-text-primary)] focus:outline-hidden focus:border-[var(--accent)] transition-colors leading-relaxed"
+                    className="dash-field leading-relaxed"
                   />
                 </div>
 
-                {/* LinkedIn Profile URL (Reference Context Only) */}
                 <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-[12px] font-[var(--font-geist-mono),monospace] uppercase tracking-wider text-[var(--dash-text-tertiary)] font-bold">
-                      LinkedIn Profile URL (Optional Reference)
+                  <div className="flex items-center justify-between gap-3">
+                    <label className="dash-label mb-0" htmlFor="onboarding-linkedin-url">
+                      LinkedIn profile URL (optional reference)
                     </label>
-                    <span className="text-[10px] text-[var(--dash-text-tertiary)]">Reference context only</span>
+                    <span className="text-[10.5px] text-[var(--dash-text-tertiary)]">
+                      Reference context only
+                    </span>
                   </div>
                   <input
+                    id="onboarding-linkedin-url"
                     type="url"
                     value={linkedinProfileUrl}
                     onChange={(e) => setLinkedinProfileUrl(e.target.value)}
                     placeholder="e.g. https://www.linkedin.com/in/yourprofile"
-                    className="px-4 py-3 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-[var(--dash-divider)] text-[13px] text-[var(--dash-text-primary)] focus:outline-hidden focus:border-[var(--accent)] transition-colors"
+                    className="dash-field"
                   />
-                  <span className="text-[11px] text-[var(--dash-text-tertiary)] leading-normal">
-                    Stored as reference background for your persona style. To enable automated publishing, connect via OAuth in Settings.
+                  <span className="text-[11px] leading-relaxed text-[var(--dash-text-tertiary)]">
+                    Stored as reference background for your persona style. To enable automated
+                    publishing, connect via OAuth in Settings.
                   </span>
                 </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-4 border-t border-[var(--dash-divider)]">
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="inline-flex items-center gap-1.5 text-[13px] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Back</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleSavePersonaStep}
-                  disabled={isSavingStep || !personaName.trim()}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--accent)] text-white text-[13px] font-semibold hover:opacity-90 transition-all disabled:opacity-40"
-                >
-                  {isSavingStep ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Saving…</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Continue</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
               </div>
             </div>
           )}
 
-          {/* ═════════════════════════════════════════════════════════ */}
-          {/* STEP 3: WHAT DO YOU TALK ABOUT? (INTERESTS) */}
-          {/* ═════════════════════════════════════════════════════════ */}
+          {/* ═══════════════════════════════════════════════════════ */}
+          {/* STEP 3: TOPICS                                        */}
+          {/* ═══════════════════════════════════════════════════════ */}
           {step === 3 && (
             <div className="flex flex-col gap-6">
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold tracking-[0.15em] text-[var(--accent)] uppercase">
-                  Your Topics
-                </span>
-                <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--dash-text-primary)]">
-                  What do you usually talk about?
-                </h2>
-                <p className="text-[13px] text-[var(--dash-text-secondary)] leading-relaxed">
-                  SOCIQ uses this to find topics that are relevant to you and ignore the rest.
-                </p>
-              </div>
+              <StepHeading
+                eyebrow="Your topics"
+                title="What do you usually talk about?"
+                description="SOCIQ uses this to find topics that are relevant to you and ignore the rest."
+              />
 
-              {/* Topic Chips */}
-              <div className="flex flex-wrap gap-2 pt-1">
+              <div className="flex flex-wrap gap-2">
                 {POPULAR_INTERESTS.map((interest) => {
                   const isSelected = selectedInterests.includes(interest);
                   return (
@@ -523,26 +563,27 @@ export default function OnboardingModal({
                       key={interest}
                       type="button"
                       onClick={() => toggleInterest(interest)}
-                      className={`px-3.5 py-2 rounded-xl text-[12px] font-medium transition-all flex items-center gap-1.5 ${
+                      aria-pressed={isSelected}
+                      className={`inline-flex items-center gap-1.5 rounded-[var(--dash-radius-pill)] px-3.5 py-2 text-[12.5px] font-medium transition-colors ${
                         isSelected
-                          ? "bg-[var(--accent)] text-white shadow-xs"
-                          : "bg-black/[0.03] dark:bg-white/[0.04] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border border-[var(--dash-divider)]"
+                          ? "bg-[var(--dash-berry)] text-[var(--dash-cream)]"
+                          : "border border-[var(--dash-divider-strong)] bg-[var(--dash-surface-solid)] text-[var(--dash-text-secondary)] hover:border-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-primary)]"
                       }`}
                     >
-                      {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
                       <span>{interest}</span>
                     </button>
                   );
                 })}
               </div>
 
-              {/* Custom Interest Input */}
-              <div className="flex flex-col gap-2 pt-2">
-                <label className="text-[12px] font-[var(--font-geist-mono),monospace] uppercase tracking-wider text-[var(--dash-text-tertiary)] font-bold">
+              <div className="flex flex-col gap-2">
+                <label className="dash-label" htmlFor="onboarding-custom-interest">
                   Add custom topic or keyword
                 </label>
                 <div className="flex items-center gap-2">
                   <input
+                    id="onboarding-custom-interest"
                     type="text"
                     value={customInterest}
                     onChange={(e) => setCustomInterest(e.target.value)}
@@ -553,114 +594,89 @@ export default function OnboardingModal({
                       }
                     }}
                     placeholder="e.g. Next.js, Robotics, Cryptography..."
-                    className="flex-1 px-3.5 py-2 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-[var(--dash-divider)] text-[13px] text-[var(--dash-text-primary)] focus:outline-hidden focus:border-[var(--accent)]"
+                    className="dash-field flex-1"
                   />
                   <button
                     type="button"
                     onClick={addCustomInterest}
                     disabled={!customInterest.trim()}
-                    className="px-4 py-2 rounded-xl bg-black/5 dark:bg-white/10 hover:bg-[var(--accent)] hover:text-white text-[12px] font-semibold text-[var(--dash-text-primary)] transition-colors disabled:opacity-40"
+                    className="dash-btn dash-btn-secondary h-10 shrink-0 px-4 text-[12px]"
                   >
                     Add
                   </button>
                 </div>
               </div>
 
-              {/* Selected Summary */}
               {selectedInterests.length > 0 && (
-                <div className="p-3 rounded-xl bg-black/[0.015] dark:bg-white/[0.02] border border-[var(--dash-divider)] text-[12px] text-[var(--dash-text-secondary)] flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3 rounded-[var(--dash-radius-md)] border border-[var(--dash-divider)] bg-[var(--dash-surface-sunken)] px-3.5 py-3 text-[12px] text-[var(--dash-text-secondary)]">
                   <span>
-                    <strong>{selectedInterests.length}</strong> topic{selectedInterests.length > 1 ? "s" : ""} selected
+                    <strong className="dash-figure font-semibold text-[var(--dash-text-primary)]">
+                      {selectedInterests.length}
+                    </strong>{" "}
+                    topic{selectedInterests.length > 1 ? "s" : ""} selected
                   </span>
-                  <span className="text-[11px] font-[var(--font-geist-mono),monospace] text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--dash-success)]">
+                    <Check className="h-3.5 w-3.5" />
                     Ready for topic discovery
                   </span>
                 </div>
               )}
-
-              <div className="flex items-center justify-between pt-4 border-t border-[var(--dash-divider)]">
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  className="inline-flex items-center gap-1.5 text-[13px] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Back</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleSaveInterestsStep}
-                  disabled={isSavingStep || selectedInterests.length === 0}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--accent)] text-white text-[13px] font-semibold hover:opacity-90 transition-all disabled:opacity-40"
-                >
-                  {isSavingStep ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Saving…</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Continue</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </div>
             </div>
           )}
 
-          {/* ═════════════════════════════════════════════════════════ */}
-          {/* STEP 4: CONNECT SOCIAL ACCOUNT */}
-          {/* ═════════════════════════════════════════════════════════ */}
+          {/* ═══════════════════════════════════════════════════════ */}
+          {/* STEP 4: CHANNELS                                      */}
+          {/* ═══════════════════════════════════════════════════════ */}
           {step === 4 && (
             <div className="flex flex-col gap-6">
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold tracking-[0.15em] text-[var(--accent)] uppercase">
-                  Publishing Channels
-                </span>
-                <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--dash-text-primary)]">
-                  Where should SOCIQ post?
-                </h2>
-                <p className="text-[13px] text-[var(--dash-text-secondary)] leading-relaxed">
-                  Connect a social account so SOCIQ knows where to publish your posts.
-                </p>
-              </div>
+              <StepHeading
+                eyebrow="Publishing channels"
+                title="Where should SOCIQ post?"
+                description="Connect LinkedIn so SOCIQ knows where to publish your posts. Other channels are on the roadmap."
+              />
 
-              {/* Already Connected Accounts (if any) */}
               {accounts.length > 0 && (
                 <div className="flex flex-col gap-2">
-                  <span className="text-[11px] font-[var(--font-geist-mono),monospace] uppercase tracking-wider text-[var(--dash-text-tertiary)] font-bold">
-                    Connected Accounts ({accounts.length})
+                  <span className="dash-eyebrow">
+                    Connected accounts ({accounts.length})
                   </span>
-                  <div className="flex flex-col divide-y divide-[var(--dash-divider)] border border-[var(--dash-divider)] rounded-2xl bg-black/[0.015] dark:bg-white/[0.02] overflow-hidden">
+                  <div className="flex flex-col overflow-hidden rounded-[var(--dash-radius-md)] border border-[var(--dash-divider)]">
                     {accounts.map((acc) => {
                       const pConfig = getPlatformConfig(acc.platform);
+                      const connected =
+                        acc.hasApiAuth ||
+                        acc.authType === "oauth" ||
+                        acc.status === "connected";
                       return (
                         <div
                           key={acc._id || acc.accountHandle}
-                          className="p-3.5 flex items-center justify-between gap-3 text-[13px]"
+                          className="flex items-center justify-between gap-3 border-b border-[var(--dash-divider)] px-3.5 py-3 text-[13px] last:border-b-0"
                         >
-                          <div className="flex items-center gap-3">
-                            <span
-                              className={`w-2 h-2 rounded-full ${
-                                acc.hasApiAuth || acc.authType === "oauth" || acc.status === "connected"
-                                  ? "bg-emerald-500"
-                                  : "bg-amber-500"
-                              }`}
-                            />
-                            <span className="font-semibold">{pConfig.displayName}</span>
-                            <span className="font-[var(--font-geist-mono),monospace] text-[var(--dash-text-secondary)]">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <PlatformChip platform={acc.platform} />
+                            <span className="truncate font-semibold text-[var(--dash-text-primary)]">
+                              {pConfig.displayName}
+                            </span>
+                            <span className="truncate font-[var(--font-geist-mono),monospace] text-[11.5px] text-[var(--dash-text-secondary)]">
                               {acc.accountHandle}
                             </span>
                           </div>
-                          <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-semibold">
-                            {acc.hasApiAuth || acc.authType === "oauth" || acc.status === "connected" ? (
-                              <span className="text-emerald-600 dark:text-emerald-400">Connected</span>
-                            ) : (
-                              <span className="text-[var(--dash-text-tertiary)]">Assisted Profile</span>
+                          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                            <span className="text-[10.5px] font-semibold uppercase tracking-[0.1em] font-[var(--font-geist-mono),monospace]">
+                              {connected ? (
+                                <span className="text-[var(--dash-success)]">Connected</span>
+                              ) : (
+                                <span className="text-[var(--dash-text-tertiary)]">
+                                  Assisted profile
+                                </span>
+                              )}
+                            </span>
+                            {isPlatformComingSoon(acc.platform) && (
+                              <span className="dash-chip dash-chip-plain text-[9px] font-semibold text-[var(--dash-text-secondary)]">
+                                Coming Soon
+                              </span>
                             )}
-                          </span>
+                          </div>
                         </div>
                       );
                     })}
@@ -669,27 +685,36 @@ export default function OnboardingModal({
               )}
 
               {/* Add Account Form */}
-              <form onSubmit={handleConnectAccount} className="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-[var(--dash-divider)] flex flex-col gap-4">
-                <span className="text-[12px] font-semibold text-[var(--dash-text-primary)]">
+              <form
+                onSubmit={handleConnectAccount}
+                className="flex flex-col gap-4 rounded-[var(--dash-radius-md)] border border-[var(--dash-divider)] bg-[var(--dash-surface-sunken)] p-4"
+              >
+                <span className="text-[13.5px] font-semibold text-[var(--dash-text-primary)]">
                   Connect a new channel
                 </span>
 
                 {accountConnectSuccess && (
-                  <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[12px] flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 shrink-0" />
+                  <div
+                    role="status"
+                    className="flex items-start gap-2 rounded-[var(--dash-radius-sm)] border border-[var(--dash-success)]/35 bg-[var(--dash-success)]/[0.08] px-3 py-2.5 text-[12px] leading-relaxed text-[var(--dash-success)]"
+                  >
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     <span>{accountConnectSuccess}</span>
                   </div>
                 )}
 
                 {accountConnectError && (
-                  <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-[12px]">
+                  <div
+                    role="alert"
+                    className="rounded-[var(--dash-radius-sm)] border border-[var(--dash-danger)]/35 bg-[var(--dash-danger)]/[0.08] px-3 py-2.5 text-[12px] leading-relaxed text-[var(--dash-danger)]"
+                  >
                     {accountConnectError}
                   </div>
                 )}
 
-                {/* Platform Selector */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {(["x", "linkedin", "threads", "instagram"] as SocialPlatform[]).map((p) => {
+                {/* Platform Selector — LinkedIn is the only active channel */}
+                <div className="flex flex-wrap gap-2">
+                  {ONBOARDING_PLATFORMS.map((p) => {
                     const cfg = getPlatformConfig(p);
                     const isSel = platform === p;
                     return (
@@ -697,36 +722,53 @@ export default function OnboardingModal({
                         key={p}
                         type="button"
                         onClick={() => setPlatform(p)}
-                        className={`p-2.5 rounded-xl text-[12px] font-medium border flex items-center justify-center gap-1.5 transition-all ${
+                        aria-pressed={isSel}
+                        className={`flex items-center justify-center gap-2 rounded-[var(--dash-radius-md)] border px-2.5 py-2.5 text-[12px] font-medium transition-colors ${
                           isSel
-                            ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)] font-semibold"
-                            : "border-[var(--dash-divider)] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)]"
+                            ? "border-[var(--dash-accent)] bg-[var(--accent-soft)] text-[var(--dash-text-primary)]"
+                            : "border-[var(--dash-divider)] bg-[var(--dash-surface-solid)] text-[var(--dash-text-secondary)] hover:border-[var(--dash-divider-strong)] hover:text-[var(--dash-text-primary)]"
                         }`}
                       >
-                        <span>{cfg.displayName}</span>
+                        <PlatformChip platform={p} />
+                        <span className="truncate">{cfg.displayName}</span>
                       </button>
                     );
                   })}
                 </div>
 
-                {/* Platform Input */}
+                {/* Planned channels: visible, never selectable or connectable */}
+                <div className="flex flex-col gap-2" aria-label="Planned channels">
+                  {COMING_SOON_PLATFORMS.map((p) => (
+                    <PlatformAvailabilityNote key={p} platform={p} compact />
+                  ))}
+                </div>
+
+                {/* Platform Input — LinkedIn only */}
                 {platform === "linkedin" ? (
                   <div className="flex flex-col gap-3">
-                    <div className="p-3.5 rounded-xl bg-[#0A66C2]/10 border border-[#0A66C2]/30 flex flex-col gap-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[12px] font-semibold text-[#0A66C2] dark:text-[#70B5F9]">
-                          Official LinkedIn Publishing
+                    <div
+                      className="flex flex-col gap-2.5 rounded-[var(--dash-radius-md)] border p-3.5"
+                      style={{
+                        borderColor: withAlpha(linkedinConfig.accentColor, 0.42),
+                        backgroundColor: withAlpha(linkedinConfig.accentColor, 0.06),
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="inline-flex min-w-0 items-center gap-2 text-[12.5px] font-semibold text-[var(--dash-text-primary)]">
+                          <PlatformChip platform="linkedin" />
+                          <span className="truncate">Official LinkedIn publishing</span>
                         </span>
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-[#0A66C2]/20 text-[#0A66C2] dark:text-[#70B5F9] font-[var(--font-geist-mono),monospace]">
-                          OAUTH 2.0
-                        </span>
+                        <span className="dash-chip dash-chip-plain shrink-0">OAuth 2.0</span>
                       </div>
-                      <p className="text-[11px] text-[var(--dash-text-secondary)] leading-relaxed">
-                        Automated LinkedIn publishing requires official OAuth 2.0 authorization. You can connect it now or configure it in Settings later.
+                      <p className="text-[11.5px] leading-[1.6] text-[var(--dash-text-secondary)]">
+                        Automated LinkedIn publishing requires official OAuth 2.0 authorization.
+                        You can connect it now or configure it in Settings later.
                       </p>
+                      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- OAuth redirect endpoint; next/link would prefetch it. */}
                       <a
                         href="/api/social-accounts/connect?platform=linkedin"
-                        className="mt-1 w-full py-2 px-3 rounded-lg bg-[#0A66C2] hover:bg-[#004182] text-white text-[12px] font-semibold flex items-center justify-center gap-2 transition-colors shadow-xs"
+                        className="dash-btn dash-btn-secondary h-9 w-full text-[12px]"
+                        style={{ borderColor: withAlpha(linkedinConfig.accentColor, 0.55) }}
                       >
                         <Radio className="w-3.5 h-3.5" />
                         <span>Authorize with LinkedIn</span>
@@ -734,143 +776,88 @@ export default function OnboardingModal({
                     </div>
 
                     <div className="flex flex-col gap-1.5 pt-1">
-                      <label className="text-[11px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-tertiary)] uppercase font-semibold">
-                        Or save LinkedIn Profile URL as reference context:
+                      <label className="dash-label" htmlFor="onboarding-linkedin-reference">
+                        Or save LinkedIn profile URL as reference context
                       </label>
                       <div className="flex items-center gap-2">
                         <input
+                          id="onboarding-linkedin-reference"
                           type="url"
                           value={handle}
                           onChange={(e) => setHandle(e.target.value)}
                           placeholder="https://www.linkedin.com/in/yourprofile"
-                          className="flex-1 px-3.5 py-2.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-[var(--dash-divider)] text-[13px] text-[var(--dash-text-primary)] focus:outline-hidden focus:border-[var(--accent)] font-[var(--font-geist-mono),monospace]"
+                          className="dash-field flex-1 font-[var(--font-geist-mono),monospace]"
                         />
                         <button
                           type="submit"
                           disabled={isConnectingAccount || !handle.trim()}
-                          className="px-4 py-2.5 rounded-xl bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[12px] font-semibold hover:opacity-90 transition-all disabled:opacity-40 shrink-0"
+                          className="dash-btn dash-btn-secondary h-10 shrink-0 px-4 text-[12px]"
                         >
                           {isConnectingAccount ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <Loader2 className="w-3.5 h-3.5 motion-safe:animate-spin" />
                           ) : (
-                            <span>Save Profile</span>
+                            <span>Save profile</span>
                           )}
                         </button>
                       </div>
                     </div>
                   </div>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={handle}
-                      onChange={(e) => setHandle(e.target.value)}
-                      placeholder={`e.g. @your_${platform}_handle`}
-                      className="flex-1 px-3.5 py-2.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-[var(--dash-divider)] text-[13px] text-[var(--dash-text-primary)] focus:outline-hidden focus:border-[var(--accent)] font-[var(--font-geist-mono),monospace]"
-                    />
-                    <button
-                      type="submit"
-                      disabled={isConnectingAccount || !handle.trim()}
-                      className="px-4 py-2.5 rounded-xl bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[12px] font-semibold hover:opacity-90 transition-all disabled:opacity-40 shrink-0"
-                    >
-                      {isConnectingAccount ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <span>Connect</span>
-                      )}
-                    </button>
-                  </div>
-                )}
+                ) : null}
               </form>
-
-              <div className="flex items-center justify-between pt-4 border-t border-[var(--dash-divider)]">
-                <button
-                  type="button"
-                  onClick={() => setStep(3)}
-                  className="inline-flex items-center gap-1.5 text-[13px] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Back</span>
-                </button>
-
-                <div className="flex items-center gap-3">
-                  {accounts.length === 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setStep(5)}
-                      className="text-[13px] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)]"
-                    >
-                      Connect later
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setStep(5)}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--accent)] text-white text-[13px] font-semibold hover:opacity-90 transition-all"
-                  >
-                    <span>Continue</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
             </div>
           )}
 
-          {/* ═════════════════════════════════════════════════════════ */}
-          {/* STEP 5: AUTONOMOUS VS MANUAL MODE */}
-          {/* ═════════════════════════════════════════════════════════ */}
+          {/* ═══════════════════════════════════════════════════════ */}
+          {/* STEP 5: CONTROL LEVEL                                 */}
+          {/* ═══════════════════════════════════════════════════════ */}
           {step === 5 && (
             <div className="flex flex-col gap-6">
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold tracking-[0.15em] text-[var(--accent)] uppercase">
-                  Control Level
-                </span>
-                <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--dash-text-primary)]">
-                  Choose how much control SOCIQ has
-                </h2>
-                <p className="text-[13px] text-[var(--dash-text-secondary)] leading-relaxed">
-                  You can change this anytime from your dashboard with one click.
-                </p>
-              </div>
+              <StepHeading
+                eyebrow="Control level"
+                title="Choose how much control SOCIQ has"
+                description="You can change this anytime from your dashboard with one click."
+              />
 
-              {/* Mode Options Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {/* Autonomous Mode */}
                 <button
                   type="button"
                   onClick={() => setSelectedMode("autonomous")}
-                  className={`p-5 rounded-3xl border text-left flex flex-col justify-between gap-4 transition-all relative overflow-hidden ${
+                  aria-pressed={selectedMode === "autonomous"}
+                  className={`flex flex-col justify-between gap-5 rounded-[var(--dash-radius-lg)] border p-5 text-left transition-colors ${
                     selectedMode === "autonomous"
-                      ? "border-[var(--accent)] bg-[var(--accent)]/[0.04] shadow-md shadow-[var(--accent)]/10 ring-2 ring-[var(--accent)]/30"
-                      : "border-[var(--dash-divider)] bg-black/[0.015] dark:bg-white/[0.02] hover:border-black/20 dark:hover:border-white/20"
+                      ? "border-[var(--dash-accent)] bg-[var(--accent-soft)]"
+                      : "border-[var(--dash-divider)] bg-[var(--dash-surface-solid)] hover:border-[var(--dash-divider-strong)]"
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-[var(--font-geist-mono),monospace] font-bold uppercase">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="dash-chip dash-chip-plain border-[var(--dash-success)]/35 text-[var(--dash-success)]">
                       Recommended
                     </span>
-                    <div
-                      className={`w-5 h-5 rounded-full border flex items-center justify-center ${
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-full border ${
                         selectedMode === "autonomous"
-                          ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                          : "border-[var(--dash-divider)]"
+                          ? "border-[var(--dash-accent)] bg-[var(--dash-accent)] text-white"
+                          : "border-[var(--dash-divider-strong)]"
                       }`}
+                      aria-hidden="true"
                     >
-                      {selectedMode === "autonomous" && <Check className="w-3 h-3" />}
-                    </div>
+                      {selectedMode === "autonomous" && <Check className="h-3 w-3" />}
+                    </span>
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <h3 className="text-[16px] font-semibold text-[var(--dash-text-primary)]">
+                    <h3 className="text-[15.5px] font-semibold text-[var(--dash-text-primary)]">
                       Let SOCIQ handle it
                     </h3>
-                    <p className="text-[12px] text-[var(--dash-text-secondary)] leading-relaxed">
-                      SOCIQ automatically looks for relevant topics, creates draft posts, and prepares them for your channels based on your settings.
+                    <p className="text-[12.5px] leading-[1.6] text-[var(--dash-text-secondary)]">
+                      SOCIQ automatically looks for relevant topics, creates draft posts, and
+                      prepares them for LinkedIn based on your settings.
                     </p>
                   </div>
 
-                  <div className="pt-2 text-[11px] font-[var(--font-geist-mono),monospace] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
-                    <Zap className="w-3.5 h-3.5 fill-current" />
+                  <div className="flex items-center gap-1.5 border-t border-[var(--dash-divider)] pt-3 text-[11px] font-semibold text-[var(--dash-success)]">
+                    <Zap className="h-3.5 w-3.5 fill-current" />
                     <span>Autonomous background autopilot</span>
                   </div>
                 </button>
@@ -879,132 +866,204 @@ export default function OnboardingModal({
                 <button
                   type="button"
                   onClick={() => setSelectedMode("manual")}
-                  className={`p-5 rounded-3xl border text-left flex flex-col justify-between gap-4 transition-all relative overflow-hidden ${
+                  aria-pressed={selectedMode === "manual"}
+                  className={`flex flex-col justify-between gap-5 rounded-[var(--dash-radius-lg)] border p-5 text-left transition-colors ${
                     selectedMode === "manual"
-                      ? "border-[var(--accent)] bg-[var(--accent)]/[0.04] shadow-md shadow-[var(--accent)]/10 ring-2 ring-[var(--accent)]/30"
-                      : "border-[var(--dash-divider)] bg-black/[0.015] dark:bg-white/[0.02] hover:border-black/20 dark:hover:border-white/20"
+                      ? "border-[var(--dash-accent)] bg-[var(--accent-soft)]"
+                      : "border-[var(--dash-divider)] bg-[var(--dash-surface-solid)] hover:border-[var(--dash-divider-strong)]"
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[10px] font-[var(--font-geist-mono),monospace] font-bold uppercase">
-                      Manual Control
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="dash-chip dash-chip-plain border-[var(--dash-warning)]/35 text-[var(--dash-warning)]">
+                      Manual control
                     </span>
-                    <div
-                      className={`w-5 h-5 rounded-full border flex items-center justify-center ${
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-full border ${
                         selectedMode === "manual"
-                          ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                          : "border-[var(--dash-divider)]"
+                          ? "border-[var(--dash-accent)] bg-[var(--dash-accent)] text-white"
+                          : "border-[var(--dash-divider-strong)]"
                       }`}
+                      aria-hidden="true"
                     >
-                      {selectedMode === "manual" && <Check className="w-3 h-3" />}
-                    </div>
+                      {selectedMode === "manual" && <Check className="h-3 w-3" />}
+                    </span>
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <h3 className="text-[16px] font-semibold text-[var(--dash-text-primary)]">
+                    <h3 className="text-[15.5px] font-semibold text-[var(--dash-text-primary)]">
                       I&apos;ll stay in control
                     </h3>
-                    <p className="text-[12px] text-[var(--dash-text-secondary)] leading-relaxed">
-                      SOCIQ is on standby. It can find ideas and help write posts, but only runs when you ask it to.
+                    <p className="text-[12.5px] leading-[1.6] text-[var(--dash-text-secondary)]">
+                      SOCIQ is on standby. It can find ideas and help write posts, but only
+                      runs when you ask it to.
                     </p>
                   </div>
 
-                  <div className="pt-2 text-[11px] font-[var(--font-geist-mono),monospace] text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1.5">
-                    <Sliders className="w-3.5 h-3.5" />
+                  <div className="flex items-center gap-1.5 border-t border-[var(--dash-divider)] pt-3 text-[11px] font-semibold text-[var(--dash-warning)]">
+                    <Sliders className="h-3.5 w-3.5" />
                     <span>On-demand creator workflow</span>
                   </div>
                 </button>
               </div>
-
-              <div className="flex items-center justify-between pt-4 border-t border-[var(--dash-divider)]">
-                <button
-                  type="button"
-                  onClick={() => setStep(4)}
-                  className="inline-flex items-center gap-1.5 text-[13px] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Back</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleSaveModeStep}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--accent)] text-white text-[13px] font-semibold hover:opacity-90 transition-all"
-                >
-                  <span>Continue</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
             </div>
           )}
 
-          {/* ═════════════════════════════════════════════════════════ */}
-          {/* STEP 6: READY CONFIRMATION */}
-          {/* ═════════════════════════════════════════════════════════ */}
+          {/* ═══════════════════════════════════════════════════════ */}
+          {/* STEP 6: READY                                         */}
+          {/* ═══════════════════════════════════════════════════════ */}
           {step === 6 && (
-            <div className="flex flex-col gap-6 text-center py-4 sm:py-6">
-              <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center mx-auto mb-2 border border-emerald-500/20 shadow-lg shadow-emerald-500/10">
-                <CheckCircle2 className="w-8 h-8" />
+            <div className="flex flex-col gap-6">
+              <div className="flex h-14 w-14 items-center justify-center rounded-[var(--dash-radius-lg)] border border-[var(--dash-success)]/30 bg-[var(--dash-success)]/[0.09] text-[var(--dash-success)]">
+                <CheckCircle2 className="h-6 w-6" />
               </div>
 
-              <div className="flex flex-col gap-2">
-                <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold tracking-[0.2em] text-emerald-600 dark:text-emerald-400 uppercase">
-                  Setup Complete
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-[var(--dash-text-primary)]">
+              <div className="flex flex-col gap-2.5">
+                <span className="dash-eyebrow">Setup complete</span>
+                <h2 className="dash-display text-[clamp(1.7rem,3.4vw,2.2rem)] text-[var(--dash-text-primary)]">
                   You&apos;re ready.
                 </h2>
-                <p className="text-[14px] sm:text-[15px] text-[var(--dash-text-secondary)] leading-relaxed max-w-md mx-auto">
+                <p className="max-w-[52ch] text-[14px] leading-[1.6] text-[var(--dash-text-secondary)]">
                   SOCIQ is configured and will look for topics that fit your interests.
                 </p>
               </div>
 
-              {/* Setup Summary Pill */}
-              <div className="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-[var(--dash-divider)] text-left flex flex-col gap-2.5 text-[13px] max-w-md mx-auto">
-                <div className="flex items-center justify-between text-[var(--dash-text-secondary)]">
-                  <span>Persona:</span>
-                  <strong className="text-[var(--dash-text-primary)]">{personaName}</strong>
+              <div className="flex flex-col gap-2.5 rounded-[var(--dash-radius-md)] border border-[var(--dash-divider)] bg-[var(--dash-surface-sunken)] p-4 text-[13px]">
+                <div className="flex items-center justify-between gap-4 text-[var(--dash-text-secondary)]">
+                  <span>Persona</span>
+                  <strong className="truncate text-[var(--dash-text-primary)]">{personaName}</strong>
                 </div>
-                <div className="flex items-center justify-between text-[var(--dash-text-secondary)]">
-                  <span>Interests:</span>
-                  <strong className="text-[var(--dash-text-primary)]">
+                <div className="flex items-center justify-between gap-4 text-[var(--dash-text-secondary)]">
+                  <span>Interests</span>
+                  <strong className="truncate text-[var(--dash-text-primary)]">
                     {selectedInterests.slice(0, 3).join(", ")}
                     {selectedInterests.length > 3 ? ` +${selectedInterests.length - 3}` : ""}
                   </strong>
                 </div>
-                <div className="flex items-center justify-between text-[var(--dash-text-secondary)]">
-                  <span>Mode:</span>
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400 uppercase font-[var(--font-geist-mono),monospace] text-[11px]">
-                    {selectedMode === "autonomous" ? "Autonomous Autopilot" : "Manual Standby"}
+                <div className="flex items-center justify-between gap-4 text-[var(--dash-text-secondary)]">
+                  <span>Mode</span>
+                  <span className="font-[var(--font-geist-mono),monospace] text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[var(--dash-success)]">
+                    {selectedMode === "autonomous" ? "Autonomous autopilot" : "Manual standby"}
                   </span>
                 </div>
               </div>
 
-              {/* Trigger initial scan toggle */}
-              <label className="flex items-center justify-center gap-2.5 text-[13px] text-[var(--dash-text-secondary)] cursor-pointer select-none">
+              <label className="flex cursor-pointer select-none items-center gap-2.5 text-[13px] text-[var(--dash-text-secondary)]">
                 <input
                   type="checkbox"
                   checked={triggerInitialScan}
                   onChange={(e) => setTriggerInitialScan(e.target.checked)}
-                  className="rounded border-[var(--dash-divider)] text-[var(--accent)] focus:ring-[var(--accent)] w-4 h-4"
+                  className="h-4 w-4 rounded border-[var(--dash-divider-strong)] accent-[var(--dash-accent)]"
                 />
                 <span>Find my first topics immediately on dashboard arrival</span>
               </label>
-
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={handleFinish}
-                  className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[14px] font-semibold hover:opacity-90 transition-all shadow-md active:scale-[0.98]"
-                >
-                  <span>Go to my dashboard</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
             </div>
           )}
         </div>
+
+        {/* Footer */}
+        {step === 1 ? (
+          <footer className="flex shrink-0 flex-col-reverse items-center justify-between gap-3 border-t border-[var(--dash-divider)] bg-[var(--dash-surface-solid)] px-6 py-4 sm:flex-row sm:px-8">
+            <button
+              type="button"
+              onClick={handleSkipToDashboard}
+              className="dash-btn dash-btn-quiet"
+            >
+              I&apos;ll explore first
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep(2)}
+              className="dash-btn dash-btn-primary h-11 w-full px-6 sm:w-auto"
+            >
+              <span>Get started</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </footer>
+        ) : step === 6 ? (
+          <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-[var(--dash-divider)] bg-[var(--dash-surface-solid)] px-6 py-4 sm:px-8">
+            <button
+              type="button"
+              onClick={() => setStep(5)}
+              className="dash-btn dash-btn-quiet inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleFinish}
+              className="dash-btn dash-btn-primary h-11 px-6"
+            >
+              <span>Go to my dashboard</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </footer>
+        ) : (
+          <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-[var(--dash-divider)] bg-[var(--dash-surface-solid)] px-6 py-4 sm:px-8">
+            <button
+              type="button"
+              onClick={() => setStep((step - 1) as Step)}
+              className="dash-btn dash-btn-quiet inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back</span>
+            </button>
+
+            <div className="flex items-center gap-3">
+              {step === 4 && accounts.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => setStep(5)}
+                  className="dash-btn dash-btn-quiet"
+                >
+                  Connect later
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleContinue}
+                disabled={continueDisabled}
+                className="dash-btn dash-btn-primary h-10 px-5"
+              >
+                {isSavingStep ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 motion-safe:animate-spin" />
+                    <span>Saving…</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Continue</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            </div>
+          </footer>
+        )}
       </div>
+    </div>
+  );
+}
+
+/** The shared heading for a wizard step. */
+function StepHeading({
+  eyebrow,
+  title,
+  description,
+}: {
+  eyebrow: string;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="dash-eyebrow">{eyebrow}</p>
+      <h2 className="dash-display text-[clamp(1.5rem,3vw,1.9rem)] text-[var(--dash-text-primary)]">
+        {title}
+      </h2>
+      <p className="max-w-[54ch] text-[13.5px] leading-[1.6] text-[var(--dash-text-secondary)]">
+        {description}
+      </p>
     </div>
   );
 }

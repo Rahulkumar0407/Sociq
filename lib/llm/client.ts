@@ -7,18 +7,15 @@
  *
  *   generateLLMResponse(prompt, systemInstruction?, jsonMode?) -> string
  *
- * Failover now happens INSIDE this layer: the same call walks
- * OpenCode Zen (verified-free) → Gemini → Groq → Mistral on classified
- * failures and returns plain text. When zero-cost routing is enforced
- * (allowlisted Zen model, no paid-fallback authorization), paid providers
- * are skipped instead of billed. Callers that need provider telemetry use
+ * Failover now happens INSIDE this layer across the configured Gemini,
+ * Groq, and Mistral providers. Callers that need provider telemetry use
  * generateStructured() instead. No caller needs to know which provider
  * answered.
  */
 import { generateStructured } from "@/lib/llm/failover";
+import type { LLMGenerateResult } from "@/lib/llm/failoverTypes";
 import {
   DEFAULT_GEMINI_MODEL as CANONICAL_GEMINI_MODEL,
-  DEFAULT_OPENCODE_ZEN_MODEL,
   getProviderModel,
   hasUsableProvider,
 } from "@/lib/llm/providers";
@@ -32,16 +29,17 @@ export {
 } from "@/lib/llm/errors";
 export { generateStructured } from "@/lib/llm/failover";
 export type { LLMGenerateResult, ProviderTraceEntry } from "@/lib/llm/failoverTypes";
-export { DEFAULT_GEMINI_MODEL, DEFAULT_OPENCODE_ZEN_MODEL } from "@/lib/llm/providers";
+export {
+  generateForDiscovery,
+  generateWithPlatformCredentials,
+  generateWithUserCredentials,
+} from "@/lib/llm/scopedGeneration";
+export type { UserLLMCredentials } from "@/lib/llm/scopedGeneration";
+export { DEFAULT_GEMINI_MODEL } from "@/lib/llm/providers";
 
 /** Server-side Gemini model (override via GEMINI_MODEL; never browser). */
 export function getGeminiModel(): string {
   return getProviderModel("gemini") || CANONICAL_GEMINI_MODEL;
-}
-
-/** Server-side OpenCode Zen model (override via OPENCODE_ZEN_MODEL; never browser). */
-export function getOpencodeModel(): string {
-  return getProviderModel("opencode") || DEFAULT_OPENCODE_ZEN_MODEL;
 }
 
 /**
@@ -54,6 +52,27 @@ export function isLLMAvailable(): boolean {
 }
 
 /**
+ * Plain-text generation with automatic provider failover, plus the provider
+ * telemetry the plain `generateLLMResponse` facade discards.
+ *
+ * Callers that must record provenance (agent writer, judge) use this. The
+ * returned provider/model are the ones that actually served the text.
+ */
+export async function generateLLMResponseWithMeta(
+  prompt: string,
+  systemInstruction?: string,
+  jsonMode = false,
+  operation = "llm.generate",
+): Promise<LLMGenerateResult> {
+  return generateStructured({
+    systemPrompt: systemInstruction ?? "",
+    userPrompt: prompt,
+    jsonMode,
+    operation,
+  });
+}
+
+/**
  * Plain-text generation with automatic provider failover.
  * Throws LLMUnavailableError (subclass) only when no provider can serve.
  */
@@ -62,11 +81,10 @@ export async function generateLLMResponse(
   systemInstruction?: string,
   jsonMode = false,
 ): Promise<string> {
-  const result = await generateStructured({
-    systemPrompt: systemInstruction ?? "",
-    userPrompt: prompt,
+  const result = await generateLLMResponseWithMeta(
+    prompt,
+    systemInstruction,
     jsonMode,
-    operation: "llm.generate",
-  });
+  );
   return result.text;
 }

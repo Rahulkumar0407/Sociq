@@ -23,7 +23,7 @@ export function SwitchButton({ className = "" }: ThemeToggleProps) {
   if (!mounted) {
     return (
       <div
-        className={`h-11 w-11 rounded-full border border-slate-200/40 bg-slate-100/50 dark:border-white/10 dark:bg-white/5 animate-pulse ${className}`}
+        className={`h-9 w-9 rounded-lg bg-[var(--dash-surface-muted)] animate-pulse ${className}`}
         aria-hidden="true"
       />
     );
@@ -81,27 +81,23 @@ export function SwitchButton({ className = "" }: ThemeToggleProps) {
       ref={buttonRef}
       type="button"
       onClick={handleToggle}
-      className={`group relative inline-flex h-11 w-11 items-center justify-center rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#8A2E5E]/25 dark:focus-visible:ring-[#FFC24B]/25 overflow-hidden ${
-        isDark
-          ? "bg-white/10 text-white hover:bg-white/20 border border-white/15"
-          : "bg-[#FFF6DE]/90 text-[var(--land-ink)] hover:bg-[#F9EED4] border border-[#8A2E5E]/15 shadow-xs"
-      } ${className}`}
+      className={`group relative inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--dash-text-secondary)] transition-colors duration-200 hover:bg-black/[0.045] hover:text-[var(--dash-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dash-accent)]/50 dark:hover:bg-white/[0.06] ${className}`}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
       title={isDark ? "Switch to light theme" : "Switch to dark theme"}
     >
       <div className="relative w-4 h-4 flex items-center justify-center">
         <Sun
-          className={`w-4 h-4 text-amber-300 transition-all duration-300 absolute ${
+          className={`w-[17px] h-[17px] transition-all duration-300 absolute ${
             isDark
-              ? "opacity-100 rotate-0 scale-100"
+              ? "opacity-100 rotate-0 scale-100 text-[var(--dash-warning)]"
               : "opacity-0 -rotate-90 scale-50 pointer-events-none"
           }`}
         />
         <Moon
-          className={`w-4 h-4 text-slate-800 transition-all duration-300 absolute ${
+          className={`w-[17px] h-[17px] transition-all duration-300 absolute ${
             isDark
               ? "opacity-0 rotate-90 scale-50 pointer-events-none"
-              : "opacity-100 rotate-0 scale-100"
+              : "opacity-100 rotate-0 scale-100 text-[var(--dash-text-secondary)]"
           }`}
         />
       </div>

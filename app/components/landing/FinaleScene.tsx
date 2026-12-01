@@ -11,7 +11,7 @@ export default function FinaleScene() {
   const faqs = [
     {
       q: "What is SOCIQ?",
-      a: "SOCIQ is an autonomous social content engine. It connects topic discovery, research, personal voice calibration, multi-platform adaptation, and publishing workflows into one unified system. Unlike generic AI chat tools that generate isolated text snippets, SOCIQ proactively finds conversations worth joining, drafts content in your authentic voice, and prepares it for your review.",
+      a: "SOCIQ is an autonomous social content engine. It connects topic discovery, research, personal voice calibration, LinkedIn drafting, and publishing workflows into one unified system. Unlike generic AI chat tools that generate isolated text snippets, SOCIQ proactively finds conversations worth joining, drafts content in your authentic voice, and prepares it for your review.",
     },
     {
       q: "How does SOCIQ choose topics?",
@@ -23,7 +23,7 @@ export default function FinaleScene() {
     },
     {
       q: "Which social platforms are supported?",
-      a: "SOCIQ currently generates native adaptations for LinkedIn, X (Twitter), and Instagram. Direct automated publishing is supported through connected integrations for LinkedIn (API 202601) and X OAuth. For channels requiring manual oversight or custom media, SOCIQ provides an assisted publishing workflow with 1-click text copying and composer launch.",
+      a: "LinkedIn is the active channel: SOCIQ generates LinkedIn drafts and supports assisted scheduling and publishing through an authorized LinkedIn account. X (Twitter) and Instagram are Coming Soon — X publishing is on our roadmap. Instagram publishing is on our roadmap.",
     },
     {
       q: "Can SOCIQ publish automatically?",

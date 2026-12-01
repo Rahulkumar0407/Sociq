@@ -4,6 +4,7 @@ import { LinkedInPublisher } from "./linkedin";
 import { InstagramPublisher } from "./instagram";
 import { XPublisher } from "./x";
 import { SocialPublisher } from "./types";
+import { enforcePlatformAvailable } from "@/lib/platformAvailability";
 
 const registry = new Map<string, SocialPublisher>();
 
@@ -28,6 +29,12 @@ export function getPublisher(
   platform: SocialPlatform,
   deliveryMode: DeliveryMode = "api"
 ): SocialPublisher {
+  // A disabled/unsupported platform must never resolve to any publisher —
+  // including the assisted fallback below, which "succeeds" locally with a
+  // synthetic id. Historical records are unaffected: no lookup or delete
+  // happens here, only resolution for a would-be execution path.
+  enforcePlatformAvailable(platform, "publish content");
+
   if (deliveryMode === "assisted") {
     return registry.get("assisted:all") || new AssistedPublisher(platform);
   }

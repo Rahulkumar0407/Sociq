@@ -43,10 +43,10 @@ export function getLinkedInApiVersion(): string {
  * Validates LinkedIn OAuth environment configuration server-side.
  * Never exposes secrets or raw environment variable names in error messages.
  */
-export function validateLinkedInConfig(): LinkedInConfigValidation {
+export function validateLinkedInConfig(redirectUriOverride?: string): LinkedInConfigValidation {
   const clientId = (process.env.LINKEDIN_CLIENT_ID || "").trim();
   const clientSecret = (process.env.LINKEDIN_CLIENT_SECRET || "").trim();
-  const redirectUri = getLinkedInRedirectUri();
+  const redirectUri = redirectUriOverride || getLinkedInRedirectUri();
 
   if (!clientId || !clientSecret) {
     return {
@@ -58,9 +58,27 @@ export function validateLinkedInConfig(): LinkedInConfigValidation {
 
   try {
     const parsed = new URL(redirectUri);
-    // In production environments (Vercel or NODE_ENV=production), disallow localhost redirect URIs
     const isProd = process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
-    if (isProd && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")) {
+
+    // In production environments (Vercel or NODE_ENV=production), require HTTPS and disallow localhost
+    if (isProd && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" || parsed.protocol !== "https:")) {
+      return {
+        isConfigured: false,
+        redirectUri,
+        error: LINKEDIN_UNAVAILABLE_MESSAGE,
+      };
+    }
+
+    // Security check: Must use http: or https: and terminate on the designated callback endpoint
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return {
+        isConfigured: false,
+        redirectUri,
+        error: LINKEDIN_UNAVAILABLE_MESSAGE,
+      };
+    }
+
+    if (parsed.pathname !== "/api/social-accounts/callback") {
       return {
         isConfigured: false,
         redirectUri,
@@ -96,7 +114,8 @@ export function isLinkedInConfigured(): boolean {
  * 1. LINKEDIN_REDIRECT_URI environment variable (if explicitly defined)
  * 2. Vercel deployment URL variables (production or preview) if running on Vercel and APP_URL is localhost/unset
  * 3. APP_URL or NEXT_PUBLIC_APP_URL
- * 4. Localhost fallback
+ * 4. Production fallback (https://www.sociq.live) when NODE_ENV=production
+ * 5. Localhost fallback (http://localhost:3000) for local development
  */
 export function getLinkedInRedirectUri(): string {
   if (process.env.LINKEDIN_REDIRECT_URI && process.env.LINKEDIN_REDIRECT_URI.trim()) {
@@ -110,8 +129,9 @@ export function getLinkedInRedirectUri(): string {
   const isVercel = Boolean(process.env.VERCEL || process.env.VERCEL_URL);
   const appUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "").trim();
   const isAppUrlLocal = !appUrl || appUrl.includes("localhost") || appUrl.includes("127.0.0.1");
+  const isProd = process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
 
-  let baseUrl = "http://localhost:3000";
+  let baseUrl = isProd ? "https://www.sociq.live" : "http://localhost:3000";
 
   if (isVercel && vercelHost && isAppUrlLocal) {
     baseUrl = `https://${vercelHost}`;
@@ -130,7 +150,7 @@ export function getLinkedInRedirectUri(): string {
  * Never generates an authorization URL with an empty client_id.
  */
 export function getLinkedInAuthUrl(state: string, redirectUri?: string): string {
-  const config = validateLinkedInConfig();
+  const config = validateLinkedInConfig(redirectUri);
   if (!config.isConfigured || !config.clientId) {
     throw new Error(config.error || LINKEDIN_UNAVAILABLE_MESSAGE);
   }
@@ -161,7 +181,7 @@ export async function exchangeLinkedInCode(
   redirectUri?: string,
   fetchFn: typeof fetch = fetch
 ): Promise<LinkedInTokenResponse> {
-  const config = validateLinkedInConfig();
+  const config = validateLinkedInConfig(redirectUri);
   if (!config.isConfigured || !config.clientId || !config.clientSecret) {
     throw new Error(config.error || LINKEDIN_UNAVAILABLE_MESSAGE);
   }

@@ -28,8 +28,9 @@ Generic AI writing tools produce interchangeable, ungrounded posts that invent p
 - **Personalized LinkedIn Writing (Studio):** Generate depth-targeted LinkedIn posts (`quick`, `standard`, `detailed`, `deep_dive`, `custom`) with non-blocking length advisories and explicit `"Try fuller draft"` expansion.
 - **Creator Persona & Voice Intelligence:** Configure tone, expertise, writing rules, approved writing samples, and Story Bank entries per workspace.
 - **Research-Backed Topic Discovery:** Aggregates and corroborates technical topics from HackerNews, GitHub, arXiv, and engineering RSS feeds, rejecting stale or single-source noise.
-- **Daily Local-Midnight Idea Fetching:** Shared public cache warming (`30 18 * * *` UTC) paired with a minute-level timezone-aware workspace sweep (`/api/agent/run?mode=midnight`) that triggers once per local calendar day in each workspace's configured timezone.
-- **Intelligent Autopilot:** Evaluates qualified topics against the workspace persona, performs research synthesis, and generates grounded `IPost` drafts in the background.
+- **Configurable Daily Idea Discovery:** Shared public cache warming (`30 18 * * *` UTC) paired with a minute-level timezone-aware workspace sweep (`/api/agent/run?mode=midnight`) that triggers once per local calendar day at each workspace's configured `dailyDiscoveryTime` (`00:00` default) in their `timezone`.
+- **Intelligent Autopilot & Independent Publishing Time:** Evaluates qualified topics against the workspace persona, synthesizes research, and generates grounded `IPost` drafts in the background. When automatic publishing and explicit consent are enabled, grounded drafts are scheduled independently at `postingTime` (`09:00` default) without modifying manually scheduled posts.
+- **Honest Operational Health & Safe Failed-Job Recovery:** Classifies failures (`retryable`, `requires_user_action`, `terminal`, `ambiguous`) without deleting history or blindly retrying auth/cancelled jobs, and reports live `operationalStatus` (`disabled`, `scheduled`, `running`, `delayed`, `needs_attention`, `scheduler_unavailable`).
 - **Consent-Based Automatic LinkedIn Publishing:** When a user explicitly enables both Autopilot publishing and publishing consent, grounded drafts are scheduled for the user's configured daytime posting slot (`postingTime`, `timezone`, `postingFrequency`) and dispatched server-side without an open browser.
 - **Manual Scheduling, Content Calendar & Pipeline:** Review `needs-review` drafts, edit variant text, schedule manual or assisted posts, reschedule, cancel, and inspect publication history.
 - **Responsive Interface:** Verified across mobile (`320×568`, `390×844`), tablet (`768×1024`), and desktop (`1366×768`, `1920×1080`) viewports in light and dark mode.
@@ -235,6 +236,7 @@ npx tsx scripts/test-scheduler-regression.ts
 npx tsx scripts/test-phase4-publisher.ts
 npx tsx scripts/test-sprint3-midnight-and-autopublish.ts
 npx tsx scripts/test-sprint4-scheduler-and-consent.ts
+npx tsx scripts/test-configurable-scheduling.ts
 node --test infra/cloudflare-scheduler/test/index.test.js
 ```
 
@@ -252,6 +254,7 @@ node --test infra/cloudflare-scheduler/test/index.test.js
 
 - **LinkedIn Text Only:** Media attachments, LinkedIn organization/company pages, Instagram, and X are not supported in this release.
 - **Mocked External Publishing in Automated Suites:** End-to-end automated publishing tests use mocked `fetch` transports; live LinkedIn OAuth and external `POST /rest/posts` execution require an authorized member account in the deployed environment.
+- **Pending Live Cron Verification:** Configurable scheduling, failure classification, and `/api/cron/trending` are verified locally and in offline/Playwright suites, while live Cloudflare Worker → deployed Vercel end-to-end scheduled execution remains pending deployment of the latest release.
 - **Best-Effort Scheduling Precision:** Vercel Hobby cron timing is approximate, and the minute-level sweep processes up to `3` due workspaces per tick.
 - **Deterministic Grounding Scope:** `analyzeProvenance` catches common unverified numbers and fabricated first-person anecdotes, but deterministic rules cannot guarantee zero hallucinations across all phrasing.
 - **External Provider Rate Limits:** Free-tier LLM rate limits (e.g., Groq 8,000 TPM) can trigger failover to Gemini.

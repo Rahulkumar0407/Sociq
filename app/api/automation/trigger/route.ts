@@ -1,28 +1,61 @@
 import { NextRequest } from "next/server";
 import { processAutomationBatch } from "@/lib/automation/dispatcher";
+import { classifyAutomationJobFailure } from "@/lib/automation/failureClassifier";
 import { getAuthenticatedContext } from "@/lib/auth/context";
+import { ensureStore } from "@/lib/db/connect";
+import type { ActivityEvent, IPublication, JobType } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+type TriggerAction = "process" | "retry_eligible" | "acknowledge_historical";
+
+interface TriggerBody {
+  action?: TriggerAction;
+  jobIds?: string[];
+}
+
 /**
- * Manual automation trigger.
+ * Manual automation trigger and safe failure recovery endpoint.
  *
- * SECURITY FIX: authorization used to be `if (cronSecret) { ...verify... }`.
- * With `CRON_SECRET` unset — which is the case in the current `.env.local` —
- * the `if` was skipped entirely and the route accepted an unauthenticated
- * POST from anyone who could reach it, then ran a job batch across every
- * workspace. "Secret not configured" must never mean "no authentication".
- *
- * Two legitimate callers, both still supported, so the dashboard button keeps
- * working without any UI change:
+ * Two legitimate callers are supported:
  *   1. a scheduler, presenting `CRON_SECRET` as a bearer / x-cron-secret;
- *   2. a signed-in user, via the normal Supabase session cookie.
- *
- * A user session may only drive their OWN workspace — an explicit
- * `workspaceId` from an untrusted caller is ignored in that case.
+ *   2. a signed-in user, via the normal Supabase session cookie (own workspace only).
  */
 export async function POST(req: NextRequest) {
   const { searchParams } = new URL(req.url);
+
+  let body: TriggerBody = {};
+  try {
+    const text = await req.text();
+    if (text.trim()) {
+      body = JSON.parse(text) as TriggerBody;
+    }
+  } catch {
+    return Response.json(
+      { success: false, error: "Invalid JSON payload." },
+      { status: 400 },
+    );
+  }
+
+  const action: TriggerAction = body.action ?? "process";
+  if (!["process", "retry_eligible", "acknowledge_historical"].includes(action)) {
+    return Response.json(
+      {
+        success: false,
+        error: "action must be 'process', 'retry_eligible', or 'acknowledge_historical'.",
+      },
+      { status: 400 },
+    );
+  }
+  if (
+    body.jobIds !== undefined &&
+    (!Array.isArray(body.jobIds) || body.jobIds.some((id) => typeof id !== "string"))
+  ) {
+    return Response.json(
+      { success: false, error: "jobIds must be an array of strings." },
+      { status: 400 },
+    );
+  }
 
   // ── 1. Scheduler path: CRON_SECRET ──────────────────────────────
   const cronSecret = process.env.CRON_SECRET;
@@ -30,30 +63,190 @@ export async function POST(req: NextRequest) {
     const authHeader = req.headers.get("authorization");
     const cronHeader = req.headers.get("x-cron-secret");
     if (authHeader === `Bearer ${cronSecret}` || cronHeader === cronSecret) {
-      return run(searchParams.get("workspaceId") || undefined, searchParams.get("batchSize") || undefined);
+      return run(
+        searchParams.get("workspaceId") || undefined,
+        searchParams.get("batchSize") || undefined,
+        action,
+        body.jobIds,
+      );
     }
   }
 
   // ── 2. User path: authenticated session, own workspace only ─────
   try {
     const { workspace } = await getAuthenticatedContext();
-    // Deliberately drop any caller-supplied workspaceId: a session authorises
-    // exactly one workspace, and honouring the query parameter here would let
-    // any user drive any tenant's queue.
-    return run(workspace._id, searchParams.get("batchSize") || undefined);
+    return run(
+      workspace._id,
+      searchParams.get("batchSize") || undefined,
+      action,
+      body.jobIds,
+    );
   } catch {
     return Response.json(
-      { success: false, error: "Unauthorized: a valid CRON_SECRET or signed-in session is required." },
+      {
+        success: false,
+        error: "Unauthorized: a valid CRON_SECRET or signed-in session is required.",
+      },
       { status: cronSecret ? 401 : 503 },
     );
   }
 }
 
-async function run(workspaceId: string | undefined, batchSizeRaw: string | undefined) {
+async function run(
+  workspaceId: string | undefined,
+  batchSizeRaw: string | undefined,
+  action: TriggerAction,
+  jobIds?: string[],
+) {
   try {
     const batchSize = batchSizeRaw ? parseInt(batchSizeRaw, 10) : undefined;
-    const result = await processAutomationBatch({ workspaceId, batchSize });
-    return Response.json({ success: true, ...result });
+
+    if (action === "process") {
+      const result = await processAutomationBatch({ workspaceId, batchSize });
+      return Response.json({ success: true, action, ...result });
+    }
+
+    if (!workspaceId) {
+      return Response.json(
+        { success: false, error: "workspaceId is required for this action." },
+        { status: 400 },
+      );
+    }
+
+    const store = await ensureStore();
+    await store.init();
+
+    const [allJobs, publications, activities] = await Promise.all([
+      store.listAutomationJobs(workspaceId),
+      store.listPublications(workspaceId),
+      store.getActivities(workspaceId, 200),
+    ]);
+
+    const acknowledgedIds = new Set<string>();
+    for (const act of activities) {
+      if ((act.event as string) !== "automation_failure_acknowledged") continue;
+      const rawIds = (act.metadata as Record<string, unknown> | undefined)?.jobIds;
+      if (Array.isArray(rawIds)) {
+        for (const id of rawIds) {
+          if (typeof id === "string" && id.trim()) acknowledgedIds.add(id);
+        }
+      }
+    }
+
+    const latestCompletedByType = new Map<JobType, number>();
+    for (const j of allJobs) {
+      if (j.status === "completed") {
+        const ts = new Date(j.completedAt ?? j.updatedAt ?? j.createdAt ?? 0).getTime();
+        const prev = latestCompletedByType.get(j.jobType) ?? 0;
+        if (ts > prev) latestCompletedByType.set(j.jobType, ts);
+      }
+    }
+
+    const pubById = new Map<string, IPublication>();
+    for (const pub of publications) {
+      if (pub._id) pubById.set(pub._id, pub);
+    }
+
+    const targetIdSet = jobIds && jobIds.length > 0 ? new Set(jobIds) : null;
+    const failedJobs = allJobs.filter(
+      (j) =>
+        (j.status === "failed" || j.status === "dead_letter") &&
+        j._id &&
+        (!targetIdSet || targetIdSet.has(j._id)),
+    );
+
+    if (action === "acknowledge_historical") {
+      const toAckIds: string[] = [];
+      for (const job of failedJobs) {
+        const jobTs = new Date(
+          job.failedAt ?? job.updatedAt ?? job.createdAt ?? 0,
+        ).getTime();
+        const newerCompletedSameType =
+          (latestCompletedByType.get(job.jobType) ?? 0) > jobTs;
+        const linkedPub = job.publicationId
+          ? pubById.get(job.publicationId) ?? null
+          : null;
+        const summary = classifyAutomationJobFailure(
+          job,
+          linkedPub,
+          acknowledgedIds,
+          newerCompletedSameType,
+        );
+        // Only allow acknowledging genuinely historical, cancelled, or superseded jobs.
+        // Active `requires_user_action` and `ambiguous` failures cannot be masked by acknowledgement.
+        const isHistoricalOrSuperseded =
+          summary.category === "terminal" ||
+          newerCompletedSameType ||
+          linkedPub?.status === "cancelled" ||
+          linkedPub?.status === "api_published";
+        if (!summary.resolved && isHistoricalOrSuperseded && !acknowledgedIds.has(job._id!)) {
+          toAckIds.push(job._id!);
+        }
+      }
+
+      if (toAckIds.length > 0) {
+        await store.saveActivity(workspaceId, {
+          workspaceId,
+          timestamp: new Date(),
+          event: "automation_failure_acknowledged" as unknown as ActivityEvent,
+          metadata: { jobIds: toAckIds },
+        });
+      }
+
+      return Response.json({
+        success: true,
+        action,
+        acknowledgedCount: toAckIds.length,
+        jobIds: toAckIds,
+      });
+    }
+
+    // action === "retry_eligible"
+    const requeuedJobIds: string[] = [];
+    let skippedCount = 0;
+    const now = new Date();
+
+    for (const job of failedJobs) {
+      const jobTs = new Date(
+        job.failedAt ?? job.updatedAt ?? job.createdAt ?? 0,
+      ).getTime();
+      const newerCompletedSameType =
+        (latestCompletedByType.get(job.jobType) ?? 0) > jobTs;
+      const linkedPub = job.publicationId
+        ? pubById.get(job.publicationId) ?? null
+        : null;
+      const summary = classifyAutomationJobFailure(
+        job,
+        linkedPub,
+        acknowledgedIds,
+        newerCompletedSameType,
+      );
+
+      if (summary.category === "retryable" && !summary.resolved) {
+        const requeued = await store.requeueAutomationJob(
+          workspaceId,
+          job._id!,
+          now,
+        );
+        if (requeued) {
+          requeuedJobIds.push(job._id!);
+        } else {
+          skippedCount++;
+        }
+      } else {
+        skippedCount++;
+      }
+    }
+
+    const batchResult = await processAutomationBatch({ workspaceId, batchSize });
+    return Response.json({
+      success: true,
+      action,
+      requeuedCount: requeuedJobIds.length,
+      skippedCount,
+      requeuedJobIds,
+      ...batchResult,
+    });
   } catch (error) {
     return Response.json(
       { success: false, error: (error as Error).message },

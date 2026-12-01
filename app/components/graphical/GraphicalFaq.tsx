@@ -17,7 +17,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "What does SOCIQ do?",
     answer:
-      "SOCIQ helps you find interesting topics, write drafts in your own voice, format one post for LinkedIn, X, and Instagram, keep track of past ideas, and review everything before sharing.",
+      "SOCIQ helps you find interesting topics, write drafts in your own voice, format your post for LinkedIn, keep track of past ideas, and review everything before sharing.",
   },
   {
     question: "How does SOCIQ match my writing style?",
@@ -27,7 +27,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Which platforms are supported?",
     answer:
-      "SOCIQ formats posts specifically for LinkedIn, X (Twitter), and Instagram. Each platform gets the layout that fits best, including longform posts, short threads, and carousel slide briefs.",
+      "LinkedIn is supported today—SOCIQ drafts, schedules, and helps you publish directly to LinkedIn. Support for X (Twitter) and Instagram is coming soon.",
   },
   {
     question: "How does SOCIQ help prevent repeating topics?",
@@ -54,10 +54,10 @@ export default function GraphicalFaq() {
   };
 
   return (
-    <section className="relative px-4 sm:px-8 py-20 sm:py-28 overflow-hidden">
+    <section id="faq" className="relative px-4 sm:px-8 py-16 sm:py-28 overflow-hidden">
       <div className="max-w-[800px] mx-auto text-left">
         {/* Section Heading */}
-        <h2 className="graphical-heading text-left text-[#171717] font-medium mb-12 sm:mb-16">
+        <h2 className="graphical-heading text-left text-[#171717] font-medium mb-10 sm:mb-16">
           FAQ
         </h2>
 
@@ -65,19 +65,21 @@ export default function GraphicalFaq() {
         <div className="border-t border-black/10 divide-y divide-black/10">
           {FAQ_ITEMS.map((item, idx) => {
             const isOpen = openIdx === idx;
+            const panelId = `faq-panel-${idx}`;
             return (
-              <div key={idx} className="py-6 sm:py-7">
+              <div key={idx} className="py-4 sm:py-6">
                 <button
                   type="button"
                   onClick={() => toggleItem(idx)}
                   aria-expanded={isOpen}
-                  className="w-full flex items-center justify-between gap-4 text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B] rounded-lg"
+                  aria-controls={panelId}
+                  className="w-full min-h-[44px] py-2 flex items-center justify-between gap-4 text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B] rounded-lg"
                 >
                   <h3 className="text-lg sm:text-xl font-normal text-[#171717] group-hover:text-black">
                     {item.question}
                   </h3>
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[#737373] transition-transform duration-200 ${
+                    className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[#737373] transition-transform duration-200 ${
                       isOpen ? "rotate-180" : "rotate-0"
                     }`}
                   >
@@ -86,7 +88,10 @@ export default function GraphicalFaq() {
                 </button>
 
                 {isOpen && (
-                  <div className="mt-4 pr-8 text-[15px] sm:text-base leading-relaxed text-[#737373] animate-in fade-in duration-200">
+                  <div
+                    id={panelId}
+                    className="mt-3 pr-4 sm:pr-8 text-[15px] sm:text-base leading-relaxed text-[#737373] animate-in fade-in duration-200"
+                  >
                     <p>{item.answer}</p>
                   </div>
                 )}

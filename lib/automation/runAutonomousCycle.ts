@@ -2,6 +2,10 @@ import { ensureStore } from "@/lib/db/connect";
 import { runAutonomousCycle } from "@/lib/agent/pipeline";
 import { enqueueReminderJob } from "@/lib/automation/queue";
 import type { CycleResult, IAgentState } from "@/lib/types";
+import {
+  enforcePlatformAvailable,
+  PlatformAvailabilityError,
+} from "@/lib/platformAvailability";
 
 export interface AutonomousCycleResult {
   workspaceId: string;
@@ -64,6 +68,30 @@ export async function executeAutonomousCycleForWorkspace(
     //    dropped until some later cycle happened to notice.
     const duePubs = await store.listPublications(workspaceId, { status: "scheduled" });
     for (const pub of duePubs) {
+      // Only active platforms may enter an autopilot publishing workflow.
+      // Legacy x/instagram scheduled rows are left intact but never armed:
+      // surface the controlled rejection in activity, then skip.
+      try {
+        enforcePlatformAvailable(pub.platform, "autonomous scheduling");
+      } catch (err) {
+        if (err instanceof PlatformAvailabilityError) {
+          await store.saveActivity(workspaceId, {
+            workspaceId,
+            timestamp: now,
+            event: "publication_publish_failed",
+            postId: pub._id,
+            metadata: {
+              publicationId: pub._id,
+              platform: pub.platform,
+              errorCode: err.code,
+              errorMessage: err.message,
+              via: "autonomous_scheduling_guard",
+            },
+          });
+          continue;
+        }
+        throw err;
+      }
       if (pub._id && pub.reminderAt && pub.reminderAt.getTime() <= now.getTime()) {
         await enqueueReminderJob(workspaceId, pub._id, pub.reminderAt, store);
       }

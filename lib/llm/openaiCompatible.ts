@@ -21,6 +21,11 @@ export interface OpenAICompatibleRequest {
   systemPrompt: string;
   userPrompt: string;
   jsonMode: boolean;
+  jsonSchema?: {
+    name: string;
+    schema: Record<string, unknown>;
+    strict?: boolean;
+  };
   temperature?: number;
   maxTokens: number;
   model: string;
@@ -37,6 +42,26 @@ interface ProviderErrorPayload {
     type?: string;
     code?: string | number;
   };
+}
+
+/**
+ * Parse an error body defensively. Only a JSON object can carry an error
+ * envelope; an empty body, non-JSON text, a JSON primitive/array or literal
+ * `null` all degrade to "no payload", so the status alone classifies. This
+ * must be total: `JSON.parse` returns `null` for `"null"` and `payload.error`
+ * on that value would otherwise throw a TypeError outside the request path.
+ */
+function parseErrorPayload(raw: string): ProviderErrorPayload {
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as ProviderErrorPayload;
+    }
+  } catch {
+    // Non-JSON body: status alone classifies.
+  }
+  return {};
 }
 
 interface ChatCompletionResponse extends ProviderErrorPayload {
@@ -86,6 +111,11 @@ export function baseOpenAIClassifier(
   // account): it will not heal on retry and must surface as a configuration
   // signal, while still allowing a healthy sibling provider to serve.
   if (status === 403) return "AUTH";
+  // The single, status-agnostic model-unavailability decision point: a 404,
+  // a `model_not_found` code, or model-gone text mean the same thing on any
+  // status. It deliberately precedes the 400 block below, which therefore
+  // must not repeat this check — a second `sniffModelUnavailable(message)`
+  // there would be unreachable because this predicate already returned.
   if (status === 404 || codeText === "model_not_found" || sniffModelUnavailable(message)) {
     return "MODEL_UNAVAILABLE";
   }
@@ -94,10 +124,18 @@ export function baseOpenAIClassifier(
   }
   if (status === 402 || sniffQuotaExhausted(message)) return "QUOTA_EXHAUSTED";
   if (status === 400) {
-    // A model that cannot honor response_format is a failover candidate,
-    // not a programming error (§9): the next provider may support it.
-    if (sniffJsonModeUnsupported(message)) return "INVALID_OUTPUT";
-    if (sniffModelUnavailable(message)) return "MODEL_UNAVAILABLE";
+    // A model that cannot honor response_format or fails JSON validation is a
+    // failover/retry candidate, not a terminal programming error (§9).
+    if (
+      sniffJsonModeUnsupported(message) ||
+      codeText === "json_validate_failed" ||
+      /failed to generate json/i.test(message ?? "")
+    ) {
+      return "INVALID_OUTPUT";
+    }
+    // No model-unavailable check here: the single status-agnostic check
+    // above already owns that decision and has returned for every model
+    // signal, so repeating it at this point would be a dead branch.
     return "BAD_REQUEST";
   }
   if (status >= 500 || status === 408 || status === 425) return "SERVER_ERROR";
@@ -162,6 +200,7 @@ export async function attemptChatCompletion(
     systemPrompt,
     userPrompt,
     jsonMode,
+    jsonSchema,
     temperature,
     maxTokens,
     model,
@@ -187,9 +226,22 @@ export async function attemptChatCompletion(
     max_tokens: maxTokens,
     // No sampling overrides unless explicitly requested (mirrors Gemini).
     ...(temperature !== undefined ? { temperature } : {}),
-    // Native JSON mode where the model supports it; the failover layer
+    // Native JSON Schema or JSON mode where supported; the failover layer
     // still validates parseability and the app still validates schema (§9).
-    ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
+    ...(jsonMode
+      ? jsonSchema
+        ? {
+            response_format: {
+              type: "json_schema",
+              json_schema: {
+                name: jsonSchema.name,
+                strict: jsonSchema.strict ?? true,
+                schema: jsonSchema.schema,
+              },
+            },
+          }
+        : { response_format: { type: "json_object" } }
+      : {}),
   };
 
   let response: Response;
@@ -212,12 +264,7 @@ export async function attemptChatCompletion(
 
   if (!response.ok) {
     const raw = await response.text().catch(() => "");
-    let payload: ProviderErrorPayload = {};
-    try {
-      payload = raw ? (JSON.parse(raw) as ProviderErrorPayload) : {};
-    } catch {
-      // Status alone classifies.
-    }
+    const payload = parseErrorPayload(raw);
     const message = payload.error?.message || `Provider HTTP ${response.status}`;
     const code = payload.error?.code ?? payload.error?.type;
     const rateLimit = readRateLimitHeaders(response.headers);
@@ -255,6 +302,7 @@ export async function attemptChatCompletion(
         }
       : undefined,
     rateLimit: readRateLimitHeaders(response.headers),
+    finishReason: data.choices?.[0]?.finish_reason ?? undefined,
   });
 
   if (data.error) {

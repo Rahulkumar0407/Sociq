@@ -81,7 +81,7 @@ async function runTestSuite() {
   });
   assert(welcomeEmail.subject.includes("Welcome to SOCIQ"), "account_created: subject matches");
   assert(
-    welcomeEmail.html.includes("Alex&#39;s Studio &lt;HQ&gt;") || welcomeEmail.html.includes("&lt;HQ&gt;"),
+    welcomeEmail.html.includes("Alex&#039;s Studio &lt;HQ&gt;"),
     "account_created: workspace name is HTML escaped",
   );
   assert(welcomeEmail.text.includes("Alex Doe"), "account_created: plain text contains recipient name");
@@ -95,7 +95,10 @@ async function runTestSuite() {
     contentPreview: "Remote teams are getting better satellite internet access.",
     manageUrl: "https://www.sociq.live/dashboard?tab=scheduled",
   });
-  assert(scheduledEmail.subject.includes("Scheduled for LinkedIn"), "post_scheduled: subject includes platform");
+  assert(
+    scheduledEmail.subject.includes("post is scheduled") && scheduledEmail.subject.includes("LinkedIn"),
+    "post_scheduled: subject includes platform",
+  );
   assert(
     scheduledEmail.html.includes("America/New_York") && scheduledEmail.html.includes("satellite internet"),
     "post_scheduled: html includes timezone and content preview",
@@ -110,7 +113,7 @@ async function runTestSuite() {
     permalink: "https://www.linkedin.com/feed/update/urn:li:share:123456",
     contentPreview: "Low-Earth-orbit satellites are bridging remote connectivity gaps.",
   });
-  assert(publishedEmail.subject.includes("Live on LinkedIn"), "post_published: subject indicates live status");
+  assert(publishedEmail.subject.includes("live on LinkedIn"), "post_published: subject indicates live status");
   assert(
     publishedEmail.html.includes("https://www.linkedin.com/feed/update/urn:li:share:123456"),
     "post_published: html includes live post permalink",
@@ -123,7 +126,10 @@ async function runTestSuite() {
     reason: "OAuth token revoked by user (AUTH_EXPIRED)",
     nextStep: "Reconnect your LinkedIn account in SOCIQ Settings.",
   });
-  assert(failedEmail.subject.includes("Action Required: LinkedIn Publication Failed"), "post_failed: subject is actionable");
+  assert(
+    failedEmail.subject.includes("Action needed") && failedEmail.subject.includes("didn't publish"),
+    "post_failed: subject is actionable",
+  );
   assert(
     failedEmail.html.includes("OAuth token revoked") && failedEmail.html.includes("Reconnect your LinkedIn account"),
     "post_failed: html includes failure reason and next step",
@@ -135,7 +141,7 @@ async function runTestSuite() {
     platform: "LinkedIn",
     reason: "User cancelled from calendar view",
   });
-  assert(cancelledEmail.subject.includes("Cancelled"), "post_cancelled: subject indicates cancellation");
+  assert(cancelledEmail.subject.includes("was cancelled"), "post_cancelled: subject indicates cancellation");
 
   // --------------------------------------------------------------------------
   // Suite 2: Brevo Email Provider (API v3)
@@ -174,7 +180,7 @@ async function runTestSuite() {
       new Response(JSON.stringify({ code: "unauthorized", message: "Key not found" }), {
         status: 401,
         headers: { "Content-Type": "application/json" },
-      }) as any;
+      });
 
     const brevo401 = new BrevoProvider({ apiKey: "invalid_key" });
     const res401 = await brevo401.send(testMessage);
@@ -186,7 +192,7 @@ async function runTestSuite() {
       new Response(JSON.stringify({ code: "forbidden", message: "Domain not validated" }), {
         status: 403,
         headers: { "Content-Type": "application/json" },
-      }) as any;
+      });
 
     const res403 = await brevo401.send(testMessage);
     assert(!res403.success && res403.statusCode === 403, "Brevo 403 returns failed status with statusCode 403");
@@ -197,7 +203,7 @@ async function runTestSuite() {
       new Response(JSON.stringify({ code: "too_many_requests", message: "Rate limit exceeded" }), {
         status: 429,
         headers: { "Content-Type": "application/json" },
-      }) as any;
+      });
 
     const res429 = await brevo401.send(testMessage);
     assert(!res429.success && res429.statusCode === 429, "Brevo 429 returns failed status with statusCode 429");
@@ -208,7 +214,7 @@ async function runTestSuite() {
       new Response(JSON.stringify({ messageId: "<20261011.brevo123@smtp-relay.brevo.com>" }), {
         status: 201,
         headers: { "Content-Type": "application/json" },
-      }) as any;
+      });
 
     const res201 = await brevo401.send(testMessage);
     assert(res201.success && res201.status === "sent", "Brevo 201 returns success and 'sent' status");

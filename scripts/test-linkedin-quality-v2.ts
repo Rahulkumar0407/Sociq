@@ -187,6 +187,75 @@ async function main(): Promise<void> {
   });
   assert.ok(inventedNumber.issues.some((i) => i.code === "unverified-number"), "invented number still flagged");
 
+  // Always-on numeric verification: the receipt-fidelity check must run from
+  // the idea/evidence pool even when the story bank is empty or absent.
+  // (Regression: a `stories.length > 0` guard used to disable this check.)
+  const inventedEmptyStories = runQualityGate({
+    text: "Throughput improved by 5x after the rollout.\n\nSecond paragraph keeps the mechanism concrete for practitioners.",
+    platform: "linkedin",
+    idea: "caching strategies",
+    stories: [],
+  });
+  assert.ok(
+    inventedEmptyStories.issues.some((i) => i.code === "unverified-number"),
+    "fabricated number flagged with an empty story collection",
+  );
+
+  const inventedNoStoriesField = runQualityGate({
+    text: "Latency fell by 88% after the migration.\n\nSecond paragraph keeps the mechanism concrete for practitioners.",
+    platform: "linkedin",
+    idea: "caching strategies",
+  });
+  assert.ok(
+    inventedNoStoriesField.issues.some((i) => i.code === "unverified-number"),
+    "fabricated number flagged when stories are omitted entirely",
+  );
+
+  const evidenceOnlyValid = runQualityGate({
+    text: "Gains collapse below a 40% acceptance rate in production.\n\nSecond paragraph keeps the mechanism concrete for practitioners.",
+    platform: "linkedin",
+    idea: "speculative decoding throughput",
+    stories: [],
+    evidenceFacts: ["Gains collapse below 40% acceptance, so draft-target alignment decides everything."],
+  });
+  assert.ok(
+    !evidenceOnlyValid.issues.some((i) => i.code === "unverified-number"),
+    "evidence-backed number accepted with an empty story collection",
+  );
+
+  const ideaOnlyValid = runQualityGate({
+    text: "A 40% latency cut changes the caching calculus for backend teams.",
+    platform: "linkedin",
+    idea: "We cut latency by 40% with prefix caching.",
+    stories: [],
+  });
+  assert.ok(
+    !ideaOnlyValid.issues.some((i) => i.code === "unverified-number"),
+    "idea-backed number accepted with no stories or evidence",
+  );
+
+  const storyOnlyValid = runQualityGate({
+    text: "The cache hit rate reached 71% in production.\n\nSecond paragraph keeps the mechanism concrete for practitioners.",
+    platform: "linkedin",
+    stories: [{ workspaceId: WS, category: "RECEIPT", title: "Cache rollout", detail: "Rolled out prefix cache.", metrics: "71% hit rate", tags: [] }],
+  });
+  assert.ok(
+    !storyOnlyValid.issues.some((i) => i.code === "unverified-number"),
+    "story-backed number accepted with stories present",
+  );
+
+  const inventedEmptyStoriesAgain = runQualityGate({
+    text: "The migration reduced cost by 64% for every service.\n\nSecond paragraph keeps the mechanism concrete for practitioners.",
+    platform: "linkedin",
+    idea: "caching strategies",
+    stories: [],
+    evidenceFacts: ["Prefix caching reduced repeated prompt cost."],
+  });
+  assert.ok(
+    inventedEmptyStoriesAgain.issues.some((i) => i.code === "unverified-number"),
+    "empty stories never disable numeric verification",
+  );
+
   // Numeric-range endpoints: "12%" is backed by a "12–21%" research range.
   const rangeProv = analyzeProvenance({
     text: "Independent tests measured 12% to 21% gains across page types.",

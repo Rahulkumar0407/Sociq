@@ -8,6 +8,13 @@ import {
 import { ensureStore } from "@/lib/db/connect";
 import type { SocialPlatform } from "@/lib/types";
 import { isLinkedInConfigured } from "@/lib/social/oauth/linkedin";
+import { assessLinkedInPublishingReadiness } from "@/lib/social/linkedin/readiness";
+import { canDecryptSecret } from "@/lib/security/encryption";
+import {
+  enforcePlatformAvailable,
+  PlatformAvailabilityError,
+  platformErrorBody,
+} from "@/lib/platformAvailability";
 
 export const dynamic = "force-dynamic";
 
@@ -34,14 +41,46 @@ export async function GET() {
       if (status === "connected" && hasApi && !Number.isNaN(expiresAt) && expiresAt <= now) {
         status = "expired";
       }
-      const needsReconnect = status === "attention_required" || status === "expired";
+      const readiness =
+        rest.platform === "linkedin"
+          ? assessLinkedInPublishingReadiness(
+              {
+                ...rest,
+                status,
+                encryptedAccessToken,
+                encryptedRefreshToken,
+              },
+              {
+                oauthConfigured: isLinkedInConfigured(),
+                // Prove the stored ciphertext is readable here rather than
+                // assuming a present token is a usable one.
+                tokenReadable: hasApi
+                  ? canDecryptSecret(encryptedAccessToken)
+                  : undefined,
+              },
+            )
+          : null;
+      const needsReconnect = readiness
+        ? !readiness.ready &&
+          Boolean(
+            status === "attention_required" ||
+              status === "expired" ||
+              readiness.reasons.includes("unreadable_token") ||
+              readiness.reasons.includes("missing_w_member_social") ||
+              readiness.reasons.includes("missing_author_identity") ||
+              readiness.reasons.includes("token_expired"),
+          )
+        : status === "attention_required" || status === "expired";
       return {
         ...rest,
         status,
         hasApiAuth: hasApi,
         authType: hasApi ? ("oauth" as const) : ("assisted" as const),
-        publishingSupported: hasApi && status !== "attention_required" && status !== "expired",
+        publishingSupported:
+          readiness?.ready ??
+          (hasApi && status !== "attention_required" && status !== "expired"),
         needsReconnect,
+        ...(readiness ? { readiness } : {}),
       };
     });
     return Response.json({
@@ -89,6 +128,20 @@ export async function POST(req: Request) {
       );
     }
 
+    // Preserved OAuth code aside, a coming-soon/unsupported platform cannot
+    // be connected into a usable publishing path. Existing records untouched.
+    try {
+      enforcePlatformAvailable(body.platform, "connect this platform");
+    } catch (platformError) {
+      if (platformError instanceof PlatformAvailabilityError) {
+        return Response.json(
+          platformErrorBody(platformError),
+          { status: platformError.httpStatus },
+        );
+      }
+      throw platformError;
+    }
+
     if (body.platform === "linkedin") {
       return Response.json(
         {
@@ -130,6 +183,12 @@ export async function POST(req: Request) {
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();
+    if (error instanceof PlatformAvailabilityError) {
+      return Response.json(
+        platformErrorBody(error),
+        { status: error.httpStatus },
+      );
+    }
     return Response.json(
       { success: false, error: (error as Error).message },
       { status: 500 },

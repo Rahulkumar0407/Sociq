@@ -7,12 +7,20 @@ export default function GraphicalPathShowcase() {
   const [activeCard, setActiveCard] = useState<"insta" | "x" | "linkedin">("linkedin");
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
     check();
     window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mq.matches);
+    const onMq = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mq.addEventListener("change", onMq);
+    return () => {
+      window.removeEventListener("resize", check);
+      mq.removeEventListener("change", onMq);
+    };
   }, []);
 
   // Interactive states for real feeling
@@ -33,12 +41,12 @@ export default function GraphicalPathShowcase() {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (!containerRef.current) return;
+    if (prefersReducedMotion || isMobile || !containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
     const y = (e.clientY - rect.top) / rect.height - 0.5;
     setTilt({ x: -(y * 8), y: x * 10 });
-  }, []);
+  }, [prefersReducedMotion, isMobile]);
 
   const handleMouseLeave = useCallback(() => {
     setTilt({ x: 0, y: 0 });
@@ -54,39 +62,39 @@ export default function GraphicalPathShowcase() {
       />
 
       {/* Mobile Platform Switcher Tabs (< 768px) */}
-      <div className="flex md:hidden items-center justify-center gap-2 mb-8 relative z-30">
+      <div className="flex md:hidden flex-wrap items-center justify-center gap-2 mb-6 relative z-30">
         <button
           type="button"
-          onClick={() => setActiveCard("insta")}
-          className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-            activeCard === "insta"
-              ? "bg-[#E1306C] text-white shadow-md shadow-[#E1306C]/30"
-              : "bg-black/5 text-zinc-600 hover:bg-black/10"
+          onClick={() => setActiveCard("linkedin")}
+          className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+            activeCard === "linkedin"
+              ? "bg-[#0A66C2] text-white shadow-md shadow-[#0A66C2]/30"
+              : "bg-black/5 text-zinc-700 hover:bg-black/10"
           }`}
         >
-          Instagram
+          LinkedIn · Active
         </button>
         <button
           type="button"
           onClick={() => setActiveCard("x")}
-          className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+          className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold transition-all ${
             activeCard === "x"
               ? "bg-black text-white shadow-md shadow-black/30"
-              : "bg-black/5 text-zinc-600 hover:bg-black/10"
+              : "bg-black/5 text-zinc-700 hover:bg-black/10"
           }`}
         >
-          X (Twitter)
+          X · Soon
         </button>
         <button
           type="button"
-          onClick={() => setActiveCard("linkedin")}
-          className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-            activeCard === "linkedin"
-              ? "bg-[#0A66C2] text-white shadow-md shadow-[#0A66C2]/30"
-              : "bg-black/5 text-zinc-600 hover:bg-black/10"
+          onClick={() => setActiveCard("insta")}
+          className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+            activeCard === "insta"
+              ? "bg-[#E1306C] text-white shadow-md shadow-[#E1306C]/30"
+              : "bg-black/5 text-zinc-700 hover:bg-black/10"
           }`}
         >
-          LinkedIn
+          Instagram · Soon
         </button>
       </div>
 
@@ -95,7 +103,7 @@ export default function GraphicalPathShowcase() {
         ref={containerRef}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
-        className="max-w-[1280px] mx-auto min-h-[660px] sm:min-h-[740px] lg:min-h-[820px] relative flex items-center justify-center cursor-default"
+        className="max-w-[1280px] mx-auto min-h-[580px] sm:min-h-[640px] md:min-h-[740px] lg:min-h-[820px] relative flex items-center justify-center cursor-default"
         style={{ perspective: "1400px" }}
       >
         <div
@@ -115,27 +123,28 @@ export default function GraphicalPathShowcase() {
               activeCard === "insta" ? "z-30 md:z-10" : "z-10"
             }`}
             style={{
-              width: "360px",
+              width: isMobile ? "min(340px, calc(100vw - 32px))" : "360px",
               height: "545px",
               boxShadow:
                 hoveredCard === "insta"
                   ? "0 40px 100px -10px rgba(225, 48, 108, 0.28), 0 20px 40px -10px rgba(0,0,0,0.18)"
                   : "0 24px 60px -8px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.06)",
-              transformOrigin: "106% 51%",
+              transformOrigin: isMobile ? "50% 50%" : "106% 51%",
               transform: isMobile
                 ? activeCard === "insta"
-                  ? "translateX(0px) translateY(0px) scale(0.85)"
-                  : "translateX(-45px) translateY(30px) scale(0.75) rotate(-6deg)"
+                  ? "translateX(0px) translateY(0px) scale(1)"
+                  : "translateX(0px) translateY(16px) scale(0.92)"
                 : hoveredCard === "insta"
                   ? "translateX(-230px) translateY(10px) translateZ(220px) rotate(0deg) scale(1.04)"
                   : "translateX(-230px) translateY(45px) translateZ(10px) rotate(-12deg)",
               opacity: isMobile
                 ? activeCard === "insta"
                   ? 1
-                  : 0.35
+                  : 0
                 : hoveredCard && hoveredCard !== "insta"
                   ? 0.85
                   : 1,
+              pointerEvents: isMobile && activeCard !== "insta" ? "none" : "auto",
             }}
           >
             {/* Instagram Header */}
@@ -164,14 +173,19 @@ export default function GraphicalPathShowcase() {
                 </div>
               </div>
 
-              {/* Three Dots Menu Button */}
-              <button type="button" className="text-zinc-700 hover:text-black p-1" aria-label="More options">
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                  <circle cx="12" cy="12" r="1.75" />
-                  <circle cx="5" cy="12" r="1.75" />
-                  <circle cx="19" cy="12" r="1.75" />
-                </svg>
-              </button>
+              {/* Coming Soon badge + Menu */}
+              <div className="flex items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-semibold uppercase tracking-wider bg-zinc-100 text-zinc-600 border border-black/8">
+                  Coming Soon
+                </span>
+                <button type="button" className="text-zinc-700 hover:text-black p-1" aria-label="More options">
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="12" cy="12" r="1.75" />
+                    <circle cx="5" cy="12" r="1.75" />
+                    <circle cx="19" cy="12" r="1.75" />
+                  </svg>
+                </button>
+              </div>
             </div>
 
             {/* Instagram Visual Media Slide (High-Density Founder Deck Carousel) */}
@@ -372,27 +386,28 @@ export default function GraphicalPathShowcase() {
               activeCard === "x" ? "z-30 md:z-20" : "z-20"
             }`}
             style={{
-              width: "405px",
+              width: isMobile ? "min(340px, calc(100vw - 32px))" : "405px",
               height: "580px",
               boxShadow:
                 hoveredCard === "x"
                   ? "0 40px 110px -10px rgba(255, 194, 75, 0.25), 0 20px 40px -10px rgba(0,0,0,0.5)"
                   : "0 36px 100px -8px rgba(0, 0, 0, 0.45), 0 6px 16px rgba(0, 0, 0, 0.25)",
-              transformOrigin: "57% 68%",
+              transformOrigin: isMobile ? "50% 50%" : "57% 68%",
               transform: isMobile
                 ? activeCard === "x"
-                  ? "translateX(0px) translateY(0px) scale(0.85)"
-                  : "translateX(-20px) translateY(15px) scale(0.8) rotate(-3deg)"
+                  ? "translateX(0px) translateY(0px) scale(1)"
+                  : "translateX(0px) translateY(16px) scale(0.92)"
                 : hoveredCard === "x"
                   ? "translateX(-30px) translateY(-25px) translateZ(240px) rotate(0deg) scale(1.04)"
                   : "translateX(-30px) translateY(-10px) translateZ(60px) rotate(-6deg)",
               opacity: isMobile
                 ? activeCard === "x"
                   ? 1
-                  : 0.35
+                  : 0
                 : hoveredCard && hoveredCard !== "x"
                   ? 0.85
                   : 1,
+              pointerEvents: isMobile && activeCard !== "x" ? "none" : "auto",
             }}
           >
             {/* Ambient Background Glow */}
@@ -419,15 +434,13 @@ export default function GraphicalPathShowcase() {
                 </div>
               </div>
 
-              {/* Modern X Logo & More Options */}
+              {/* Coming Soon badge + Modern X Logo */}
               <div className="flex items-center gap-2 text-zinc-500">
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-semibold uppercase tracking-wider bg-white/10 text-zinc-300 border border-white/15">
+                  Coming Soon
+                </span>
                 <svg className="w-3.5 h-3.5 text-zinc-300" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                </svg>
-                <svg className="w-4 h-4 text-zinc-500" viewBox="0 0 24 24" fill="currentColor">
-                  <circle cx="12" cy="12" r="1.5" />
-                  <circle cx="5" cy="12" r="1.5" />
-                  <circle cx="19" cy="12" r="1.5" />
                 </svg>
               </div>
             </div>
@@ -576,27 +589,28 @@ export default function GraphicalPathShowcase() {
               activeCard === "linkedin" ? "z-30" : "z-25"
             }`}
             style={{
-              width: "440px",
-              height: "625px",
+              width: isMobile ? "min(340px, calc(100vw - 32px))" : "440px",
+              height: isMobile ? "580px" : "625px",
               boxShadow:
                 hoveredCard === "linkedin"
                   ? "0 48px 120px -10px rgba(0, 0, 0, 0.22), 0 20px 40px -10px rgba(0,0,0,0.12)"
                   : "0 40px 110px -8px rgba(0, 0, 0, 0.18), 0 8px 24px rgba(0, 0, 0, 0.08)",
-              transformOrigin: "7% 85%",
+              transformOrigin: isMobile ? "50% 50%" : "7% 85%",
               transform: isMobile
                 ? activeCard === "linkedin"
-                  ? "translateX(0px) translateY(0px) scale(0.85)"
-                  : "translateX(25px) translateY(10px) scale(0.8) rotate(3deg)"
+                  ? "translateX(0px) translateY(0px) scale(1)"
+                  : "translateX(0px) translateY(16px) scale(0.92)"
                 : hoveredCard === "linkedin"
                   ? "translateX(170px) translateY(-35px) translateZ(260px) rotate(0deg) scale(1.04)"
                   : "translateX(170px) translateY(-15px) translateZ(120px) rotate(6deg)",
               opacity: isMobile
                 ? activeCard === "linkedin"
                   ? 1
-                  : 0.35
+                  : 0
                 : hoveredCard && hoveredCard !== "linkedin"
                   ? 0.85
                   : 1,
+              pointerEvents: isMobile && activeCard !== "linkedin" ? "none" : "auto",
             }}
           >
             {/* LinkedIn Header */}

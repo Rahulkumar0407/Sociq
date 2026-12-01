@@ -2,20 +2,23 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import SunsetBands from "@/app/components/ui/SunsetBands";
 
 interface DroppedIcon {
   id: number;
   x: number;
   icon: string;
+  rotate: number;
 }
 
 export default function GraphicalFooterMobbin() {
   const [droppedIcons, setDroppedIcons] = useState<DroppedIcon[]>([]);
+  const prefersReducedMotion = useReducedMotion();
 
   // Mobbin Easter egg: click a giant letter to drop reaction icons
-  const handleLetterClick = (e: React.MouseEvent<HTMLButtonElement>, char: string) => {
+  const handleLetterClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (prefersReducedMotion) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const clickX = rect.left + rect.width / 2;
     const icons = ["❤️", "👍", "🔥", "✨", "🚀", "💡"];
@@ -25,6 +28,7 @@ export default function GraphicalFooterMobbin() {
       id: Date.now() + Math.random(),
       x: clickX,
       icon: chosen,
+      rotate: (Math.random() - 0.5) * 60,
     };
 
     setDroppedIcons((prev) => [...prev, newIcon]);
@@ -37,7 +41,7 @@ export default function GraphicalFooterMobbin() {
 
   return (
     <footer
-      className="relative text-[#180614] pt-28 sm:pt-36 lg:pt-[160px] pb-10 px-6 sm:px-12 lg:px-20 overflow-hidden select-none min-h-[820px] sm:min-h-[880px] flex flex-col justify-between border-t border-black/10 shadow-[0_-20px_60px_rgba(235,97,1,0.2)]"
+      className="relative text-[#180614] pt-20 sm:pt-36 lg:pt-[160px] pb-10 px-6 sm:px-12 lg:px-20 overflow-hidden select-none min-h-[600px] sm:min-h-[820px] flex flex-col justify-between border-t border-black/10 shadow-[0_-20px_60px_rgba(235,97,1,0.2)]"
       style={{
         background:
           "linear-gradient(180deg, #FFF1CF 0%, #F8B500 28%, #EB6101 62%, #824880 100%)",
@@ -85,7 +89,7 @@ export default function GraphicalFooterMobbin() {
             <motion.div
               key={item.id}
               initial={{ y: "85vh", x: item.x, opacity: 1, scale: 0.5, rotate: 0 }}
-              animate={{ y: "-10vh", opacity: 0, scale: 1.4, rotate: (Math.random() - 0.5) * 60 }}
+              animate={{ y: "-10vh", opacity: 0, scale: 1.4, rotate: item.rotate }}
               exit={{ opacity: 0 }}
               transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }}
               className="absolute text-2xl"
@@ -113,7 +117,7 @@ export default function GraphicalFooterMobbin() {
               </span>
             </Link>
             <p className="mt-3 text-sm text-[#2B0E27]/80 max-w-[320px] leading-relaxed">
-              Find topics worth sharing, write in your own voice, and create posts for LinkedIn, X, and Instagram.
+              Find topics worth sharing, write in your own voice, and publish better posts on LinkedIn.
             </p>
           </div>
 
@@ -216,7 +220,7 @@ export default function GraphicalFooterMobbin() {
             <button
               key={char}
               type="button"
-              onClick={(e) => handleLetterClick(e, char)}
+              onClick={handleLetterClick}
               aria-label={`Drop reaction icons from the letter ${char}`}
               className="group relative cursor-pointer text-[#FFF1CF]/25 hover:text-[#FFF1CF]/60 transition-colors duration-300 focus:outline-none flex items-end justify-center flex-1 drop-shadow-[0_4px_24px_rgba(255,241,207,0.2)]"
             >

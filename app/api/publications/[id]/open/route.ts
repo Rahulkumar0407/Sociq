@@ -7,6 +7,7 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
+import { canManagePublications } from "@/lib/publication/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,12 @@ export async function POST(
       );
     }
 
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse(
+        "Editor access is required to manage publications.",
+      );
+    }
     const workspaceId = workspace._id!;
 
     const store = await ensureStore();

@@ -8,6 +8,7 @@ import {
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
 import { assertValidTransition } from "@/lib/publication/lifecycle";
+import { canManagePublications } from "@/lib/publication/permissions";
 import { emailService } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,12 @@ export async function POST(
       );
     }
 
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse(
+        "Editor access is required to manage publications.",
+      );
+    }
     const workspaceId = workspace._id!;
 
     const store = await ensureStore();
@@ -42,6 +48,18 @@ export async function POST(
     // Idempotency: If already cancelled, return existing publication safely
     if (existing.status === "cancelled") {
       return Response.json({ success: true, publication: existing });
+    }
+
+    if (existing.status === "publishing" || existing.status === "reconciling") {
+      return Response.json(
+        {
+          success: false,
+          error: "This publication is already being dispatched and can no longer be cancelled safely.",
+          code: "PUBLISH_IN_PROGRESS",
+          status: existing.status,
+        },
+        { status: 409 },
+      );
     }
 
     assertValidTransition(existing.status, "cancelled");

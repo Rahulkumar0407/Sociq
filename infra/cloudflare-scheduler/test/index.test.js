@@ -15,6 +15,14 @@ const ENV = {
   CRON_SECRET: SECRET,
 };
 
+const TRENDING_ENV = {
+  ...ENV,
+  TRENDING_URL: "https://app.invalid.test/api/cron/trending",
+};
+
+/** 00:00 Asia/Kolkata expressed in UTC (see lib/trending/canonical.ts). */
+const IST_MIDNIGHT_UTC_CRON = "30 18 * * *";
+
 const realFetch = globalThis.fetch;
 const realLog = console.log;
 
@@ -133,4 +141,45 @@ test("CASE G — primary 200 with NOTIFICATIONS_URL: notifications endpoint invo
   assert.equal(r.calls[1].secret, SECRET);
   assert.equal(r.payload.schedulerStatus, 200);
   assert.equal(r.payload.notificationsStatus, 200);
+});
+
+test("CASE H — daily cron routes to trending only, never to publish", async () => {
+  const r = await runTick([OK], TRENDING_ENV, IST_MIDNIGHT_UTC_CRON);
+  assert.equal(r.calls.length, 1, "exactly one fetch");
+  assert.equal(r.calls[0].url, TRENDING_ENV.TRENDING_URL);
+  assert.equal(r.calls[0].secret, SECRET);
+  assert.deepEqual(
+    r.calls.filter((c) => c.url === ENV.SCHEDULER_URL),
+    [],
+    "the daily tick must not publish",
+  );
+  assert.equal(r.payload.trendingStatus, 200);
+  assert.equal(r.payload.cron, IST_MIDNIGHT_UTC_CRON);
+  assert.ok(!r.payload.fallbackUsed, "trending failure never uses the publish fallback");
+});
+
+test("CASE I — per-minute cron never calls the trending endpoint", async () => {
+  const r = await runTick([OK], TRENDING_ENV, "* * * * *");
+  assert.equal(r.calls.length, 1);
+  assert.equal(r.calls[0].url, ENV.SCHEDULER_URL);
+  assert.deepEqual(
+    r.calls.filter((c) => c.url === TRENDING_ENV.TRENDING_URL),
+    [],
+    "trending must only run on its own schedule, not once a minute",
+  );
+});
+
+test("CASE J — daily cron with trending misconfigured: no fetch, no secret leak", async () => {
+  const r = await runTick([OK], { ...ENV, CRON_SECRET: "" }, IST_MIDNIGHT_UTC_CRON);
+  assert.equal(r.calls.length, 0);
+  assert.equal(r.payload.error, "config_missing");
+  assert.ok(!r.text.includes(SECRET));
+});
+
+test("CASE K — daily trending failure is reported without escalating to fallback", async () => {
+  const r = await runTick([FAILED], TRENDING_ENV, IST_MIDNIGHT_UTC_CRON);
+  assert.equal(r.calls.length, 1, "no retry loop on the daily tick");
+  assert.equal(r.payload.trendingStatus, 500);
+  assert.ok(!r.payload.fallbackUsed);
+  assert.ok(!r.text.includes(SECRET));
 });

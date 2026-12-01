@@ -50,9 +50,14 @@ export interface HeroPlatformOutput {
   art: MockArtVariant;
   artTone?: "wide" | "tall" | "grid";
   gridSecond?: MockArtVariant;
+  /** Planned channels appear as illustrative previews only, never as active outputs. */
+  comingSoon?: boolean;
 }
 
-/** Platform-native adaptations of the same demo draft. */
+/**
+ * Illustrative previews of the same demo draft. Only LinkedIn is an active
+ * output; X and Instagram are marked Coming Soon and produce no draft.
+ */
 export const heroOutputs: readonly HeroPlatformOutput[] = [
   {
     id: "linkedin",
@@ -64,6 +69,7 @@ export const heroOutputs: readonly HeroPlatformOutput[] = [
   {
     id: "x",
     name: "X (Twitter)",
+    comingSoon: true,
     body: "A simple framework I use to stay consistent with content without burning out. 📝",
     lines: ["1/ Find topics", "2/ Write in your voice", "3/ Keep it simple"],
     art: "mountain",
@@ -72,6 +78,7 @@ export const heroOutputs: readonly HeroPlatformOutput[] = [
   {
     id: "instagram",
     name: "Instagram",
+    comingSoon: true,
     body: "Stay consistent with content without burning out. ✨",
     tail: "Here's my simple framework →",
     art: "laptop",
@@ -96,7 +103,7 @@ export const heroVoiceFaces: readonly HeroAvatarTone[] = ["amber", "clay", "plum
 export const heroFeatures = [
   { id: "topics", icon: "search", line1: "Relevant", line2: "topic ideas" },
   { id: "voice", icon: "pencil", line1: "In your", line2: "voice" },
-  { id: "channels", icon: "layers", line1: "Ready for", line2: "LinkedIn, X & Instagram" },
+  { id: "channels", icon: "layers", line1: "Ready for", line2: "LinkedIn" },
   { id: "schedule", icon: "calendar", line1: "Schedule", line2: "and publish" },
 ] as const;
 

@@ -3,6 +3,7 @@ import { ensureStore } from "@/lib/db/connect";
 import { encryptSecret } from "@/lib/security/encryption";
 import { verifyAndConsumeOAuthState } from "@/lib/social/oauth/state";
 import { authorUrnMetadata } from "@/lib/social/linkedin/identity";
+import { assessLinkedInPublishingReadiness } from "@/lib/social/linkedin/readiness";
 import {
   exchangeLinkedInCode,
   fetchLinkedInUserInfo,
@@ -29,11 +30,17 @@ export async function GET(req: NextRequest) {
   const error = searchParams.get("error");
   const errorDescription = searchParams.get("error_description");
 
-  const baseUrl =
+  let baseUrl =
     req.nextUrl.origin ||
     process.env.APP_URL ||
     process.env.NEXT_PUBLIC_APP_URL ||
     "http://localhost:3000";
+
+  // If redirected to localhost via an HTTPS tunnel callback, force http:
+  // Local dev server only speaks plain HTTP; https://localhost:3000 throws ERR_SSL_PROTOCOL_ERROR
+  if (baseUrl.includes("localhost:") || baseUrl.includes("127.0.0.1:")) {
+    baseUrl = baseUrl.replace(/^https:/i, "http:");
+  }
 
   if (error || errorDescription) {
     const isDenied =
@@ -77,7 +84,7 @@ export async function GET(req: NextRequest) {
       console.log(`[OAuth Callback] Step A: Code received (${Boolean(code)}), State received (${Boolean(state)})`);
       console.log(`[OAuth Callback] Step B: State validated (workspace=${payload.workspaceId}, platform=linkedin)`);
 
-      const redirectUri = getLinkedInRedirectUri();
+      const redirectUri = payload.redirectUri || getLinkedInRedirectUri();
       console.log("[OAuth Callback] Step C: Exchanging authorization code with LinkedIn");
       const tokenResponse = await exchangeLinkedInCode(code, redirectUri);
       console.log(`[OAuth Callback] Step D: Token exchange succeeded (hasAccessToken=${Boolean(tokenResponse.access_token)})`);
@@ -104,6 +111,28 @@ export async function GET(req: NextRequest) {
         (a: { platform: string; accountId?: string }) =>
           a.platform === "linkedin" && a.accountId === userInfo.sub,
       );
+      // LinkedIn returns the granted scope as a space- or comma-delimited
+      // string ("openid,profile,email,w_member_social" is common). Splitting on
+      // whitespace alone stored one comma-joined element, so the recorded
+      // capability never matched `w_member_social` and readiness wrongly asked
+      // the user to reconnect. Split on either delimiter, and ignore empties.
+      const scopes = tokenResponse.scope
+        ? tokenResponse.scope.split(/[,\s]+/).filter(Boolean)
+        : [];
+      const metadata = authorUrnMetadata(userInfo.sub, existingLinkedIn?.metadata);
+      const readiness = assessLinkedInPublishingReadiness(
+        {
+          platform: "linkedin",
+          status: "connected",
+          accountId: userInfo.sub,
+          encryptedAccessToken,
+          encryptedRefreshToken,
+          tokenExpiresAt,
+          scopes,
+          metadata,
+        },
+        { oauthConfigured: true, tokenReadable: true },
+      );
       await store.createSocialAccount(payload.workspaceId, {
         workspaceId: payload.workspaceId,
         platform: "linkedin" as SocialPlatform,
@@ -115,11 +144,11 @@ export async function GET(req: NextRequest) {
         encryptedAccessToken,
         encryptedRefreshToken,
         tokenExpiresAt,
-        scopes: (tokenResponse.scope || "openid profile email w_member_social").split(" "),
+        scopes,
         isActive: true,
         status: "connected",
-        publishingSupported: true,
-        metadata: authorUrnMetadata(userInfo.sub, existingLinkedIn?.metadata),
+        publishingSupported: readiness.ready,
+        metadata,
       });
       console.log("[OAuth Callback] Step G: Social account successfully stored in database");
 
@@ -210,13 +239,14 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(
       new URL(`/dashboard?tab=settings&oauth_error=unsupported_platform_${payload.platform}`, baseUrl)
     );
-  } catch (err: any) {
-    console.error("OAuth callback error:", err?.message || err);
+  } catch (err: unknown) {
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    console.error("OAuth callback error:", errorMessage);
     // Never expose raw stack traces, API keys, or provider internals to the user
     let userMessage = "Failed to complete account connection. Please try again.";
-    if (err?.message && /token exchange/i.test(err.message)) {
+    if (/token exchange/i.test(errorMessage)) {
       userMessage = "Failed to verify credentials with provider. Please try connecting again.";
-    } else if (err?.message && /user info/i.test(err.message)) {
+    } else if (/user info/i.test(errorMessage)) {
       userMessage = "Failed to retrieve account details from provider. Please try connecting again.";
     }
     return NextResponse.redirect(

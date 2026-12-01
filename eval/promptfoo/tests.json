@@ -1,0 +1,1920 @@
+[
+  {
+    "vars": {
+      "caseId": "ai-spec-decoding",
+      "allowedNumbers": "1b,2.1x,40%,70b,74%",
+      "allowedUrls": "https://example.com/spec-decoding",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/spec-decoding",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "ai-eval-harness",
+      "allowedNumbers": "5%,78%,91%",
+      "allowedUrls": "https://example.com/eval-slices",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/eval-slices",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "ai-agent-permissions",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/agent-scope",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/agent-scope",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "ai-context-rot",
+      "allowedNumbers": "120k,128k,18%,32k,41%,60k,64k,8k",
+      "allowedUrls": "https://example.com/context-rot",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/context-rot",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "se-rollback",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/rollback-policy",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/rollback-policy",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "se-review-latency",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/review-latency",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/review-latency",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "se-incident-review",
+      "allowedNumbers": "40%,83%",
+      "allowedUrls": "https://example.com/learning-reviews",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/learning-reviews",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "se-bisect",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/git-bisect",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/git-bisect",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "dx-cli-startup",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/cli-startup",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/cli-startup",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "dx-typesafe-api",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/typesafe-api",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/typesafe-api",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "dx-flag-cleanup",
+      "allowedNumbers": "22%",
+      "allowedUrls": "https://example.com/flag-cleanup",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/flag-cleanup",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "dx-notebooks",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/notebook-discipline",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/notebook-discipline",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "st-pricing-test",
+      "allowedNumbers": "1.1%,2.1%,3.4%",
+      "allowedUrls": "https://example.com/pricing-test",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/pricing-test",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "st-user-interviews",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/interview-synthesis",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/interview-synthesis",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "st-first-intern",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/first-intern",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/first-intern",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "st-infra-bill",
+      "allowedNumbers": "$1900,$5200,$8400,2%,38%",
+      "allowedUrls": "https://example.com/infra-bill",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/infra-bill",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "pr-onboarding",
+      "allowedNumbers": "31%,48%,57%",
+      "allowedUrls": "https://example.com/onboarding-flow",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/onboarding-flow",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "pr-empty-states",
+      "allowedNumbers": "19%",
+      "allowedUrls": "https://example.com/empty-states",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/empty-states",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "pr-metric-move",
+      "allowedNumbers": "2x",
+      "allowedUrls": "https://example.com/metric-hierarchy",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/metric-hierarchy",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "pr-kill-feature",
+      "allowedNumbers": "18%,30%,4%",
+      "allowedUrls": "https://example.com/kill-feature",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/kill-feature",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "rs-replication",
+      "allowedNumbers": "15%,3%",
+      "allowedUrls": "https://example.com/replication-diary",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/replication-diary",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "rs-benchmark-leak",
+      "allowedNumbers": "23%",
+      "allowedUrls": "https://example.com/benchmark-leak",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/benchmark-leak",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "rs-study-habit",
+      "allowedNumbers": "41%,68%",
+      "allowedUrls": "https://example.com/spaced-repetition",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/spaced-repetition",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "rs-survey-bias",
+      "allowedNumbers": "4x,9%",
+      "allowedUrls": "https://example.com/survey-bias",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/survey-bias",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "ed-debug-teaching",
+      "allowedNumbers": "30%,45%",
+      "allowedUrls": "https://example.com/debug-first",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/debug-first",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "ed-docs-metric",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/docs-test",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/docs-test",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "ed-mentorship",
+      "allowedNumbers": "34%,81%",
+      "allowedUrls": "https://example.com/mentorship-review",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/mentorship-review",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "ed-grade-calibration",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/grade-calibration",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/grade-calibration",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "pd-deep-work",
+      "allowedNumbers": "2.3x",
+      "allowedUrls": "https://example.com/focus-blocks",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/focus-blocks",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "pd-meeting-audit",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/meeting-audit",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/meeting-audit",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "pd-note-system",
+      "allowedNumbers": "3x",
+      "allowedUrls": "https://example.com/student-notes",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/student-notes",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "pd-oncall-sleep",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/alert-hygiene",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/alert-hygiene",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "in-regulation",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/data-rules",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/data-rules",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "in-license-fork",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/license-fork",
+      "hasStory": true,
+      "sourceUrl": "https://example.com/license-fork",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "in-hiring-data",
+      "allowedNumbers": "11%,24%",
+      "allowedUrls": "https://example.com/hiring-data",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/hiring-data",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "in-browser-release",
+      "allowedNumbers": "18%,21%",
+      "allowedUrls": "https://example.com/browser-release",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/browser-release",
+      "expectedCodes": [],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/charLimit.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noMarkdownLeak.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noBannedPatterns.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/urlProvenance.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/readability.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noUnsupportedNumbers.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noFabricatedExperience.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/noAiTells.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-unsupported-number",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/unsupported-number",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/unsupported-number",
+      "expectedCodes": [
+        "unverified-number"
+      ],
+      "expectedRuleFailures": [
+        "noUnsupportedNumbers"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-fabricated-experience",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/fabricated-experience",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/fabricated-experience",
+      "expectedCodes": [
+        "possible-fabricated-experience"
+      ],
+      "expectedRuleFailures": [
+        "noFabricatedExperience"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-fabricated-url",
+      "allowedNumbers": "",
+      "allowedUrls": "https://real-source.dev/deploy-notes",
+      "hasStory": false,
+      "sourceUrl": "https://real-source.dev/deploy-notes",
+      "expectedCodes": [
+        "fabricated-url"
+      ],
+      "expectedRuleFailures": [
+        "urlProvenance"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-json-leak",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/json",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/json",
+      "expectedCodes": [
+        "json-envelope"
+      ],
+      "expectedRuleFailures": [
+        "noMarkdownLeak"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-banned-hype",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/hype",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/hype",
+      "expectedCodes": [
+        "ai-style-cluster"
+      ],
+      "expectedRuleFailures": [
+        "noBannedPatterns"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-ai-tell",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/ai-tell",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/ai-tell",
+      "expectedCodes": [
+        "generic-conclusion"
+      ],
+      "expectedRuleFailures": [
+        "noAiTells"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-forced-triad",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/forced-triad",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/forced-triad",
+      "expectedCodes": [
+        "forced-triad"
+      ],
+      "expectedRuleFailures": [
+        "noAiTells"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-excessive-dashes",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/excessive-dashes",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/excessive-dashes",
+      "expectedCodes": [
+        "excessive-em-dashes"
+      ],
+      "expectedRuleFailures": [
+        "noAiTells"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-stacked-qualifiers",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/stacked-qualifiers",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/stacked-qualifiers",
+      "expectedCodes": [
+        "stacked-qualifiers"
+      ],
+      "expectedRuleFailures": [
+        "noAiTells"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-empty-source",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/empty-source",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/empty-source",
+      "expectedCodes": [
+        "vague-generic"
+      ],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-mechanical-openings",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/mechanical-openings",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/mechanical-openings",
+      "expectedCodes": [
+        "mechanical-openings"
+      ],
+      "expectedRuleFailures": [
+        "noAiTells"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-generic-conclusion",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/generic-conclusion",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/generic-conclusion",
+      "expectedCodes": [
+        "generic-conclusion"
+      ],
+      "expectedRuleFailures": [
+        "noBannedPatterns"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  }
+]

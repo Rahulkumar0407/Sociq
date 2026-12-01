@@ -579,7 +579,7 @@ export default function SieveScene() {
             </h3>
             <p className="mt-2 text-sm text-[#F4DDBB] max-w-md">
               Below, the dark console yields to the warm-cream creation studio — where
-              calibrated voice and platform remodeling transform insight into presence.
+              calibrated voice and LinkedIn-sized drafts transform insight into presence.
             </p>
           </div>
         </div>

@@ -3,6 +3,7 @@ import {
   runAutonomousCycle,
   runAutonomousCycleForAllWorkspaces,
 } from "@/lib/agent/pipeline";
+import { sweepDueMidnightWorkspaces } from "@/lib/trending/service";
 import { ensureStore } from "@/lib/db/connect";
 
 export const dynamic = "force-dynamic";
@@ -20,17 +21,20 @@ export const dynamic = "force-dynamic";
  *                                               workspace, one explicit id at a
  *                                               time (never an implicit run).
  */
-function authOk(req: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return false;
+function authStatus(req: NextRequest): "ok" | "unconfigured" | "unauthorized" {
+  const secret = process.env.CRON_SECRET?.trim();
+  if (!secret) return "unconfigured";
   const auth = req.headers.get("authorization");
-  return auth === `Bearer ${secret}`;
+  const headerSecret = req.headers.get("x-cron-secret");
+  if (auth === `Bearer ${secret}` || headerSecret === secret) return "ok";
+  return "unauthorized";
 }
 
 async function resolveWorkspaceId(req: NextRequest): Promise<string | null> {
   const url = new URL(req.url);
   const fromQuery = url.searchParams.get("workspaceId");
   if (fromQuery) return fromQuery;
+  if (req.method === "GET") return null;
   try {
     const body = (await req.json()) as { workspaceId?: string };
     return body?.workspaceId ?? null;
@@ -39,8 +43,15 @@ async function resolveWorkspaceId(req: NextRequest): Promise<string | null> {
   }
 }
 
-export async function POST(req: NextRequest) {
-  if (!authOk(req)) {
+async function handleRun(req: NextRequest) {
+  const auth = authStatus(req);
+  if (auth === "unconfigured") {
+    return Response.json(
+      { success: false, error: "CRON_SECRET is not configured." },
+      { status: 503 },
+    );
+  }
+  if (auth !== "ok") {
     return Response.json(
       { success: false, error: "Unauthorized" },
       { status: 401 },
@@ -50,7 +61,21 @@ export async function POST(req: NextRequest) {
   const store = await ensureStore();
   await store.init();
 
+  const url = new URL(req.url);
   const workspaceId = await resolveWorkspaceId(req);
+  if (url.searchParams.get("mode") === "midnight") {
+    const sweep = await sweepDueMidnightWorkspaces({
+      store,
+      workspaceId: workspaceId ?? undefined,
+      maxWorkspaces: Number(url.searchParams.get("maxWorkspaces") || "3") || 3,
+      runWorkspaceCycle: (wsId) => runAutonomousCycle(wsId, store),
+    });
+    return Response.json({
+      scope: workspaceId ? "midnight-sweep-workspace" : "midnight-sweep",
+      ...(workspaceId ? { workspaceId } : {}),
+      ...sweep,
+    });
+  }
   if (workspaceId) {
     const result = await runAutonomousCycle(workspaceId);
     return Response.json(
@@ -61,4 +86,12 @@ export async function POST(req: NextRequest) {
 
   const results = await runAutonomousCycleForAllWorkspaces();
   return Response.json({ scope: "all-workspaces", count: results.length, results });
+}
+
+export async function GET(req: NextRequest) {
+  return handleRun(req);
+}
+
+export async function POST(req: NextRequest) {
+  return handleRun(req);
 }

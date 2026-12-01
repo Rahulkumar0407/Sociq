@@ -12,12 +12,11 @@
  * reconfigure providers per case and operators can rely on process env.
  */
 
-export type LLMProviderName = "gemini" | "groq" | "mistral" | "opencode";
+export type LLMProviderName = "gemini" | "groq" | "mistral";
 
-export const ALL_PROVIDERS: readonly LLMProviderName[] = ["gemini", "groq", "mistral", "opencode"];
+export const ALL_PROVIDERS: readonly LLMProviderName[] = ["gemini", "groq", "mistral"];
 
 export const DEFAULT_PROVIDER_ORDER: readonly LLMProviderName[] = [
-  "opencode",
   "gemini",
   "groq",
   "mistral",
@@ -30,39 +29,6 @@ export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 // mistral-large-latest is NOT entitled (403); mistral-medium-latest is
 // accepted (chat + json_object verified, only rate-throttled under probe).
 export const DEFAULT_MISTRAL_MODEL = "mistral-medium-latest";
-/**
- * OpenCode Zen default free model.
- *
- * Verified 2026-10-16: present in live catalog
- * https://opencode.ai/zen/v1/models AND listed "Free" per 1M tokens in the
- * official pricing table, with endpoint
- * https://opencode.ai/inference/openai/v1/chat/completions (chat-completions
- * protocol, served identically via https://opencode.ai/zen/v1/chat/completions).
- * Override via OPENCODE_ZEN_MODEL without code changes when the catalog rotates.
- */
-export const DEFAULT_OPENCODE_ZEN_MODEL = "mimo-v2.6-flash-free";
-/**
- * Chat-completions free-model allowlist (pricing table "Free" + live-catalog
- * presence 2026-10-16). Responses-only (muse-spark-*-contributor-free) and
- * SystemOne (jev-*) models are intentionally excluded: this adapter speaks
- * only OpenAI-compatible chat completions. Override via
- * OPENCODE_ZEN_FREE_MODELS (comma-separated) without code changes.
- *
- * NOTE: mimo-v2.5-free and exo-free appeared in older docs but were ABSENT
- * from the live catalog on 2026-10-16, so they are NOT in this default.
- * big-pickle IS present + Free + chat endpoint, so it stays.
- */
-export const DEFAULT_OPENCODE_ZEN_FREE_MODELS: readonly string[] = [
-  "big-pickle",
-  "mimo-v2.6-flash-free",
-  "deepseek-v4.1-flash-free",
-  "space-bunny-free",
-  "cat-jam-free",
-  "longcat-2.5-preview-free",
-  "nemotron-3-ultra-free",
-  "nemotron-3.5-lightning-free",
-  "nemotron-3.5-super-vl-free",
-];
 /** Paid providers: every billable hop the zero-cost policy can block. */
 export const PAID_PROVIDERS: readonly LLMProviderName[] = ["gemini", "groq", "mistral"];
 
@@ -137,23 +103,30 @@ function parseList(raw: string | undefined): string[] {
     .filter(Boolean);
 }
 
-/** Provider order. Unknown names are ignored (warned once per process). */
+/**
+ * Provider order. Unknown names are ignored with a warning.
+ */
 export function getLLMProviderOrder(): LLMProviderName[] {
   const raw = process.env.LLM_PROVIDER_ORDER;
-  if (!raw || !raw.trim()) return [...DEFAULT_PROVIDER_ORDER];
-  const order = parseList(raw).filter(
-    (name): name is LLMProviderName => (ALL_PROVIDERS as readonly string[]).includes(name),
-  );
-  const unknown = parseList(raw).filter(
-    (name) => !(ALL_PROVIDERS as readonly string[]).includes(name),
-  );
-  if (unknown.length > 0) {
-    console.warn(`[llm] ignoring unknown provider(s) in LLM_PROVIDER_ORDER: ${unknown.join(", ")}`);
+  let configured: LLMProviderName[];
+  if (!raw || !raw.trim()) {
+    configured = [...DEFAULT_PROVIDER_ORDER];
+  } else {
+    const order = parseList(raw).filter(
+      (name): name is LLMProviderName => (ALL_PROVIDERS as readonly string[]).includes(name),
+    );
+    const unknown = parseList(raw).filter(
+      (name) => !(ALL_PROVIDERS as readonly string[]).includes(name),
+    );
+    if (unknown.length > 0) {
+      console.warn(`[llm] ignoring unknown provider(s) in LLM_PROVIDER_ORDER: ${unknown.join(", ")}`);
+    }
+    // De-duplicate while preserving the operator's precedence.
+    const seen = new Set<LLMProviderName>();
+    const deduped = order.filter((name) => (seen.has(name) ? false : (seen.add(name), true)));
+    configured = deduped.length > 0 ? deduped : [...DEFAULT_PROVIDER_ORDER];
   }
-  // De-duplicate while preserving the operator's precedence.
-  const seen = new Set<LLMProviderName>();
-  const deduped = order.filter((name) => (seen.has(name) ? false : (seen.add(name), true)));
-  return deduped.length > 0 ? deduped : [...DEFAULT_PROVIDER_ORDER];
+  return configured;
 }
 
 /** Operators / force-failover tests can remove providers from rotation. */
@@ -179,8 +152,6 @@ export function getProviderModel(provider: LLMProviderName): string {
       return envModel("GROQ_MODEL", DEFAULT_GROQ_MODEL);
     case "mistral":
       return envModel("MISTRAL_MODEL", DEFAULT_MISTRAL_MODEL);
-    case "opencode":
-      return envModel("OPENCODE_ZEN_MODEL", DEFAULT_OPENCODE_ZEN_MODEL);
   }
 }
 
@@ -192,82 +163,35 @@ export function getProviderApiKey(provider: LLMProviderName): string | undefined
       return process.env.GROQ_API_KEY?.trim() || undefined;
     case "mistral":
       return process.env.MISTRAL_API_KEY?.trim() || undefined;
-    case "opencode":
-      return process.env.OPENCODE_ZEN_API_KEY?.trim() || undefined;
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Zero-cost routing policy (OpenCode Zen free tier)                     */
-/* ------------------------------------------------------------------ */
-
 /**
- * Explicit free-model allowlist. Env override keeps the catalog rotation a
- * config change, never a code change. Comparison is exact (case-sensitive):
- * model IDs are opaque provider strings.
+ * Paid-PRIMARY authorization: a paid provider reached as the FIRST actual
+ * attempt of a call. Defaults to DENIED. Set LLM_ALLOW_PAID_PRIMARY=true only
+ * when the application owner explicitly authorizes paid spend as the opening
+ * provider (e.g. a paid-only deployment).
+ *
+ * Separate from isPaidFallbackAllowed() on purpose: authorizing failover must
+ * never also authorize a paid primary, and vice versa.
  */
-export function getOpencodeFreeModels(): string[] {
-  const raw = process.env.OPENCODE_ZEN_FREE_MODELS;
-  if (raw !== undefined && raw.trim() !== "") {
-    return raw
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-  }
-  return [...DEFAULT_OPENCODE_ZEN_FREE_MODELS];
-}
-
-/** True when the configured Zen model is on the explicit free allowlist. */
-export function isOpencodeModelAllowlisted(model?: string): boolean {
-  const candidate = (model ?? getProviderModel("opencode")).trim();
-  if (!candidate) return false;
-  return getOpencodeFreeModels().includes(candidate);
+export function isPaidPrimaryAllowed(): boolean {
+  const flag = process.env.LLM_ALLOW_PAID_PRIMARY?.trim().toLowerCase();
+  return flag === "true" || flag === "1";
 }
 
 /**
- * Zen provider switch. Disabled when OPENCODE_ZEN_ENABLED is explicitly
- * false/0/no/off, when no API key is present, or when disabled via
- * LLM_DISABLED_PROVIDERS. Missing model config falls back to the verified
- * default (still allowlisted), so a key alone is enough to go zero-cost.
- */
-export function isOpencodeEnabled(): boolean {
-  const flag = process.env.OPENCODE_ZEN_ENABLED?.trim().toLowerCase();
-  if (flag === "false" || flag === "0" || flag === "no" || flag === "off") return false;
-  if (getLLMDisabledProviders().has("opencode")) return false;
-  return Boolean(getProviderApiKey("opencode"));
-}
-
-/**
- * Paid-fallback authorization. Defaults to DENIED: a free-primary failure
- * must never silently become a paid bill. Set LLM_ALLOW_PAID_FALLBACK=true
- * (or OPENCODE_ZEN_ALLOW_PAID_FALLBACK=true) only when the application owner
- * explicitly authorizes paid spend.
+ * Paid-FALLBACK authorization: a paid provider reached AFTER an earlier
+ * attempt. Defaults to DENIED. Set LLM_ALLOW_PAID_FALLBACK=true only when
+ * the application owner explicitly authorizes paid spend.
  */
 export function isPaidFallbackAllowed(): boolean {
   const generic = process.env.LLM_ALLOW_PAID_FALLBACK?.trim().toLowerCase();
-  const scoped = process.env.OPENCODE_ZEN_ALLOW_PAID_FALLBACK?.trim().toLowerCase();
-  return generic === "true" || generic === "1" || scoped === "true" || scoped === "1";
-}
-
-/**
- * Zero-cost enforcement for one provider walk: the active order routes
- * through an allowlisted free Zen model AND paid fallback is not authorized.
- * While enforced, paid providers are skipped with an auditable trace reason
- * instead of being attempted. Returns false when Zen is absent from the
- * order, unconfigured, non-allowlisted, or when paid fallback is authorized.
- */
-export function isZeroCostEnforced(activeOrder: readonly LLMProviderName[]): boolean {
-  if (!activeOrder.includes("opencode")) return false;
-  if (!isOpencodeEnabled()) return false;
-  if (!isOpencodeModelAllowlisted()) return false;
-  return !isPaidFallbackAllowed();
+  return generic === "true" || generic === "1";
 }
 
 /** Pricing tier for observability. Never inferred from the name alone. */
 export function getProviderPricingTier(provider: LLMProviderName): "free" | "paid" | "unknown" {
-  if (provider === "opencode") {
-    return isOpencodeModelAllowlisted() ? "free" : "unknown";
-  }
   return "paid";
 }
 
@@ -276,6 +200,7 @@ export interface LLMProviderStatus {
   /** Key present AND not disabled: the provider can be attempted. */
   available: boolean;
   keyPresent: boolean;
+  /** True when LLM_DISABLED_PROVIDERS removes it. */
   disabled: boolean;
   model: string;
 }
@@ -366,7 +291,6 @@ export function resolveProviderModel(provider: LLMProviderName): string {
   if (configured) return configured;
   if (provider === "gemini") return DEFAULT_GEMINI_MODEL;
   if (provider === "groq") return DEFAULT_GROQ_MODEL;
-  if (provider === "opencode") return DEFAULT_OPENCODE_ZEN_MODEL;
   return DEFAULT_MISTRAL_MODEL;
 }
 
@@ -465,6 +389,85 @@ export function __resetLLMCircuits(): void {
 }
 
 /* ------------------------------------------------------------------ */
+/* Provider-response sanitization (single choke point)                 */
+/* ------------------------------------------------------------------ */
+
+/** Hard cap for any provider-derived text retained in an error. */
+export const MAX_PROVIDER_TEXT_LENGTH = 300;
+
+/**
+ * Credential-shaped substrings redacted from provider text. Deterministic,
+ * dependency-free, and ordered: header values first (they must consume the
+ * scheme word AND the token), then scheme-prefixed keys, then generic
+ * assignments, then long opaque runs (hex / base64 / base64url).
+ */
+const CREDENTIAL_REDACTIONS: ReadonlyArray<readonly [RegExp, string]> = [
+  // An Authorization header value starts after the colon and ends at the line
+  // break. Control characters (including newlines) are stripped BEFORE this
+  // rule runs, so the safe boundary is the remainder of the string: matching
+  // only the first whitespace-delimited token left `token gsk_...` and
+  // `Basic dXNlcjpwYXNz` intact. Proxy-Authorization is the same header class.
+  [/\b((?:proxy-)?authorization)\s*[:=]\s*[^\r\n]*/gi, "$1=[REDACTED]"],
+  [/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [REDACTED]"],
+  // Accept BOTH separators. Real Groq keys use `gsk_` (underscore) and
+  // OpenAI `sk_live_` / `sk_test_` keys use underscores, while `sk-`,
+  // `gsk-`, `rk-`, and `pk-` remain valid; the old `-`-only rule let every
+  // underscore form through.
+  [/\b(sk|gsk|rk|pk)[-_][A-Za-z0-9_-]{3,}/g, "$1-[REDACTED]"],
+  // Other high-confidence token formats that appear in provider errors.
+  [/\bgithub_pat_[A-Za-z0-9_]{10,}/g, "github_pat_[REDACTED]"],
+  [/\bghp_[A-Za-z0-9]{10,}/g, "ghp_[REDACTED]"],
+  [/\b(xox[baprs])-[A-Za-z0-9-]{8,}/g, "$1-[REDACTED]"],
+  [/\bAKIA[0-9A-Z]{16}\b/g, "AKIA[REDACTED]"],
+  [/\bAIza[0-9A-Za-z_-]{8,}/g, "AIza[REDACTED]"],
+  [
+    /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|token|secret|password|key)\s*[:=]\s*["']?[^\s,;"'&]+["']?/gi,
+    "$1=[REDACTED]",
+  ],
+  [/\b[0-9a-f]{20,}\b/gi, "[REDACTED_HEX]"],
+  // Opaque runs include base64url's `-`/`_` alphabet. The 20-char floor keeps
+  // ordinary prose words untouched.
+  [/\b[A-Za-z0-9+/_-]{20,}={0,2}/g, "[REDACTED_B64]"],
+];
+
+/**
+ * Sanitize provider-controlled text before it is stored or emitted.
+ *
+ * - strips control characters (newlines included) and collapses whitespace,
+ * - redacts credential-shaped substrings (Bearer / Basic / token header
+ *   values, sk-/sk_/sk_live_/gsk-/gsk_/rk-/pk-, ghp_, github_pat_, Slack
+ *   xox[baprs]-, AWS AKIA, AIza, `key=`/`key:`, `token=`, `secret=`, long
+ *   hex/base64/base64url),
+ * - hard-caps the result (default 300 chars).
+ *
+ * TOTAL by contract: adapters may supply non-string fields straight from
+ * provider JSON (`message: 123`, an object, an array), so any non-string
+ * input returns "" and the caller's status-derived fallback is used. This
+ * function never throws, for any input type.
+ *
+ * Used by ProviderAttemptError for BOTH `message` and `providerMessage`, so
+ * adapters cannot accidentally store raw response bodies.
+ */
+export function sanitizeProviderText(
+  raw: unknown,
+  maxLength: number = MAX_PROVIDER_TEXT_LENGTH,
+): string {
+  if (typeof raw !== "string" || raw.length === 0) return "";
+  let text = raw
+    .replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  for (const [pattern, replacement] of CREDENTIAL_REDACTIONS) {
+    text = text.replace(pattern, replacement);
+  }
+  text = text.trim();
+  if (maxLength > 0 && text.length > maxLength) {
+    text = `${text.slice(0, Math.max(0, maxLength - 1))}…`;
+  }
+  return text;
+}
+
+/* ------------------------------------------------------------------ */
 /* Normalized attempt failure (thrown by adapters, read by failover)    */
 /* ------------------------------------------------------------------ */
 
@@ -472,8 +475,12 @@ export interface AttemptFailureOptions {
   failureClass: LLMFailureClass;
   httpStatus?: number;
   apiCode?: string | number;
-  /** Provider's own message: server-side diagnostics ONLY, truncated. */
-  providerMessage?: string;
+  /**
+   * Provider's own message: server-side diagnostics ONLY, truncated.
+   * Typed `unknown` because adapters pass provider JSON straight through and
+   * the field is not guaranteed to be a string at runtime.
+   */
+  providerMessage?: unknown;
   /** Seconds from a Retry-After header, when the provider sent one. */
   retryAfterSec?: number;
   /** Rate-limit headers observed on the failing response (secret-free). */
@@ -503,9 +510,21 @@ export interface AttemptTokenUsage {
 }
 
 /**
- * One failed provider attempt, already classified. `providerMessage` must
- * NEVER contain key material: adapters only copy the provider's response
- * body text (truncated), never request headers or URLs with credentials.
+ * One failed provider attempt, already classified.
+ *
+ * `message`, `providerMessage`, and any string `apiCode` are provider-
+ * controlled, so they pass through sanitizeProviderText() at construction.
+ * The stored text is therefore whitespace-normalized, credential-redacted,
+ * and length-capped even if an adapter forgets.
+ *
+ * Non-string `message` values (`{"error":{"message":123}}`) are legal
+ * provider JSON: the sanitizer returns "", so the status-derived fallback
+ * keeps the attempt classified as the HTTP status implied (e.g. a 400 stays
+ * a BAD_REQUEST with message "Provider HTTP 400") instead of throwing a
+ * TypeError that reclassifies a deterministic failure as UNKNOWN.
+ *
+ * `cause` is transport-internal (fetch/JSON errors) and is NOT copied onto
+ * any surfaced error by failover.ts.
  */
 export class ProviderAttemptError extends Error {
   readonly provider: LLMProviderName;
@@ -516,14 +535,26 @@ export class ProviderAttemptError extends Error {
   readonly retryAfterSec?: number;
   readonly rateLimit?: RateLimitHeaders;
 
-  constructor(provider: LLMProviderName, message: string, options: AttemptFailureOptions) {
-    super(message, options.cause === undefined ? undefined : { cause: options.cause });
+  constructor(provider: LLMProviderName, message: unknown, options: AttemptFailureOptions) {
+    super(
+      sanitizeProviderText(message) ||
+        (options.httpStatus !== undefined
+          ? `Provider HTTP ${options.httpStatus}`
+          : "Provider request failed."),
+      options.cause === undefined ? undefined : { cause: options.cause },
+    );
     this.name = "ProviderAttemptError";
     this.provider = provider;
     this.failureClass = options.failureClass;
     this.httpStatus = options.httpStatus;
-    this.apiCode = options.apiCode;
-    this.providerMessage = options.providerMessage?.slice(0, 300);
+    this.apiCode =
+      typeof options.apiCode === "string"
+        ? sanitizeProviderText(options.apiCode, 120) || undefined
+        : options.apiCode;
+    this.providerMessage =
+      options.providerMessage === undefined
+        ? undefined
+        : sanitizeProviderText(options.providerMessage) || undefined;
     this.retryAfterSec = options.retryAfterSec;
     this.rateLimit = options.rateLimit;
   }
@@ -539,8 +570,12 @@ const QUOTA_SIGNALS = /quota|billing|credit|balance|allowance|rate_limit_exceede
 /** Model-identity failures that will not heal on retry. */
 const MODEL_SIGNALS = /model_not_found|model_not_supported|does not exist|no longer available|deprecated|not_found_for_model|invalid_model/i;
 
-/** JSON-mode unsupported on this model: fail OVER, not out (§9). */
-const JSON_MODE_SIGNALS = /response_format|json mode|json_object/i;
+/** JSON-mode unsupported or rejected on this model: fail OVER, not out (§9).
+ * Groq can return provider text like "Failed to validate JSON..." when the
+ * model is willing to accept the request but cannot honor the structured-output
+ * contract; this is still a format problem, not a malformed app request.
+ */
+const JSON_MODE_SIGNALS = /response_format|json mode|json_object|failed to validate json|validate json|invalid json|json schema/i;
 
 export function sniffQuotaExhausted(message: string | undefined): boolean {
   return Boolean(message && QUOTA_SIGNALS.test(message));

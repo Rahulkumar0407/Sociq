@@ -1,17 +1,69 @@
 import type { StorageBackend } from "@/lib/db/backend";
 import { ensureStore } from "@/lib/db/connect";
 import type { IMembership, IUser, IWorkspace } from "@/lib/types";
-import { emailService } from "@/lib/email";
+import { sendWelcomeEmail } from "@/lib/email";
+
+/**
+ * Window after the Supabase auth account creation in which provisioning still
+ * treats the login as a fresh signup. The 0003_user_provisioning trigger
+ * creates the profile (and workspace/membership) before the auth callback
+ * runs, so `isNewUser` is false on the first real login; `created_at` is the
+ * durable signal that the account itself is new.
+ */
+export const WELCOME_EMAIL_RECENT_SIGNUP_WINDOW_MS = 30 * 60 * 1000;
 
 /**
  * Profile of the authenticated Supabase user, as provided by Supabase Auth.
  * `id` is the auth.users id and becomes the profiles primary key.
+ * `createdAt` is the auth account creation timestamp (`user.created_at`).
  */
 export interface AuthenticatedProfile {
   id: string;
   email: string;
   name?: string | null;
   image?: string | null;
+  createdAt?: string | null;
+}
+
+function wasAuthAccountCreatedRecently(profile: AuthenticatedProfile): boolean {
+  if (!profile.createdAt) return false;
+  const createdAt = Date.parse(profile.createdAt);
+  if (Number.isNaN(createdAt)) return false;
+  return Date.now() - createdAt <= WELCOME_EMAIL_RECENT_SIGNUP_WINDOW_MS;
+}
+
+function isWelcomeEmailEligible(
+  profile: AuthenticatedProfile,
+  isNewUser: boolean,
+): boolean {
+  return isNewUser === true || wasAuthAccountCreatedRecently(profile);
+}
+
+/**
+ * Send the welcome email after provisioning has fully resolved the
+ * profile/workspace/membership. Delivery is best-effort: `sendWelcomeEmail`
+ * never throws, and this guard ensures an unexpected provider failure can
+ * never roll back or interrupt provisioning. The durable
+ * `email_welcome_<userId>` key deduplicates repeat logins.
+ */
+async function sendWelcomeEmailIfEligible(input: {
+  store: StorageBackend;
+  user: IUser;
+  workspace: IWorkspace;
+  profile: AuthenticatedProfile;
+  isNewUser: boolean;
+}): Promise<void> {
+  if (!isWelcomeEmailEligible(input.profile, input.isNewUser)) return;
+  if (!input.user._id || !input.user.email) return;
+  try {
+    await sendWelcomeEmail({
+      user: input.user,
+      workspace: input.workspace,
+      store: input.store,
+    });
+  } catch (err) {
+    console.warn("[email] Welcome email error:", err);
+  }
 }
 
 export interface ProvisionedWorkspaceContext {
@@ -148,20 +200,13 @@ export async function provisionAuthenticatedUser(
 
   const existing = await resolveWorkspaceForUser(store, user, preferredWorkspaceId);
   if (existing) {
-    if (isNewUser && user._id && user.email) {
-      emailService
-        .sendNotification(
-          "account_created",
-          {
-            userId: user._id,
-            email: user.email,
-            name: user.name,
-            workspaceName: existing.workspace.name,
-          },
-          { store },
-        )
-        .catch((err) => console.warn("[email] Welcome email error:", err));
-    }
+    await sendWelcomeEmailIfEligible({
+      store,
+      user,
+      workspace: existing.workspace,
+      profile,
+      isNewUser,
+    });
     return { user, ...existing };
   }
 
@@ -194,20 +239,13 @@ export async function provisionAuthenticatedUser(
     }
   }
 
-  if (isNewUser && user._id && user.email) {
-    emailService
-      .sendNotification(
-        "account_created",
-        {
-          userId: user._id,
-          email: user.email,
-          name: user.name,
-          workspaceName: workspace.name,
-        },
-        { store },
-      )
-      .catch((err) => console.warn("[email] Welcome email error:", err));
-  }
+  await sendWelcomeEmailIfEligible({
+    store,
+    user,
+    workspace,
+    profile,
+    isNewUser,
+  });
 
   return {
     user,

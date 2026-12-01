@@ -7,11 +7,13 @@ import {
 } from "@/lib/auth/context";
 import { connectToDatabase } from "@/lib/db/connect";
 import { generateContentFromIdea } from "@/lib/content/generator";
-import {
-  LLMModelUnavailableError,
-  LLMUnavailableError,
-} from "@/lib/llm/client";
+import { LLMUnavailableError } from "@/lib/llm/client";
 import { getSafeErrorMessage } from "@/lib/utils/errors";
+import {
+  PlatformAvailabilityError,
+  normalizeRequestedPlatforms,
+  platformErrorBody,
+} from "@/lib/platformAvailability";
 import type { IGenerateContentRequest } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +47,22 @@ export async function POST(req: Request) {
       );
     }
 
+    // Explicit x/instagram (or any non-active platform) is rejected here,
+    // before any idea/content row is persisted. Omitted platforms normalize
+    // to ["linkedin"] only. Generated output is validated against the same
+    // normalized set inside the generator.
+    try {
+      normalizeRequestedPlatforms(body.platforms, "generate content");
+    } catch (platformError) {
+      if (platformError instanceof PlatformAvailabilityError) {
+        return Response.json(
+          platformErrorBody(platformError),
+          { status: platformError.httpStatus },
+        );
+      }
+      throw platformError;
+    }
+
     try {
       const result = await generateContentFromIdea({
         workspaceId: workspace._id!,
@@ -58,16 +76,24 @@ export async function POST(req: Request) {
         data: result,
       });
     } catch (genError) {
+      if (genError instanceof PlatformAvailabilityError) {
+        return Response.json(
+          platformErrorBody(genError),
+          { status: genError.httpStatus },
+        );
+      }
       const msg = (genError as Error)?.message || "Content generation failed.";
       const isClientError = msg.includes("Invalid generation request");
-      const isModelUnavailable = genError instanceof LLMModelUnavailableError;
       const isLLMUnavailable = genError instanceof LLMUnavailableError;
+      const errorCode = isLLMUnavailable
+        ? (genError as LLMUnavailableError).errorCode
+        : undefined;
 
       return Response.json(
         {
           success: false,
           error: getSafeErrorMessage(genError, "Content generation failed."),
-          ...(isModelUnavailable ? { code: "GEMINI_MODEL_UNAVAILABLE" } : {}),
+          ...(errorCode ? { code: errorCode } : {}),
         },
         { status: isClientError ? 400 : isLLMUnavailable ? 503 : 500 },
       );
@@ -75,6 +101,12 @@ export async function POST(req: Request) {
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();
+    if (error instanceof PlatformAvailabilityError) {
+      return Response.json(
+        platformErrorBody(error),
+        { status: error.httpStatus },
+      );
+    }
 
     return Response.json(
       {

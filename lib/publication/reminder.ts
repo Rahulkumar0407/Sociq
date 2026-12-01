@@ -1,5 +1,5 @@
 import { ensureStore } from "@/lib/db/connect";
-import type { IPublication } from "@/lib/types";
+import type { StorageBackend } from "@/lib/db/backend";
 
 export interface ReminderProcessResult {
   processedCount: number;
@@ -14,7 +14,7 @@ export interface ReminderProcessResult {
 export async function processScheduledReminders(
   now: Date = new Date(),
   workspaceId?: string,
-  customStore?: any,
+  customStore?: StorageBackend,
 ): Promise<ReminderProcessResult> {
   const store = customStore ?? (await ensureStore());
   await store.init();

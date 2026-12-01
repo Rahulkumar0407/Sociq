@@ -9,12 +9,48 @@ import {
 import { ensureStore } from "@/lib/db/connect";
 import { BLOCKED_CONTENT_CODE, blockedContentMessage, isContentBlocked } from "@/lib/content/blocked";
 import { DEFAULT_REMINDER_OFFSET_MINUTES } from "@/lib/publication/lifecycle";
+import {
+  canManagePublications,
+  sanitizePublicationMetadata,
+} from "@/lib/publication/permissions";
 import { resolveSchedule, ScheduleTimeError } from "@/lib/publication/timezone";
 import { enqueuePublishJob, enqueueReminderJob } from "@/lib/automation/queue";
-import type { IPublication, PublicationStatus, SocialPlatform } from "@/lib/types";
+import type {
+  IContent,
+  IPublication,
+  ITopic,
+  PublicationStatus,
+  SocialPlatform,
+} from "@/lib/types";
 import { emailService } from "@/lib/email";
+import { assessPublishEligibility } from "@/lib/publication/eligibility";
+import { safeParsePublicationPayload } from "@/lib/content/schemas";
+import { buildGenerationProvenance, readGenerationProvenance, sha256Text } from "@/lib/generation/provenance";
+import { getPublisher } from "@/lib/publishing/registry";
+import {
+  enforcePlatformAvailable,
+  PlatformAvailabilityError,
+  platformErrorBody,
+} from "@/lib/platformAvailability";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * Single server-side platform gate for publication writes. Returns a ready
+ * controlled 422 response for inactive/unsupported platforms, or null when
+ * the platform is active. Never throws a raw 500 for a coming-soon platform.
+ */
+function platformRejection(platform: string | null | undefined): Response | null {
+  try {
+    enforcePlatformAvailable(platform, "schedule or publish content");
+    return null;
+  } catch (err) {
+    if (err instanceof PlatformAvailabilityError) {
+      return Response.json(platformErrorBody(err), { status: err.httpStatus });
+    }
+    throw err;
+  }
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -57,7 +93,12 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse(
+        "Editor access is required to manage publications.",
+      );
+    }
     const workspaceId = workspace._id!;
 
     let body: {
@@ -76,6 +117,7 @@ export async function POST(req: NextRequest) {
       deliveryMode?: "assisted" | "api";
       text?: string;
       customText?: string;
+      title?: string;
       idea?: string;
       metadata?: Record<string, unknown>;
     };
@@ -89,6 +131,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const payloadCheck = safeParsePublicationPayload(body);
+    if (!payloadCheck.success) {
+      return Response.json(
+        { success: false, error: "Invalid publication payload." },
+        { status: 400 },
+      );
+    }
+    body = payloadCheck.data as typeof body;
+
+    // Guard the explicit body platform BEFORE any content/variant row exists.
+    // A direct text-driven creation builds those rows below, so checking only
+    // the final resolved platform would be too late.
+    const earlyRejection = platformRejection(body.platform);
+    if (earlyRejection) return earlyRejection;
+
     const store = await ensureStore();
     await store.init();
 
@@ -96,6 +153,7 @@ export async function POST(req: NextRequest) {
     let variantId = body.contentVariantId;
     let contentId = body.contentId;
     let variant: any = null;
+    let parentContent: IContent | null = null;
 
     if (variantId) {
       variant = await store.getContentVariantById(workspaceId, variantId);
@@ -112,11 +170,12 @@ export async function POST(req: NextRequest) {
       // applying a custom-text edit (so blocked text cannot be laundered
       // through the edit path either).
       try {
-        const parentContent = variant.contentId
+        const resolvedParent = variant.contentId
           ? await store.getContentById(workspaceId, variant.contentId)
           : contentId
             ? await store.getContentById(workspaceId, contentId)
             : null;
+        parentContent = resolvedParent ?? null;
         if (isContentBlocked(parentContent)) {
           return Response.json(
             {
@@ -131,22 +190,54 @@ export async function POST(req: NextRequest) {
         // A lookup failure is not proof of a block; the dispatcher re-checks
         // before any send, so fail open here rather than breaking scheduling.
       }
-      // If user provided modified/exact text, persist it directly to the variant
+      // If user provided modified/exact text, persist it directly to the
+      // variant AND record that a human wrote the change. Without the
+      // provenance stamp the old model validation would either be trusted
+      // against text it never saw, or an edited template would masquerade as
+      // model output.
       if (exactText && exactText !== variant.text) {
+        const existingProvenance = readGenerationProvenance(parentContent, variant);
+        const wasDeterministic =
+          existingProvenance?.origin === "deterministic" ||
+          existingProvenance?.fallbackOrigin === "deterministic" ||
+          (parentContent?.metadata?.generation as any)?.origin === "deterministic";
+
+        const editedGeneration = buildGenerationProvenance({
+          origin: wasDeterministic ? "deterministic" : "user-edit",
+          fallbackOrigin: wasDeterministic ? "deterministic" : undefined,
+          validated: false,
+          validator: wasDeterministic ? "deterministic-template-edit" : "human-edit",
+          textSha256: sha256Text(exactText),
+        });
         variant = await store.updateContentVariant(workspaceId, variant._id!, {
           text: exactText,
           characterCount: exactText.length,
+          metadata: {
+            ...(variant.metadata ?? {}),
+            generation: editedGeneration,
+          },
         });
       }
     } else if (exactText && body.platform) {
-      // Direct creation with exact text without re-calling any LLM
+      // Direct creation with exact text without re-calling any LLM.
+      // This is human-authored text: record that explicitly rather than
+      // letting it inherit an absent/unknown provenance.
+      const userGeneration = buildGenerationProvenance({
+        origin: "user",
+        validated: false,
+        validator: "user-authored",
+        textSha256: sha256Text(exactText),
+      });
+      const cleanTitle = (body.title || (body.idea ? body.idea.split("\n")[0] : exactText.slice(0, 80))).trim();
       const content = await store.createContent(workspaceId, {
         workspaceId,
-        title: body.idea || exactText.slice(0, 80),
+        title: cleanTitle,
         canonicalText: exactText,
         status: "ready",
+        metadata: { generation: userGeneration },
       });
       contentId = content._id!;
+      parentContent = content;
       const format =
         body.platform === "linkedin"
           ? "linkedin_post"
@@ -160,7 +251,7 @@ export async function POST(req: NextRequest) {
         format,
         text: exactText,
         characterCount: exactText.length,
-        metadata: { toneScore: 10 },
+        metadata: { toneScore: 10, generation: userGeneration },
       });
       variantId = variant._id!;
     } else {
@@ -171,6 +262,10 @@ export async function POST(req: NextRequest) {
     }
 
     const platform = body.platform || variant.platform;
+    // Guard the variant-derived platform as well: a legacy/stale X or
+    // Instagram variant id must not become an active publication.
+    const resolvedRejection = platformRejection(platform);
+    if (resolvedRejection) return resolvedRejection;
     const deliveryMode = body.deliveryMode || "assisted";
     let scheduledAt: Date | undefined;
     let reminderAt: Date | undefined;
@@ -227,10 +322,60 @@ export async function POST(req: NextRequest) {
       initialStatus = "scheduled";
     }
 
-    // §6 EXACTLY ONE EXECUTION RECORD. A duplicate submission (double-click,
-    // retried request, two tabs) must not create a second scheduled
-    // publication for the same variant + account, because each would get its
-    // own job and the post could go out twice.
+    // Generation/evidence eligibility is checked BEFORE the publication row
+    // and its automation job exist. The dispatcher re-checks immediately
+    // before a publisher is called, so a stale or forged client cannot arm an
+    // ineligible send.
+    if (deliveryMode === "api") {
+      let idea = null;
+      try {
+        idea = parentContent?.ideaId
+          ? await store.getContentIdeaById(workspaceId, parentContent.ideaId)
+          : null;
+      } catch {
+        idea = null;
+      }
+      let linkedTopic: ITopic | null = null;
+      if (idea?.sourceTopicId) {
+        try {
+          const topics = await store.getTopics(workspaceId);
+          linkedTopic =
+            topics.find((t) => t._id === idea!.sourceTopicId) ?? null;
+        } catch {
+          linkedTopic = null;
+        }
+      }
+      const eligibility = assessPublishEligibility({
+        publication: {
+          platform,
+          deliveryMode,
+          contentId,
+          contentVariantId: variantId ?? variant?._id ?? "",
+        },
+        content: parentContent,
+        variant,
+        idea,
+        linkedTopic,
+        text: exactText || variant?.text || "",
+        platformMethodSupported:
+          getPublisher(platform, "api").deliveryMode === "api",
+      });
+      if (!eligibility.eligible) {
+        return Response.json(
+          {
+            success: false,
+            error: eligibility.message,
+            code: eligibility.code,
+            stage: eligibility.stage,
+            generation: eligibility.generation,
+            trend: eligibility.trend,
+          },
+          { status: 422 },
+        );
+      }
+    }
+
+    // §6 EXACTLY ONE EXECUTION RECORD & ACCOUNT-LEVEL DEDUPLICATION
     if (initialStatus === "scheduled") {
       const existing = await store.listPublicationsByVariant(workspaceId, variantId!);
       const activeDuplicate = existing.find(
@@ -251,6 +396,39 @@ export async function POST(req: NextRequest) {
           },
           { status: 409 },
         );
+      }
+
+      // Check cross-workspace duplicate for the same connected account
+      if (typeof store.findActiveDuplicateForAccount === "function") {
+        let targetAccount = null;
+        if (socialAccountId) {
+          targetAccount = await store.getSocialAccount(workspaceId, socialAccountId).catch(() => null);
+        } else {
+          const accs = await store.listSocialAccounts(workspaceId).catch(() => []);
+          targetAccount = accs.find((a: any) => a.platform === platform && a.isActive) || accs.find((a: any) => a.platform === platform);
+        }
+
+        if (targetAccount && (targetAccount.accountId || targetAccount.accountHandle)) {
+          const textHash = sha256Text(exactText);
+          const accountDuplicate = await store.findActiveDuplicateForAccount({
+            platform,
+            accountId: targetAccount.accountId,
+            accountHandle: targetAccount.accountHandle,
+            exactText,
+            textSha256: textHash,
+          });
+          if (accountDuplicate) {
+            return Response.json(
+              {
+                success: false,
+                error: "This connected social account already has an identical active or recently published post across your workspaces.",
+                code: "ACCOUNT_DUPLICATE_PUBLICATION",
+                publicationId: accountDuplicate._id,
+              },
+              { status: 409 },
+            );
+          }
+        }
       }
     }
 
@@ -273,8 +451,14 @@ export async function POST(req: NextRequest) {
       timezone: initialStatus === "scheduled" ? scheduleTimezone : undefined,
       socialAccountId,
       metadata: {
-        ...body.metadata,
+        // Client metadata is sanitized first: provider proof (permalink,
+        // externalPostUrn, verified), reconciliation flags and worker error
+        // codes are server-owned and must never arrive from the request. The
+        // server fields below are applied after and always win.
+        ...sanitizePublicationMetadata(body.metadata),
+        title: body.title || parentContent?.title,
         customEditedText: exactText || undefined,
+        textSha256: exactText ? sha256Text(exactText) : undefined,
         operationId,
       },
     });
@@ -328,20 +512,24 @@ export async function POST(req: NextRequest) {
 
       if (armed && pub._id) {
         const preview = exactText || (variant?.text ? variant.text.slice(0, 160) : "Scheduled publication draft");
+        // `deliveryMode` is a template-level hint consumed by
+        // `PostScheduledEmailPayload` so the copy can distinguish "we will post
+        // this" (api) from "we will remind you" (assisted). It is passed as a
+        // runtime field on an unannotated payload: the shared notification
+        // contract stays unchanged and the call below still checks the payload
+        // against `PostScheduledPayload`.
+        const scheduledEmailPayload = {
+          publicationId: pub._id,
+          workspaceId,
+          platform: pub.platform || "LinkedIn",
+          scheduledAt: pub.scheduledAt ? pub.scheduledAt.toISOString() : new Date().toISOString(),
+          timezone: pub.timezone,
+          contentPreview: preview,
+          deliveryMode: pub.deliveryMode,
+          manageUrl: `${process.env.NEXT_PUBLIC_APP_URL || "https://www.sociq.live"}/dashboard`,
+        };
         emailService
-          .sendNotification(
-            "post_scheduled",
-            {
-              publicationId: pub._id,
-              workspaceId,
-              platform: pub.platform || "LinkedIn",
-              scheduledAt: pub.scheduledAt ? pub.scheduledAt.toISOString() : new Date().toISOString(),
-              timezone: pub.timezone,
-              contentPreview: preview,
-              manageUrl: `${process.env.NEXT_PUBLIC_APP_URL || "https://www.sociq.live"}/dashboard`,
-            },
-            { store },
-          )
+          .sendNotification("post_scheduled", scheduledEmailPayload, { store })
           .catch((err) => console.warn("[email] Post scheduled email error:", err));
       }
 
@@ -392,6 +580,12 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();
+    if (error instanceof PlatformAvailabilityError) {
+      return Response.json(
+        platformErrorBody(error),
+        { status: error.httpStatus },
+      );
+    }
     return Response.json(
       { success: false, error: (error as Error).message },
       { status: 500 },

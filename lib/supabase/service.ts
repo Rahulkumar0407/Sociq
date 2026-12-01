@@ -49,3 +49,29 @@ export function getServiceSupabaseClient(): SupabaseClient {
   });
   return serviceClient;
 }
+
+/**
+ * Dedicated privileged client for the development-login path only.
+ *
+ * Unlike getServiceSupabaseClient(), this never accepts the generic
+ * SUPABASE_SECRET_KEY / SECRET_KEY fallback: development login must be
+ * authorized by an explicit SUPABASE_SERVICE_ROLE_KEY. It is intentionally
+ * uncached so a previously constructed fallback client can never be reused.
+ */
+export function createExplicitServiceSupabaseClient(): SupabaseClient {
+  assertServerOnly();
+
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key || key.trim().length === 0) {
+    throw new Error(
+      "Missing explicit SUPABASE_SERVICE_ROLE_KEY. Development login does not accept generic secret fallbacks.",
+    );
+  }
+
+  return createClient(getSupabaseUrl(), key, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
+}

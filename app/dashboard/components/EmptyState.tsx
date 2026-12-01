@@ -13,6 +13,17 @@ interface EmptyStateProps {
   icon?: React.ReactNode;
 }
 
+/**
+ * The product's empty state.
+ *
+ * Four tabs fall back to this when they have nothing to show, so it has to
+ * read as a considered state rather than a missing component: a soft icon
+ * plate, a plain title, one sentence of guidance, and the next useful
+ * action.
+ *
+ * The action is deliberately a *secondary* button — the dashboard shell
+ * already owns the one primary action on the screen.
+ */
 export default function EmptyState({
   title,
   description,
@@ -22,42 +33,49 @@ export default function EmptyState({
   onSecondaryAction,
   icon,
 }: EmptyStateProps) {
+  const hasAction = Boolean(action && onAction);
+  const hasSecondary = Boolean(secondaryAction && onSecondaryAction);
+
   return (
-    <div className="py-16 px-4 flex flex-col items-center text-center">
+    <div className="flex flex-col items-start rounded-[var(--dash-radius-lg)] border border-dashed border-[var(--dash-divider-strong)] bg-[var(--dash-surface-sunken)] px-6 py-10 sm:px-9 sm:py-12">
       {icon && (
-        <div className="mb-3 p-3 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] text-[var(--dash-text-tertiary)] flex items-center justify-center">
+        <div className="mb-5 flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--dash-radius-md)] border border-[var(--dash-divider)] bg-[var(--dash-surface-solid)] text-[var(--dash-accent)] shadow-[var(--dash-shadow-sm)]">
           {icon}
         </div>
       )}
-      <h4 className="text-[16px] sm:text-[17px] font-semibold text-[var(--dash-text-primary)] mb-1.5 tracking-[-0.01em]">
+
+      <h3 className="dash-display text-[clamp(1.25rem,2.2vw,1.5rem)] text-[var(--dash-text-primary)]">
         {title}
-      </h4>
-      <p className="text-[13px] text-[var(--dash-text-secondary)] max-w-[380px] mb-6 leading-relaxed">
+      </h3>
+
+      <p className="mt-2.5 max-w-[48ch] text-[13.5px] leading-[1.6] text-[var(--dash-text-secondary)]">
         {description}
       </p>
 
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        {action && onAction && (
-          <button
-            type="button"
-            onClick={onAction}
-            className="group inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--accent)] hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 rounded-md px-1 py-0.5"
-          >
-            <span>{action}</span>
-            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-          </button>
-        )}
+      {(hasAction || hasSecondary) && (
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+          {hasAction && (
+            <button
+              type="button"
+              onClick={onAction}
+              className="dash-btn dash-btn-secondary h-9 px-4"
+            >
+              <span>{action}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          )}
 
-        {secondaryAction && onSecondaryAction && (
-          <button
-            type="button"
-            onClick={onSecondaryAction}
-            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors px-2 py-0.5"
-          >
-            <span>{secondaryAction}</span>
-          </button>
-        )}
-      </div>
+          {hasSecondary && (
+            <button
+              type="button"
+              onClick={onSecondaryAction}
+              className="dash-btn dash-btn-quiet"
+            >
+              {secondaryAction}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

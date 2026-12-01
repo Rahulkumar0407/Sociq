@@ -26,8 +26,8 @@ const STEPS = [
     n: "02",
     icon: <PenTool className="h-5 w-5 text-[#FFBD59]" />,
     title: "Write it like you",
-    body: "Your Story Bank calibrates tone and grounding. One idea becomes native LinkedIn, X and Instagram drafts with live character budgets.",
-    meta: "3 tones · 3000 / 280 / 2200",
+    body: "Your Story Bank calibrates tone and grounding. One idea becomes a LinkedIn draft with a live character budget. X and Instagram are Coming Soon.",
+    meta: "3 tones · 3,000 chars",
   },
   {
     n: "03",

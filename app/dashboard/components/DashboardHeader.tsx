@@ -1,103 +1,101 @@
 "use client";
 
 import React from "react";
-import { Zap, Bell, Radio, User, Sliders, HelpCircle, Sparkles } from "lucide-react";
-import { getTimeGreeting, formatRelativeTime, formatTimeUntil } from "@/lib/dashboard/service";
-import type { WorkspaceMode } from "@/lib/dashboard/service";
-import type { StatusView } from "@/app/types";
-import type { IPersona, ISocialAccount } from "@/lib/types";
+import Link from "next/link";
+import { Loader2, Menu, PanelLeft } from "lucide-react";
 import ThemeToggle from "@/app/components/ui/ThemeToggle";
-import FadeIn from "./FadeIn";
+import type { TabType } from "./DashboardSidebar";
 import NotificationBell from "./NotificationBell";
 
 interface DashboardHeaderProps {
-  userName: string;
-  persona: IPersona | null;
-  socialAccounts: ISocialAccount[];
-  mode: WorkspaceMode;
-  onModeToggle: (mode: WorkspaceMode) => void;
-  status: StatusView | null;
-  isRunning: boolean;
-  onRunEngine: () => void;
-  needsAttentionCount: number;
-  onOpenAccountsModal: () => void;
-  onOpenSettings: () => void;
+  activeTab: TabType;
+  onOpenMobileNav: () => void;
+  onOpenAccountsModal?: () => void;
   onOpenOnboarding?: () => void;
+  isRunning?: boolean;
+  mobileNavOpen?: boolean;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
 }
 
+const sectionLabels: Record<TabType, string> = {
+  overview: "Home",
+  create: "Create",
+  discover: "Ideas",
+  content: "Content",
+  calendar: "Calendar",
+  analytics: "Insights",
+  settings: "Settings",
+};
+
 export default function DashboardHeader({
-  userName,
-  persona,
-  socialAccounts,
-  mode,
-  onModeToggle,
-  status,
-  isRunning,
-  onRunEngine,
-  needsAttentionCount,
-  onOpenAccountsModal,
-  onOpenSettings,
-  onOpenOnboarding,
+  activeTab,
+  onOpenMobileNav,
+  isRunning = false,
+  mobileNavOpen = false,
+  collapsed,
+  onToggleCollapsed,
 }: DashboardHeaderProps) {
-  const firstName = userName.split(" ")[0];
-  const personaName = persona?.name || firstName;
-  const isAuto = mode === "autonomous";
-
   return (
-    <FadeIn>
-      <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 pb-6 border-b border-[var(--dash-divider)]">
-        {/* Left: Identity Greeting & Editorial Subtitle */}
-        <div className="flex flex-col gap-1.5 max-w-2xl">
-          <div className="flex items-center gap-2 text-[11px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-tertiary)] uppercase tracking-wider font-bold">
-            <span>SOCIQ COMMAND CENTER</span>
-            <span>·</span>
-            <span className={isAuto ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}>
-              {isAuto ? "AUTONOMOUS AUTOPILOT" : "MANUAL SUPERVISION"}
-            </span>
-          </div>
-
-          <h1 className="text-[clamp(1.85rem,4.5vw,2.75rem)] font-semibold tracking-[-0.04em] leading-[1.1] text-[var(--dash-text-primary)]">
-            {getTimeGreeting()}, {firstName}.
-          </h1>
-          <p className="text-[14px] text-[var(--dash-text-secondary)] leading-relaxed">
-            {isAuto
-              ? "SOCIQ watches for things worth talking about, helps turn them into posts, and can publish them for you."
-              : "Manual mode active — SOCIQ is ready when you want to check for topics or write a post."}
-          </p>
-        </div>
-
-        {/* Right: Quick Controls (Notifications + Setup Guide + Theme + Channels) */}
-        <div className="flex items-center gap-2.5 shrink-0 self-start md:self-end">
-          {/* Quick Setup Guide Button */}
-          {onOpenOnboarding && (
-            <button
-              type="button"
-              onClick={onOpenOnboarding}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-[var(--dash-divider)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-[12px] font-medium text-[var(--dash-text-secondary)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
-              title="Open Setup Guide"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Setup Guide</span>
-            </button>
-          )}
-
-          {/* In-App Notifications Bell */}
-          <NotificationBell />
-
-          {/* Theme Toggle */}
-          <ThemeToggle />
-
-          {/* Channels Button */}
+    <header className="dash-sheet-header flex h-14 shrink-0 items-center border-b border-[var(--dash-divider)]">
+      <div className="mx-auto flex w-full max-w-[var(--dash-content-max)] items-center justify-between gap-3 px-5 sm:px-7 lg:px-10">
+        <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
-            onClick={onOpenAccountsModal}
-            className="p-2.5 rounded-full border border-[var(--dash-divider)] hover:border-[var(--dash-text-primary)] text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
-            title="Manage Social Channels"
+            onClick={onToggleCollapsed}
+            className="dash-icon-btn hidden lg:inline-flex"
+            aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+            aria-pressed={collapsed}
+            title={`${collapsed ? "Expand" : "Collapse"} navigation (⌘B)`}
           >
-            <Radio className="w-4 h-4" />
+            <PanelLeft className="h-[16px] w-[16px]" strokeWidth={1.6} />
           </button>
+
+          <button
+            type="button"
+            onClick={onOpenMobileNav}
+            id="dash-mobile-menu-button"
+            className="dash-icon-btn lg:hidden"
+            aria-label="Open navigation menu"
+            aria-expanded={mobileNavOpen}
+            aria-controls="dash-navigation"
+          >
+            <Menu className="w-[18px] h-[18px]" strokeWidth={1.6} />
+          </button>
+
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 py-2 lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dash-accent)]/50 rounded-sm"
+            aria-label="SOCIQ home"
+          >
+            <img src="/icon.svg" alt="" className="h-[18px] w-[18px]" />
+            <span className="dash-rail-brand text-[15px] leading-none text-[var(--dash-text-primary)]">
+              SOCIQ
+            </span>
+          </Link>
+
+          <span className="hidden h-3 w-px bg-[var(--dash-divider)] lg:block" aria-hidden="true" />
+
+          <h1
+            className="dash-crumb truncate text-[13.5px] font-semibold text-[var(--dash-text-primary)]"
+            aria-current="page"
+          >
+            {sectionLabels[activeTab]}
+          </h1>
         </div>
-      </header>
-    </FadeIn>
+
+        <div className="flex items-center gap-1">
+          {isRunning && (
+            <span className="hidden items-center gap-1.5 pr-2 text-[11px] font-medium text-[var(--dash-accent)] sm:inline-flex">
+              <Loader2 className="w-3 h-3 animate-spin" />
+              Working
+            </span>
+          )}
+
+          <NotificationBell />
+          <ThemeToggle />
+        </div>
+      </div>
+    </header>
   );
 }

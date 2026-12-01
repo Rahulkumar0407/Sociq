@@ -23,15 +23,14 @@
  *
  *   npx tsx scripts/test-scheduling-reliability.ts
  */
-import assert from "node:assert";
 import { MemoryBackend } from "@/lib/db/memoryStore";
 import { processAutomationBatch } from "@/lib/automation/dispatcher";
-import { LinkedInPublisher } from "@/lib/publishing/linkedin";
 import { STALE_JOB_LOCK_MS } from "@/lib/db/backend";
 import { STALE_JOB_LOCK_MS as MEMORY_STALE_MS } from "@/lib/db/memoryStore";
 import { normalizeScheduledAt, resolveSchedule, ScheduleTimeError } from "@/lib/publication/timezone";
 import { reconcileAmbiguousPublication } from "@/lib/publication/idempotency";
 import { encryptSecret } from "@/lib/security/encryption";
+import { buildGenerationProvenance, sha256Text } from "@/lib/generation/provenance";
 import type { IAutomationJob, IPublication } from "@/lib/types";
 
 const WS = "sched-matrix";
@@ -57,18 +56,19 @@ class Clock {
   }
 
   install(): void {
-    const self = this;
-    const FakeDate = class extends self.realDate {
+    const realDate = this.realDate;
+    const fixedNow = () => this.fixed;
+    const FakeDate = class extends realDate {
       constructor(...args: unknown[]) {
         if (args.length === 0) {
-          super(self.fixed);
+          super(fixedNow());
         } else {
           // @ts-expect-error — forwarding the real Date overloads.
           super(...args);
         }
       }
       static now(): number {
-        return self.fixed;
+        return fixedNow();
       }
     };
     (globalThis as { Date: DateConstructor }).Date = FakeDate as unknown as DateConstructor;
@@ -340,18 +340,31 @@ async function seedScheduledPublication(
     enqueue?: boolean;
   },
 ): Promise<IPublication> {
+  const contentText = opts.contentText ?? "We cut p99 from 840ms to 310ms with prefix caching.";
   const content = await store.createContent(WS, {
     workspaceId: WS,
     title: "Scheduled post",
-    canonicalText: opts.contentText ?? "We cut p99 from 840ms to 310ms with prefix caching.",
+    canonicalText: contentText,
     status: "ready",
+    metadata: {
+      generation: buildGenerationProvenance({
+        origin: "model",
+        provider: "groq",
+        model: "test-model",
+        validated: true,
+        validatedAt: new Date().toISOString(),
+        textSha256: sha256Text(contentText),
+        validator: "scheduler-test",
+        researchSources: ["https://example.org/scheduler-test"],
+      }),
+    },
   });
   const variant = await store.createContentVariant(WS, {
     workspaceId: WS,
     contentId: content._id!,
     platform: "linkedin",
     format: "linkedin_post",
-    text: opts.contentText ?? "We cut p99 from 840ms to 310ms with prefix caching.",
+    text: contentText,
     characterCount: 55,
   });
   const account = (await store.listSocialAccounts(WS))[0];
@@ -1246,19 +1259,32 @@ async function main(): Promise<void> {
     const { store, linkedin, clock } = await makeFixture(START);
     installFakeProvider(linkedin);
     const account = (await store.listSocialAccounts(WS))[0];
+    const nowText = "Publish now test body.";
     const content = await store.createContent(WS, {
       workspaceId: WS,
       title: "now",
-      canonicalText: "Publish now test body.",
+      canonicalText: nowText,
       status: "ready",
+      metadata: {
+        generation: buildGenerationProvenance({
+          origin: "model",
+          provider: "groq",
+          model: "test-model",
+          validated: true,
+          validatedAt: new Date().toISOString(),
+          textSha256: sha256Text(nowText),
+          validator: "scheduler-test",
+          researchSources: ["https://example.org/scheduler-test"],
+        }),
+      },
     });
     const variant = await store.createContentVariant(WS, {
       workspaceId: WS,
       contentId: content._id!,
       platform: "linkedin",
       format: "linkedin_post",
-      text: "Publish now test body.",
-      characterCount: 22,
+      text: nowText,
+      characterCount: nowText.length,
     });
     // publishNow: scheduledAt = the current instant (already due).
     const nowPub = await store.createPublication(WS, {

@@ -11,10 +11,26 @@ import {
   needsReconciliation,
   reconcileAmbiguousPublication,
 } from "@/lib/publication/idempotency";
-import type { IAutomationJob, IPublication, JobType } from "@/lib/types";
+import type {
+  IAutomationJob,
+  IContent,
+  IContentIdea,
+  IContentVariant,
+  IPublication,
+  ITopic,
+  JobType,
+} from "@/lib/types";
 import type { StorageBackend } from "@/lib/db/backend";
 import { isContentBlocked } from "@/lib/content/blocked";
-import { emailService } from "@/lib/email";
+import { assessPublishEligibility } from "@/lib/publication/eligibility";
+import { emailService, sanitizeEmailError, sendAutonomousPublicationEmail } from "@/lib/email";
+import { sha256Text } from "@/lib/generation/provenance";
+import {
+  enforcePlatformAvailable,
+  isPlatformActive,
+  PlatformAvailabilityError,
+  PlatformUnavailableError,
+} from "@/lib/platformAvailability";
 
 export interface DispatcherOptions {
   workerId?: string;
@@ -22,6 +38,22 @@ export interface DispatcherOptions {
   workspaceId?: string;
   customStore?: any;
   jobTypes?: JobType[];
+}
+
+class TerminalJobError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "TerminalJobError";
+  }
+}
+
+class RetryableJobError extends Error {
+  readonly retryAfterSec?: number;
+  constructor(message: string, retryAfterSec?: number) {
+    super(message);
+    this.name = "RetryableJobError";
+    this.retryAfterSec = retryAfterSec;
+  }
 }
 
 export interface DispatcherResult {
@@ -41,6 +73,27 @@ export interface DispatcherResult {
     durationMs: number;
     error?: string;
   }>;
+}
+
+/**
+ * ONE rule for every dispatch path: an existing queued job for an inactive
+ * platform is never sent to a publisher and never advanced to a publishable
+ * state. Uses the frozen availability contract so the code is exactly the
+ * same one the API boundaries return (PLATFORM_COMING_SOON for x/instagram).
+ * Returns null for active platforms. Never throws out of this helper.
+ */
+function inactivePlatformError(
+  platform: string | null | undefined,
+  action: string,
+): PlatformAvailabilityError | null {
+  if (isPlatformActive(platform)) return null;
+  try {
+    enforcePlatformAvailable(platform, action);
+    return null;
+  } catch (err) {
+    if (err instanceof PlatformAvailabilityError) return err;
+    return new PlatformUnavailableError(platform, action);
+  }
 }
 
 /**
@@ -121,9 +174,15 @@ export async function processAutomationBatch(
       });
     } catch (err) {
       const errorMsg = (err as Error).message || "Unknown error";
+      const isTerminal = err instanceof TerminalJobError;
+      const retryAfterSec = err instanceof RetryableJobError ? err.retryAfterSec : undefined;
       const retry = calculateNextRetry(job.attempts, job.maxAttempts, new Date());
+      const nextRunAt =
+        !isTerminal && typeof retryAfterSec === "number" && retryAfterSec > 0
+          ? new Date(Date.now() + retryAfterSec * 1000)
+          : retry.nextRunAt;
 
-      if (retry.isDeadLetter) {
+      if (isTerminal || retry.isDeadLetter) {
         deadLetterCount++;
         await store.failAutomationJob(job._id, errorMsg, undefined, true, workerId);
         jobResults.push({
@@ -152,7 +211,7 @@ export async function processAutomationBatch(
         }
       } else {
         failedCount++;
-        await store.failAutomationJob(job._id, errorMsg, retry.nextRunAt, false, workerId);
+        await store.failAutomationJob(job._id, errorMsg, nextRunAt, false, workerId);
         jobResults.push({
           jobId: job._id,
           jobType: job.jobType,
@@ -194,6 +253,9 @@ export async function processAutomationBatch(
       const now = new Date();
       // Only adoptable states; never resurrect something terminal.
       if (pub.status !== "scheduled" && pub.status !== "missed") continue;
+      // Platform policy: never create a new publish/reminder job for an
+      // inactive platform, including legacy queued rows. Their records stay.
+      if (!isPlatformActive(pub.platform)) continue;
       // P0: a blocked generation must never advance toward publishable, via
       // any path — including this sweep. Skip silently; the creation guard
       // prevents such rows from existing, so reaching here is already stale.
@@ -329,6 +391,9 @@ export async function recoverDuePublications(
   const ids: string[] = [];
   for (const pub of due) {
     if (!pub._id) continue;
+    // Platform policy: skip inactive/unsupported platforms entirely so no
+    // new execution record is created for them. Existing records are preserved.
+    if (!isPlatformActive(pub.platform)) continue;
     // P0: never arm execution for a blocked generation. A blocked generation
     // creates no variants so this should be unreachable; the check is
     // defense-in-depth for rows created before the creation guard existed.
@@ -412,6 +477,51 @@ async function handleReminderJob(job: IAutomationJob, store: any): Promise<void>
   // Idempotency check: if it is neither waiting nor adoptable, it was already
   // handled, or cancelled/published.
   if (pub.status !== "scheduled" && pub.status !== "missed") {
+    return;
+  }
+
+  // Platform policy: park an inactive/unsupported publication terminally
+  // instead of advancing it to `ready_to_publish`. No throw, no retry — a
+  // retry cannot re-enable a disabled platform. The record is preserved.
+  const reminderPlatformError = inactivePlatformError(
+    pub.platform,
+    "remind about this publication",
+  );
+  if (reminderPlatformError) {
+    const now = new Date();
+    const code = reminderPlatformError.code;
+    const message = reminderPlatformError.message;
+    try {
+      await store.updatePublication(
+        job.workspaceId,
+        job.publicationId,
+        {
+          status: "failed",
+          errorMessage: `[${code}] ${message}`,
+          metadata: {
+            ...((pub.metadata as Record<string, unknown>) || {}),
+            lastErrorCode: code,
+            lastErrorMessage: message,
+          },
+        },
+        { expectedStatus: ["scheduled", "missed"] },
+      );
+    } catch {
+      // Lost a concurrent race — the CAS refusal is itself the safe outcome.
+    }
+    await store.saveActivity(job.workspaceId, {
+      workspaceId: job.workspaceId,
+      timestamp: now,
+      event: "publication_publish_failed",
+      postId: pub._id,
+      metadata: {
+        publicationId: pub._id,
+        platform: pub.platform,
+        errorCode: code,
+        errorMessage: message,
+        automationJobId: job._id,
+      },
+    });
     return;
   }
 
@@ -550,6 +660,31 @@ async function handleNotificationJob(job: IAutomationJob, store: any): Promise<v
 }
 
 /**
+ * Best-effort preview text for a lifecycle email. Resolves the same way the
+ * publish path does (variant text, then the parent content) but never fails
+ * the caller: a lookup error only makes the email shorter.
+ */
+async function loadPreviewText(
+  store: StorageBackend,
+  workspaceId: string,
+  pub: IPublication,
+): Promise<string> {
+  try {
+    if (pub.contentVariantId) {
+      const variant = await store.getContentVariantById(workspaceId, pub.contentVariantId);
+      if (variant?.text) return variant.text;
+    }
+    if (pub.contentId) {
+      const content = await store.getContentById(workspaceId, pub.contentId);
+      if (content?.canonicalText) return content.canonicalText;
+    }
+  } catch {
+    // Best-effort: the confirmation email is still correct without an excerpt.
+  }
+  return "";
+}
+
+/**
  * Handles automated API social publication job.
  * Enforces strict idempotency, transitions publication states (scheduled -> publishing -> api_published),
  * resolves official platform publishers, and records structured activity metrics.
@@ -566,7 +701,7 @@ async function finalizeReconciledPublication(
 ): Promise<void> {
   const now = new Date();
   if (!pub._id) return;
-  await store.updatePublication(
+  const finalized = await store.updatePublication(
     job.workspaceId,
     pub._id,
     {
@@ -606,6 +741,25 @@ async function finalizeReconciledPublication(
       reconciliationReason: outcome.reason,
     },
   });
+
+  // Post-reconciliation confirmation email. Strictly after the durable
+  // `api_published` write and its activity log, and awaited so the job cannot
+  // finish while an email is still in flight — but wrapped so an email failure
+  // never changes the outcome the job already recorded. Nothing is sent when
+  // the update returned no record: then no publication exists to confirm.
+  if (!finalized) return;
+  try {
+    await sendAutonomousPublicationEmail({
+      publication: finalized,
+      contentPreview: await loadPreviewText(store, job.workspaceId, finalized),
+      store,
+    });
+  } catch (emailErr) {
+    console.warn(
+      `[dispatcher] Reconciliation confirmation email failed for publication ${pub._id}:`,
+      sanitizeEmailError(emailErr),
+    );
+  }
 }
 
 async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Promise<void> {
@@ -627,8 +781,64 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
     return;
   }
 
+  // Publish Now writes a server-side claim token and includes it only on the
+  // job created by the winning request. A stale scheduled job must not race
+  // that claim and dispatch a second copy.
+  const pubMetadata = (pub.metadata as Record<string, unknown> | undefined) ?? {};
+  const publishNowClaimToken = pubMetadata.publishNowClaimToken;
+  const jobClaimToken = job.payload?.publishNowClaimToken;
+  if (
+    (typeof publishNowClaimToken === "string" &&
+      jobClaimToken !== publishNowClaimToken) ||
+    (jobClaimToken !== undefined && jobClaimToken !== publishNowClaimToken)
+  ) {
+    return;
+  }
+
   // If publication was cancelled, abort gracefully
   if (pub.status === "cancelled") {
+    return;
+  }
+
+  // Platform policy: an existing queued job for x/instagram (or any
+  // inactive/unsupported platform) must never reach a publisher. Fail the
+  // publication terminally with the controlled code, log it, and complete the
+  // job without throwing — retries cannot re-enable a disabled platform, and
+  // no state transition or provider call happens after this guard.
+  const publishPlatformError = inactivePlatformError(pub.platform, "publish this content");
+  if (publishPlatformError) {
+    const code = publishPlatformError.code;
+    const message = publishPlatformError.message;
+    try {
+      await store.updatePublication(
+        job.workspaceId,
+        publicationId,
+        {
+          status: "failed",
+          errorMessage: `[${code}] ${message}`,
+          metadata: {
+            ...((pub.metadata as Record<string, unknown>) || {}),
+            lastErrorCode: code,
+            lastErrorMessage: message,
+          },
+        },
+      );
+    } catch {
+      // Best-effort terminal marking; the refusal to send still holds.
+    }
+    await store.saveActivity(job.workspaceId, {
+      workspaceId: job.workspaceId,
+      timestamp: now,
+      event: "publication_publish_failed",
+      postId: publicationId,
+      metadata: {
+        publicationId,
+        platform: pub.platform,
+        errorCode: code,
+        errorMessage: message,
+        automationJobId: job._id,
+      },
+    });
     return;
   }
 
@@ -768,7 +978,7 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
           ...(scheduleDelayMs !== undefined ? { scheduleDelayMs } : {}),
         },
       },
-      { expectedStatus: ["scheduled", "publishing", "failed", "missed", "approved", "ready_to_publish"] },
+      { expectedStatus: ["scheduled", "publishing", "missed", "approved", "ready_to_publish"] },
     );
   } catch (casErr) {
     // Lost the race against a cancel (or another worker). Do not publish.
@@ -835,28 +1045,102 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
     throw new Error(errorMsg);
   }
 
-  // 4. Resolve content text from variant, parent content, or metadata
+  // Enforce required LinkedIn publishing scope when scopes are recorded on the account.
+  if (
+    pub.platform === "linkedin" &&
+    Array.isArray(account.scopes) &&
+    account.scopes.length > 0 &&
+    !account.scopes.includes("w_member_social")
+  ) {
+    const scopeMsg =
+      "LinkedIn account is missing the required w_member_social permission. Please reconnect your account.";
+    await store.updateSocialAccount(job.workspaceId, account._id!, {
+      status: "attention_required",
+      metadata: {
+        ...(account.metadata ?? {}),
+        lastErrorCode: "PERMISSION_DENIED",
+        lastErrorMessage: scopeMsg,
+      },
+    }).catch(() => {});
+    await store.updatePublication(
+      job.workspaceId,
+      publicationId,
+      {
+        status: "failed",
+        errorMessage: `[PERMISSION_DENIED] ${scopeMsg}`,
+      },
+      { expectedStatus: ["publishing"] },
+    );
+    throw new TerminalJobError(`[PERMISSION_DENIED] ${scopeMsg}`);
+  }
+
+  // Re-check workspace autopilot & publishing consent immediately before external dispatch
+  // for autopilot-created publications (manual schedules remain unaffected).
+  const pubSource = (pub.metadata as Record<string, unknown> | undefined)?.source;
+  if (pubSource === "autopilot") {
+    const currentAgentState = await store.getAgentState(job.workspaceId);
+    const stillAuthorized =
+      currentAgentState.automationMode === "autonomous" &&
+      currentAgentState.autoPublishEnabled === true &&
+      currentAgentState.publishingConsent === true;
+    if (!stillAuthorized) {
+      await store.updatePublication(
+        job.workspaceId,
+        publicationId,
+        {
+          status: "cancelled",
+          errorMessage: "Automatic publishing was disabled before dispatch.",
+        },
+        { expectedStatus: ["publishing"] },
+      );
+      await store.saveActivity(job.workspaceId, {
+        workspaceId: job.workspaceId,
+        timestamp: new Date(),
+        event: "publication_cancelled",
+        postId: publicationId,
+        metadata: {
+          reason: "consent_revoked_before_dispatch",
+          publicationId,
+          platform: pub.platform,
+          automationMode: currentAgentState.automationMode,
+          autoPublishEnabled: currentAgentState.autoPublishEnabled ?? false,
+          publishingConsent: currentAgentState.publishingConsent ?? false,
+        },
+      });
+      return;
+    }
+  }
+
+  // 4. Resolve content text from metadata customEditedText, variant, or metadata content
   let contentText = "";
+  let variantRecord: IContentVariant | null = null;
+  let contentRecord: IContent | null = null;
+
+  const customEdited = (pub.metadata as Record<string, unknown> | undefined)?.customEditedText;
+  if (typeof customEdited === "string" && customEdited.trim()) {
+    contentText = customEdited;
+  }
+
   if (pub.contentVariantId) {
     const variant = await store.getContentVariantById(job.workspaceId, pub.contentVariantId);
-    if (variant && variant.text) {
+    variantRecord = variant;
+    if (!contentText && variant && variant.text?.trim()) {
       contentText = variant.text;
     }
   }
 
-  // NOTE: this used to read `content.body`, which does not exist on IContent
-  // (the field is `canonicalText`). The branch therefore never resolved, so a
-  // publication whose variant had no text fell straight through to an EMPTY
-  // body. With no text the publisher now fails loudly instead.
-  if (!contentText && pub.contentId) {
-    const content = await store.getContentById(job.workspaceId, pub.contentId);
-    if (content?.canonicalText) {
-      contentText = content.canonicalText;
-    }
+  // NOTE: We do NOT fall back to content.canonicalText. Internal canonical
+  // thoughts, research notes, and thesis structures must never leak into
+  // public post bodies. If variant and customEditedText are missing, the
+  // publisher fails loudly with [NO_CONTENT] below.
+  const parentContentId = pub.contentId ?? variantRecord?.contentId;
+  if (parentContentId) {
+    const content = await store.getContentById(job.workspaceId, parentContentId);
+    contentRecord = content;
   }
 
   const metaContent = (pub.metadata as Record<string, unknown> | undefined)?.content;
-  if (!contentText && typeof metaContent === "string") {
+  if (!contentText && typeof metaContent === "string" && metaContent.trim()) {
     contentText = metaContent;
   }
 
@@ -877,6 +1161,129 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
       { expectedStatus: ["publishing"] },
     );
     throw new Error(msg);
+  }
+
+  const claimedBodyHash = pubMetadata.publishNowBodySha256;
+  if (
+    typeof publishNowClaimToken === "string" &&
+    (typeof claimedBodyHash !== "string" || sha256Text(contentText) !== claimedBodyHash)
+  ) {
+    const message = "The persisted Publish Now body changed before dispatch; refusing to send.";
+    await store.updatePublication(
+      job.workspaceId,
+      publicationId,
+      {
+        status: "failed",
+        errorMessage: "[PUBLISH_NOW_BODY_CHANGED] The publishable body changed after it was claimed.",
+        metadata: {
+          ...pubMetadata,
+          lastErrorCode: "PUBLISH_NOW_BODY_CHANGED",
+          lastErrorMessage: message,
+        },
+      },
+      { expectedStatus: ["publishing"] },
+    );
+    await store.saveActivity(job.workspaceId, {
+      workspaceId: job.workspaceId,
+      timestamp: new Date(),
+      event: "publication_publish_failed",
+      postId: publicationId,
+      reason: message,
+      metadata: {
+        publicationId,
+        platform: pub.platform,
+        errorCode: "PUBLISH_NOW_BODY_CHANGED",
+      },
+    });
+    return;
+  }
+
+  // 4b. Evidence + generation eligibility (defense in depth).
+  //
+  // The scheduling route runs the same check before a job is armed; this run
+  // is the authoritative one, because a publication may have been created
+  // before this gate existed or edited after scheduling. Terminal failure, no
+  // retry: retrying cannot produce provenance that was never recorded.
+  if (pub.deliveryMode !== "assisted") {
+    let idea: IContentIdea | null = null;
+    if (contentRecord?.ideaId) {
+      try {
+        idea = await store.getContentIdeaById(
+          job.workspaceId,
+          contentRecord.ideaId,
+        );
+      } catch {
+        idea = null;
+      }
+    }
+    let linkedTopic: ITopic | null = null;
+    if (idea?.sourceTopicId) {
+      try {
+        const topics = await store.getTopics(job.workspaceId);
+        linkedTopic = topics.find((t) => t._id === idea!.sourceTopicId) ?? null;
+      } catch {
+        linkedTopic = null;
+      }
+    }
+
+    const eligibility = assessPublishEligibility({
+      publication: pub,
+      content: contentRecord,
+      variant: variantRecord,
+      idea,
+      linkedTopic,
+      text: contentText,
+      platformMethodSupported: pub.platform
+        ? getPublisher(pub.platform, pub.deliveryMode).deliveryMode === "api"
+        : false,
+    });
+
+    if (!eligibility.eligible) {
+      const code = eligibility.code ?? "PUBLICATION_INELIGIBLE";
+      const message =
+        eligibility.message ?? "Publication eligibility checks failed.";
+      await store.updatePublication(
+        job.workspaceId,
+        publicationId,
+        {
+          status: "failed",
+          errorMessage: `[${code}] ${message}`,
+          metadata: {
+            ...((fresh?.metadata as Record<string, unknown>) ||
+              (pub.metadata as Record<string, unknown>) ||
+              {}),
+            lastErrorCode: code,
+            lastErrorMessage: message,
+            lastErrorStage: eligibility.stage,
+            generationOrigin: eligibility.generation?.origin ?? "unknown",
+            trendStatus: eligibility.trend.status,
+          },
+        },
+        { expectedStatus: ["publishing"] },
+      );
+      await store.saveActivity(job.workspaceId, {
+        workspaceId: job.workspaceId,
+        timestamp: new Date(),
+        event: "publication_publish_failed",
+        postId: publicationId,
+        reason: message,
+        metadata: {
+          publicationId,
+          platform: pub.platform,
+          deliveryMode: pub.deliveryMode,
+          eligibilityStage: eligibility.stage,
+          errorCode: code,
+          generationOrigin: eligibility.generation?.origin ?? "unknown",
+          trendStatus: eligibility.trend.status,
+        },
+      });
+      // Terminal: eligibility failures cannot be healed by retry (missing
+      // provenance, deterministic origin, blocked content, stale validation,
+      // etc.). Do not throw — throwing would make the dispatcher schedule a
+      // retry and re-run this same doomed attempt. The publication is already
+      // marked failed above; complete the job.
+      return;
+    }
   }
 
   // 5. Resolve media attachments
@@ -926,6 +1333,14 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
   // sent to the real LinkedIn API — the exact outcome assisted mode exists to
   // prevent. The token-store injection is now applied only where it belongs:
   // the real LinkedIn publisher, in api mode.
+  //
+  // The injection must not REBUILD the publisher either: doing so discards the
+  // instance resolved from the registry, so `registerPublisher("api:linkedin",
+  // …)` was silently ignored — test doubles became live calls to
+  // api.linkedin.com, and the tripwire publishers used to prove "assisted mode
+  // never touches the network" were never wired in for linkedin. Clone the
+  // resolved instance instead, so the registry stays authoritative and the
+  // injected transport/fetch survives.
   const platform = pub.platform;
   if (!platform) {
     const msg = `Publication ${publicationId} has no platform; refusing to publish.`;
@@ -947,8 +1362,8 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
   }
   const basePublisher = getPublisher(platform, pub.deliveryMode);
   const publisher =
-    platform === "linkedin" && pub.deliveryMode === "api"
-      ? new LinkedInPublisher({ tokenStore: store as never })
+    basePublisher instanceof LinkedInPublisher
+      ? basePublisher.withTokenStore(store as never)
       : basePublisher;
   // Belt-and-braces: assert the resolved publisher actually agrees with the
   // delivery mode before any call is made, so a future registry edit cannot
@@ -973,6 +1388,33 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
     );
     throw new Error(msg);
   }
+  // Counterpart to the guard above: an API publication must resolve to a real
+  // API publisher. `getPublisher` deliberately falls back to the
+  // AssistedPublisher for a platform that has none (threads, facebook,
+  // generic), and that publisher "succeeds" locally with a synthetic
+  // `assisted_…` id and an empty URL. Persisting that as `api_published` would
+  // both lie in the dashboard and fire a false "SOCIQ published this for you"
+  // email. Refuse the delivery instead of faking it.
+  if (pub.deliveryMode !== "assisted" && publisher.deliveryMode !== "api") {
+    const msg =
+      `Refusing to publish ${publicationId}: deliveryMode=${pub.deliveryMode ?? "api"} resolved to a ` +
+      `${publisher.deliveryMode} publisher.`;
+    await store.updatePublication(
+      job.workspaceId,
+      publicationId,
+      {
+        status: "failed",
+        errorMessage: `[API_PUBLISHER_MISMATCH] ${msg}`,
+        metadata: {
+          ...((fresh?.metadata as Record<string, unknown>) || {}),
+          lastErrorCode: "API_PUBLISHER_MISMATCH",
+          lastErrorMessage: msg,
+        },
+      },
+      { expectedStatus: ["publishing"] },
+    );
+    throw new Error(msg);
+  }
   const publishStartTime = Date.now();
 
   // Double-check cancellation right before dispatch
@@ -982,6 +1424,38 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
   }
   if (isAlreadyConfirmed(currentPub)) {
     return;
+  }
+
+  // Cross-workspace account-level deduplication: ensure another workspace sharing
+  // this connected member account has not already published identical content.
+  if (typeof (store as any).findActiveDuplicateForAccount === "function" && account) {
+    const accDup = await (store as any).findActiveDuplicateForAccount({
+      platform: pub.platform,
+      accountId: account.accountId,
+      accountHandle: account.accountHandle,
+      exactText: contentText,
+      textSha256: sha256Text(contentText),
+      excludePublicationId: publicationId,
+    });
+    if (accDup && (accDup.status === "api_published" || accDup.status === "published")) {
+      const msg = `Identical content has already been published to this ${platform} account in another workspace publication (${accDup._id}). Cancelling duplicate dispatch.`;
+      await store.updatePublication(
+        job.workspaceId,
+        publicationId,
+        {
+          status: "cancelled",
+          errorMessage: `[ACCOUNT_DUPLICATE_PUBLICATION] ${msg}`,
+          metadata: {
+            ...((currentPub.metadata as Record<string, unknown>) || {}),
+            lastErrorCode: "ACCOUNT_DUPLICATE_PUBLICATION",
+            lastErrorMessage: msg,
+            duplicateOfPublicationId: accDup._id,
+          },
+        },
+        { expectedStatus: ["publishing"] },
+      );
+      return;
+    }
   }
 
   const result = await publisher.publish({
@@ -1050,21 +1524,36 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
       },
     });
 
-    emailService
-      .sendNotification(
-        "post_published",
-        {
-          publicationId,
-          workspaceId: job.workspaceId,
-          platform: platform || "LinkedIn",
-          publishedAt: (result.publishedAt || new Date()).toISOString(),
-          permalink: result.permalink || result.externalUrl,
+    // Email 3 — SOCIQ published through the platform API. Awaited, but only
+    // after the durable `api_published` write and the `publication_api_published`
+    // activity above, and wrapped so an email failure cannot change the job
+    // result. The publication object is rebuilt from the row that was actually
+    // written plus the publisher result, so the helper's gates (a real
+    // externalPostId, deliveryMode `api`, preserved `verified` flag) are
+    // evaluated against the persisted facts rather than an optimistic guess.
+    try {
+      await sendAutonomousPublicationEmail({
+        publication: {
+          ...currentPub,
+          status: "api_published",
+          deliveryMode: currentPub.deliveryMode ?? "api",
           externalPostId: result.externalPostId,
-          contentPreview: contentText.slice(0, 160),
+          externalUrl: result.externalUrl || result.permalink,
+          publishedAt: result.publishedAt || new Date(),
+          metadata: {
+            ...((currentPub.metadata as Record<string, unknown>) || {}),
+            verified: result.verified,
+          },
         },
-        { store },
-      )
-      .catch((emailErr) => console.warn("[email] Post published notification error:", emailErr));
+        contentPreview: contentText,
+        store,
+      });
+    } catch (emailErr) {
+      console.warn(
+        `[dispatcher] Autonomous confirmation email failed for publication ${publicationId}:`,
+        sanitizeEmailError(emailErr),
+      );
+    }
   } else {
     const errorDetails = result.error || {
       code: result.errorCode || "UNKNOWN_PUBLISH_ERROR",
@@ -1171,9 +1660,9 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
         },
       });
 
-      throw new Error(`[${errorDetails.code}] ${errorDetails.message}`);
+      throw new RetryableJobError(`[${errorDetails.code}] ${errorDetails.message}`, errorDetails.retryAfterSec);
     } else {
-      // Terminal failure
+      // Terminal failure — dead-letter immediately without retrying
       await store.updatePublication(job.workspaceId, publicationId, {
         status: "failed",
         errorMessage: `[${errorDetails.code}] ${errorDetails.message}`,
@@ -1185,9 +1674,8 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
           publishLatencyMs: publishDurationMs,
         },
       });
-      throw new Error(`[${errorDetails.code}] ${errorDetails.message}`);
+      throw new TerminalJobError(`[${errorDetails.code}] ${errorDetails.message}`);
     }
   }
 }
-
 

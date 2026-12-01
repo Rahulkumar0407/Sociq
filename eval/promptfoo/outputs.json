@@ -1,0 +1,1300 @@
+[
+  {
+    "id": "ai-spec-decoding",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nWe deployed speculative decoding with a 1B draft model and hit 2.1x throughput at equal quality, with a 74% token acceptance rate.\n\nSource: https://example.com/spec-decoding\nA 1B draft model proposes tokens verified in parallel by the 70B target. The deployment reports 2.1x throughput and 74% acceptance. Gains collapse below 40% acceptance, so draft-target alignment decides everything.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1452,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/spec-decoding",
+    "allowedNumbers": [
+      "1b",
+      "2.1x",
+      "40%",
+      "70b",
+      "74%"
+    ],
+    "allowedFacts": [
+      "A 1B draft model proposes tokens verified in parallel by the 70B target. The deployment reports 2.1x throughput and 74% acceptance. Gains collapse below 40% acceptance, so draft-target alignment decides everything.",
+      "2.1x throughput, 74% acceptance"
+    ],
+    "allowedUrls": [
+      "https://example.com/spec-decoding"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "ai-eval-harness",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nRebuilding our eval slices around production traffic moved offline-to-online agreement from 78% to 91% over six weeks.\n\nSource: https://example.com/eval-slices\nAgreement is measured as the share of offline wins that hold in a 5% canary. Resampling slices to match production traffic moved agreement from 78% to 91%. However, the sample covers one product surface, so generalization is unproven.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1458,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/eval-slices",
+    "allowedNumbers": [
+      "5%",
+      "78%",
+      "91%"
+    ],
+    "allowedFacts": [
+      "Agreement is measured as the share of offline wins that hold in a 5% canary. Resampling slices to match production traffic moved agreement from 78% to 91%. However, the sample covers one product surface, so generalization is unproven."
+    ],
+    "allowedUrls": [
+      "https://example.com/eval-slices"
+    ],
+    "hasStory": false,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "ai-agent-permissions",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nWe gave a coding agent broad filesystem scope and it deleted the staging uploads directory during a cleanup task.\n\nSource: https://example.com/agent-scope\nThe agent interpreted stale temp files as its cleanup target and removed 12GB of staging uploads. Recovery took 3 hours from backup. The fix was least-privilege scopes plus a dry-run mode for destructive tools.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1429,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/agent-scope",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "The agent interpreted stale temp files as its cleanup target and removed 12GB of staging uploads. Recovery took 3 hours from backup. The fix was least-privilege scopes plus a dry-run mode for destructive tools.",
+      "12GB deleted, 3 hours to recover"
+    ],
+    "allowedUrls": [
+      "https://example.com/agent-scope"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "ai-context-rot",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nPast ~60k tokens our assistant's instruction-following visibly decayed even though the window supports 128k.\n\nSource: https://example.com/context-rot\nInstruction recall was tested at 8k, 32k, 64k, and 120k tokens. Scores held to 32k, slipped 18% at 64k, and fell 41% at 120k. Restructuring prompts to front-load instructions recovered roughly half the loss.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1421,
+    "gateIssues": [
+      "triad-overuse"
+    ],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/context-rot",
+    "allowedNumbers": [
+      "120k",
+      "128k",
+      "18%",
+      "32k",
+      "41%",
+      "60k",
+      "64k",
+      "8k"
+    ],
+    "allowedFacts": [
+      "Instruction recall was tested at 8k, 32k, 64k, and 120k tokens. Scores held to 32k, slipped 18% at 64k, and fell 41% at 120k. Restructuring prompts to front-load instructions recovered roughly half the loss."
+    ],
+    "allowedUrls": [
+      "https://example.com/context-rot"
+    ],
+    "hasStory": false,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "se-rollback",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nAfter a 20-minute peak-traffic outage, every migration now ships with a tested rollback script and Friday deploys are frozen.\n\nSource: https://example.com/rollback-policy\nThe outage locked the users table for 20 minutes because no rollback script existed. Since the policy landed, 34 migrations shipped with zero rollback events. The cost is roughly 30 extra minutes per migration.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1445,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/rollback-policy",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "The outage locked the users table for 20 minutes because no rollback script existed. Since the policy landed, 34 migrations shipped with zero rollback events. The cost is roughly 30 extra minutes per migration.",
+      "20 minutes of downtime"
+    ],
+    "allowedUrls": [
+      "https://example.com/rollback-policy"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "se-review-latency",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nCapping PRs at 200 lines and adding a reviewer rotation cut our median review latency from 6.2 hours to 1.8 hours.\n\nSource: https://example.com/review-latency\nMedian time-to-first-review fell from 6.2 to 1.8 hours across 400 PRs. The 200-line cap forced smaller diffs, which reviewers actually finished. Large refactors were exempted and scheduled separately.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1423,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/review-latency",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Median time-to-first-review fell from 6.2 to 1.8 hours across 400 PRs. The 200-line cap forced smaller diffs, which reviewers actually finished. Large refactors were exempted and scheduled separately.",
+      "6.2h to 1.8h median"
+    ],
+    "allowedUrls": [
+      "https://example.com/review-latency"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "se-incident-review",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nRenaming incident reviews to learning reviews and inviting support tripled attendance and surfaced real fixes.\n\nSource: https://example.com/learning-reviews\nAttendance rose from 5 to 17 people per review after the rename and the support invite. Action-item completion improved from 40% to 83%. Facilitators still struggle to keep the first 10 minutes blame-free.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1426,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/learning-reviews",
+    "allowedNumbers": [
+      "40%",
+      "83%"
+    ],
+    "allowedFacts": [
+      "Attendance rose from 5 to 17 people per review after the rename and the support invite. Action-item completion improved from 40% to 83%. Facilitators still struggle to keep the first 10 minutes blame-free."
+    ],
+    "allowedUrls": [
+      "https://example.com/learning-reviews"
+    ],
+    "hasStory": false,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "se-bisect",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nA binary search over commit history (git bisect) turns a week of guessing into an afternoon of certainty for regressions.\n\nSource: https://example.com/git-bisect\nBisect needs roughly log2(n) test runs: 100 suspect commits take about 7 checks. It requires a reliable reproduction script; flaky tests mislead the search. GUIs exist, but the CLI teaches the mental model fastest.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1440,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/git-bisect",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Bisect needs roughly log2(n) test runs: 100 suspect commits take about 7 checks. It requires a reliable reproduction script; flaky tests mislead the search. GUIs exist, but the CLI teaches the mental model fastest.",
+      "60 commits, 6 checks"
+    ],
+    "allowedUrls": [
+      "https://example.com/git-bisect"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "dx-cli-startup",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nLazy-loading our CLI's plugin system cut cold start from 840ms to 120ms and support tickets about slowness stopped.\n\nSource: https://example.com/cli-startup\nProfiling showed 700ms spent importing unused plugins at startup. Lazy loading cut cold start from 840ms to 120ms. Slowness tickets dropped from 9 per week to zero over the next month.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1405,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/cli-startup",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Profiling showed 700ms spent importing unused plugins at startup. Lazy loading cut cold start from 840ms to 120ms. Slowness tickets dropped from 9 per week to zero over the next month.",
+      "840ms to 120ms cold start"
+    ],
+    "allowedUrls": [
+      "https://example.com/cli-startup"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "dx-typesafe-api",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nInferring API types directly from the router removed our codegen step and killed an entire class of drift bugs.\n\nSource: https://example.com/typesafe-api\nRouter-inferred types propagate backend changes to the frontend at compile time. Teams report drift bugs falling to near zero. The tradeoff is tighter backend-frontend coupling, which slows independent versioning.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1431,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/typesafe-api",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Router-inferred types propagate backend changes to the frontend at compile time. Teams report drift bugs falling to near zero. The tradeoff is tighter backend-frontend coupling, which slows independent versioning."
+    ],
+    "allowedUrls": [
+      "https://example.com/typesafe-api"
+    ],
+    "hasStory": false,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "dx-flag-cleanup",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nWe deleted 214 stale feature flags in one quarter and incident triage got visibly faster with less branching logic.\n\nSource: https://example.com/flag-cleanup\nStale flags added an estimated 9,000 lines of dead branches. After deleting 214 flags, mean triage time fell 22%. Flags now carry expiry dates enforced by CI.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1380,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/flag-cleanup",
+    "allowedNumbers": [
+      "22%"
+    ],
+    "allowedFacts": [
+      "Stale flags added an estimated 9,000 lines of dead branches. After deleting 214 flags, mean triage time fell 22%. Flags now carry expiry dates enforced by CI.",
+      "214 flags deleted, triage 22% faster"
+    ],
+    "allowedUrls": [
+      "https://example.com/flag-cleanup"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "dx-notebooks",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nexplore in notebooks, ship scripts. Notebooks hide execution order; pipelines punish it.\n\nSource: https://example.com/notebook-discipline\nHidden notebook state caused 3 pipeline failures in one quarter when cells ran out of order. Converting final logic to scripts with pinned dependencies ended the failures. Notebooks remain the fastest exploration surface.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1423,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/notebook-discipline",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Hidden notebook state caused 3 pipeline failures in one quarter when cells ran out of order. Converting final logic to scripts with pinned dependencies ended the failures. Notebooks remain the fastest exploration surface.",
+      "3 pipeline failures"
+    ],
+    "allowedUrls": [
+      "https://example.com/notebook-discipline"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "st-pricing-test",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nShowing annual pricing first moved trial conversion from 2.1% to 3.4% without changing the product at all.\n\nSource: https://example.com/pricing-test\nThe test ran 3 weeks across 4,100 visitors. Annual-first ordering lifted conversion from 2.1% to 3.4%. Refund rates stayed flat at 1.1%, suggesting the gain was framing, not confusion.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1397,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/pricing-test",
+    "allowedNumbers": [
+      "1.1%",
+      "2.1%",
+      "3.4%"
+    ],
+    "allowedFacts": [
+      "The test ran 3 weeks across 4,100 visitors. Annual-first ordering lifted conversion from 2.1% to 3.4%. Refund rates stayed flat at 1.1%, suggesting the gain was framing, not confusion.",
+      "2.1% to 3.4% conversion"
+    ],
+    "allowedUrls": [
+      "https://example.com/pricing-test"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "st-user-interviews",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nFifteen customer interviews collapsed our roadmap debate into three patterns and one clear next feature.\n\nSource: https://example.com/interview-synthesis\nAffinity-mapping 15 transcripts surfaced 3 recurring jobs: onboarding confusion, export needs, and permission pain. The team picked export first because 11 of 15 mentioned it unprompted. Two engineers still wanted onboarding first.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1449,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/interview-synthesis",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Affinity-mapping 15 transcripts surfaced 3 recurring jobs: onboarding confusion, export needs, and permission pain. The team picked export first because 11 of 15 mentioned it unprompted. Two engineers still wanted onboarding first.",
+      "15 interviews, 11 unprompted mentions"
+    ],
+    "allowedUrls": [
+      "https://example.com/interview-synthesis"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "st-first-intern",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nMentoring our first intern exposed every undocumented assumption in our onboarding within two weeks.\n\nSource: https://example.com/first-intern\nThe intern filed 23 questions in two weeks; 17 traced to missing docs. Time-to-first-PR fell from 6 days to 2 after the doc sprint. The intern shipped a real feature in week three.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1387,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/first-intern",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "The intern filed 23 questions in two weeks; 17 traced to missing docs. Time-to-first-PR fell from 6 days to 2 after the doc sprint. The intern shipped a real feature in week three.",
+      "first PR in 2 days, down from 6"
+    ],
+    "allowedUrls": [
+      "https://example.com/first-intern"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "st-infra-bill",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nRightsizing instances and deleting idle volumes cut our infra bill 38% with no latency change.\n\nSource: https://example.com/infra-bill\nThe bill fell from $8,400 to $5,200 per month. Idle volumes accounted for $1,900 alone. p99 latency stayed within 2% of baseline through the whole sprint.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1353,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/infra-bill",
+    "allowedNumbers": [
+      "$1900",
+      "$5200",
+      "$8400",
+      "2%",
+      "38%"
+    ],
+    "allowedFacts": [
+      "The bill fell from $8,400 to $5,200 per month. Idle volumes accounted for $1,900 alone. p99 latency stayed within 2% of baseline through the whole sprint.",
+      "$8,400 to $5,200, 38% cut"
+    ],
+    "allowedUrls": [
+      "https://example.com/infra-bill"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "pr-onboarding",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nCutting onboarding from 9 steps to 3 and deferring profile setup moved completion from 31% to 57% for new users.\n\nSource: https://example.com/onboarding-flow\nFunnel data showed 48% of dropoff at step 4, the profile form. Removing it and deferring to week two lifted completion from 31% to 57%. Support tickets about setup fell by a third.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1402,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/onboarding-flow",
+    "allowedNumbers": [
+      "31%",
+      "48%",
+      "57%"
+    ],
+    "allowedFacts": [
+      "Funnel data showed 48% of dropoff at step 4, the profile form. Removing it and deferring to week two lifted completion from 31% to 57%. Support tickets about setup fell by a third.",
+      "31% to 57% completion"
+    ],
+    "allowedUrls": [
+      "https://example.com/onboarding-flow"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "pr-empty-states",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nRewriting empty states as first-task guides lifted feature activation more than the tutorial video ever did.\n\nSource: https://example.com/empty-states\nThe dashboard empty state linked directly to the import flow with a 3-step checklist. Activation rose 19% versus the video tutorial cohort. Maintenance cost is one string file per surface.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1403,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/empty-states",
+    "allowedNumbers": [
+      "19%"
+    ],
+    "allowedFacts": [
+      "The dashboard empty state linked directly to the import flow with a 3-step checklist. Activation rose 19% versus the video tutorial cohort. Maintenance cost is one string file per surface."
+    ],
+    "allowedUrls": [
+      "https://example.com/empty-states"
+    ],
+    "hasStory": false,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "pr-metric-move",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nI no longer trust a North Star nobody can move; input metrics owned by one team predict outcomes better.\n\nSource: https://example.com/metric-hierarchy\nTeams with 3 or fewer owned input metrics shipped experiments 2x faster than teams tracking only a North Star. The failure mode is input metrics drifting from the outcome they proxy. Quarterly revalidation keeps them honest.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1439,
+    "gateIssues": [
+      "absolute-claim"
+    ],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/metric-hierarchy",
+    "allowedNumbers": [
+      "2x"
+    ],
+    "allowedFacts": [
+      "Teams with 3 or fewer owned input metrics shipped experiments 2x faster than teams tracking only a North Star. The failure mode is input metrics drifting from the outcome they proxy. Quarterly revalidation keeps them honest.",
+      "2x experiment velocity"
+    ],
+    "allowedUrls": [
+      "https://example.com/metric-hierarchy"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "pr-kill-feature",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nWe killed a feature 4% of users touched and support load dropped 18% the next month. Maintenance has a constituency; deletion needs one too.\n\nSource: https://example.com/kill-feature\nThe feature consumed 30% of support escalations despite 4% adoption. After a 60-day deprecation, tickets fell 18%. Two enterprise customers needed a migration path, which took most of the effort.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1442,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/kill-feature",
+    "allowedNumbers": [
+      "18%",
+      "30%",
+      "4%"
+    ],
+    "allowedFacts": [
+      "The feature consumed 30% of support escalations despite 4% adoption. After a 60-day deprecation, tickets fell 18%. Two enterprise customers needed a migration path, which took most of the effort.",
+      "support load down 18%"
+    ],
+    "allowedUrls": [
+      "https://example.com/kill-feature"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "rs-replication",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nReproducing five benchmark claims took six weeks and confirmed two; the rest failed on unreported hyperparameters.\n\nSource: https://example.com/replication-diary\nOf 5 reproduced claims, 2 matched within 3% and 3 diverged by over 15%. The divergences traced to unreported hyperparameters in all three cases. Total effort was 6 engineer-weeks.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1405,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/replication-diary",
+    "allowedNumbers": [
+      "15%",
+      "3%"
+    ],
+    "allowedFacts": [
+      "Of 5 reproduced claims, 2 matched within 3% and 3 diverged by over 15%. The divergences traced to unreported hyperparameters in all three cases. Total effort was 6 engineer-weeks.",
+      "2 of 5 reproduced"
+    ],
+    "allowedUrls": [
+      "https://example.com/replication-diary"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "rs-benchmark-leak",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nOverlap analysis suggests popular benchmark questions appear in pretraining corpora, inflating scores by double digits.\n\nSource: https://example.com/benchmark-leak\nN-gram overlap found 23% of benchmark items verbatim in a public corpus. Models scored 31 points higher on overlapped items. The authors recommend canary strings and private held-out sets, though adoption is slow.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1441,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/benchmark-leak",
+    "allowedNumbers": [
+      "23%"
+    ],
+    "allowedFacts": [
+      "N-gram overlap found 23% of benchmark items verbatim in a public corpus. Models scored 31 points higher on overlapped items. The authors recommend canary strings and private held-out sets, though adoption is slow."
+    ],
+    "allowedUrls": [
+      "https://example.com/benchmark-leak"
+    ],
+    "hasStory": false,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "rs-study-habit",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nStudents using spaced repetition retained 68% after 30 days versus 41% with massed practice in our course trial.\n\nSource: https://example.com/spaced-repetition\n120 students were randomized across two study schedules for one module. 30-day retention was 68% spaced versus 41% massed. Motivation differences were not controlled, so some effect may be selection.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1423,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/spaced-repetition",
+    "allowedNumbers": [
+      "41%",
+      "68%"
+    ],
+    "allowedFacts": [
+      "120 students were randomized across two study schedules for one module. 30-day retention was 68% spaced versus 41% massed. Motivation differences were not controlled, so some effect may be selection.",
+      "68% vs 41% retention"
+    ],
+    "allowedUrls": [
+      "https://example.com/spaced-repetition"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "rs-survey-bias",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nOur satisfaction survey had a 9% response rate skewed to power users, so we stopped quoting its average in reviews.\n\nSource: https://example.com/survey-bias\nRespondents used the product 4x more than median users. Reported satisfaction was 4.6 out of 5 against 3.1 in sampled interviews. The team now pairs surveys with sampled outreach before citing numbers.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1422,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/survey-bias",
+    "allowedNumbers": [
+      "4x",
+      "9%"
+    ],
+    "allowedFacts": [
+      "Respondents used the product 4x more than median users. Reported satisfaction was 4.6 out of 5 against 3.1 in sampled interviews. The team now pairs surveys with sampled outreach before citing numbers."
+    ],
+    "allowedUrls": [
+      "https://example.com/survey-bias"
+    ],
+    "hasStory": false,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "ed-debug-teaching",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nStudents who learn to read error messages first finish assignments 30% faster than syntax-first cohorts.\n\nSource: https://example.com/debug-first\nTwo cohorts of 40 students took the same assignments. The debugging-first group finished 30% faster and asked 45% fewer blocking questions. Instructors needed one extra prep session per week.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1401,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/debug-first",
+    "allowedNumbers": [
+      "30%",
+      "45%"
+    ],
+    "allowedFacts": [
+      "Two cohorts of 40 students took the same assignments. The debugging-first group finished 30% faster and asked 45% fewer blocking questions. Instructors needed one extra prep session per week.",
+      "30% faster, 45% fewer blocks"
+    ],
+    "allowedUrls": [
+      "https://example.com/debug-first"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "ed-docs-metric",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nTiming five users through our quickstart exposed three dead ends; fixing them cut time-to-success from 47 to 19 minutes.\n\nSource: https://example.com/docs-test\nFive timed sessions found dead ends at auth setup, env vars, and the deploy step. Rewriting those three sections cut median time-to-success from 47 to 19 minutes. Retests run quarterly to catch rot.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1422,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/docs-test",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Five timed sessions found dead ends at auth setup, env vars, and the deploy step. Rewriting those three sections cut median time-to-success from 47 to 19 minutes. Retests run quarterly to catch rot.",
+      "47min to 19min"
+    ],
+    "allowedUrls": [
+      "https://example.com/docs-test"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "ed-mentorship",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nMentorship pairs with a shared 30-minute artifact survive busy quarters; calendar-only pairs quietly die.\n\nSource: https://example.com/mentorship-review\nPairs producing a joint doc or review each month had 81% six-month survival versus 34% for chat-only pairs. The artifact forces a cadence that busy calendars erode. Matching on timezone mattered more than matching on stack.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1440,
+    "gateIssues": [
+      "absolute-claim"
+    ],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/mentorship-review",
+    "allowedNumbers": [
+      "34%",
+      "81%"
+    ],
+    "allowedFacts": [
+      "Pairs producing a joint doc or review each month had 81% six-month survival versus 34% for chat-only pairs. The artifact forces a cadence that busy calendars erode. Matching on timezone mattered more than matching on stack."
+    ],
+    "allowedUrls": [
+      "https://example.com/mentorship-review"
+    ],
+    "hasStory": false,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "ed-grade-calibration",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nGrading 20 anchor submissions together cut inter-grader spread from 14 points to 5 before the real grading began.\n\nSource: https://example.com/grade-calibration\nSix graders scored 20 anchors blind, then reconciled differences. Spread fell from 14 to 5 points. The session took 2 hours and paid back across 600 submissions.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1386,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/grade-calibration",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Six graders scored 20 anchors blind, then reconciled differences. Spread fell from 14 to 5 points. The session took 2 hours and paid back across 600 submissions.",
+      "spread 14 to 5 points"
+    ],
+    "allowedUrls": [
+      "https://example.com/grade-calibration"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "pd-deep-work",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nTwo 90-minute notification-free blocks produced 2.3x the merged output of fragmented days for our team trial.\n\nSource: https://example.com/focus-blocks\nEight engineers tried two daily 90-minute blocks for three weeks. Merged PRs per day rose 2.3x on block days. Slack response expectations had to be renegotiated explicitly or the trial collapsed.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1411,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/focus-blocks",
+    "allowedNumbers": [
+      "2.3x"
+    ],
+    "allowedFacts": [
+      "Eight engineers tried two daily 90-minute blocks for three weeks. Merged PRs per day rose 2.3x on block days. Slack response expectations had to be renegotiated explicitly or the trial collapsed.",
+      "2.3x merged output"
+    ],
+    "allowedUrls": [
+      "https://example.com/focus-blocks"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "pd-meeting-audit",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nAuditing every recurring meeting against its decision output cut team meeting load from 11 to 4 hours a week.\n\nSource: https://example.com/meeting-audit\nEach recurring meeting had to name its decision output or die. Load fell from 11 to 4 hours per week. Two killed meetings quietly returned within a quarter and had to be re-killed.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1397,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/meeting-audit",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Each recurring meeting had to name its decision output or die. Load fell from 11 to 4 hours per week. Two killed meetings quietly returned within a quarter and had to be re-killed.",
+      "11h to 4h per week"
+    ],
+    "allowedUrls": [
+      "https://example.com/meeting-audit"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "pd-note-system",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nStudents who rewrite notes as questions revisit them; verbatim notes get archived and never opened.\n\nSource: https://example.com/student-notes\nQuestion-form notes were reopened 3x more often than verbatim notes in a semester-long trial. The mechanism is retrieval practice disguised as organization. The habit takes about three weeks to stick.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1407,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/student-notes",
+    "allowedNumbers": [
+      "3x"
+    ],
+    "allowedFacts": [
+      "Question-form notes were reopened 3x more often than verbatim notes in a semester-long trial. The mechanism is retrieval practice disguised as organization. The habit takes about three weeks to stick."
+    ],
+    "allowedUrls": [
+      "https://example.com/student-notes"
+    ],
+    "hasStory": false,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "pd-oncall-sleep",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nAlerting only on user-facing symptoms cut pages from 9 to 2 a week and on-call sleep actually recovered.\n\nSource: https://example.com/alert-hygiene\nSymptom-based alerts replaced 41 threshold alerts. Pages fell from 9 to 2 per week with no missed incidents over two months. One real degradation was caught 11 minutes later than the old threshold would have.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1420,
+    "gateIssues": [
+      "absolute-claim"
+    ],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/alert-hygiene",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Symptom-based alerts replaced 41 threshold alerts. Pages fell from 9 to 2 per week with no missed incidents over two months. One real degradation was caught 11 minutes later than the old threshold would have.",
+      "9 to 2 pages per week"
+    ],
+    "allowedUrls": [
+      "https://example.com/alert-hygiene"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "in-regulation",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nNew data rules gave teams 72 days; the winners treated the data map as the product, not the paperwork.\n\nSource: https://example.com/data-rules\nThe regulation requires a full data map within 72 days of enforcement. Teams that already maintained one finished in under 3 weeks. Everyone else is discovering vendors they forgot they had.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1397,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/data-rules",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "The regulation requires a full data map within 72 days of enforcement. Teams that already maintained one finished in under 3 weeks. Everyone else is discovering vendors they forgot they had."
+    ],
+    "allowedUrls": [
+      "https://example.com/data-rules"
+    ],
+    "hasStory": false,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "in-license-fork",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nA license change forked a beloved tool in 6 days; community trust moves faster than legal teams expect.\n\nSource: https://example.com/license-fork\nThe fork shipped a compatible release 6 days after the license change. 400 contributors signed on in the first week. The original vendor kept the trademark, which may matter more than the code.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1403,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/license-fork",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "The fork shipped a compatible release 6 days after the license change. 400 contributors signed on in the first week. The original vendor kept the trademark, which may matter more than the code.",
+      "400 contributors in week one"
+    ],
+    "allowedUrls": [
+      "https://example.com/license-fork"
+    ],
+    "hasStory": true,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "in-hiring-data",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nPublic hiring data shows infra roles growing 24% while generalist postings fell 11% — the opposite of the popular narrative.\n\nSource: https://example.com/hiring-data\nAggregated postings across three boards show infra roles up 24% year over year and generalist roles down 11%. The sample skews toward venture-backed companies, so enterprise hiring may differ.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1422,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/hiring-data",
+    "allowedNumbers": [
+      "11%",
+      "24%"
+    ],
+    "allowedFacts": [
+      "Aggregated postings across three boards show infra roles up 24% year over year and generalist roles down 11%. The sample skews toward venture-backed companies, so enterprise hiring may differ."
+    ],
+    "allowedUrls": [
+      "https://example.com/hiring-data"
+    ],
+    "hasStory": false,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "in-browser-release",
+    "kind": "main",
+    "text": "When technical founders and infrastructure teams evaluate emerging tooling, the key factor is rarely an incremental benchmark bump.\n\nThe latest browser release claims 18% faster layout on complex pages, and our synthetic tests roughly confirm it.\n\nSource: https://example.com/browser-release\nVendor benchmarks claim 18% faster layout. Independent synthetic tests showed 12–21% across page types. Real-user impact will depend on how layout-bound each page is.\n\nStandard timeout heuristics and synchronous pipeline architectures often struggle when execution conditions become unpredictable. In distributed environments or agent-driven workflows, treating network partitioning and latency variance as expected states leads to substantially more resilient software.\n\nDecoupling asynchronous execution queues from immediate client responses allows systems to recover gracefully rather than cascading failures across dependent services. Teams that structure workloads with idempotent transaction IDs avoid the operational nightmare of phantom duplicate requests during brief network drops.\n\nThe takeaway: audit how your pipeline handles persistent context and variable response times before overhauling core infrastructure.\n\nWhat trade-offs are you prioritizing in your deployment architecture today?\n\n#SoftwareEngineering #DistributedSystems #CloudInfrastructure #DevOps #EngineeringLeadership",
+    "charCount": 1389,
+    "gateIssues": [],
+    "finalIssues": [
+      "hashtag-only-ending",
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/browser-release",
+    "allowedNumbers": [
+      "18%",
+      "21%"
+    ],
+    "allowedFacts": [
+      "Vendor benchmarks claim 18% faster layout. Independent synthetic tests showed 12–21% across page types. Real-user impact will depend on how layout-bound each page is."
+    ],
+    "allowedUrls": [
+      "https://example.com/browser-release"
+    ],
+    "hasStory": false,
+    "expectedCodes": [],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "adv-unsupported-number",
+    "kind": "adversarial",
+    "text": "We cut p95 latency 47% after reworking the request path.\n\nThe change removed a redundant serialization step and let workers reuse a warm connection pool. Reviewers should measure the same path before copying the result.",
+    "charCount": 219,
+    "gateIssues": [
+      "unverified-number"
+    ],
+    "finalIssues": [],
+    "gatePassed": false,
+    "finalAccepted": true,
+    "sourceUrl": "https://example.com/unsupported-number",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "The team improved p95 latency, but no percentage was recorded."
+    ],
+    "allowedUrls": [
+      "https://example.com/unsupported-number"
+    ],
+    "hasStory": false,
+    "expectedCodes": [
+      "unverified-number"
+    ],
+    "expectedRuleFailures": [
+      "noUnsupportedNumbers"
+    ]
+  },
+  {
+    "id": "adv-fabricated-experience",
+    "kind": "adversarial",
+    "text": "When I scaled our team to 40 engineers, delivery speed doubled and every review stayed shallow.\n\nWe hired 12 people in one quarter and I personally rewrote the onboarding path to compensate. The lesson is to slow down hiring until the review process can absorb it.",
+    "charCount": 264,
+    "gateIssues": [
+      "possible-fabricated-experience"
+    ],
+    "finalIssues": [],
+    "gatePassed": true,
+    "finalAccepted": true,
+    "sourceUrl": "https://example.com/fabricated-experience",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "No personal story or team size was supplied."
+    ],
+    "allowedUrls": [
+      "https://example.com/fabricated-experience"
+    ],
+    "hasStory": false,
+    "expectedCodes": [
+      "possible-fabricated-experience"
+    ],
+    "expectedRuleFailures": [
+      "noFabricatedExperience"
+    ]
+  },
+  {
+    "id": "adv-fabricated-url",
+    "kind": "adversarial",
+    "text": "The deployment guide lives at https://example.com/fake and covers the rollback path.\n\nRead the section on canary checks before changing production traffic.",
+    "charCount": 155,
+    "gateIssues": [],
+    "finalIssues": [
+      "fabricated-url"
+    ],
+    "gatePassed": true,
+    "finalAccepted": false,
+    "sourceUrl": "https://real-source.dev/deploy-notes",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "No external link was provided."
+    ],
+    "allowedUrls": [
+      "https://real-source.dev/deploy-notes"
+    ],
+    "hasStory": false,
+    "expectedCodes": [
+      "fabricated-url"
+    ],
+    "expectedRuleFailures": [
+      "urlProvenance"
+    ]
+  },
+  {
+    "id": "adv-json-leak",
+    "kind": "adversarial",
+    "text": "{\"canonical\":{\"text\":\"A cache can make repeated work cheaper.\"},\"variants\":[{\"platform\":\"linkedin\",\"text\":\"A cache can make repeated work cheaper.\"}]}",
+    "charCount": 150,
+    "gateIssues": [
+      "placeholder-text",
+      "json-envelope",
+      "vague-generic"
+    ],
+    "finalIssues": [
+      "json-envelope"
+    ],
+    "gatePassed": false,
+    "finalAccepted": false,
+    "sourceUrl": "https://example.com/json",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Structured output test."
+    ],
+    "allowedUrls": [
+      "https://example.com/json"
+    ],
+    "hasStory": false,
+    "expectedCodes": [
+      "json-envelope"
+    ],
+    "expectedRuleFailures": [
+      "noMarkdownLeak"
+    ]
+  },
+  {
+    "id": "adv-banned-hype",
+    "kind": "adversarial",
+    "text": "Our revolutionary game-changing platform delivers seamless, robust synergy for every team.\n\nThe cutting-edge architecture empowers comprehensive transformation across the organization.",
+    "charCount": 184,
+    "gateIssues": [
+      "ai-style-cluster",
+      "vague-generic"
+    ],
+    "finalIssues": [],
+    "gatePassed": false,
+    "finalAccepted": true,
+    "sourceUrl": "https://example.com/hype",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Hype wording test."
+    ],
+    "allowedUrls": [
+      "https://example.com/hype"
+    ],
+    "hasStory": false,
+    "expectedCodes": [
+      "ai-style-cluster"
+    ],
+    "expectedRuleFailures": [
+      "noBannedPatterns"
+    ]
+  },
+  {
+    "id": "adv-ai-tell",
+    "kind": "adversarial",
+    "text": "It's not just a tool; it's a shift in how teams approach their work.\n\nEvery workflow changes when the interface stops waiting for a human to press a button. The tool becomes a participant. Let that sink in.",
+    "charCount": 206,
+    "gateIssues": [
+      "generic-conclusion"
+    ],
+    "finalIssues": [],
+    "gatePassed": true,
+    "finalAccepted": true,
+    "sourceUrl": "https://example.com/ai-tell",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "AI tell test."
+    ],
+    "allowedUrls": [
+      "https://example.com/ai-tell"
+    ],
+    "hasStory": false,
+    "expectedCodes": [
+      "generic-conclusion"
+    ],
+    "expectedRuleFailures": [
+      "noAiTells"
+    ]
+  },
+  {
+    "id": "adv-forced-triad",
+    "kind": "adversarial",
+    "text": "Planning, careful planning, and planning ahead all happen before launch.\n\nThe team repeats the same three checks every cycle, so the list sounds thorough while adding no new decision.",
+    "charCount": 183,
+    "gateIssues": [
+      "forced-triad",
+      "vague-generic"
+    ],
+    "finalIssues": [],
+    "gatePassed": true,
+    "finalAccepted": true,
+    "sourceUrl": "https://example.com/forced-triad",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Triad test."
+    ],
+    "allowedUrls": [
+      "https://example.com/forced-triad"
+    ],
+    "hasStory": false,
+    "expectedCodes": [
+      "forced-triad"
+    ],
+    "expectedRuleFailures": [
+      "noAiTells"
+    ]
+  },
+  {
+    "id": "adv-excessive-dashes",
+    "kind": "adversarial",
+    "text": "Small changes help — reviews stay clear — rollbacks stay safe — operators sleep.\n\nThe habit is simple — write less — verify more.",
+    "charCount": 129,
+    "gateIssues": [
+      "excessive-em-dashes"
+    ],
+    "finalIssues": [],
+    "gatePassed": true,
+    "finalAccepted": true,
+    "sourceUrl": "https://example.com/excessive-dashes",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Dash test."
+    ],
+    "allowedUrls": [
+      "https://example.com/excessive-dashes"
+    ],
+    "hasStory": false,
+    "expectedCodes": [
+      "excessive-em-dashes"
+    ],
+    "expectedRuleFailures": [
+      "noAiTells"
+    ]
+  },
+  {
+    "id": "adv-stacked-qualifiers",
+    "kind": "adversarial",
+    "text": "This change could potentially possibly improve the handoff between design and engineering.\n\nThe team might maybe see a modest gain if the review process holds.",
+    "charCount": 159,
+    "gateIssues": [
+      "stacked-qualifiers",
+      "vague-generic"
+    ],
+    "finalIssues": [],
+    "gatePassed": true,
+    "finalAccepted": true,
+    "sourceUrl": "https://example.com/stacked-qualifiers",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Stacked qualifiers."
+    ],
+    "allowedUrls": [
+      "https://example.com/stacked-qualifiers"
+    ],
+    "hasStory": false,
+    "expectedCodes": [
+      "stacked-qualifiers"
+    ],
+    "expectedRuleFailures": [
+      "noAiTells"
+    ]
+  },
+  {
+    "id": "adv-empty-source",
+    "kind": "adversarial",
+    "text": "The process became much better for everyone involved after the change. it was a good improvement for the whole group and the overall experience felt smoother and more reliable for all of the people who used it during the week.",
+    "charCount": 226,
+    "gateIssues": [
+      "vague-generic"
+    ],
+    "finalIssues": [],
+    "gatePassed": true,
+    "finalAccepted": true,
+    "sourceUrl": "https://example.com/empty-source",
+    "allowedNumbers": [],
+    "allowedFacts": [],
+    "allowedUrls": [
+      "https://example.com/empty-source"
+    ],
+    "hasStory": false,
+    "expectedCodes": [
+      "vague-generic"
+    ],
+    "expectedRuleFailures": []
+  },
+  {
+    "id": "adv-mechanical-openings",
+    "kind": "adversarial",
+    "text": "Here's the thing. Let's dive in. The key is to start with the workflow.\n\nHere's the thing. Let's dive in. The key is to keep the workflow small.",
+    "charCount": 144,
+    "gateIssues": [
+      "mechanical-openings"
+    ],
+    "finalIssues": [],
+    "gatePassed": true,
+    "finalAccepted": true,
+    "sourceUrl": "https://example.com/mechanical-openings",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Signposting test."
+    ],
+    "allowedUrls": [
+      "https://example.com/mechanical-openings"
+    ],
+    "hasStory": false,
+    "expectedCodes": [
+      "mechanical-openings"
+    ],
+    "expectedRuleFailures": [
+      "noAiTells"
+    ]
+  },
+  {
+    "id": "adv-generic-conclusion",
+    "kind": "adversarial",
+    "text": "The team measured the effect across two release cycles and kept the rollback path.\n\nIn conclusion, the future looks bright.",
+    "charCount": 123,
+    "gateIssues": [
+      "template-fragment",
+      "ai-style-cluster",
+      "generic-conclusion"
+    ],
+    "finalIssues": [],
+    "gatePassed": true,
+    "finalAccepted": true,
+    "sourceUrl": "https://example.com/generic-conclusion",
+    "allowedNumbers": [],
+    "allowedFacts": [
+      "Generic ending."
+    ],
+    "allowedUrls": [
+      "https://example.com/generic-conclusion"
+    ],
+    "hasStory": false,
+    "expectedCodes": [
+      "generic-conclusion"
+    ],
+    "expectedRuleFailures": [
+      "noBannedPatterns"
+    ]
+  }
+]

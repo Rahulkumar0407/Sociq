@@ -1,18 +1,11 @@
 "use client";
 
 import React from "react";
-import {
-  AlertTriangle,
-  ArrowRight,
-  Radio,
-  Send,
-  Sparkles,
-  RefreshCw,
-  Check,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { IPersona, ISocialAccount, IPublication } from "@/lib/types";
 import { getPlatformConfig } from "@/lib/publication/platforms";
 import FadeIn from "./FadeIn";
+import { PlatformChip } from "./dash/primitives";
 
 interface NeedsAttentionSectionProps {
   socialAccounts: ISocialAccount[];
@@ -37,109 +30,118 @@ export default function NeedsAttentionSection({
 }: NeedsAttentionSectionProps) {
   const items: Array<{
     id: string;
-    type: "warning" | "action" | "error";
+    type: "action" | "warning" | "error";
+    label: string;
     title: string;
     description: string;
     actionLabel: string;
+    platform?: string;
     onAction: () => void;
-    icon: React.ReactNode;
   }> = [];
 
-  // 1. Ready Publications (Highest priority)
   if (readyPublications.length > 0) {
     const first = readyPublications[0];
-    const platformName = first.platform ? getPlatformConfig(first.platform).displayName : "Social";
+    const platformName = first.platform
+      ? getPlatformConfig(first.platform).displayName
+      : "Social";
     items.push({
       id: "ready_pub",
       type: "action",
-      title: `${platformName} publication is ready for approval`,
-      description: `SOCIQ prepared a post for your scheduled slot. Review and execute the publication.`,
-      actionLabel: "Review & Publish",
+      label: "Ready to publish",
+      title: `${platformName} post is ready for your approval`,
+      description:
+        "SOCIQ prepared the copy. Review it, copy it across, and confirm when it is live.",
+      actionLabel: "Review post",
+      platform: first.platform,
       onAction: () => first._id && onInspectPublication(first._id),
-      icon: <Send className="w-4 h-4 text-emerald-500" />,
     });
   }
 
-  // 2. Missing Connected Accounts
   if (socialAccounts.length === 0) {
     items.push({
       id: "no_accounts",
       type: "warning",
-      title: "No publishing channels connected",
-      description: "Connect at least one X or LinkedIn account so your persona can target channels.",
-      actionLabel: "Connect Channel",
+      label: "Channels",
+      title: "No publishing channel connected",
+      description:
+        "Connect LinkedIn so SOCIQ knows where your work is going. Other channels are on the roadmap.",
+      actionLabel: "Connect a channel",
       onAction: onOpenAccountsModal,
-      icon: <Radio className="w-4 h-4 text-amber-500" />,
     });
   }
 
-  // 3. Incomplete Persona
   if (persona && (!persona.bio?.trim() || (persona.expertise?.length || 0) === 0)) {
     items.push({
       id: "persona_incomplete",
       type: "warning",
-      title: "Persona identity needs context",
-      description: "Define your domain expertise and bio to ground autonomous topic evaluation.",
-      actionLabel: "Complete Profile",
+      label: "Voice",
+      title: "Your persona needs a little more context",
+      description:
+        "Add a short bio and a few areas of expertise so drafts sound like you.",
+      actionLabel: "Complete persona",
       onAction: onNavigateToSettings,
-      icon: <Sparkles className="w-4 h-4 text-indigo-500" />,
     });
   }
 
-  // 4. Last Engine Run Error
   if (lastError) {
     items.push({
       id: "engine_error",
       type: "error",
-      title: "Autonomous cycle encountered an issue",
+      label: "Engine",
+      title: "The last check did not finish",
       description: lastError,
-      actionLabel: "Retry Cycle",
+      actionLabel: "Try again",
       onAction: onRetryEngine,
-      icon: <AlertTriangle className="w-4 h-4 text-rose-500" />,
     });
   }
 
   if (items.length === 0) return null;
 
+  const colorFor = (type: "action" | "warning" | "error") => {
+    if (type === "error") return "var(--dash-danger)";
+    if (type === "warning") return "var(--dash-warning)";
+    return "var(--dash-accent-strong)";
+  };
+
   return (
     <FadeIn delay={20}>
-      <section className="mb-10 flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-            <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold uppercase tracking-[0.14em] text-[var(--dash-text-tertiary)]">
-              NEEDS ATTENTION ({items.length})
-            </span>
-          </div>
+      <section aria-label="Needs attention">
+        <div className="flex items-baseline gap-3 pb-3">
+          <p className="dash-eyebrow">Needs attention</p>
+          <span className="dash-figure text-[10px] font-semibold text-[var(--dash-text-tertiary)]">
+            {String(items.length).padStart(2, "0")}
+          </span>
         </div>
 
         <div className="flex flex-col gap-2.5">
           {items.map((item) => (
             <div
               key={item.id}
-              className="p-4 sm:p-5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.025] border border-[var(--dash-divider)] hover:border-black/15 dark:hover:border-white/15 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="dash-banner flex flex-col gap-3 border-l-[3px] p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+              style={{ borderLeftColor: colorFor(item.type) }}
             >
-              <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                <div className="p-2 rounded-xl bg-black/5 dark:bg-white/5 shrink-0 mt-0.5 sm:mt-0">
-                  {item.icon}
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <span className="text-[13px] font-semibold text-[var(--dash-text-primary)]">
+              <div className="flex min-w-0 items-start gap-3">
+                {item.platform ? (
+                  <PlatformChip platform={item.platform} className="mt-0.5" />
+                ) : null}
+                <div className="min-w-0">
+                  <p className="dash-eyebrow">{item.label}</p>
+                  <p className="mt-1.5 text-[14px] font-semibold leading-snug text-[var(--dash-text-primary)]">
                     {item.title}
-                  </span>
-                  <span className="text-[12px] text-[var(--dash-text-secondary)] leading-relaxed">
+                  </p>
+                  <p className="mt-1 max-w-[62ch] break-words text-[12.5px] leading-[1.5] text-[var(--dash-text-secondary)]">
                     {item.description}
-                  </span>
+                  </p>
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={item.onAction}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[var(--dash-text-primary)] text-white dark:bg-white dark:text-[var(--dash-text-primary)] text-[12px] font-semibold hover:opacity-90 transition-all self-start sm:self-auto shrink-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50"
+                className="dash-btn dash-btn-secondary h-9 shrink-0 px-3.5 text-[12px] sm:self-center"
               >
-                <span>{item.actionLabel}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                {item.actionLabel}
+                <ArrowRight className="h-3 w-3" />
               </button>
             </div>
           ))}

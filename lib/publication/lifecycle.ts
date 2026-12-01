@@ -4,10 +4,10 @@ import type { PublicationStatus } from "@/lib/types";
  * Valid state transitions for the Publication state machine.
  */
 const VALID_TRANSITIONS: Record<PublicationStatus, PublicationStatus[]> = {
-  draft: ["approved", "scheduled", "cancelled"],
-  approved: ["scheduled", "ready_to_publish", "cancelled"],
-  scheduled: ["ready_to_publish", "scheduled", "cancelled", "missed"],
-  ready_to_publish: ["user_published", "scheduled", "missed", "cancelled"],
+  draft: ["approved", "scheduled", "publishing", "cancelled"],
+  approved: ["scheduled", "ready_to_publish", "publishing", "cancelled"],
+  scheduled: ["ready_to_publish", "scheduled", "publishing", "cancelled", "missed"],
+  ready_to_publish: ["user_published", "scheduled", "publishing", "missed", "cancelled"],
   user_published: [], // Terminal published state
   api_published: [],  // Terminal published state
   // `missed` is non-terminal: it is where a publication waits to be adopted
@@ -30,11 +30,11 @@ const VALID_TRANSITIONS: Record<PublicationStatus, PublicationStatus[]> = {
 
   // Legacy status support:
   queued: ["scheduled", "publishing", "published", "failed", "cancelled"],
-  publishing: ["published", "api_published", "failed", "cancelled", "scheduled", "reconciling", "publishing"],
+  publishing: ["published", "api_published", "failed", "scheduled", "reconciling", "publishing"],
   // `user_published` is the human resolution for an ambiguous publish ("I
   // published this myself" in confirm-published): terminal, human-attested,
   // and reachable only from a state the worker refuses to auto-send from.
-  reconciling: ["api_published", "user_published", "publishing", "scheduled", "failed", "cancelled"],
+  reconciling: ["api_published", "user_published", "publishing", "scheduled", "failed"],
   published: [],
   failed: ["queued", "scheduled", "cancelled"],
 };

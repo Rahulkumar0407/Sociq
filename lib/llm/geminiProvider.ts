@@ -272,7 +272,12 @@ export async function attemptGemini(options: GeminiAttemptOptions): Promise<stri
     });
   }
   clearTimeout(totalTimer);
-  onTelemetry?.({ headersMs, bodyMs: Date.now() - bodyStart, usage: geminiUsageOf(data) });
+  onTelemetry?.({
+    headersMs,
+    bodyMs: Date.now() - bodyStart,
+    usage: geminiUsageOf(data),
+    finishReason: data.candidates?.[0]?.finishReason,
+  });
 
   if (data.error) {
     const status = statusFromApiCode(data.error.code) ?? 502;

@@ -9,7 +9,7 @@ export default function GraphicalDeliverables() {
       <div className="max-w-[960px] mx-auto">
         {/* Section Heading */}
         <h2 className="graphical-heading text-center text-[#171717] font-medium mb-12 sm:mb-16">
-          Your ideas. Your voice. Every platform.
+          Your ideas. Your voice. Ready for LinkedIn.
         </h2>
 
         {/* 3-Column Deliverables Card Container — exact Graphical UI reference */}
@@ -39,7 +39,7 @@ export default function GraphicalDeliverables() {
                 Ready-to-Share Posts
               </h3>
               <p className="text-sm leading-relaxed text-[#737373]">
-                Posts formatted for LinkedIn, X, and Instagram, matching how people actually read on each app.
+                Posts formatted for LinkedIn, matching how people actually read in the feed—with X and Instagram support coming soon.
               </p>
             </div>
           </article>

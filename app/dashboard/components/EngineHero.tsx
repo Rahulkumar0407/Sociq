@@ -53,7 +53,7 @@ export default function EngineHero({
 
           <p className="text-[14px] text-[var(--dash-text-secondary)] leading-[1.6] max-w-lg">
             {mode === "autonomous"
-              ? "SOCIQ is discovering relevant conversations, selecting ideas and preparing content for your channels."
+              ? "SOCIQ is discovering relevant conversations, selecting ideas and preparing LinkedIn drafts."
               : "Start creating content manually or switch to autonomous mode to let SOCIQ work in the background."}
           </p>
 

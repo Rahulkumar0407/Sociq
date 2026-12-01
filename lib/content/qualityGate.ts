@@ -12,8 +12,9 @@
  * The SEMANTIC pass is deterministic heuristics (specificity, absolutes,
  * voice-rule, fabricated-experience, angle repetition) — never extra LLM calls.
  */
-import type { IPersonaStory, SocialPlatform } from "@/lib/types";
+import type { IPersonaStory, SocialPlatform, ContentDepth } from "@/lib/types";
 import { PLATFORM_CONFIGS } from "@/lib/publication/platforms";
+import { resolveContentTargets } from "@/lib/content/validator";
 import { jaccardSimilarity } from "@/lib/content/angles";
 import {
   analyzeProvenance,
@@ -47,6 +48,9 @@ export interface GateInput {
   platform: SocialPlatform;
   /** The user's own idea text — numbers originating here are trusted. */
   idea?: string;
+  contentDepth?: ContentDepth;
+  targetMinChars?: number;
+  targetMaxChars?: number;
   stories?: IPersonaStory[];
   hookFormula?: HookFormula | null;
   /** Persona rules (e.g. "no buzzwords") extend the deterministic checks. */
@@ -100,6 +104,230 @@ const TEMPLATE_FRAGMENTS: RegExp[] = [
 function countEmDashes(text: string): number {
   const m = text.match(/[—–]/g);
   return m ? m.length : 0;
+}
+
+function addAdvisoryStyleIssue(
+  issues: GateIssue[],
+  code: string,
+  message: string,
+  pass: "style" | "structure" = "style",
+): void {
+  issues.push({ code, pass, severity: "low", message });
+}
+
+function wordTokens(text: string): string[] {
+  return text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+}
+
+function repeatedContentRatio(left: string, right: string): number {
+  const leftWords = new Set(wordTokens(left).filter((word) => word.length > 2));
+  const rightWords = new Set(wordTokens(right).filter((word) => word.length > 2));
+  if (leftWords.size === 0 || rightWords.size === 0) return 0;
+  const overlap = [...leftWords].filter((word) => rightWords.has(word)).length;
+  return overlap / Math.min(leftWords.size, rightWords.size);
+}
+
+function listTriples(text: string): string[][] {
+  const triples: string[][] = [];
+  const lines = text.split("\n").map((line) => line.trim());
+  const bulletItems = lines
+    .map((line) => line.match(/^(?:[-*•]|\d+[.)])\s+(.+)$/)?.[1])
+    .filter((line): line is string => Boolean(line));
+  for (let index = 0; index + 2 < bulletItems.length; index += 1) {
+    triples.push(bulletItems.slice(index, index + 3));
+  }
+
+  for (const sentence of text.match(/[^.!?\n]+[.!?]?/g) ?? []) {
+    const match = sentence.match(/([^,;]{2,50}),\s*([^,;]{2,50}),\s*(?:and\s+)?([^,;.!?]{2,50})/i);
+    if (match) triples.push([match[1], match[2], match[3]]);
+  }
+  return triples;
+}
+
+function hasRedundantTriad(text: string): boolean {
+  return listTriples(text).some((items) => {
+    for (let left = 0; left < items.length; left += 1) {
+      for (let right = left + 1; right < items.length; right += 1) {
+        if (repeatedContentRatio(items[left], items[right]) >= 0.8) return true;
+      }
+    }
+    return false;
+  });
+}
+
+function sentenceWordCounts(text: string): number[] {
+  return (text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [])
+    .map((sentence) => wordTokens(sentence).length)
+    .filter((count) => count > 0);
+}
+
+function genericParagraphOpenings(text: string): boolean {
+  const stopwords = new Set(["the", "and", "but", "for", "with", "this", "that", "from"]);
+  const signatures = text
+    .split(/\n\s*\n/)
+    .map((paragraph) => wordTokens(paragraph).filter((word) => !stopwords.has(word)).slice(0, 3).join(" "))
+    .filter((signature) => signature.split(" ").length === 3);
+  return signatures.some((signature) => signatures.filter((value) => value === signature).length >= 3);
+}
+
+function passStructuralStyle(text: string, issues: GateIssue[]): void {
+  if (/\bnot\s+(?!only\b)(?:just\s+)?[^,;.!?\n]{1,70},?\s+but\s+(?!also\b)/i.test(text)) {
+    addAdvisoryStyleIssue(
+      issues,
+      "unnecessary-contrast",
+      "Draft uses a stock “not X, but Y” contrast; keep it only when the contrast corrects a real misconception.",
+    );
+  }
+  // Split-sentence and tailing-negation variants of the same contrast.
+  if (
+    /\bisn't\s+[^.!?]{3,80}[.!?]\s*(?:it(?:'s| is)|that's|this is)\b/i.test(text) ||
+    /\bit\s+is\s+not\s+[^.!?]{3,80}[.!?]\s*(?:it(?:'s| is)|that's|this is)\b/i.test(text) ||
+    /\bless\s+[^,.;]{3,40},?\s+more\s+/i.test(text) ||
+    /\bisn't the (?:problem|issue|point|question)\b[^.!?]{0,60}\b(?:it's|what matters|the real)\b/i.test(text) ||
+    /\band that'?s no accident\b/i.test(text)
+  ) {
+    addAdvisoryStyleIssue(
+      issues,
+      "unnecessary-contrast",
+      "Draft uses a split-sentence “not X. It's Y.” contrast; keep it only when the contrast corrects a real misconception.",
+    );
+  }
+
+  const paragraphs = text.split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
+  if (paragraphs.length >= 2) {
+    const closer = paragraphs.at(-1)!;
+    const previous = paragraphs.at(-2)!;
+    if (
+      closer.split("\n").filter(Boolean).length === 1 &&
+      wordTokens(closer).length <= 9 &&
+      repeatedContentRatio(closer, previous.slice(-240)) >= 0.75
+    ) {
+      addAdvisoryStyleIssue(
+        issues,
+        "repetitive-closer",
+        "The one-line ending repeats the preceding paragraph instead of adding a distinct takeaway.",
+        "structure",
+      );
+    }
+  }
+
+  if (hasRedundantTriad(text)) {
+    addAdvisoryStyleIssue(
+      issues,
+      "forced-triad",
+      "A three-part list contains near-duplicate items; remove or distinguish the overlapping point.",
+      "structure",
+    );
+  }
+  // Triad frequency: >=2 mechanical triads, or a triad of abstract synonyms.
+  const triads = listTriples(text);
+  if (triads.length >= 2) {
+    addAdvisoryStyleIssue(
+      issues,
+      "triad-overuse",
+      "Multiple forced three-part lists; use the number of items the idea actually has.",
+      "structure",
+    );
+  }
+
+  const wordCount = wordTokens(text).length;
+  const allowedDashes = Math.max(1, Math.floor(wordCount / 175));
+  if (countEmDashes(text) > allowedDashes) {
+    addAdvisoryStyleIssue(
+      issues,
+      "excessive-em-dashes",
+      `Draft uses ${countEmDashes(text)} em/en dashes for ${wordCount} words; keep roughly one per 175 words.`,
+    );
+  }
+
+  if (/\b(?:could|would|might|may|can|really|very|quite|somewhat|potentially|possibly|extremely|incredibly|highly|deeply|truly|arguably)\s+(?:(?:could|would|might|may|can|really|very|quite|somewhat|potentially|possibly|extremely|incredibly|highly|deeply|truly|arguably)\s+){1,2}\w+/i.test(text) ||
+      /\b(?:could|would|might|may|can|really|very|quite|somewhat|potentially|possibly|extremely|incredibly|highly|deeply|truly|arguably)(?:,\s*(?:could|would|might|may|can|really|very|quite|somewhat|potentially|possibly|extremely|incredibly|highly|deeply|truly|arguably)){2,}\b/i.test(text)) {
+    addAdvisoryStyleIssue(
+      issues,
+      "stacked-qualifiers",
+      "Several qualifiers are stacked together; choose the one that best expresses the intended uncertainty.",
+    );
+  }
+
+  const sentenceCounts = sentenceWordCounts(text);
+  if (sentenceCounts.length >= 5) {
+    const mean = sentenceCounts.reduce((sum, count) => sum + count, 0) / sentenceCounts.length;
+    const variance = sentenceCounts.reduce((sum, count) => sum + (count - mean) ** 2, 0) / sentenceCounts.length;
+    if (mean >= 8 && Math.sqrt(variance) <= 1.5) {
+      addAdvisoryStyleIssue(
+        issues,
+        "uniform-sentence-rhythm",
+        "Sentence lengths are unusually uniform; vary the cadence only where it suits the writer's voice.",
+      );
+    }
+  }
+
+  if (genericParagraphOpenings(text)) {
+    addAdvisoryStyleIssue(
+      issues,
+      "repetitive-paragraph-openings",
+      "Multiple paragraphs begin with the same phrase; vary the opening when the repetition is not intentional.",
+      "structure",
+    );
+  }
+  // Mechanical sentence openings / mid-post signposting.
+  const signposting = /\b(?:here'?s the thing|let'?s dive in|let me explain|imagine this|picture this|here'?s why|the key is|the bottom line is)\b/i;
+  const sentences = text.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+  const openings = sentences.map((s) => s.toLowerCase().split(/\s+/).slice(0, 2).join(" ")).filter(Boolean);
+  const repeatedOpening = openings.some((o, i) => openings.indexOf(o) !== i && openings.filter((x) => x === o).length >= 3);
+  if (signposting.test(text) || repeatedOpening) {
+    addAdvisoryStyleIssue(
+      issues,
+      "mechanical-openings",
+      "The draft uses signposting or repeated sentence openings; start with the substance instead.",
+      "structure",
+    );
+  }
+
+  const labelItems = text
+    .split("\n")
+    .map((line) => line.trim())
+    .map((line) =>
+      line.match(/^(?:[-*•]|\d+[.)])?\s*(?:\*\*[^*\n]{2,40}:\*\*|\*\*[^*\n]{2,40}\*\*:?)\s*(.+)$/)?.[1],
+    )
+    .filter((body): body is string => Boolean(body));
+  const fillerStarts = /^(?:it is important to|it'?s important to|remember that|the key is to|we should all|now more than ever)\b/i;
+  if (labelItems.length >= 3 && labelItems.filter((body) => fillerStarts.test(body)).length >= 2) {
+    addAdvisoryStyleIssue(
+      issues,
+      "bold-label-list-filler",
+      "Bold-label bullets rely on generic filler; make each label or item carry a concrete point.",
+      "structure",
+    );
+  }
+
+  const lastParagraph = paragraphs.at(-1) ?? text;
+  if (/\b(?:in conclusion|at the end of the day|the future looks bright|only time will tell|let that sink in|ultimately|in the end|one thing is clear|the bottom line|and that'?s the point|net positive)\b/i.test(lastParagraph)) {
+    addAdvisoryStyleIssue(
+      issues,
+      "generic-conclusion",
+      "The conclusion uses a stock phrase; end on the specific implication instead.",
+      "structure",
+    );
+  }
+  // Short dramatic closer with no new content.
+  if (
+    paragraphs.length >= 2 &&
+    wordTokens(lastParagraph).length <= 6 &&
+    !/\d/.test(lastParagraph) &&
+    !/https?:\/\//.test(lastParagraph) &&
+    repeatedContentRatio(lastParagraph, paragraphs.at(-2)!.slice(-200)) < 0.25
+  ) {
+    const dramatic = /\b(?:read that again|full stop|that'?s the whole game|everything else is noise|think about that|let that sink in)\b/i.test(lastParagraph);
+    if (dramatic) {
+      addAdvisoryStyleIssue(
+        issues,
+        "dramatic-closer",
+        "The ending is a short dramatic line with no new content; replace it with the specific implication.",
+        "structure",
+      );
+    }
+  }
 }
 
 /**
@@ -185,14 +413,6 @@ function passDeterministic(text: string, issues: GateIssue[]): void {
       });
       break;
     }
-  }
-  if (countEmDashes(text) > 3) {
-    issues.push({
-      code: "excessive-em-dashes",
-      pass: "deterministic",
-      severity: "medium",
-      message: `Draft uses ${countEmDashes(text)} em-dashes; prefer commas or short sentences.`,
-    });
   }
   for (const re of TEMPLATE_FRAGMENTS) {
     if (re.test(text)) {
@@ -373,27 +593,24 @@ function passStructure(input: GateInput, issues: GateIssue[]): void {
       });
     }
   }
-  // Receipt fidelity: metric-like claims must match supplied user facts
-  // (story rows), the user's own idea text, or the bounded research evidence
-  // the writer was told to ground on — nowhere else. Exact derivations
-  // (difference/ratio of two backed numbers) count as backed, not invented.
-  if (stories && stories.length > 0) {
-    const rawPool = [
-      ...stories.map((s) => `${s.title} ${s.detail} ${s.metrics || ""}`),
-      input.idea || "",
-      ...(input.evidenceFacts || []),
-    ].join("\n").toLowerCase();
-    const sourcePool = `${rawPool}\n${expandNumericRangeEndpoints(rawPool).join("\n")}`.replace(/[\s,]/g, "");
-    for (const claim of extractMetricClaims(text)) {
-      if (!sourcePool.includes(claim) && !isDerivedNumber(claim, rawPool)) {
-        issues.push({
-          code: "unverified-number",
-          pass: "structure",
-          severity: "high",
-          message: `Draft states "${claim}" which matches no supplied story fact. Remove it or add the fact to the Story Bank first.`,
-        });
-        break;
-      }
+  // Receipt fidelity: metric-like claims must match supplied user facts,
+  // the user's idea, or bounded research evidence — even when no story exists.
+  // Exact derivations (difference/ratio of backed numbers) count as backed.
+  const rawPool = [
+    ...(stories ?? []).map((s) => `${s.title} ${s.detail} ${s.metrics || ""}`),
+    input.idea || "",
+    ...(input.evidenceFacts || []),
+  ].join("\n").toLowerCase();
+  const sourcePool = `${rawPool}\n${expandNumericRangeEndpoints(rawPool).join("\n")}`.replace(/[\s,]/g, "");
+  for (const claim of extractMetricClaims(text)) {
+    if (!sourcePool.includes(claim) && !isDerivedNumber(claim, rawPool)) {
+      issues.push({
+        code: "unverified-number",
+        pass: "structure",
+        severity: "high",
+        message: `Draft states "${claim}" which matches no supplied idea, story, or research fact.`,
+      });
+      break;
     }
   }
 }
@@ -618,6 +835,34 @@ function passFormat(input: GateInput, issues: GateIssue[]): void {
       message: `Draft is ${len}/${cfg.charLimit} characters — close to the limit.`,
     });
   }
+
+  const hasRequestedDepth =
+    input.contentDepth !== undefined ||
+    input.targetMinChars !== undefined ||
+    input.targetMaxChars !== undefined;
+  const targets = resolveContentTargets(input.platform, {
+    contentDepth: input.contentDepth,
+    targetMinChars: input.targetMinChars,
+    targetMaxChars: input.targetMaxChars,
+  });
+  const lengthSeverity: GateSeverity =
+    input.contentDepth === "custom" ? "high" : "low";
+  if (hasRequestedDepth && targets.minChars && len < targets.minChars) {
+    issues.push({
+      code: "under-target-length",
+      pass: "format",
+      severity: lengthSeverity,
+      message: `Draft is ${len} characters, below the preferred minimum (${targets.minChars} chars).`,
+    });
+  }
+  if (hasRequestedDepth && input.platform === "linkedin" && len > targets.maxChars) {
+    issues.push({
+      code: "over-target-length",
+      pass: "format",
+      severity: lengthSeverity,
+      message: `Draft is ${len} characters, above the preferred maximum (${targets.maxChars} chars).`,
+    });
+  }
   if (input.platform === "linkedin") {
     // Usually 3–5 highly relevant hashtags on LinkedIn.
     const hashtags = input.text.match(/#[\p{L}\p{N}_]+/gu) ?? [];
@@ -696,6 +941,7 @@ export function runQualityGate(input: GateInput): GateResult {
   const normalized: GateInput = { ...input, text };
   passDeterministic(text, issues);
   passStyle(text, issues);
+  passStructuralStyle(text, issues);
   passStructure(normalized, issues);
   passSemantic(normalized, issues);
   passFormat(normalized, issues);
@@ -715,6 +961,7 @@ export function buildQualityRewritePrompt(params: {
   platform: SocialPlatform;
   issues: GateIssue[];
   voice?: string;
+  voiceGuidance?: string;
 }): string {
   const fixes = params.issues
     .filter((i) => i.severity !== "low")
@@ -730,10 +977,18 @@ export function buildQualityRewritePrompt(params: {
     "possible-fabricated-experience",
   ]);
   const hasBackingIssue = params.issues.some((i) => i.severity !== "low" && NUMBER_CODES.has(i.code));
+  const hasUnderLength = params.issues.some((i) => i.severity !== "low" && i.code === "under-target-length");
+  const hasOverLength = params.issues.some((i) => i.severity !== "low" && i.code === "over-target-length");
+  const lengthInstruction = hasUnderLength
+    ? "expand the draft with substantive, grounded technical detail and real-world implications so it reaches the required target length range. Do not pad with repetition or generic fluff."
+    : hasOverLength
+    ? "tighten and condense the draft to fit within the platform character limit without losing key insights."
+    : "keep the same structure and length.";
+
   const voiceBit = `Keep the author's voice${params.voice ? ` (${params.voice})` : ""}`;
   const keepLine = hasBackingIssue
-    ? `${voiceBit}, keep the same structure and length, and keep all verified facts exactly as written — EXCEPT the flagged unbacked numbers/claims below: remove them or soften them into explicitly-labeled opinion ("My read:"). Do not add new claims, hashtags, or ideas.`
-    : `${voiceBit}, keep all facts and numbers exactly as written, keep the same structure and length. Do not add new claims, hashtags, or ideas.`;
+    ? `${voiceBit}, ${lengthInstruction} Keep all verified facts exactly as written — EXCEPT the flagged unbacked numbers/claims below: remove them or soften them into explicitly-labeled opinion ("My read:"). Do not add new unsupported claims or hashtags.`
+    : `${voiceBit}, ${lengthInstruction} Keep all facts and numbers exactly as written. Do not add new unsupported claims or hashtags.`;
   return `Rewrite the following ${params.platform} draft to fix ONLY these writing-quality issues. ${keepLine}
 
 WRITING STYLE DIRECTIVES:
@@ -746,7 +1001,7 @@ WRITING STYLE DIRECTIVES:
 ISSUES TO FIX:
 ${fixes}
 
-DRAFT:
+${params.voiceGuidance ? `VOICE GUIDANCE (style reference only):\n${params.voiceGuidance}\n\n` : ""}DRAFT:
 ${params.text}
 
 Return ONLY the rewritten draft text, no JSON, no commentary.`;
@@ -778,8 +1033,17 @@ const ISSUE_CATEGORIES: Record<string, RewriteCategory> = {
   "unsupported-claim": "unsupported-claim",
   "possible-fabricated-experience": "fabricated-experience",
   "repetitive-angle": "repetition",
-  "repeated-phrase": "repetition",
-  "repeated-punctuation": "repetition",
+  "unnecessary-contrast": "repetition",
+  "repetitive-closer": "repetition",
+  "forced-triad": "structure",
+  "triad-overuse": "structure",
+  "stacked-qualifiers": "voice",
+  "uniform-sentence-rhythm": "voice",
+  "repetitive-paragraph-openings": "repetition",
+  "mechanical-openings": "repetition",
+  "bold-label-list-filler": "structure",
+  "generic-conclusion": "structure",
+  "dramatic-closer": "structure",
   "empty-opening": "structure",
   "generic-opener": "structure",
   "single-block": "structure",
@@ -788,6 +1052,8 @@ const ISSUE_CATEGORIES: Record<string, RewriteCategory> = {
   "fake-contrarian": "structure",
   "over-limit": "platform-fit",
   "near-limit": "platform-fit",
+  "under-target-length": "platform-fit",
+  "over-target-length": "platform-fit",
   "excessive-hashtags": "platform-fit",
   "emoji-abuse": "platform-fit",
   "markdown-link": "platform-fit",

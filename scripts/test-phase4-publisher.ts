@@ -4,6 +4,7 @@ process.env.SOCIQ_ENCRYPTION_KEY = "test-secret-encryption-key-for-sociq-32bytes
 import assert from "assert";
 import { randomUUID } from "crypto";
 import { MemoryBackend } from "@/lib/db/memoryStore";
+import { buildGenerationProvenance, sha256Text } from "@/lib/generation/provenance";
 import { encryptSecret, decryptSecret } from "@/lib/security/encryption";
 import { createOAuthState, verifyOAuthState } from "@/lib/social/oauth/state";
 import { getPublisher, registerPublisher } from "@/lib/publishing/registry";
@@ -105,6 +106,7 @@ async function main() {
     scopes: ["openid", "profile", "email", "w_member_social"],
     isActive: true,
     status: "connected",
+    authType: "oauth",
     publishingSupported: true,
   });
 
@@ -132,8 +134,13 @@ async function main() {
   const assistedPub = getPublisher("linkedin", "assisted");
   assert(assistedPub instanceof AssistedPublisher, "linkedin + assisted resolves to AssistedPublisher");
 
-  const unimplPub = getPublisher("threads", "api");
-  assert(unimplPub instanceof AssistedPublisher, "Unimplemented platform API gracefully falls back to AssistedPublisher");
+  let rejectedUnavailable = false;
+  try {
+    getPublisher("threads", "api");
+  } catch (err) {
+    rejectedUnavailable = (err as { code?: string })?.code === "PLATFORM_UNAVAILABLE";
+  }
+  assert(rejectedUnavailable, "Disabled/unsupported platform API is rejected with PLATFORM_UNAVAILABLE");
   console.log("   ✓ Publisher registry correctly routes delivery modes & platforms.\n");
 
   // ─── 5. LinkedIn Content & Media Validation ────────────────
@@ -184,11 +191,23 @@ async function main() {
 
   // Setup a mock LinkedIn API fetcher to verify HTTP headers, body, and canonical URL
   let linkedInApiCallCount = 0;
+  let linkedInVerifyCallCount = 0;
   let receivedAuthHeader = "";
   let receivedPayload: any = null;
 
   const mockFetch: typeof fetch = async (url, init) => {
     if (url.toString().includes("/rest/posts")) {
+      // The publisher verifies a 201 with a follow-up GET on the same path.
+      // Counting that as a publish would assert two posts were created when
+      // only one was; track them separately so each assertion means what it says.
+      const method = String(init?.method || "GET").toUpperCase();
+      if (method !== "POST") {
+        linkedInVerifyCallCount++;
+        return new Response(JSON.stringify({ id: "urn:li:share:987654321" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
       linkedInApiCallCount++;
       receivedAuthHeader = (init?.headers as any)?.Authorization || "";
       receivedPayload = JSON.parse(init?.body as string);
@@ -214,16 +233,39 @@ async function main() {
     title: "Autonomous multi-agent publishing for modern engineering teams.",
     canonicalText: "Autonomous multi-agent publishing for modern engineering teams.",
     status: "ready",
-    metadata: { tags: ["tech", "agents"] },
+    metadata: {
+      tags: ["tech", "agents"],
+      generation: buildGenerationProvenance({
+        origin: "model",
+        provider: "groq",
+        model: "openai/gpt-oss-120b",
+        validated: true,
+        validator: "final-validator",
+        researchSources: ["https://example.com/multi-agent-publishing"],
+      }),
+    },
   });
 
+  const variantText = "Autonomous multi-agent publishing for modern engineering teams. #buildinpublic #ai";
   const variant = await store.createContentVariant(workspaceIdA, {
     workspaceId: workspaceIdA,
     contentId: content._id!,
     platform: "linkedin",
     format: "linkedin_post",
-    text: "Autonomous multi-agent publishing for modern engineering teams. #buildinpublic #ai",
-    characterCount: 84,
+    text: variantText,
+    characterCount: variantText.length,
+    metadata: {
+      generation: buildGenerationProvenance({
+        origin: "model",
+        provider: "groq",
+        model: "openai/gpt-oss-120b",
+        validated: true,
+        validatedAt: new Date().toISOString(),
+        textSha256: sha256Text(variantText),
+        validator: "final-validator",
+        researchSources: ["https://example.com/multi-agent-publishing"],
+      }),
+    },
   });
 
   // Create scheduled publication in API delivery mode
@@ -232,6 +274,7 @@ async function main() {
     workspaceId: workspaceIdA,
     contentId: content._id!,
     contentVariantId: variant._id!,
+    socialAccountId: testAccountA._id!,
     platform: "linkedin",
     deliveryMode: "api",
     status: "scheduled",
@@ -261,6 +304,7 @@ async function main() {
 
   assert.strictEqual(dispatchResult.completedCount, 1, "Dispatcher completed publish job");
   assert.strictEqual(linkedInApiCallCount, 1, "LinkedIn official API called once");
+  assert.strictEqual(linkedInVerifyCallCount, 1, "Post-publish verification GET issued once");
   assert.strictEqual(receivedAuthHeader, "Bearer tok_alpha_valid_access_token", "Decrypted token sent in Bearer auth");
   assert.strictEqual(receivedPayload.author, "urn:li:person:alex_vance_123", "Author URN properly formed");
   assert.strictEqual(receivedPayload.lifecycleState, "PUBLISHED", "lifecycleState set to PUBLISHED");
@@ -372,7 +416,7 @@ async function main() {
     workspaceId: workspaceIdA,
     contentId: content._id!,
     contentVariantId: variant._id!,
-    platform: "x",
+    platform: "linkedin",
     deliveryMode: "assisted",
     status: "scheduled",
     scheduledAt: new Date(Date.now() + 60000),

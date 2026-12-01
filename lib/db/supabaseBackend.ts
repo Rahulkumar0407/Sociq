@@ -16,13 +16,18 @@ import type {
   IMembership,
   IPersona,
   IPersonaStory,
+  IPersonaVoiceExample,
+  IPersonaVoiceProfile,
   IPost,
   IPublication,
   ISocialAccount,
   ITopic,
+  ITrendingBatch,
+  ITrendingCandidate,
   IUser,
   IWorkspace,
   IWorkspaceInterest,
+  GenerationProvenance,
   JobStatus,
   JobType,
   MediaProvider,
@@ -33,8 +38,27 @@ import type {
   SocialPlatform,
   TopicSource,
   TopicStatus,
+  TrendAssessment,
+  TrendingBatchKey,
 } from "@/lib/types";
-import { STALE_JOB_LOCK_MS, type CreateUserInput, type StorageBackend } from "@/lib/db/backend";
+import {
+  STALE_JOB_LOCK_MS,
+  STALE_TRENDING_BATCH_LOCK_MS,
+  TRENDING_MAX_ATTEMPTS,
+  type CreateUserInput,
+  type StorageBackend,
+  type TrendingClaimFence,
+  VoiceProfileSchemaUnavailableError,
+} from "@/lib/db/backend";
+import { buildAutomationStatsSummary } from "@/lib/automation/statusCalculator";
+import type {
+  EmailDeliveryClaim,
+  EmailDeliveryClaimResult,
+  EmailDeliveryRecord,
+  EmailDeliveryState,
+  EmailDeliveryUpdate,
+  NotificationEvent,
+} from "@/lib/email/types";
 
 function requireWorkspaceId(workspaceId: string): string {
   if (!workspaceId?.trim()) {
@@ -94,6 +118,39 @@ interface TopicRow {
   rejection_reason: string | null;
   acceptance_reason: string | null;
   published_at: string | null;
+  /** Migration 0017; absent until applied. */
+  trend_evidence?: TrendAssessment | null;
+}
+/**
+ * Row shape for the shared trending cache.
+ *
+ * There is deliberately NO workspace_id column. A batch is shared, so adding a
+ * tenant column would make a cross-tenant key meaningless and tempt a future
+ * change into making it per-tenant again.
+ */
+interface TrendingBatchRow {
+  id: string;
+  batch_date: string; // date -> "YYYY-MM-DD"
+  interest_fingerprint: string;
+  canonical_interest_ids: string[];
+  taxonomy_version: number;
+  discovery_language: string;
+  discovery_region: string;
+  status: string;
+  candidates: ITrendingCandidate[];
+  source_evidence: ITrendingBatch["sourceEvidence"];
+  llm_ranking_calls: number;
+  attempt_count: number;
+  max_attempts: number;
+  last_error: string | null;
+  next_attempt_at: string | null;
+  locked_at: string | null;
+  locked_by: string | null;
+  lease_expires_at: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
 }
 interface PostRow {
   id: string;
@@ -110,6 +167,8 @@ interface PostRow {
   persona: string;
   key_takeaways: string[];
   published_at: string;
+  /** Migration 0017; absent until applied. */
+  generation_provenance?: GenerationProvenance | null;
 }
 interface ActivityRow {
   id: string;
@@ -130,6 +189,13 @@ interface AgentStateRow {
   is_processing: boolean;
   automation_mode?: string | null;
   automation_interval_minutes?: number | null;
+  daily_discovery_enabled?: boolean | null;
+  daily_discovery_time?: string | null;
+  auto_publish_enabled?: boolean | null;
+  publishing_consent?: boolean | null;
+  posting_time?: string | null;
+  timezone?: string | null;
+  posting_frequency?: string | null;
   last_run_at: string | null;
   last_discovery_at: string | null;
   last_publication_at: string | null;
@@ -291,6 +357,31 @@ interface PersonaStoryRow {
   updated_at: string;
 }
 
+interface PersonaVoiceProfileRow {
+  workspace_id: string;
+  profile: IPersonaVoiceProfile["profile"];
+  source_example_ids: string[];
+  version: 1;
+  generated_at: string;
+  updated_at: string;
+}
+
+interface PersonaVoiceExampleRow {
+  id: string;
+  workspace_id: string;
+  original_text: string;
+  topic: string;
+  angle: string;
+  category: string;
+  approval_status: "pending" | "approved";
+  source: "user_submitted";
+  source_reference: string | null;
+  approved_at: string | null;
+  approved_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 interface InAppNotificationRow {
   id: string;
   workspace_id: string;
@@ -307,6 +398,40 @@ interface InAppNotificationRow {
   metadata: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
+}
+
+interface EmailDeliveryRow {
+  idempotency_key: string;
+  workspace_id: string | null;
+  event_type: string;
+  recipient_email: string;
+  recipient_name: string | null;
+  status: string;
+  attempts: number;
+  last_error: string | null;
+  provider_message_id: string | null;
+  next_retry_at: string | null;
+  payload: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+}
+
+function mapEmailDelivery(r: EmailDeliveryRow): EmailDeliveryRecord {
+  return {
+    idempotencyKey: r.idempotency_key,
+    event: r.event_type as NotificationEvent,
+    workspaceId: r.workspace_id ?? undefined,
+    recipientEmail: r.recipient_email,
+    recipientName: r.recipient_name ?? undefined,
+    payload: r.payload ?? {},
+    status: r.status as EmailDeliveryState,
+    attempts: r.attempts ?? 0,
+    lastError: r.last_error ?? undefined,
+    providerMessageId: r.provider_message_id ?? undefined,
+    nextRetryAt: toDate(r.next_retry_at),
+    createdAt: new Date(r.created_at),
+    updatedAt: new Date(r.updated_at),
+  };
 }
 
 function mapInAppNotification(r: InAppNotificationRow): IInAppNotification {
@@ -378,6 +503,38 @@ function mapTopic(r: TopicRow): ITopic {
     rejectionReason: r.rejection_reason ?? undefined,
     acceptanceReason: r.acceptance_reason ?? undefined,
     publishedAt: toDate(r.published_at),
+    trendEvidence: r.trend_evidence ?? undefined,
+  };
+}
+function mapTrendingBatch(r: TrendingBatchRow): ITrendingBatch {
+  return {
+    _id: r.id,
+    batchDate: r.batch_date,
+    interestFingerprint: r.interest_fingerprint,
+    canonicalInterestIds: r.canonical_interest_ids ?? [],
+    taxonomyVersion: r.taxonomy_version,
+    discoveryLanguage: r.discovery_language,
+    discoveryRegion: r.discovery_region,
+    status: r.status as ITrendingBatch["status"],
+    candidates: r.candidates ?? [],
+    sourceEvidence: r.source_evidence ?? {
+      fetchedAt: r.created_at,
+      sources: [],
+      rawItemCount: 0,
+      dedupedItemCount: 0,
+    },
+    llmRankingCalls: r.llm_ranking_calls ?? 0,
+    attemptCount: r.attempt_count ?? 0,
+    maxAttempts: r.max_attempts ?? 3,
+    lastError: r.last_error ?? undefined,
+    nextAttemptAt: toDate(r.next_attempt_at),
+    lockedAt: toDate(r.locked_at),
+    lockedBy: r.locked_by ?? undefined,
+    leaseExpiresAt: toDate(r.lease_expires_at),
+    startedAt: toDate(r.started_at),
+    completedAt: toDate(r.completed_at),
+    createdAt: new Date(r.created_at),
+    updatedAt: new Date(r.updated_at),
   };
 }
 function mapPost(r: PostRow): IPost {
@@ -396,6 +553,7 @@ function mapPost(r: PostRow): IPost {
     persona: r.persona,
     keyTakeaways: r.key_takeaways ?? [],
     publishedAt: new Date(r.published_at),
+    generation: r.generation_provenance ?? undefined,
   };
 }
 function mapActivity(r: ActivityRow): IActivity {
@@ -420,6 +578,13 @@ function mapAgentState(r: AgentStateRow): IAgentState {
     isProcessing: r.is_processing,
     automationMode: (r.automation_mode as AutomationMode) || "autonomous",
     automationIntervalMinutes: r.automation_interval_minutes ?? 30,
+    dailyDiscoveryEnabled: r.daily_discovery_enabled ?? true,
+    dailyDiscoveryTime: r.daily_discovery_time ?? "00:00",
+    autoPublishEnabled: r.auto_publish_enabled ?? false,
+    publishingConsent: r.publishing_consent ?? false,
+    postingTime: r.posting_time ?? "09:00",
+    timezone: r.timezone ?? "Asia/Kolkata",
+    postingFrequency: (r.posting_frequency as import("@/lib/types").PostingFrequency) ?? "daily",
     lastRunAt: toDate(r.last_run_at),
     lastDiscoveryAt: toDate(r.last_discovery_at),
     lastPublicationAt: toDate(r.last_publication_at),
@@ -591,6 +756,42 @@ function mapPersonaStory(r: PersonaStoryRow): IPersonaStory {
   };
 }
 
+function mapPersonaVoiceProfile(r: PersonaVoiceProfileRow): IPersonaVoiceProfile {
+  return {
+    workspaceId: r.workspace_id,
+    profile: r.profile,
+    sourceExampleIds: r.source_example_ids ?? [],
+    version: 1,
+    generatedAt: new Date(r.generated_at),
+    updatedAt: new Date(r.updated_at),
+  };
+}
+
+function mapPersonaVoiceExample(r: PersonaVoiceExampleRow): IPersonaVoiceExample {
+  return {
+    _id: r.id,
+    workspaceId: r.workspace_id,
+    originalText: r.original_text,
+    topic: r.topic,
+    angle: r.angle,
+    category: r.category,
+    approvalStatus: r.approval_status,
+    source: r.source,
+    sourceReference: r.source_reference ?? undefined,
+    approvedAt: r.approved_at ? new Date(r.approved_at) : undefined,
+    approvedBy: r.approved_by ?? undefined,
+    createdAt: new Date(r.created_at),
+    updatedAt: new Date(r.updated_at),
+  };
+}
+
+function failVoiceProfile(context: string, error: { message: string; code?: string } | null): never {
+  if (error?.code === "42P01" || error?.code === "PGRST205") {
+    throw new VoiceProfileSchemaUnavailableError();
+  }
+  return fail(context, error);
+}
+
 
 function fail(context: string, error: { message: string } | null): never {
   throw new Error(`[supabase] ${context}: ${error?.message ?? "unknown error"}`);
@@ -626,6 +827,44 @@ export class SupabaseBackend implements StorageBackend {
    * to the JSONB copy when absent — identical behaviour, no crash.
    */
   private hasOperationIdColumn: boolean | null = null;
+  /**
+   * Migration 0017 adds `topics.trend_evidence` and
+   * `posts.generation_provenance`. The app must keep working before the
+   * migration is applied, so writes are conditioned on a one-time probe and
+   * reads tolerate the column being absent. This mirrors
+   * `supportsOperationIdColumn`.
+   */
+  private hasTrendEvidenceColumn: boolean | null = null;
+  private hasGenerationProvenanceColumn: boolean | null = null;
+
+  private async hasColumn(table: string, column: string): Promise<boolean> {
+    try {
+      const { error } = await this.client
+        .from(table)
+        .select(column)
+        .limit(1);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  private async supportsTrendEvidenceColumn(): Promise<boolean> {
+    if (this.hasTrendEvidenceColumn !== null) return this.hasTrendEvidenceColumn;
+    this.hasTrendEvidenceColumn = await this.hasColumn("topics", "trend_evidence");
+    return this.hasTrendEvidenceColumn;
+  }
+
+  private async supportsGenerationProvenanceColumn(): Promise<boolean> {
+    if (this.hasGenerationProvenanceColumn !== null) {
+      return this.hasGenerationProvenanceColumn;
+    }
+    this.hasGenerationProvenanceColumn = await this.hasColumn(
+      "posts",
+      "generation_provenance",
+    );
+    return this.hasGenerationProvenanceColumn;
+  }
 
   private async supportsOperationColumns(): Promise<boolean> {
     if (this.hasOperationIdColumn !== null) return this.hasOperationIdColumn;
@@ -822,8 +1061,12 @@ export class SupabaseBackend implements StorageBackend {
     return (data as TopicRow[]).map(mapTopic);
   }
 
-  private topicToRow(topic: ITopic, workspaceId: string): Record<string, unknown> {
-    return {
+  private topicToRow(
+    topic: ITopic,
+    workspaceId: string,
+    includeTrendEvidence: boolean,
+  ): Record<string, unknown> {
+    const row: Record<string, unknown> = {
       workspace_id: workspaceId,
       title: topic.title,
       url: topic.url,
@@ -841,12 +1084,22 @@ export class SupabaseBackend implements StorageBackend {
         ? new Date(topic.publishedAt).toISOString()
         : null,
     };
+    // Omitted entirely (not written as null) until migration 0017 is applied,
+    // so a pre-migration database keeps working.
+    if (includeTrendEvidence && topic.trendEvidence !== undefined) {
+      row.trend_evidence = topic.trendEvidence;
+    }
+    return row;
   }
 
   async saveTopic(workspaceId: string, topic: ITopic): Promise<ITopic> {
     const scoped = requireWorkspaceId(workspaceId);
     assertWorkspaceMatch(scoped, topic.workspaceId);
-    const row = this.topicToRow(topic, scoped);
+    const row = this.topicToRow(
+      topic,
+      scoped,
+      await this.supportsTrendEvidenceColumn(),
+    );
 
     if (topic._id) {
       const { data, error } = await this.client
@@ -901,6 +1154,12 @@ export class SupabaseBackend implements StorageBackend {
       row.published_at = update.publishedAt
         ? new Date(update.publishedAt).toISOString()
         : null;
+    if (
+      update.trendEvidence !== undefined &&
+      (await this.supportsTrendEvidenceColumn())
+    ) {
+      row.trend_evidence = update.trendEvidence;
+    }
     if (Object.keys(row).length === 0) return;
 
     const { error } = await this.client
@@ -943,6 +1202,12 @@ export class SupabaseBackend implements StorageBackend {
       key_takeaways: post.keyTakeaways ?? (post as unknown as Record<string, unknown>).key_takeaways ?? [],
       published_at: new Date(post.publishedAt ?? Date.now()).toISOString(),
     };
+    if (
+      post.generation !== undefined &&
+      (await this.supportsGenerationProvenanceColumn())
+    ) {
+      row.generation_provenance = post.generation;
+    }
     if (post._id) row.id = post._id;
     const { data, error } = await this.client
       .from("posts")
@@ -984,6 +1249,54 @@ export class SupabaseBackend implements StorageBackend {
     if (error) fail("saveActivity", error);
   }
 
+  private async hydrateFallbackPreferences(
+    workspaceId: string,
+    state: IAgentState,
+    rawRow?: AgentStateRow,
+  ): Promise<IAgentState> {
+    // When migration 0022 and daily_discovery_time are already applied, native columns are present on agent_state.
+    if (
+      rawRow &&
+      typeof rawRow.auto_publish_enabled === "boolean" &&
+      rawRow.daily_discovery_time !== undefined
+    ) {
+      return state;
+    }
+    const { data: ev, error: evErr } = await this.client
+      .from("activities")
+      .select("metadata")
+      .eq("workspace_id", workspaceId)
+      .eq("event", "autopilot_preferences_updated")
+      .order("event_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (evErr) {
+      return state;
+    }
+    const meta = (ev?.metadata ?? null) as Record<string, unknown> | null;
+    if (!meta) return state;
+    return {
+      ...state,
+      ...(typeof meta.dailyDiscoveryEnabled === "boolean"
+        ? { dailyDiscoveryEnabled: meta.dailyDiscoveryEnabled }
+        : {}),
+      ...(typeof meta.dailyDiscoveryTime === "string"
+        ? { dailyDiscoveryTime: meta.dailyDiscoveryTime }
+        : {}),
+      ...(typeof meta.autoPublishEnabled === "boolean"
+        ? { autoPublishEnabled: meta.autoPublishEnabled }
+        : {}),
+      ...(typeof meta.publishingConsent === "boolean"
+        ? { publishingConsent: meta.publishingConsent }
+        : {}),
+      ...(typeof meta.postingTime === "string" ? { postingTime: meta.postingTime } : {}),
+      ...(typeof meta.timezone === "string" ? { timezone: meta.timezone } : {}),
+      ...(typeof meta.postingFrequency === "string"
+        ? { postingFrequency: meta.postingFrequency as import("@/lib/types").PostingFrequency }
+        : {}),
+    };
+  }
+
   /* ---------------------------- agent state ----------------------------- */
   async getAgentState(workspaceId: string): Promise<IAgentState> {
     const scoped = requireWorkspaceId(workspaceId);
@@ -993,7 +1306,10 @@ export class SupabaseBackend implements StorageBackend {
       .eq("workspace_id", scoped)
       .maybeSingle();
     if (error) fail("getAgentState", error);
-    if (data) return mapAgentState(data as AgentStateRow);
+    if (data) {
+      const row = data as AgentStateRow;
+      return this.hydrateFallbackPreferences(scoped, mapAgentState(row), row);
+    }
 
     const { data: created, error: insErr } = await this.client
       .from("agent_state")
@@ -1497,6 +1813,68 @@ export class SupabaseBackend implements StorageBackend {
     return (data as PublicationRow[]).map(mapPublication);
   }
 
+  async findActiveDuplicateForAccount(params: {
+    platform: SocialPlatform;
+    accountId?: string;
+    accountHandle?: string;
+    textSha256?: string;
+    exactText?: string;
+    excludePublicationId?: string;
+  }): Promise<IPublication | null> {
+    const { platform, accountId, accountHandle, textSha256, exactText, excludePublicationId } = params;
+    if (!accountId && !accountHandle) return null;
+
+    try {
+      let accQuery = this.client.from("social_accounts").select("id").eq("platform", platform);
+      if (accountId) {
+        accQuery = accQuery.eq("account_id", accountId);
+      } else if (accountHandle) {
+        accQuery = accQuery.ilike("username", accountHandle.replace(/^@/, ""));
+      }
+
+      const { data: accRows } = await accQuery;
+      if (!accRows || accRows.length === 0) return null;
+      const accountIds = accRows.map((r: { id: string }) => r.id);
+
+      const activeStatuses = [
+        "scheduled",
+        "publishing",
+        "reconciling",
+        "ready_to_publish",
+        "api_published",
+        "published",
+      ];
+
+      let pubQuery = this.client
+        .from("publications")
+        .select()
+        .in("social_account_id", accountIds)
+        .in("status", activeStatuses)
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (excludePublicationId) {
+        pubQuery = pubQuery.neq("id", excludePublicationId);
+      }
+
+      const { data: pubRows, error } = await pubQuery;
+      if (error || !pubRows || pubRows.length === 0) return null;
+
+      for (const row of pubRows as PublicationRow[]) {
+        const pub = mapPublication(row);
+        const meta = (pub.metadata || {}) as Record<string, unknown>;
+        const pubSha = (meta.textSha256 as string) || (meta.exactTextSha256 as string);
+        const pubText = (meta.customEditedText as string) || (meta.content as string);
+
+        if (textSha256 && pubSha && textSha256 === pubSha) return pub;
+        if (exactText && pubText && exactText.trim() === pubText.trim()) return pub;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
   async listPublications(
     workspaceId: string,
     opts?: {
@@ -1686,8 +2064,14 @@ export class SupabaseBackend implements StorageBackend {
         .select()
         .single();
       if (!error && data) return mapPersona(data as PersonaRow);
-    } catch {
-      // Fall through to memory
+      if (error) {
+        throw new Error(`Failed to save persona in database: ${error.message}`);
+      }
+    } catch (err) {
+      if ((err as Error)?.message?.includes("Failed to save persona in database")) {
+        throw err;
+      }
+      // Fall through to memory only if database client is unconfigured or offline
     }
 
     const saved: IPersona = {
@@ -1726,8 +2110,14 @@ export class SupabaseBackend implements StorageBackend {
         .select()
         .single();
       if (!error && data) return mapPersona(data as PersonaRow);
-    } catch {
-      // Fall through to memory
+      if (error) {
+        throw new Error(`Failed to update persona in database: ${error.message}`);
+      }
+    } catch (err) {
+      if ((err as Error)?.message?.includes("Failed to update persona in database")) {
+        throw err;
+      }
+      // Fall through to memory only if database client is unconfigured or offline
     }
 
     const existing = SupabaseBackend.personasMemory.get(scoped);
@@ -1931,6 +2321,166 @@ export class SupabaseBackend implements StorageBackend {
     );
   }
 
+  async getVoiceProfile(workspaceId: string): Promise<IPersonaVoiceProfile | null> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { data, error } = await this.client
+      .from("persona_voice_profiles")
+      .select()
+      .eq("workspace_id", scoped)
+      .maybeSingle();
+    if (error) failVoiceProfile("getVoiceProfile", error);
+    return data ? mapPersonaVoiceProfile(data as PersonaVoiceProfileRow) : null;
+  }
+
+  async saveVoiceProfile(
+    workspaceId: string,
+    profile: IPersonaVoiceProfile,
+  ): Promise<IPersonaVoiceProfile> {
+    const scoped = requireWorkspaceId(workspaceId);
+    assertWorkspaceMatch(scoped, profile.workspaceId);
+    const examples = await this.listVoiceExamples(scoped);
+    const approvedIds = new Set(
+      examples
+        .filter((example) => example.approvalStatus === "approved")
+        .map((example) => example._id),
+    );
+    if (
+      profile.sourceExampleIds.length < 3 ||
+      profile.sourceExampleIds.length > 5 ||
+      profile.sourceExampleIds.some((id) => !approvedIds.has(id))
+    ) {
+      throw new Error("Voice profiles may only use 3–5 currently approved examples.");
+    }
+
+    const row = {
+      workspace_id: scoped,
+      profile: profile.profile,
+      source_example_ids: profile.sourceExampleIds,
+      version: 1,
+      generated_at: profile.generatedAt.toISOString(),
+    };
+    const { data, error } = await this.client
+      .from("persona_voice_profiles")
+      .upsert(row, { onConflict: "workspace_id" })
+      .select()
+      .single();
+    if (error) failVoiceProfile("saveVoiceProfile", error);
+    return mapPersonaVoiceProfile(data as PersonaVoiceProfileRow);
+  }
+
+  async deleteVoiceProfile(workspaceId: string): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { error } = await this.client
+      .from("persona_voice_profiles")
+      .delete()
+      .eq("workspace_id", scoped);
+    if (error) failVoiceProfile("deleteVoiceProfile", error);
+  }
+
+  async listVoiceExamples(workspaceId: string): Promise<IPersonaVoiceExample[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { data, error } = await this.client
+      .from("persona_voice_examples")
+      .select()
+      .eq("workspace_id", scoped)
+      .order("created_at", { ascending: false });
+    if (error) failVoiceProfile("listVoiceExamples", error);
+    return (data as PersonaVoiceExampleRow[] | null)?.map(mapPersonaVoiceExample) ?? [];
+  }
+
+  async createVoiceExample(
+    workspaceId: string,
+    example: Omit<
+      IPersonaVoiceExample,
+      "_id" | "createdAt" | "updatedAt" | "approvedAt" | "approvedBy"
+    >,
+  ): Promise<IPersonaVoiceExample> {
+    const scoped = requireWorkspaceId(workspaceId);
+    assertWorkspaceMatch(scoped, example.workspaceId);
+    const row = {
+      workspace_id: scoped,
+      original_text: example.originalText,
+      topic: example.topic,
+      angle: example.angle,
+      category: example.category,
+      approval_status: "pending",
+      source: "user_submitted",
+      source_reference: example.sourceReference ?? null,
+    };
+    const { data, error } = await this.client
+      .from("persona_voice_examples")
+      .insert(row)
+      .select()
+      .single();
+    if (error) failVoiceProfile("createVoiceExample", error);
+    return mapPersonaVoiceExample(data as PersonaVoiceExampleRow);
+  }
+
+  async updateVoiceExample(
+    workspaceId: string,
+    id: string,
+    update: Omit<
+      Partial<IPersonaVoiceExample>,
+      "_id" | "workspaceId" | "createdAt" | "updatedAt"
+    >,
+  ): Promise<IPersonaVoiceExample> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { data: current, error: currentError } = await this.client
+      .from("persona_voice_examples")
+      .select()
+      .eq("id", id)
+      .eq("workspace_id", scoped)
+      .maybeSingle();
+    if (currentError) failVoiceProfile("updateVoiceExample", currentError);
+    if (!current) throw new Error("Voice example not found.");
+
+    if (update.approvalStatus === "approved" && current.approval_status !== "approved") {
+      const { count, error } = await this.client
+        .from("persona_voice_examples")
+        .select("id", { count: "exact", head: true })
+        .eq("workspace_id", scoped)
+        .eq("approval_status", "approved");
+      if (error) failVoiceProfile("countApprovedVoiceExamples", error);
+      if ((count ?? 0) >= 5) throw new Error("A persona can have at most 5 approved voice examples.");
+    }
+
+    const row: Record<string, unknown> = {};
+    if (update.originalText !== undefined) row.original_text = update.originalText;
+    if (update.topic !== undefined) row.topic = update.topic;
+    if (update.angle !== undefined) row.angle = update.angle;
+    if (update.category !== undefined) row.category = update.category;
+    if (update.sourceReference !== undefined) row.source_reference = update.sourceReference ?? null;
+    if (update.approvalStatus !== undefined) {
+      row.approval_status = update.approvalStatus;
+      if (update.approvalStatus === "approved" && current.approval_status !== "approved") {
+        row.approved_at = new Date().toISOString();
+        row.approved_by = update.approvedBy ?? null;
+      } else if (update.approvalStatus === "pending") {
+        row.approved_at = null;
+        row.approved_by = null;
+      }
+    }
+    const { data, error } = await this.client
+      .from("persona_voice_examples")
+      .update(row)
+      .eq("id", id)
+      .eq("workspace_id", scoped)
+      .select()
+      .single();
+    if (error) failVoiceProfile("updateVoiceExample", error);
+    return mapPersonaVoiceExample(data as PersonaVoiceExampleRow);
+  }
+
+  async deleteVoiceExample(workspaceId: string, id: string): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { error } = await this.client
+      .from("persona_voice_examples")
+      .delete()
+      .eq("id", id)
+      .eq("workspace_id", scoped);
+    if (error) failVoiceProfile("deleteVoiceExample", error);
+  }
+
   /* --------------------------------------------------------------------------
      AUTOMATION ENGINE & JOBS (Phase 3)
      -------------------------------------------------------------------------- */
@@ -1955,7 +2505,36 @@ export class SupabaseBackend implements StorageBackend {
       .select()
       .single();
 
-    if (error || !data) fail("createAutomationJob", error);
+    if (error) {
+      // Postgres error 23505 = unique_violation (e.g. automation_jobs_active_reminder_idx or automation_jobs_active_cycle_idx)
+      if (
+        (error as any).code === "23505" ||
+        error.message?.includes("duplicate key value violates unique constraint")
+      ) {
+        let query = this.client
+          .from("automation_jobs")
+          .select()
+          .eq("workspace_id", scoped)
+          .eq("job_type", job.jobType)
+          .in("status", ["queued", "processing"]);
+
+        if (job.publicationId) {
+          query = query.eq("publication_id", job.publicationId);
+        }
+
+        const { data: existingJob, error: findErr } = await query
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (!findErr && existingJob) {
+          return mapAutomationJob(existingJob as AutomationJobRow);
+        }
+      }
+
+      fail("createAutomationJob", error);
+    }
+    if (!data) fail("createAutomationJob", error);
     return mapAutomationJob(data as AutomationJobRow);
   }
 
@@ -2143,6 +2722,58 @@ export class SupabaseBackend implements StorageBackend {
     return data ? mapAutomationJob(data as AutomationJobRow) : null;
   }
 
+  async listAutomationJobs(
+    workspaceId: string,
+    opts?: { status?: JobStatus | JobStatus[]; limit?: number },
+  ): Promise<IAutomationJob[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    let query = this.client
+      .from("automation_jobs")
+      .select()
+      .eq("workspace_id", scoped)
+      .order("created_at", { ascending: false });
+
+    if (opts?.status) {
+      const statuses = Array.isArray(opts.status) ? opts.status : [opts.status];
+      query = query.in("status", statuses);
+    }
+    if (opts?.limit && opts.limit > 0) {
+      query = query.limit(opts.limit);
+    }
+
+    const { data, error } = await query;
+    if (error) fail("listAutomationJobs", error);
+    return ((data as AutomationJobRow[] | null) || []).map(mapAutomationJob);
+  }
+
+  async requeueAutomationJob(
+    workspaceId: string,
+    jobId: string,
+    runAt = new Date(),
+  ): Promise<IAutomationJob | null> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const nowIso = new Date().toISOString();
+    const { data, error } = await this.client
+      .from("automation_jobs")
+      .update({
+        status: "queued",
+        run_at: runAt.toISOString(),
+        attempts: 0,
+        locked_at: null,
+        locked_by: null,
+        failed_at: null,
+        updated_at: nowIso,
+      })
+      .eq("workspace_id", scoped)
+      .eq("id", jobId)
+      .in("status", ["failed", "dead_letter"])
+      .select()
+      .maybeSingle();
+
+    if (error) fail("requeueAutomationJob", error);
+    return data ? mapAutomationJob(data as AutomationJobRow) : null;
+  }
+
   async cancelAutomationJobsForPublication(workspaceId: string, publicationId: string): Promise<void> {
     const scoped = requireWorkspaceId(workspaceId);
     const nowIso = new Date().toISOString();
@@ -2191,39 +2822,22 @@ export class SupabaseBackend implements StorageBackend {
 
   async getAutomationStats(workspaceId: string): Promise<IAutomationStats> {
     const scoped = requireWorkspaceId(workspaceId);
-    const [agentState, jobsRes] = await Promise.all([
-      this.getAgentState(scoped),
-      this.client
-        .from("automation_jobs")
-        .select("status")
-        .eq("workspace_id", scoped),
-    ]);
+    const [agentState, jobs, publications, socialAccounts, activities] =
+      await Promise.all([
+        this.getAgentState(scoped),
+        this.listAutomationJobs(scoped),
+        this.listPublications(scoped),
+        this.listSocialAccounts(scoped),
+        this.getActivities(scoped, 200),
+      ]);
 
-    const jobs = (jobsRes.data as Array<{ status: string }> | null) || [];
-    const counts = {
-      queued: 0,
-      processing: 0,
-      completed: 0,
-      failed: 0,
-      dead_letter: 0,
-    };
-
-    for (const j of jobs) {
-      if (j.status in counts) {
-        counts[j.status as keyof typeof counts]++;
-      }
-    }
-
-    return {
-      activeMode: agentState.automationMode || "autonomous",
-      lastRunAt: agentState.lastRunAt,
-      nextRunAt: agentState.nextAutomationRunAt,
-      queuedJobs: counts.queued,
-      processingJobs: counts.processing,
-      completedJobs: counts.completed,
-      failedJobs: counts.failed,
-      deadLetterJobs: counts.dead_letter,
-    };
+    return buildAutomationStatsSummary({
+      agentState,
+      jobs,
+      publications,
+      socialAccounts,
+      activities,
+    });
   }
 
   async setWorkspaceAutomationMode(
@@ -2231,25 +2845,118 @@ export class SupabaseBackend implements StorageBackend {
     mode: AutomationMode,
     intervalMinutes?: number,
   ): Promise<IAgentState> {
+    return this.setWorkspaceAutomationPreferences(workspaceId, { mode, intervalMinutes });
+  }
+
+  async setWorkspaceAutomationPreferences(
+    workspaceId: string,
+    patch: {
+      mode?: AutomationMode;
+      intervalMinutes?: number;
+      dailyDiscoveryEnabled?: boolean;
+      dailyDiscoveryTime?: string;
+      autoPublishEnabled?: boolean;
+      publishingConsent?: boolean;
+      postingTime?: string;
+      timezone?: string;
+      postingFrequency?: import("@/lib/types").PostingFrequency;
+    },
+  ): Promise<IAgentState> {
     const scoped = requireWorkspaceId(workspaceId);
     const existing = await this.getAgentState(scoped);
 
-    const updatePayload: Record<string, unknown> = {
-      automation_mode: mode,
+    const basePayload: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
     };
-    if (intervalMinutes !== undefined) {
-      updatePayload.automation_interval_minutes = intervalMinutes;
+    if (patch.mode !== undefined) basePayload.automation_mode = patch.mode;
+    if (patch.intervalMinutes !== undefined) {
+      basePayload.automation_interval_minutes = patch.intervalMinutes;
+    }
+
+    const fullPayload: Record<string, unknown> = { ...basePayload };
+    if (patch.dailyDiscoveryEnabled !== undefined) {
+      fullPayload.daily_discovery_enabled = patch.dailyDiscoveryEnabled;
+    }
+    if (patch.dailyDiscoveryTime !== undefined) {
+      fullPayload.daily_discovery_time = patch.dailyDiscoveryTime;
+    }
+    if (patch.autoPublishEnabled !== undefined) {
+      fullPayload.auto_publish_enabled = patch.autoPublishEnabled;
+    }
+    if (patch.publishingConsent !== undefined) {
+      fullPayload.publishing_consent = patch.publishingConsent;
+    }
+    if (patch.postingTime !== undefined) fullPayload.posting_time = patch.postingTime;
+    if (patch.timezone !== undefined) fullPayload.timezone = patch.timezone;
+    if (patch.postingFrequency !== undefined) {
+      fullPayload.posting_frequency = patch.postingFrequency;
     }
 
     const { data, error } = await this.client
       .from("agent_state")
-      .update(updatePayload)
+      .update(fullPayload)
       .eq("workspace_id", scoped)
       .select()
       .single();
 
-    if (error || !data) fail("setWorkspaceAutomationMode", error);
-    return mapAgentState(data as AgentStateRow);
+    if (!error && data) {
+      return mapAgentState(data as AgentStateRow);
+    }
+
+    // If migration 0022 or daily_discovery_time is not yet applied, persist base columns on agent_state
+    // and store extended preferences durably in activities metadata.
+    const msg = error?.message || "";
+    const isMissingColumn =
+      error?.code === "42703" ||
+      error?.code === "PGRST204" ||
+      msg.includes("column") ||
+      msg.includes("schema cache");
+    if (!isMissingColumn) {
+      fail("setWorkspaceAutomationPreferences", error);
+    }
+
+    let baseRow: AgentStateRow | null = null;
+    if (Object.keys(basePayload).length > 1) {
+      const { data: baseData, error: baseErr } = await this.client
+        .from("agent_state")
+        .update(basePayload)
+        .eq("workspace_id", scoped)
+        .select()
+        .single();
+      if (baseErr || !baseData) fail("setWorkspaceAutomationPreferences(base)", baseErr);
+      baseRow = baseData as AgentStateRow;
+    }
+
+    const mergedMeta = {
+      dailyDiscoveryEnabled:
+        patch.dailyDiscoveryEnabled ?? existing.dailyDiscoveryEnabled ?? true,
+      dailyDiscoveryTime:
+        patch.dailyDiscoveryTime ?? existing.dailyDiscoveryTime ?? "00:00",
+      autoPublishEnabled:
+        patch.autoPublishEnabled ?? existing.autoPublishEnabled ?? false,
+      publishingConsent:
+        patch.publishingConsent ?? existing.publishingConsent ?? false,
+      postingTime: patch.postingTime ?? existing.postingTime ?? "09:00",
+      timezone: patch.timezone ?? existing.timezone ?? "Asia/Kolkata",
+      postingFrequency:
+        patch.postingFrequency ?? existing.postingFrequency ?? "daily",
+    };
+
+    const { error: evErr } = await this.client.from("activities").insert({
+      workspace_id: scoped,
+      event: "autopilot_preferences_updated",
+      event_at: new Date().toISOString(),
+      metadata: mergedMeta,
+    });
+    if (evErr) {
+      fail("setWorkspaceAutomationPreferences(fallback)", evErr);
+    }
+
+    const mapped = baseRow ? mapAgentState(baseRow) : existing;
+    return {
+      ...mapped,
+      ...mergedMeta,
+    };
   }
 
   /* --------------------------------------------------------------------------
@@ -2785,6 +3492,623 @@ export class SupabaseBackend implements StorageBackend {
     const items = SupabaseBackend.inAppNotificationsMemory.get(scoped) || [];
     return items.filter((n) => !n.isRead).length;
   }
+
+  /* --------------------------------------------------------------------------
+     SYSTEM-WIDE DAILY TRENDING TOPIC CACHE
+     --------------------------------------------------------------------------
+     Cross-tenant on purpose. These tables hold no workspace/user reference, so
+     the service-role client is the only writer and every read is reached from
+     code that has already resolved an authenticated workspace or is the
+     scheduled refresh.
+     -------------------------------------------------------------------------- */
+
+  async listAllWorkspaceInterests(): Promise<IWorkspaceInterest[]> {
+    const { data, error } = await this.client
+      .from("workspace_interests")
+      .select()
+      .order("created_at", { ascending: false });
+    if (error) fail("listAllWorkspaceInterests", error);
+    return (data as WorkspaceInterestRow[]).map(mapWorkspaceInterest);
+  }
+
+  async getTrendingBatch(key: TrendingBatchKey): Promise<ITrendingBatch | null> {
+    const { data, error } = await this.client
+      .from("trending_batches")
+      .select()
+      .eq("batch_date", key.batchDate)
+      .eq("interest_fingerprint", key.interestFingerprint)
+      .eq("taxonomy_version", key.taxonomyVersion)
+      .eq("discovery_language", key.discoveryLanguage)
+      .eq("discovery_region", key.discoveryRegion)
+      .maybeSingle();
+    if (error) fail("getTrendingBatch", error);
+    return data ? mapTrendingBatch(data as TrendingBatchRow) : null;
+  }
+
+  async createTrendingBatch(
+    batch: Omit<
+      ITrendingBatch,
+      "_id" | "createdAt" | "updatedAt" | "attemptCount" | "maxAttempts"
+    > & { maxAttempts?: number },
+  ): Promise<ITrendingBatch> {
+    const now = new Date();
+    const row = {
+      batch_date: batch.batchDate,
+      interest_fingerprint: batch.interestFingerprint,
+      canonical_interest_ids: batch.canonicalInterestIds,
+      taxonomy_version: batch.taxonomyVersion,
+      discovery_language: batch.discoveryLanguage,
+      discovery_region: batch.discoveryRegion,
+      status: batch.status,
+      candidates: batch.candidates,
+      source_evidence: batch.sourceEvidence,
+      llm_ranking_calls: batch.llmRankingCalls ?? 0,
+      max_attempts: batch.maxAttempts ?? 3,
+      created_at: now.toISOString(),
+      updated_at: now.toISOString(),
+    };
+
+    // The unique index on the logical key is what makes this insert-if-absent.
+    // A conflicting concurrent insert is not an error here — it is the
+    // expected outcome of two users hitting a cold cache at the same moment.
+    const { data, error } = await this.client
+      .from("trending_batches")
+      .insert(row)
+      .select()
+      .single();
+
+    if (!error && data) return mapTrendingBatch(data as TrendingBatchRow);
+    if (error && error.code !== "23505") fail("createTrendingBatch", error);
+
+    const existing = await this.getTrendingBatch(batch);
+    if (!existing) fail("createTrendingBatch", { message: "insert conflicted but row not found" });
+    return existing;
+  }
+
+  async claimTrendingBatches(
+    workerId: string,
+    batchSize: number,
+    opts?: { batchDate?: string; key?: TrendingBatchKey },
+  ): Promise<ITrendingBatch[]> {
+    // A cold-cache request claims one exact key. The SQL function is the
+    // durable cross-instance coordination boundary; the unique index alone
+    // only deduplicates row creation, not provider work.
+    try {
+      const { data, error } = opts?.key
+        ? await this.client.rpc("claim_trending_batch", {
+            p_worker_id: workerId,
+            p_batch_date: opts.key.batchDate,
+            p_interest_fingerprint: opts.key.interestFingerprint,
+            p_taxonomy_version: opts.key.taxonomyVersion,
+            p_discovery_language: opts.key.discoveryLanguage,
+            p_discovery_region: opts.key.discoveryRegion,
+            p_lease_seconds: Math.floor(STALE_TRENDING_BATCH_LOCK_MS / 1000),
+          })
+        : await this.client.rpc("claim_trending_batches", {
+            p_worker_id: workerId,
+            p_batch_size: batchSize,
+            p_batch_date: opts?.batchDate ?? null,
+            p_stale_after_seconds: Math.floor(STALE_TRENDING_BATCH_LOCK_MS / 1000),
+          });
+
+      if (!error && Array.isArray(data)) {
+        return (data as TrendingBatchRow[]).map(mapTrendingBatch);
+      }
+    } catch {
+      // Fall through to the JS fallback below.
+    }
+
+    // Fallback for environments where the RPC migration is not installed.
+    // Conditional updates still provide compare-and-set claim behavior.
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const staleBefore = new Date(now.getTime() - STALE_TRENDING_BATCH_LOCK_MS).toISOString();
+    const leaseIso = new Date(now.getTime() + STALE_TRENDING_BATCH_LOCK_MS).toISOString();
+
+    const { data: expired, error: expiredErr } = await this.client
+      .from("trending_batches")
+      .select()
+      .eq("status", "running")
+      .or(
+        `lease_expires_at.lte.${nowIso},and(lease_expires_at.is.null,locked_at.lte.${staleBefore})`,
+      );
+    if (expiredErr) fail("claimTrendingBatches", expiredErr);
+    for (const row of (expired ?? []) as TrendingBatchRow[]) {
+      if ((row.attempt_count ?? 0) < (row.max_attempts ?? TRENDING_MAX_ATTEMPTS)) continue;
+      await this.client
+        .from("trending_batches")
+        .update({
+          status: "failed",
+          last_error: "Lease expired after the final attempt.",
+          next_attempt_at: null,
+          locked_at: null,
+          locked_by: null,
+          lease_expires_at: null,
+          updated_at: nowIso,
+        })
+        .eq("id", row.id)
+        .eq("status", "running")
+        .eq("attempt_count", row.attempt_count)
+        .select()
+        .maybeSingle();
+    }
+
+    let query = this.client
+      .from("trending_batches")
+      .select()
+      .or(
+        `and(status.eq.pending,attempt_count.lt.${TRENDING_MAX_ATTEMPTS}),` +
+          `and(status.eq.failed,attempt_count.lt.${TRENDING_MAX_ATTEMPTS},or(next_attempt_at.is.null,next_attempt_at.lte.${nowIso})),` +
+          `and(status.eq.running,attempt_count.lt.${TRENDING_MAX_ATTEMPTS},or(lease_expires_at.lte.${nowIso},and(lease_expires_at.is.null,locked_at.lte.${staleBefore}))),` +
+          `and(status.eq.ready,source_evidence->>expiresAt.lte.${nowIso})`,
+      )
+      .order("batch_date", { ascending: true })
+      .limit(batchSize);
+
+    if (opts?.key) {
+      query = query
+        .eq("batch_date", opts.key.batchDate)
+        .eq("interest_fingerprint", opts.key.interestFingerprint)
+        .eq("taxonomy_version", opts.key.taxonomyVersion)
+        .eq("discovery_language", opts.key.discoveryLanguage)
+        .eq("discovery_region", opts.key.discoveryRegion);
+    } else if (opts?.batchDate) {
+      query = query.eq("batch_date", opts.batchDate);
+    }
+    const { data: candidates, error: findErr } = await query;
+    if (findErr) fail("claimTrendingBatches", findErr);
+
+    const claimed: ITrendingBatch[] = [];
+
+    // A contender must still match the selected status, generation, and due
+    // predicate when its conditional update reaches the database.
+    for (const row of (candidates ?? []) as TrendingBatchRow[]) {
+      let claimQuery = this.client
+        .from("trending_batches")
+        .update({
+          status: "running",
+          locked_at: nowIso,
+          locked_by: workerId,
+          lease_expires_at: leaseIso,
+          started_at: row.started_at ?? nowIso,
+          attempt_count:
+            row.status === "ready" ? 1 : (row.attempt_count ?? 0) + 1,
+          next_attempt_at: null,
+          updated_at: nowIso,
+        })
+        .eq("id", row.id)
+        .eq("status", row.status);
+
+      if (row.status === "failed") {
+        claimQuery = claimQuery.or(
+          `next_attempt_at.is.null,next_attempt_at.lte.${nowIso}`,
+        );
+      } else if (row.status === "running") {
+        claimQuery = claimQuery.or(
+          `lease_expires_at.lte.${nowIso},and(lease_expires_at.is.null,locked_at.lte.${staleBefore})`,
+        );
+      } else if (row.status === "ready") {
+        claimQuery = claimQuery
+          .filter("source_evidence->>expiresAt", "lte", nowIso);
+      } else {
+        claimQuery = claimQuery
+          .eq("attempt_count", row.attempt_count)
+          .lt("attempt_count", row.max_attempts ?? TRENDING_MAX_ATTEMPTS);
+      }
+
+      const { data: updated, error: claimErr } = await claimQuery.select().maybeSingle();
+      if (!claimErr && updated) {
+        claimed.push(mapTrendingBatch(updated as TrendingBatchRow));
+      }
+    }
+
+    return claimed;
+  }
+
+  async updateTrendingBatch(
+    id: string,
+    update: Partial<Omit<ITrendingBatch, "_id" | "batchDate" | "interestFingerprint">>,
+    expectedClaim?: TrendingClaimFence,
+    options?: { expectedStatus?: ITrendingBatch["status"] },
+  ): Promise<ITrendingBatch | null> {
+    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (update.status !== undefined) patch.status = update.status;
+    if (update.candidates !== undefined) patch.candidates = update.candidates;
+    if (update.sourceEvidence !== undefined) patch.source_evidence = update.sourceEvidence;
+    if (update.llmRankingCalls !== undefined) patch.llm_ranking_calls = update.llmRankingCalls;
+    if (update.canonicalInterestIds !== undefined)
+      patch.canonical_interest_ids = update.canonicalInterestIds;
+    if (Object.prototype.hasOwnProperty.call(update, "lastError"))
+      patch.last_error = update.lastError ?? null;
+    if (Object.prototype.hasOwnProperty.call(update, "nextAttemptAt"))
+      patch.next_attempt_at = update.nextAttemptAt
+        ? new Date(update.nextAttemptAt).toISOString()
+        : null;
+    if (Object.prototype.hasOwnProperty.call(update, "lockedAt"))
+      patch.locked_at = update.lockedAt ? new Date(update.lockedAt).toISOString() : null;
+    if (Object.prototype.hasOwnProperty.call(update, "lockedBy"))
+      patch.locked_by = update.lockedBy ?? null;
+    if (Object.prototype.hasOwnProperty.call(update, "leaseExpiresAt"))
+      patch.lease_expires_at = update.leaseExpiresAt
+        ? new Date(update.leaseExpiresAt).toISOString()
+        : null;
+    if (update.startedAt !== undefined)
+      patch.started_at = update.startedAt ? new Date(update.startedAt).toISOString() : null;
+    if (update.completedAt !== undefined)
+      patch.completed_at = update.completedAt ? new Date(update.completedAt).toISOString() : null;
+
+    let query = this.client
+      .from("trending_batches")
+      .update(patch)
+      .eq("id", id);
+    if (options?.expectedStatus) {
+      query = query.eq("status", options.expectedStatus);
+    }
+    if (expectedClaim) {
+      query = query
+        .eq("status", "running")
+        .eq("locked_by", expectedClaim.workerId)
+        .eq("attempt_count", expectedClaim.attemptCount)
+        .gt("lease_expires_at", new Date().toISOString());
+    }
+    const { data, error } = await query.select().maybeSingle();
+
+    if (error) fail("updateTrendingBatch", error);
+    return data ? mapTrendingBatch(data as TrendingBatchRow) : null;
+  }
+
+  async getLatestReadyTrendingBatch(
+    interestFingerprint: string,
+    dims: Omit<TrendingBatchKey, "batchDate" | "interestFingerprint">,
+    beforeDate: string,
+    notBeforeDate?: string,
+  ): Promise<ITrendingBatch | null> {
+    let query = this.client
+      .from("trending_batches")
+      .select()
+      .eq("interest_fingerprint", interestFingerprint)
+      .eq("taxonomy_version", dims.taxonomyVersion)
+      .eq("discovery_language", dims.discoveryLanguage)
+      .eq("discovery_region", dims.discoveryRegion)
+      .eq("status", "ready")
+      .lt("batch_date", beforeDate)
+      .order("batch_date", { ascending: false })
+      .limit(1);
+    if (notBeforeDate) query = query.gte("batch_date", notBeforeDate);
+    const { data, error } = await query.maybeSingle();
+
+    if (error) fail("getLatestReadyTrendingBatch", error);
+    return data ? mapTrendingBatch(data as TrendingBatchRow) : null;
+  }
+
+  async countReadyTrendingBatches(batchDate: string): Promise<number> {
+    const { count, error } = await this.client
+      .from("trending_batches")
+      .select("id", { count: "exact", head: true })
+      .eq("batch_date", batchDate)
+      .eq("status", "ready");
+    if (error) fail("countReadyTrendingBatches", error);
+    return typeof count === "number" ? count : 0;
+  }
+
+  async deleteTrendingBatchesBefore(batchDate: string): Promise<number> {
+    // A batch still being built is never pruned; it is live work, not history.
+    const { data, error } = await this.client
+      .from("trending_batches")
+      .delete()
+      .lt("batch_date", batchDate)
+      .in("status", ["ready", "failed", "pending"])
+      .select("id");
+    if (error) fail("deleteTrendingBatchesBefore", error);
+    return (data ?? []).length;
+  }
+
+  /* --------------------------------------------------------------------------
+     DURABLE EMAIL DELIVERY LEDGER
+     --------------------------------------------------------------------------
+     Backed by `public.email_deliveries` (migration 0016). The table is
+     service-role only and may not exist in an environment until the migration
+     is applied manually. In that case (or during any ledger outage) the code
+     degrades to an in-process Map and reports `durable: false` to the service.
+     Email must never be blocked by a ledger problem, and a ledger failure must
+     never be surfaced as a publication/account failure.
+     -------------------------------------------------------------------------- */
+  private static emailDeliveriesMemory = new Map<string, EmailDeliveryRecord>();
+  private static emailLedgerWarned = false;
+
+  private warnEmailLedgerFallback(): void {
+    if (SupabaseBackend.emailLedgerWarned) return;
+    SupabaseBackend.emailLedgerWarned = true;
+    // Deliberately contains no table names, recipient addresses or error
+    // bodies: this runs in every server process and is not a debugging dump.
+    console.warn("[email] Durable email ledger unavailable; using in-process fallback.");
+  }
+
+  async claimEmailDelivery(
+    claim: EmailDeliveryClaim,
+    now: Date = new Date(),
+  ): Promise<EmailDeliveryClaimResult> {
+    // A workspace id that is not a UUID (legacy fixtures) must not make the
+    // FK insert fail and demote every delivery to the volatile fallback.
+    const workspaceId =
+      claim.workspaceId && isUuid(claim.workspaceId) ? claim.workspaceId : null;
+
+    try {
+      const { data, error } = await this.client
+        .from("email_deliveries")
+        .insert({
+          idempotency_key: claim.idempotencyKey,
+          workspace_id: workspaceId,
+          event_type: claim.event,
+          recipient_email: claim.recipientEmail,
+          recipient_name: claim.recipientName ?? null,
+          status: "pending",
+          attempts: 0,
+          payload: claim.payload ?? {},
+          created_at: now.toISOString(),
+          updated_at: now.toISOString(),
+        })
+        .select()
+        .single();
+
+      if (!error && data) {
+        return {
+          claimed: true,
+          durable: true,
+          record: mapEmailDelivery(data as EmailDeliveryRow),
+        };
+      }
+
+      if (
+        error &&
+        (error.code === "23505" ||
+          error.message?.toLowerCase().includes("duplicate key"))
+      ) {
+        try {
+          const { data: existing } = await this.client
+            .from("email_deliveries")
+            .select()
+            .eq("idempotency_key", claim.idempotencyKey)
+            .maybeSingle();
+          if (existing) {
+            return {
+              claimed: false,
+              durable: true,
+              record: mapEmailDelivery(existing as EmailDeliveryRow),
+            };
+          }
+        } catch {
+          // Fall through to the duplicate placeholder below.
+        }
+        // The unique conflict proves another writer owns the key. Do not
+        // resend just because the follow-up read failed.
+        return {
+          claimed: false,
+          durable: true,
+          record: {
+            ...claim,
+            payload: claim.payload ? { ...claim.payload } : undefined,
+            status: "pending",
+            attempts: 0,
+            createdAt: new Date(now),
+            updatedAt: new Date(now),
+          },
+        };
+      }
+
+      this.warnEmailLedgerFallback();
+    } catch {
+      this.warnEmailLedgerFallback();
+    }
+
+    return this.claimEmailDeliveryInMemory(claim, now);
+  }
+
+  async updateEmailDelivery(
+    idempotencyKey: string,
+    update: EmailDeliveryUpdate,
+    now: Date = new Date(),
+  ): Promise<void> {
+    const patch: Record<string, unknown> = { updated_at: now.toISOString() };
+    if (update.status !== undefined) patch.status = update.status;
+    if (update.attempts !== undefined) patch.attempts = update.attempts;
+    if (update.lastError !== undefined) patch.last_error = update.lastError || null;
+    if (update.providerMessageId !== undefined) {
+      patch.provider_message_id = update.providerMessageId;
+    }
+    if (update.nextRetryAt !== undefined) {
+      patch.next_retry_at = update.nextRetryAt
+        ? new Date(update.nextRetryAt).toISOString()
+        : null;
+    }
+
+    try {
+      const { data, error } = await this.client
+        .from("email_deliveries")
+        .update(patch)
+        .eq("idempotency_key", idempotencyKey)
+        .select("idempotency_key")
+        .maybeSingle();
+
+      if (!error && data) return;
+      this.warnEmailLedgerFallback();
+    } catch {
+      this.warnEmailLedgerFallback();
+    }
+
+    this.updateEmailDeliveryInMemory(idempotencyKey, update, now);
+  }
+
+  async getEmailDelivery(
+    idempotencyKey: string,
+  ): Promise<EmailDeliveryRecord | null> {
+    try {
+      const { data, error } = await this.client
+        .from("email_deliveries")
+        .select()
+        .eq("idempotency_key", idempotencyKey)
+        .maybeSingle();
+
+      if (!error && data) return mapEmailDelivery(data as EmailDeliveryRow);
+      if (error) this.warnEmailLedgerFallback();
+    } catch {
+      this.warnEmailLedgerFallback();
+    }
+
+    return this.getEmailDeliveryInMemory(idempotencyKey);
+  }
+
+  async listRetryableEmailDeliveries(
+    now: Date,
+    limit: number = 25,
+  ): Promise<EmailDeliveryRecord[]> {
+    const cap = Math.min(Math.max(Math.floor(limit) || 25, 1), 100);
+    const nowIso = now.toISOString();
+    const stalePendingBefore = new Date(
+      now.getTime() - 10 * 60 * 1000,
+    ).toISOString();
+
+    const memoryRecords = this.listRetryableEmailDeliveriesInMemory(now, cap);
+
+    try {
+      const { data, error } = await this.client
+        .from("email_deliveries")
+        .select()
+        .or(
+          `and(status.eq.failed,next_retry_at.lte.${nowIso}),` +
+            `and(status.eq.pending,created_at.lt.${stalePendingBefore})`,
+        )
+        .order("next_retry_at", { ascending: true, nullsFirst: false })
+        .limit(cap);
+
+      if (!error && data) {
+        const merged = new Map<string, EmailDeliveryRecord>();
+        for (const record of memoryRecords) {
+          merged.set(record.idempotencyKey, record);
+        }
+        for (const row of data as EmailDeliveryRow[]) {
+          const record = mapEmailDelivery(row);
+          merged.set(record.idempotencyKey, record);
+        }
+        return [...merged.values()]
+          .sort(
+            (a, b) =>
+              (a.nextRetryAt?.getTime() ?? a.createdAt.getTime()) -
+                (b.nextRetryAt?.getTime() ?? b.createdAt.getTime()) ||
+              a.createdAt.getTime() - b.createdAt.getTime(),
+          )
+          .slice(0, cap);
+      }
+
+      this.warnEmailLedgerFallback();
+    } catch {
+      this.warnEmailLedgerFallback();
+    }
+
+    return memoryRecords;
+  }
+
+  private claimEmailDeliveryInMemory(
+    claim: EmailDeliveryClaim,
+    now: Date,
+  ): EmailDeliveryClaimResult {
+    const existing = SupabaseBackend.emailDeliveriesMemory.get(
+      claim.idempotencyKey,
+    );
+    if (existing) {
+      return {
+        claimed: false,
+        durable: false,
+        record: cloneEmailDeliveryRecord(existing),
+      };
+    }
+
+    const record: EmailDeliveryRecord = {
+      ...claim,
+      payload: claim.payload ? { ...claim.payload } : undefined,
+      status: "pending",
+      attempts: 0,
+      createdAt: new Date(now),
+      updatedAt: new Date(now),
+    };
+    SupabaseBackend.emailDeliveriesMemory.set(claim.idempotencyKey, record);
+    return {
+      claimed: true,
+      durable: false,
+      record: cloneEmailDeliveryRecord(record),
+    };
+  }
+
+  private updateEmailDeliveryInMemory(
+    idempotencyKey: string,
+    update: EmailDeliveryUpdate,
+    now: Date,
+  ): void {
+    const record = SupabaseBackend.emailDeliveriesMemory.get(idempotencyKey);
+    if (!record) return;
+
+    if (update.status !== undefined) record.status = update.status;
+    if (update.attempts !== undefined) record.attempts = update.attempts;
+    if (update.lastError !== undefined) record.lastError = update.lastError;
+    if (update.providerMessageId !== undefined) {
+      record.providerMessageId = update.providerMessageId;
+    }
+    if (update.nextRetryAt !== undefined) {
+      record.nextRetryAt = update.nextRetryAt ? new Date(update.nextRetryAt) : undefined;
+    }
+    record.updatedAt = new Date(now);
+  }
+
+  private getEmailDeliveryInMemory(
+    idempotencyKey: string,
+  ): EmailDeliveryRecord | null {
+    const record = SupabaseBackend.emailDeliveriesMemory.get(idempotencyKey);
+    return record ? cloneEmailDeliveryRecord(record) : null;
+  }
+
+  private listRetryableEmailDeliveriesInMemory(
+    now: Date,
+    limit: number,
+  ): EmailDeliveryRecord[] {
+    const nowMs = now.getTime();
+    const stalePendingBefore = nowMs - 10 * 60 * 1000;
+
+    return [...SupabaseBackend.emailDeliveriesMemory.values()]
+      .filter((record) => {
+        if (record.status === "failed") {
+          return !!record.nextRetryAt && record.nextRetryAt.getTime() <= nowMs;
+        }
+        if (record.status === "pending") {
+          return record.createdAt.getTime() <= stalePendingBefore;
+        }
+        return false;
+      })
+      .sort(
+        (a, b) =>
+          (a.nextRetryAt?.getTime() ?? a.createdAt.getTime()) -
+            (b.nextRetryAt?.getTime() ?? b.createdAt.getTime()) ||
+          a.createdAt.getTime() - b.createdAt.getTime(),
+      )
+      .slice(0, limit)
+      .map(cloneEmailDeliveryRecord);
+  }
 }
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function isUuid(value: string): boolean {
+  return UUID_PATTERN.test(value);
+}
+
+function cloneEmailDeliveryRecord(
+  record: EmailDeliveryRecord,
+): EmailDeliveryRecord {
+  return {
+    ...record,
+    payload: record.payload ? { ...record.payload } : undefined,
+    nextRetryAt: record.nextRetryAt ? new Date(record.nextRetryAt) : undefined,
+    createdAt: new Date(record.createdAt),
+    updatedAt: new Date(record.updatedAt),
+  };
+}

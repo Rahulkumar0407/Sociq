@@ -3,15 +3,18 @@
  *
  * One logical generation walks the configured order exactly once:
  *
- *   try OpenCode Zen (free) → failover-eligible failure → try Gemini → Groq
- *   → Mistral → all failed: normalized SERVICE_UNAVAILABLE.
+ *   try configured Gemini / Groq / Mistral providers in order, then return a
+ *   normalized SERVICE_UNAVAILABLE error if every authorized attempt fails.
  *
- * Zero-cost policy: when the active order routes through an allowlisted
- * free Zen model and paid fallback is NOT explicitly authorized via
- * LLM_ALLOW_PAID_FALLBACK=true (or OPENCODE_ZEN_ALLOW_PAID_FALLBACK=true),
- * paid providers are SKIPPED with an auditable trace reason instead of being
- * attempted. A free-primary failure therefore never silently becomes a paid
- * bill; the call fails closed with its trace.
+ * Paid-inference policy (explicit authorization, default DENIED):
+ * - A paid provider reached as the FIRST actual attempt requires
+ *   LLM_ALLOW_PAID_PRIMARY=true.
+ * - A paid provider reached AFTER an earlier attempt requires
+ *   LLM_ALLOW_PAID_FALLBACK=true.
+ * - Key presence or a prior provider error NEVER authorizes paid spend.
+ * Unauthorized paid providers are SKIPPED with an auditable trace entry
+ * instead of being attempted. If nothing was attempted and the only blocker
+ * was the paid gate, the call fails closed with a configuration error.
  *
  * Policy (§5, §6):
  * - RATE_LIMIT / QUOTA_EXHAUSTED / BILLING / MODEL_UNAVAILABLE: ZERO
@@ -29,7 +32,6 @@
 import { attemptGemini } from "@/lib/llm/geminiProvider";
 import { attemptGroq } from "@/lib/llm/groqProvider";
 import { attemptMistral } from "@/lib/llm/mistralProvider";
-import { attemptOpencode } from "@/lib/llm/opencodeProvider";
 import {
   LLMConfigurationError,
   LLMInvalidRequestError,
@@ -48,15 +50,16 @@ import {
   getProviderApiKey,
   getProviderPricingTier,
   isFailoverEligible,
-  isOpencodeModelAllowlisted,
   isPaidFallbackAllowed,
-  isZeroCostEnforced,
+  isPaidPrimaryAllowed,
   openCircuit,
   PAID_PROVIDERS,
   ProviderAttemptError,
   resolveProviderModel,
+  type AttemptTokenUsage,
   type LLMFailureClass,
   type LLMProviderName,
+  type RateLimitHeaders,
 } from "@/lib/llm/providers";
 
 export type { LLMGenerateResult, ProviderTraceEntry };
@@ -66,6 +69,12 @@ export interface GenerateStructuredOptions {
   userPrompt: string;
   /** Ask the provider for JSON and verify parseability before accepting. */
   jsonMode?: boolean;
+  /** Optional provider-native JSON Schema for strict structured outputs. */
+  jsonSchema?: {
+    name: string;
+    schema: Record<string, unknown>;
+    strict?: boolean;
+  };
   temperature?: number;
   maxTokens?: number;
   /** Telemetry label (e.g. "content-generation", "quality-rewrite"). */
@@ -93,6 +102,18 @@ function extractJsonSlice(text: string): string | null {
   return jsonStr.slice(start, end + 1);
 }
 
+/** Counts only: provider-reported strings are never interpolated verbatim. */
+function numericCount(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed && /^\d+$/.test(trimmed) ? trimmed : undefined;
+}
+
+/**
+ * Server-side attempt diagnostic. NORMALIZED FIELDS ONLY — provider body
+ * text (even sanitized) is never emitted. The trace/debug value of the raw
+ * response is intentionally traded for the guarantee that server logs cannot
+ * become a provider-response exfiltration surface.
+ */
 function logAttempt(
   provider: LLMProviderName,
   model: string,
@@ -105,19 +126,16 @@ function logAttempt(
   const rateLimit = error.rateLimit ?? telemetry?.rateLimit;
   const quota =
     rateLimit && (rateLimit.remainingTokens !== undefined || rateLimit.limitTokens !== undefined)
-      ? ` quota=tokens:${rateLimit.remainingTokens ?? "?"}/${rateLimit.limitTokens ?? "?"}`
+      ? ` quota=tokens:${numericCount(rateLimit.remainingTokens) ?? "?"}/${numericCount(rateLimit.limitTokens) ?? "?"}`
       : "";
+  const totalTokens = telemetry?.usage?.totalTokens;
   const usage =
-    telemetry?.usage && telemetry.usage.totalTokens !== undefined
-      ? ` tokens=${telemetry.usage.totalTokens}`
+    typeof totalTokens === "number" && Number.isFinite(totalTokens)
+      ? ` tokens=${totalTokens}`
       : "";
-  // Server-side only. errorCode is normalized; providerMessage is truncated
-  // provider body text. Key material never reaches this line by construction
-  // (adapters never copy headers/URLs into errors).
   console.error(
     `[llm] provider=${provider} model=${model} op=${operation} ` +
-      `attempt=${attempt} ${error.errorCode}${status}${quota}${usage}` +
-      (error.providerMessage ? ` detail=${error.providerMessage.slice(0, 160)}` : ""),
+      `attempt=${attempt} ${error.errorCode} class=${error.failureClass}${status}${quota}${usage}`,
   );
 }
 
@@ -150,13 +168,53 @@ function releaseGenerationSlot(): void {
   inflightGenerations = Math.max(0, inflightGenerations - 1);
 }
 
-/** Defined-valued telemetry fields only (keeps trace entries clean). */
+/**
+ * Rate-limit headers are budgets/durations (e.g. "1000", "7.66s"). Anything
+ * else is provider-controlled free text, so it is dropped from the trace.
+ */
+function safeRateLimitValue(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  return /^[0-9]+(?:\.[0-9]+)?(?:ms|s|m|h|d)?$/.test(trimmed) ? trimmed : undefined;
+}
+
+/**
+ * Defined-valued telemetry fields only (keeps trace entries clean). Every
+ * provider-derived value is type/format checked, so the trace can never carry
+ * provider body text. Literal `reason` strings and config `model` names are
+ * the only free-text fields, and neither is provider-generated.
+ */
 function telemetryFields(tele: AttemptTelemetry): Partial<ProviderTraceEntry> {
   const out: Partial<ProviderTraceEntry> = {};
   if (tele.headersMs !== undefined) out.headersMs = tele.headersMs;
   if (tele.bodyMs !== undefined) out.bodyMs = tele.bodyMs;
-  if (tele.usage !== undefined) out.usage = tele.usage;
-  if (tele.rateLimit !== undefined) out.rateLimit = tele.rateLimit;
+  if (tele.usage !== undefined) {
+    // Token counts are numbers by contract; a hostile/non-conforming body
+    // must not smuggle free text into the trace.
+    const usage: AttemptTokenUsage = {};
+    if (typeof tele.usage.promptTokens === "number" && Number.isFinite(tele.usage.promptTokens)) {
+      usage.promptTokens = tele.usage.promptTokens;
+    }
+    if (
+      typeof tele.usage.completionTokens === "number" &&
+      Number.isFinite(tele.usage.completionTokens)
+    ) {
+      usage.completionTokens = tele.usage.completionTokens;
+    }
+    if (typeof tele.usage.totalTokens === "number" && Number.isFinite(tele.usage.totalTokens)) {
+      usage.totalTokens = tele.usage.totalTokens;
+    }
+    out.usage = usage;
+  }
+  if (tele.rateLimit !== undefined) {
+    const safe: RateLimitHeaders = {};
+    for (const [key, value] of Object.entries(tele.rateLimit)) {
+      if (typeof value !== "string") continue;
+      const cleaned = safeRateLimitValue(value);
+      if (cleaned) (safe as Record<string, string>)[key] = cleaned;
+    }
+    out.rateLimit = safe;
+  }
   return out;
 }
 
@@ -193,9 +251,35 @@ async function runAttempt(
       return attemptGroq(base);
     case "mistral":
       return attemptMistral(base);
-    case "opencode":
-      return attemptOpencode(base);
   }
+}
+
+function noProviderConfiguredMessage(): string {
+  return (
+    "No LLM provider is configured. Set GEMINI_API_KEY, GROQ_API_KEY, or MISTRAL_API_KEY on the server."
+  );
+}
+
+/**
+ * Explicit paid-inference authorization for ONE hop.
+ *
+ * Returns null when the hop may run (free provider, or a paid provider the
+ * operator authorized in the correct capacity), otherwise the skip reason
+ * naming the missing knob.
+ *
+ * The decision reads ONLY the two authorization env gates. Attempts so far
+ * choose WHICH gate applies; they never grant authorization themselves.
+ */
+function paidGateReason(provider: LLMProviderName, attemptsSoFar: number): string | null {
+  if (!(PAID_PROVIDERS as readonly string[]).includes(provider)) return null;
+  if (attemptsSoFar > 0) {
+    return isPaidFallbackAllowed()
+      ? null
+      : "paid failover not authorized (set LLM_ALLOW_PAID_FALLBACK=true to authorize)";
+  }
+  return isPaidPrimaryAllowed()
+    ? null
+    : "paid primary not authorized (set LLM_ALLOW_PAID_PRIMARY=true to authorize)";
 }
 
 /**
@@ -215,10 +299,9 @@ export async function generateStructured(
   const trace: ProviderTraceEntry[] = [];
 
   if (order.length === 0) {
-    throw new LLMConfigurationError(
-      "No LLM provider is configured. Set OPENCODE_ZEN_API_KEY for zero-cost routing (and optionally GEMINI_API_KEY / GROQ_API_KEY / MISTRAL_API_KEY when paid fallback is authorized) on the server.",
-      { errorCode: "LLM_NO_PROVIDER_CONFIGURED" },
-    );
+    throw new LLMConfigurationError(noProviderConfiguredMessage(), {
+      errorCode: "LLM_NO_PROVIDER_CONFIGURED",
+    });
   }
 
   // Fail fast on permanent config state (§17): no key anywhere, or everything
@@ -228,8 +311,8 @@ export async function generateStructured(
     const anyKeySomewhere = ALL_PROVIDERS_NAMES.some((p) => getProviderApiKey(p));
     throw new LLMConfigurationError(
       anyKeySomewhere
-        ? "All configured LLM providers are disabled by LLM_DISABLED_PROVIDERS. Enable at least one provider."
-        : "No LLM provider is configured. Set OPENCODE_ZEN_API_KEY for zero-cost routing (and optionally GEMINI_API_KEY / GROQ_API_KEY / MISTRAL_API_KEY when paid fallback is authorized) on the server.",
+        ? "All configured LLM providers are disabled or removed from rotation. Enable at least one provider."
+        : noProviderConfiguredMessage(),
       { errorCode: "LLM_NO_PROVIDER_CONFIGURED" },
     );
   }
@@ -237,14 +320,11 @@ export async function generateStructured(
   // Rewrite affinity (§12): the successful provider goes first when it can
   // serve. It is a rotation, not a reassignment — the default order is
   // untouched and a cooled-down preferred provider is still skipped.
+  // Rotation happens before the walk so which hop is "primary" vs "fallback"
+  // (and therefore which paid gate applies) is unambiguous.
   if (options.preferredProvider && order.includes(options.preferredProvider)) {
     order = [options.preferredProvider, ...order.filter((p) => p !== options.preferredProvider)];
   }
-
-  // Zero-cost enforcement is computed AFTER affinity rotation so a rewrite
-  // pinned to a paid provider cannot silently re-enable billing: enforcement
-  // follows the effective walk, not the configured default.
-  const zeroCostEnforced = isZeroCostEnforced(order);
 
   const authFailures: ProviderTraceEntry[] = [];
   let totalAttempts = 0;
@@ -286,41 +366,20 @@ export async function generateStructured(
       });
       continue;
     }
-    // Unapproved Zen model: never bill a paid fallback to hide a config
-    // error. Paid continuation requires explicit authorization; otherwise
-    // fail closed here with an auditable trace. This holds even when the
-    // model is unallowlisted (zeroCostEnforced is false by definition there),
-    // because "no eligible free model" must not silently become paid spend.
-    if (provider === "opencode" && !isOpencodeModelAllowlisted(model)) {
-      trace.push({
-        provider,
-        model,
-        attempt: 0,
-        latencyMs: 0,
-        outcome: "failed",
-        errorCode: "LLM_OPENCODE_MODEL_UNAVAILABLE",
-        failureClass: "MODEL_UNAVAILABLE",
-        reason: `model ${model} is not on the verified free allowlist (OPENCODE_ZEN_FREE_MODELS)`,
-        pricingTier: "unknown",
-      });
-      if (!isPaidFallbackAllowed()) {
-        break;
-      }
-      if (!firstProvider) firstProvider = provider;
-      fallbackFrom = fallbackFrom ?? provider;
-      fallbackReason = fallbackReason ?? "MODEL_UNAVAILABLE";
-      continue;
-    }
-    // Zero-cost guard: paid hops are skipped, never attempted, while
-    // enforced. The trace reason names the authorizing knob.
-    if (zeroCostEnforced && (PAID_PROVIDERS as readonly string[]).includes(provider)) {
+    // Explicit paid-inference gate. A paid hop reached as the FIRST actual
+    // attempt needs primary authorization; a paid hop reached after any
+    // earlier attempt needs fallback authorization. Key presence and prior
+    // failures are never part of this decision.
+    const paidBlock = paidGateReason(provider, totalAttempts);
+    if (paidBlock) {
       trace.push({
         provider,
         model,
         attempt: 0,
         latencyMs: 0,
         outcome: "skipped",
-        reason: "paid fallback disabled by zero-cost policy (set LLM_ALLOW_PAID_FALLBACK=true to authorize)",
+        errorCode: "LLM_PAID_INFERENCE_NOT_AUTHORIZED",
+        reason: paidBlock,
         pricingTier,
       });
       continue;
@@ -439,7 +498,14 @@ export async function generateStructured(
               model,
               errorCode: attemptError.errorCode,
               status: attemptError.httpStatus,
-              cause: attemptError,
+              // Normalized plain object only: the raw attempt error carries
+              // provider body text and must never ride along as a cause.
+              cause: {
+                provider,
+                errorCode: attemptError.errorCode,
+                failureClass: attemptError.failureClass,
+                httpStatus: attemptError.httpStatus,
+              },
             },
           );
         }
@@ -564,22 +630,31 @@ export async function generateStructured(
     .map((t) => t.errorCode as string);
   const allModelUnavailable =
     failedCodes.length > 0 && failedCodes.every((c) => c.endsWith("_MODEL_UNAVAILABLE"));
-  const paidNotAuthorized = !isPaidFallbackAllowed();
-  const unapprovedZen = trace.some((t) => t.errorCode === "LLM_OPENCODE_MODEL_UNAVAILABLE");
-  const paidWasBlocked = zeroCostEnforced || (unapprovedZen && paidNotAuthorized);
+  const paidWasBlocked = trace.some(
+    (t) => t.outcome === "skipped" && t.errorCode === "LLM_PAID_INFERENCE_NOT_AUTHORIZED",
+  );
+  const paidBlockedNote = paidWasBlocked
+    ? " Paid inference was not authorized: set LLM_ALLOW_PAID_PRIMARY=true for a paid primary, or LLM_ALLOW_PAID_FALLBACK=true for paid failover."
+    : "";
   if (allModelUnavailable) {
-    const paidBlocked = paidWasBlocked
-      ? " Paid fallback was blocked by the zero-cost policy (LLM_ALLOW_PAID_FALLBACK is not enabled)."
-      : "";
     throw new LLMModelUnavailableError(
-      `The configured LLM models are unavailable. Update the server-side model configuration and try again.${paidBlocked}`,
+      `The configured LLM models are unavailable. Update the server-side model configuration and try again.${paidBlockedNote}`,
       { errorCode: "LLM_MODEL_UNAVAILABLE" },
     );
   }
 
-  const paidBlockedNote = paidWasBlocked
-    ? " Paid fallback is disabled by the zero-cost policy (set LLM_ALLOW_PAID_FALLBACK=true to authorize paid spend)."
-    : "";
+  // Nothing was even attempted and the only blocker was the paid gate: this
+  // is a configuration decision, not an outage. Fail closed and name both
+  // gates so an operator can authorize deliberately.
+  if (totalAttempts === 0 && paidWasBlocked) {
+    throw new LLMConfigurationError(
+      "No free LLM provider could serve, and paid inference is not authorized. " +
+        "Set LLM_ALLOW_PAID_PRIMARY=true to authorize a paid provider as the first attempt, " +
+        "or LLM_ALLOW_PAID_FALLBACK=true to authorize paid failover.",
+      { errorCode: "LLM_PAID_INFERENCE_NOT_AUTHORIZED" },
+    );
+  }
+
   const summary =
     failedCodes.length > 0
       ? ` All providers failed (${failedCodes.join(", ")}).${paidBlockedNote}`

@@ -12,6 +12,7 @@ export interface FeedPost {
   scoreBreakdown: ScoreBreakdown;
   persona: string;
   keyTakeaways: string[];
+  /** Generation timestamp; never proof of a social publication. */
   publishedAt: string;
   topic?: { title: string; url: string; source: string };
 }

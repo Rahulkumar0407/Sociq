@@ -28,6 +28,7 @@ import {
 } from "@/lib/publication/lifecycle";
 import { registerPublisher } from "@/lib/publishing/registry";
 import { STALE_JOB_LOCK_MS } from "@/lib/db/backend";
+import { buildGenerationProvenance, sha256Text } from "@/lib/generation/provenance";
 import type { PublishInput, PublishResult, SocialPublisher } from "@/lib/publishing/types";
 import type { DeliveryMode, IAutomationJob, IPublication, SocialPlatform } from "@/lib/types";
 
@@ -129,10 +130,9 @@ function recordingPublisher(mode: DeliveryMode): SocialPublisher {
 }
 registerPublisher("assisted:all", recordingPublisher("assisted"));
 registerPublisher("api:linkedin", recordingPublisher("api"));
-// The dispatcher constructs a real LinkedInPublisher for linkedin+api (it needs
-// the store for token refresh), so the registry cannot intercept that one path.
-// Publisher-behaviour cases therefore use the `x` platform, which IS resolved
-// through the registry, and linkedin gets its own dedicated case.
+// Every api platform resolves through the registry, including linkedin+api:
+// the dispatcher clones whatever instance is registered and injects the
+// workspace token store, so these doubles ARE the publishers that run.
 registerPublisher("api:x", recordingPublisher("api"));
 
 /* -------------------------------- helpers -------------------------------- */
@@ -177,11 +177,22 @@ async function seedScheduled(
   },
 ): Promise<IPublication> {
   const text = "We cut p99 latency from 840ms to 310ms with prefix caching. Here is the wiring.";
+  const provenance = buildGenerationProvenance({
+    origin: "model",
+    provider: "openai-compatible",
+    model: "claude-3-5-sonnet",
+    validated: true,
+    validatedAt: new Date().toISOString(),
+    textSha256: sha256Text(text),
+    validator: "regression-test",
+    researchSources: ["https://example.com/blog/prefix-caching"],
+  });
   const content = await store.createContent(WS, {
     workspaceId: WS,
     title: "Regression post",
     canonicalText: text,
     status: "ready",
+    metadata: { generation: provenance },
   });
   const platform = opts.platform || "linkedin";
   const variant = await store.createContentVariant(WS, {
@@ -191,6 +202,7 @@ async function seedScheduled(
     format: platform === "linkedin" ? "linkedin_post" : "x_post",
     text,
     characterCount: text.length,
+    metadata: { generation: provenance },
   });
   const account = (await store.listSocialAccounts(WS)).find((a) => a.platform === platform);
   const pub = await store.createPublication(WS, {
@@ -434,7 +446,7 @@ async function case4_apiDispatchesToPublisher(): Promise<void> {
   try {
     const store = await newStore();
     const scheduledAt = new Date(BASE + 20 * MIN);
-    const pub = await seedScheduled(store, { deliveryMode: "api", scheduledAt, platform: "x" });
+    const pub = await seedScheduled(store, { deliveryMode: "api", scheduledAt, platform: "linkedin" });
     clock.at(BASE + 21 * MIN);
     await processAutomationBatch({ customStore: store, batchSize: 25 });
     const p = await store.getPublicationById(WS, pub._id!);
@@ -461,12 +473,15 @@ async function case4_apiDispatchesToPublisher(): Promise<void> {
 }
 
 /**
- * linkedin + api is special: the dispatcher constructs a real LinkedInPublisher
- * (it needs the store for token refresh) rather than resolving it from the
- * registry, so it cannot be intercepted. With no token stored it fails fast at
- * MISSING_TOKEN — which is exactly what proves the two things that matter here:
- * the api path really does reach the LinkedIn publisher, and it does so
- * WITHOUT performing a network publish.
+ * linkedin + api resolves through the publisher registry like every other api
+ * platform. This case proves both halves of that contract:
+ *   1. the delivery is NOT short-circuited to the assisted publisher, and
+ *   2. the publisher REGISTERED for api:linkedin is the one that runs.
+ *
+ * The array double is registered for api:linkedin at module load. If the
+ * dispatcher rebuilt a LinkedInPublisher instead of using the registry, the
+ * double would never be called and a live client would be constructed — which
+ * is how this suite used to send a request to api.linkedin.com and get a 401.
  */
 async function case4f_linkedinApiReachesRealPublisherWithoutNetwork(): Promise<void> {
   const clock = new Clock(BASE);
@@ -479,17 +494,24 @@ async function case4f_linkedinApiReachesRealPublisherWithoutNetwork(): Promise<v
     clock.at(BASE + 21 * MIN);
     await processAutomationBatch({ customStore: store, batchSize: 25 });
     const p = await store.getPublicationById(WS, pub._id!);
+    const calls = callsSinceStart().filter((c) => c.publicationId === pub._id);
     record(
-      "4f. linkedin api reaches the real LinkedIn publisher",
-      "the api path must not be short-circuited either",
-      "true",
-      String((snap(p).errorMessage || "").includes("MISSING_TOKEN")),
+      "4f. linkedin api reaches the registered api publisher",
+      "the registry must not be bypassed for linkedin+api; a rebuild silently replaces the double with a live client",
+      "1",
+      String(calls.length),
     );
     record(
-      "4g. and it terminated without a network publish",
-      "no post was created on any account; the run was a no-op end to end",
-      "true",
-      String(Boolean(snap(p).status === "failed" || snap(p).status === "api_published")),
+      "4f2. and it is the api-mode publisher, never the assisted one",
+      "assisted mode is the one path that must never reach a network publisher",
+      "api",
+      calls[0]?.mode ?? "none",
+    );
+    record(
+      "4g. and it terminated as api_published through the double",
+      "no real network publish occurred: the only publisher invoked was the in-memory double",
+      "api_published",
+      snap(p).status,
     );
     const started = (await store.getActivities(WS)).filter(
       (a: { event?: string; postId?: string }) =>
@@ -515,7 +537,7 @@ async function case5_futureJobRemainsScheduled(): Promise<void> {
     const scheduledAt = new Date(BASE + 60 * MIN);
     const reminderAt = new Date(scheduledAt.getTime() - DEFAULT_REMINDER_OFFSET_MINUTES * MIN);
     const assisted = await seedScheduled(store, { deliveryMode: "assisted", scheduledAt, reminderAt });
-    const api = await seedScheduled(store, { deliveryMode: "api", scheduledAt, platform: "x" });
+    const api = await seedScheduled(store, { deliveryMode: "api", scheduledAt, platform: "linkedin" });
 
     for (let i = 1; i <= 5; i++) {
       clock.at(BASE + i * MIN);
@@ -542,7 +564,7 @@ async function case6_failureRecordsErrorAndRetry(): Promise<void> {
   try {
     const store = await newStore();
     const scheduledAt = new Date(BASE + 20 * MIN);
-    const pub = await seedScheduled(store, { deliveryMode: "api", scheduledAt, platform: "x" });
+    const pub = await seedScheduled(store, { deliveryMode: "api", scheduledAt, platform: "linkedin" });
     clock.at(BASE + 21 * MIN);
     const res = await processAutomationBatch({ customStore: store, batchSize: 25 });
     const p = await store.getPublicationById(WS, pub._id!);
@@ -574,7 +596,7 @@ async function case6f_terminalFailureIsTerminal(): Promise<void> {
   try {
     const store = await newStore();
     const scheduledAt = new Date(BASE + 20 * MIN);
-    const pub = await seedScheduled(store, { deliveryMode: "api", scheduledAt, platform: "x" });
+    const pub = await seedScheduled(store, { deliveryMode: "api", scheduledAt, platform: "linkedin" });
     clock.at(BASE + 21 * MIN);
     const res = await processAutomationBatch({ customStore: store, batchSize: 25 });
     const p = await store.getPublicationById(WS, pub._id!);
@@ -664,7 +686,7 @@ async function case8_duplicateWorkerDoesNotDoubleProcess(): Promise<void> {
     const scheduledAt = new Date(BASE + 20 * MIN);
     const reminderAt = new Date(scheduledAt.getTime() - DEFAULT_REMINDER_OFFSET_MINUTES * MIN);
     const assisted = await seedScheduled(store, { deliveryMode: "assisted", scheduledAt, reminderAt });
-    const api = await seedScheduled(store, { deliveryMode: "api", scheduledAt, platform: "x" });
+    const api = await seedScheduled(store, { deliveryMode: "api", scheduledAt, platform: "linkedin" });
     clock.at(BASE + 21 * MIN);
 
     // Two workers, same instant, interleaved: the claim is the only thing
@@ -726,7 +748,7 @@ async function case9_staleLockRecovery(): Promise<void> {
   try {
     const store = await newStore();
     const scheduledAt = new Date(BASE + 20 * MIN);
-    const pub = await seedScheduled(store, { deliveryMode: "api", scheduledAt, platform: "x" });
+    const pub = await seedScheduled(store, { deliveryMode: "api", scheduledAt, platform: "linkedin" });
     // Simulate a worker that claimed the job and then died: the row is stuck in
     // `processing` with a stale lease. A live row must be left alone; a stale
     // one must be reclaimed.
@@ -790,10 +812,18 @@ async function case10_routePersistsReminderAt(): Promise<void> {
     String(/platform === "linkedin"\s*\?\s*new LinkedInPublisher/.test(disp)),
   );
   record(
-    "10e. the linkedin construction is guarded by deliveryMode === api",
-    "the guard is the fix; assert it is actually present in the expression",
+    "10e. the dispatcher clones the registry-resolved publisher, never rebuilds it",
+    "a rebuild discarded registerPublisher(\"api:linkedin\", …), so doubles became live API calls",
     "true",
-    String(/platform === "linkedin"\s*&&\s*pub\.deliveryMode === "api"/.test(disp)),
+    String(
+      /basePublisher instanceof LinkedInPublisher\s*\?\s*basePublisher\.withTokenStore\(/.test(disp),
+    ),
+  );
+  record(
+    "10e2. and the publish path constructs no LinkedInPublisher at all",
+    "construction here is the registry bypass this pins against; injection belongs to withTokenStore()",
+    "false",
+    String(/new LinkedInPublisher\s*\(/.test(disp)),
   );
 
   /**

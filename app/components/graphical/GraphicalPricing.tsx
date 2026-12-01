@@ -67,13 +67,13 @@ export default function GraphicalPricing() {
             </h2>
 
             <p className="text-base sm:text-lg text-[#2B0E27]/90 max-w-[580px] mx-auto leading-relaxed mb-8 sm:mb-10 font-normal">
-              Log in to pick your topics, match your writing style, and create ready-to-share drafts for LinkedIn, X, and Instagram in minutes.
+              Log in to pick your topics, match your writing style, and create ready-to-share LinkedIn drafts in minutes.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
                 href="/login"
-                className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full bg-[#180614] text-[#FFF1CF] font-semibold text-base sm:text-lg hover:bg-[#2B0E27] hover:text-white hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-[0_16px_40px_rgba(24,6,20,0.4)] cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 min-h-[48px] w-full sm:w-auto px-8 py-4 rounded-full bg-[#180614] text-[#FFF1CF] font-semibold text-base sm:text-lg hover:bg-[#2B0E27] hover:text-white hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-[0_16px_40px_rgba(24,6,20,0.4)] cursor-pointer"
               >
                 <span>Start Using SOCIQ</span>
                 <ArrowRight className="w-4 h-4 text-[#F8B500]" />

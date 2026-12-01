@@ -35,15 +35,14 @@
     --wild-plum: #F4664D;
     --inked-violet: #8A2E5E;
 
-    /* Dashboard-specific */
+    /* Dashboard defaults (overridden inside .sociq-dash; the public site
+       still references --dash-divider in one landing component). */
     --dash-sidebar-w: 240px;
     --dash-content-max: 1120px;
-    /* Dashboard veils — neutral + translucent so the flare breathes behind
-       chrome. Never solid yellow. */
     --dash-bg: rgba(247, 246, 243, 0.82);
     --dash-sidebar-bg: rgba(250, 249, 246, 0.6);
     --dash-surface-solid: #FCFBF9;
-    --dash-divider: rgba(138, 46, 94, 0.10);
+    --dash-divider: rgba(138, 46, 94, 0.1);
     --dash-text-primary: #2B0F20;
     --dash-text-secondary: #6E3855;
     --dash-text-tertiary: #966981;
@@ -72,8 +71,7 @@
     --electric-indigo: #6B6BFF;
     --deep-surface: #0B0D12;
 
-    /* Dashboard-specific dark — translucent so dim flare currents read
-       behind chrome while text contrast stays dominant. */
+    /* Dashboard dark defaults; the authenticated shell overrides these. */
     --dash-bg: rgba(8, 9, 13, 0.86);
     --dash-sidebar-bg: rgba(12, 14, 20, 0.62);
     --dash-surface-solid: #121620;
@@ -130,6 +128,33 @@
 @keyframes sociq-atmosphere-drift {
   0% { transform: translate3d(-2%, -1%, 0) scale(1); }
   100% { transform: translate3d(2%, 1%, 0) scale(1.06); }
+}
+
+@media (max-width: 639px) {
+  .sociq-dash .dash-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .sociq-dash .dash-rail .dash-nav-item {
+    min-height: 42px;
+  }
+
+  .sociq-dash .dash-filter {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+
+  .sociq-dash .dash-rail .dash-btn {
+    min-height: 40px;
+  }
+
+  .sociq-dash .dash-mode-btn {
+    min-height: 32px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -506,6 +531,33 @@ body {
   }
 }
 
+@media (max-width: 639px) {
+  .sociq-dash .dash-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .sociq-dash .dash-rail .dash-nav-item {
+    min-height: 42px;
+  }
+
+  .sociq-dash .dash-filter {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+
+  .sociq-dash .dash-rail .dash-btn {
+    min-height: 40px;
+  }
+
+  .sociq-dash .dash-mode-btn {
+    min-height: 32px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sociq-spotlight-card > .relative,
   .sociq-spotlight-card::before,
@@ -837,6 +889,33 @@ body {
   transition: color 520ms ease, text-decoration-color 520ms ease;
 }
 
+@media (max-width: 639px) {
+  .sociq-dash .dash-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .sociq-dash .dash-rail .dash-nav-item {
+    min-height: 42px;
+  }
+
+  .sociq-dash .dash-filter {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+
+  .sociq-dash .dash-rail .dash-btn {
+    min-height: 40px;
+  }
+
+  .sociq-dash .dash-mode-btn {
+    min-height: 32px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sociq-held-breathe {
     animation: none !important;
@@ -879,6 +958,33 @@ body {
 }
 
 /* Respect user motion preferences */
+@media (max-width: 639px) {
+  .sociq-dash .dash-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .sociq-dash .dash-rail .dash-nav-item {
+    min-height: 42px;
+  }
+
+  .sociq-dash .dash-filter {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+
+  .sociq-dash .dash-rail .dash-btn {
+    min-height: 40px;
+  }
+
+  .sociq-dash .dash-mode-btn {
+    min-height: 32px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -2363,6 +2469,33 @@ body {
   background: rgba(169, 71, 43, 0.06);
 }
 
+@media (max-width: 639px) {
+  .sociq-dash .dash-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .sociq-dash .dash-rail .dash-nav-item {
+    min-height: 42px;
+  }
+
+  .sociq-dash .dash-filter {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+
+  .sociq-dash .dash-rail .dash-btn {
+    min-height: 40px;
+  }
+
+  .sociq-dash .dash-mode-btn {
+    min-height: 32px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hx-cta,
   .hx-cta-arrow,
@@ -2377,4 +2510,1455 @@ body {
   .hx-nav-cta:active {
     transform: none;
   }
+}
+
+@layer components {
+/* ─────────────────────────────────────────────────────────────
+   Authenticated dashboard — "Sunset Desk"
+   A warm paper workspace for social content. Surfaces are calm
+   cream/ink; the brand's cream → amber → orange → plum ramp is
+   kept as a *signature* (the top rule, the active nav marker,
+   the primary action) rather than painted over the whole app.
+   Everything here is scoped to `.sociq-dash` so the public
+   landing page and transactional email are untouched.
+   ───────────────────────────────────────────────────────────── */
+
+.sociq-dash {
+  --accent: #A63D08;
+  --accent-foreground: #FFFFFF;
+  --accent-soft: rgba(235, 97, 1, 0.09);
+
+  /* Shell geometry. The rail sits over the SOCIQ sunset gradient; the working
+     surface is a clean neutral sheet. */
+  --dash-sidebar-w: 236px;
+  --dash-sidebar-w-collapsed: 72px;
+  --dash-content-max: 1240px;
+
+  /* Frame (visible around the rail and the sheet) */
+  --dash-frame: #140A12;
+  --dash-frame-line: rgba(255, 255, 255, 0.12);
+
+  /* The working sheet — clean neutral light workspace */
+  --dash-bg: #F7F7F6;
+  --dash-sidebar-bg: transparent;
+  --dash-surface-solid: #FFFFFF;
+  --dash-surface-muted: #F0F0EF;
+  --dash-surface-sunken: #F0F0EF;
+  --dash-card: #FFFFFF;
+  --dash-card-hover: #F5F5F4;
+  --dash-header-bg: rgba(255, 255, 255, 0.94);
+
+  /* Lines */
+  --dash-divider: #DEDEDE;
+  --dash-divider-strong: #CFCFCF;
+
+  /* Ink */
+  --dash-text-primary: #171717;
+  --dash-text-secondary: #525252;
+  --dash-text-tertiary: #6B6B6B;
+
+  /* Brand
+     `--dash-accent` is the text-safe orange (>=4.7:1 on every light
+     surface) and `--dash-accent-strong` is the graphic-safe orange
+     (>=3.1:1, used for bars, dots and rules). The literal brand ramp
+     stays on `.dash-sunset-rule` / `.dash-sunset-mark`. */
+  --dash-accent: #A63D08;
+  --dash-accent-hover: #823006;
+  --dash-accent-strong: #DD5704;
+  --dash-berry: #57203C;
+  --dash-berry-deep: #2B0F20;
+  --dash-cream: #FFF1CF;
+  --dash-gold: #F8B500;
+  --dash-warning: #8A5406;
+  --dash-success: #16803C;
+  --dash-danger: #B91C1C;
+  --dash-focus: rgba(221, 87, 4, 0.3);
+
+  /* Geometry */
+  --dash-radius-sm: 8px;
+  --dash-radius-md: 10px;
+  --dash-radius-lg: 14px;
+  --dash-radius-xl: 20px;
+  --dash-radius-pill: 999px;
+
+  /* Elevation — neutral, low and crisp */
+  --dash-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --dash-shadow-md: 0 10px 26px -18px rgba(0, 0, 0, 0.16);
+  --dash-shadow-lg: 0 30px 70px -38px rgba(0, 0, 0, 0.24);
+  --dash-shadow-pop: 0 24px 60px -22px rgba(0, 0, 0, 0.2);
+
+  /* SOCIQ Sunset Footer Gradient Source-of-Truth (reused from GraphicalFooterMobbin) */
+  --sociq-sunset-gradient: linear-gradient(180deg, #FFF1CF 0%, #F8B500 28%, #EB6101 62%, #824880 100%);
+  --sociq-sunset-gold: #FFF1CF;
+  --sociq-sunset-amber: #F8B500;
+  --sociq-sunset-orange: #EB6101;
+  --sociq-sunset-plum: #824880;
+
+  color-scheme: light;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Reusing the exact footer continuous gradient across the dashboard's main visual surface */
+  background: var(--sociq-sunset-gradient);
+}
+
+.dark .sociq-dash {
+  --accent: #F97316;
+  --accent-foreground: #FFFFFF;
+  --accent-soft: rgba(249, 115, 22, 0.14);
+
+  --dash-frame: #080808;
+  --dash-frame-line: rgba(255, 255, 255, 0.12);
+
+  /* Rich neutral-black workspace */
+  --dash-bg: #080808;
+  --dash-sidebar-bg: transparent;
+  --dash-surface-solid: #191919;
+  --dash-surface-muted: #141414;
+  --dash-surface-sunken: #0C0C0C;
+  --dash-card: #141414;
+  --dash-card-hover: #222222;
+  --dash-header-bg: rgba(12, 12, 12, 0.92);
+
+  --dash-divider: #2C2C2C;
+  --dash-divider-strong: #3A3A3A;
+
+  --dash-text-primary: #F5F5F5;
+  --dash-text-secondary: #B8B8B8;
+  --dash-text-tertiary: #909090;
+
+  --dash-accent: #F97316;
+  --dash-accent-hover: #EA580C;
+  --dash-accent-strong: #FF963F;
+  --dash-berry: #F5E3D2;
+  --dash-berry-deep: #141414;
+  --dash-cream: #FFF1CF;
+  --dash-gold: #FFC24B;
+  --dash-warning: #F59E0B;
+  --dash-success: #22C55E;
+  --dash-danger: #EF4444;
+  --dash-focus: rgba(249, 115, 22, 0.4);
+
+  --dash-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --dash-shadow-md: 0 10px 24px -16px rgba(0, 0, 0, 0.75);
+  --dash-shadow-lg: 0 30px 70px -36px rgba(0, 0, 0, 0.85);
+  --dash-shadow-pop: 0 28px 70px -26px rgba(0, 0, 0, 0.85);
+
+  color-scheme: dark;
+  --sociq-sunset-gradient: linear-gradient(
+    180deg,
+    rgba(255, 241, 207, 0.08) 0%,
+    rgba(248, 181, 0, 0.13) 28%,
+    rgba(235, 97, 1, 0.20) 62%,
+    rgba(130, 72, 128, 0.30) 100%
+  ), #080808;
+
+  background: var(--sociq-sunset-gradient);
+}
+
+/* The navigation rail sits over the sunset gradient with a localized
+   dark scrim so white/light sidebar text & icons achieve >=4.5:1 contrast
+   even over bright yellow/orange top areas. */
+.sociq-dash .dash-rail {
+  background: linear-gradient(
+    180deg,
+    rgba(18, 8, 16, 0.66) 0%,
+    rgba(18, 8, 16, 0.58) 50%,
+    rgba(18, 8, 16, 0.74) 100%
+  );
+  --dash-text-primary: #FFFFFF;
+  --dash-text-secondary: rgba(255, 255, 255, 0.84);
+  --dash-text-tertiary: rgba(255, 255, 255, 0.68);
+  --dash-divider: rgba(255, 255, 255, 0.14);
+  --dash-divider-strong: rgba(255, 255, 255, 0.24);
+  --dash-surface-solid: rgba(255, 255, 255, 0.1);
+  --dash-surface-muted: rgba(255, 255, 255, 0.08);
+  --dash-surface-sunken: rgba(0, 0, 0, 0.24);
+  --dash-card: rgba(255, 255, 255, 0.08);
+  --dash-card-hover: rgba(255, 255, 255, 0.14);
+  --dash-accent: #FFC24B;
+  --dash-accent-hover: #FFE0A0;
+  --dash-accent-strong: #FFC24B;
+  --dash-focus: rgba(255, 194, 75, 0.5);
+  color: var(--dash-text-primary);
+}
+
+/* The old paper-grain overlay (`.sociq-dash::before`) is removed:
+   it referenced a truncated /noise.png that Chrome decoded as a
+   16-row strip, producing horizontal banding every 128px, and at
+   z-index 70 it filmed the header, toasts and every modal.
+   Surfaces are now clean paper — the landing page has no grain
+   either, and the two should read as one product. */
+
+/* Shell ----------------------------------------------------------- */
+
+.sociq-dash .dash-sheet {
+  margin: 10px 10px 10px 0;
+  border-radius: 20px;
+  background: #F7F7F6;
+  border: 1px solid rgba(23, 23, 23, 0.10);
+  box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.18);
+}
+
+.dark .sociq-dash .dash-sheet {
+  background: #080808;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 28px 70px -30px rgba(0, 0, 0, 0.85);
+}
+
+@media (max-width: 1023px) {
+  .sociq-dash .dash-rail {
+    background-color: #140A12;
+  }
+  .sociq-dash .dash-sheet {
+    margin: 0;
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+    background: #F7F7F6;
+  }
+  .dark .sociq-dash .dash-sheet {
+    background: #080808;
+  }
+}
+
+
+/* Type ------------------------------------------------------------ */
+
+/* Display is Plus Jakarta Sans — the face that gives the public site
+   its identity. Instrument Serif is demoted to an occasional accent,
+   never the voice of the whole application. */
+.sociq-dash .dash-display {
+  font-family: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.sociq-dash .dash-display em {
+  font-style: italic;
+}
+
+.sociq-dash .dash-serif {
+  font-family: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* Numerals use Geist with lining tabular figures. Instrument Serif's
+   oldstyle figures (12 → 1₂) read as a rendering bug in a metric row. */
+.sociq-dash .dash-figure {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: -0.03em;
+}
+
+.sociq-dash .dash-eyebrow {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dash-text-tertiary);
+}
+
+/* The brand ramp. Used as a signature, never as a fill. */
+.sociq-dash .dash-sunset-rule {
+  background: linear-gradient(
+    90deg,
+    #FFF1CF 0%,
+    #F8B500 32%,
+    #EB6101 64%,
+    #824880 100%
+  );
+}
+
+.sociq-dash .dash-sunset-mark {
+  background: linear-gradient(
+    180deg,
+    #F8B500 0%,
+    #EB6101 52%,
+    #824880 100%
+  );
+}
+
+/* Surfaces -------------------------------------------------------- */
+
+.sociq-dash .dash-surface {
+  background: var(--dash-surface-solid);
+  border: 1px solid var(--dash-divider);
+}
+
+.sociq-dash .dash-hairline {
+  border-color: var(--dash-divider);
+}
+
+.sociq-dash .dash-panel {
+  background: var(--dash-surface-solid);
+  border: 1px solid var(--dash-divider);
+  border-radius: var(--dash-radius-lg);
+  box-shadow: var(--dash-shadow-sm);
+}
+
+/* A sheet-level section rule: quiet, full-width, no box. */
+.sociq-dash .dash-rule {
+  border-top: 1px solid var(--dash-divider);
+}
+
+/* The content object of the product: a post, shown as a post.
+   A card, not a table row — so the content is the largest thing
+   inside it and the metadata is quiet around it. */
+.sociq-dash .dash-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--dash-card);
+  border: 1px solid var(--dash-divider);
+  border-radius: var(--dash-radius-lg);
+  box-shadow: var(--dash-shadow-sm);
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.sociq-dash .dash-card:hover {
+  background: var(--dash-card-hover);
+  border-color: var(--dash-divider-strong);
+  box-shadow: var(--dash-shadow-md);
+  transform: translateY(-1px);
+}
+
+.sociq-dash .dash-card:focus-visible {
+  outline: 2px solid var(--dash-accent-strong);
+  outline-offset: 2px;
+}
+
+.dark .sociq-dash .dash-card:hover {
+  box-shadow: var(--dash-shadow-md);
+}
+
+/* Chips ----------------------------------------------------------- */
+
+.sociq-dash .dash-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.1875rem 0.5rem;
+  border-radius: var(--dash-radius-pill);
+  border: 1px solid var(--dash-divider);
+  background: var(--dash-surface-muted);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dash-text-secondary);
+  white-space: nowrap;
+}
+
+.sociq-dash .dash-chip-plain {
+  background: transparent;
+}
+
+/* Platform identity: the platform's own brand colour, held in a
+   soft tinted chip so it never shouts. */
+.sociq-dash .dash-platform {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border-width: 1px;
+  border-style: solid;
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  flex: none;
+}
+
+/* Avatar ---------------------------------------------------------- */
+
+.sociq-dash .dash-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--dash-radius-pill);
+  background: var(--dash-berry);
+  color: var(--dash-cream);
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  flex: none;
+}
+
+.dark .sociq-dash .dash-avatar {
+  background: var(--dash-berry);
+  color: var(--dash-berry-deep);
+}
+
+/* Buttons --------------------------------------------------------- */
+
+.sociq-dash .dash-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6875rem 1.125rem;
+  border-radius: var(--dash-radius-md);
+  border: 1px solid transparent;
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.sociq-dash .dash-btn:focus-visible {
+  outline: 2px solid var(--dash-accent-strong);
+  outline-offset: 2px;
+}
+
+.sociq-dash .dash-btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.sociq-dash .dash-btn svg {
+  transition: transform 160ms ease;
+}
+
+/* Primary actions styled with selective sunset gradient accent */
+.sociq-dash .dash-btn-primary {
+  background: linear-gradient(135deg, #EB6101 0%, #D84F00 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 4px 14px -3px rgba(235, 97, 1, 0.45);
+}
+
+.sociq-dash .dash-btn-primary svg {
+  color: #FFF1CF;
+}
+
+.sociq-dash .dash-btn-primary:hover {
+  background: linear-gradient(135deg, #F06E12 0%, #E05603 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px -3px rgba(235, 97, 1, 0.55);
+}
+
+.sociq-dash .dash-btn-primary:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.sociq-dash .dash-btn-primary:hover svg {
+  transform: translate(1px, 0);
+}
+
+.dark .sociq-dash .dash-btn-primary {
+  background: linear-gradient(135deg, #EB6101 0%, #D84F00 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 241, 207, 0.2);
+  box-shadow: 0 6px 18px -4px rgba(235, 97, 1, 0.5);
+}
+
+.dark .sociq-dash .dash-btn-primary svg {
+  color: #FFF1CF;
+}
+
+.dark .sociq-dash .dash-btn-primary:hover {
+  background: linear-gradient(135deg, #F06E12 0%, #E05603 100%);
+}
+
+/* The rail's New Post button */
+.sociq-dash .dash-rail .dash-btn-primary {
+  background: linear-gradient(135deg, #EB6101 0%, #C44400 100%);
+  color: #FFFDF9;
+  border: 1px solid rgba(255, 241, 207, 0.18);
+  box-shadow: 0 4px 16px -4px rgba(235, 97, 1, 0.4);
+}
+
+.sociq-dash .dash-rail .dash-btn-primary svg {
+  color: #FFF1CF;
+}
+
+.sociq-dash .dash-rail .dash-btn-primary:hover {
+  background: linear-gradient(135deg, #F06E12 0%, #D84F00 100%);
+}
+
+.sociq-dash .dash-rail .dash-btn-secondary {
+  border-color: var(--dash-divider);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--dash-text-primary);
+}
+
+.sociq-dash .dash-rail .dash-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--dash-divider-strong);
+}
+
+.sociq-dash .dash-btn-secondary {
+  border-color: var(--dash-divider-strong);
+  background: var(--dash-surface-solid);
+  color: var(--dash-text-primary);
+}
+
+.sociq-dash .dash-btn-secondary:hover {
+  border-color: var(--dash-text-tertiary);
+  background: var(--dash-card-hover);
+}
+
+.sociq-dash .dash-btn-accent {
+  background: var(--dash-accent);
+  color: #FFF8ED;
+  box-shadow: 0 12px 24px -18px rgba(176, 66, 10, 0.9);
+}
+
+.sociq-dash .dash-btn-accent:hover {
+  background: var(--dash-accent-hover);
+}
+
+.dark .sociq-dash .dash-btn-accent {
+  background: var(--dash-accent-strong);
+  color: #2A101B;
+}
+
+.sociq-dash .dash-btn-quiet {
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--dash-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sociq-dash .dash-btn-quiet:hover {
+  color: var(--dash-accent);
+}
+
+.sociq-dash .dash-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--dash-radius-sm);
+  border: 1px solid transparent;
+  color: var(--dash-text-secondary);
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.sociq-dash .dash-icon-btn:hover {
+  color: var(--dash-text-primary);
+  background: rgba(87, 32, 60, 0.055);
+  border-color: var(--dash-divider);
+}
+
+.dark .sociq-dash .dash-icon-btn:hover {
+  background: rgba(255, 241, 207, 0.06);
+}
+
+.sociq-dash .dash-icon-btn:focus-visible {
+  outline: 2px solid var(--dash-accent-strong);
+  outline-offset: 2px;
+}
+
+/* Navigation ------------------------------------------------------ */
+
+.sociq-dash .dash-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 38px;
+  padding: 0.5rem 0.75rem 0.5rem 0.9375rem;
+  border-radius: var(--dash-radius-sm);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dash-text-secondary);
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.sociq-dash .dash-nav-item:hover {
+  color: var(--dash-text-primary);
+  background: rgba(87, 32, 60, 0.05);
+}
+
+.sociq-dash .dash-nav-item[aria-current="page"] {
+  color: var(--dash-text-primary);
+  background: var(--dash-surface-solid);
+  font-weight: 600;
+  box-shadow: var(--dash-shadow-sm);
+}
+
+.dark .sociq-dash .dash-nav-item:hover {
+  background: rgba(255, 241, 207, 0.05);
+}
+
+.dark .sociq-dash .dash-nav-item[aria-current="page"] {
+  background: var(--dash-surface-solid);
+}
+
+/* The active marker is the brand ramp, held to 3px. */
+.sociq-dash .dash-nav-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(
+    180deg,
+    #F8B500 0%,
+    #EB6101 52%,
+    #824880 100%
+  );
+}
+
+.sociq-dash .dash-nav-item:focus-visible {
+  outline: 2px solid var(--dash-accent-strong);
+  outline-offset: -2px;
+}
+
+.sociq-dash .dash-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: currentColor;
+  opacity: 0.85;
+}
+
+.sociq-dash .dash-nav-item[aria-current="page"] .dash-nav-icon {
+  color: var(--dash-accent);
+  opacity: 1;
+}
+
+.sociq-dash .dash-rail .dash-nav-item {
+  min-height: 38px;
+  border-radius: 10px;
+  padding-left: 0.75rem;
+  font-size: 13px;
+  letter-spacing: -0.005em;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.sociq-dash .dash-rail .dash-nav-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+}
+
+.sociq-dash .dash-rail .dash-nav-item[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.sociq-dash .dash-rail .dash-nav-item[aria-current="page"]::before {
+  top: 0.625rem;
+  bottom: 0.625rem;
+  width: 2px;
+}
+
+.sociq-dash .dash-rail .dash-nav-icon {
+  opacity: 0.86;
+}
+
+.sociq-dash .dash-rail .dash-nav-item[aria-current="page"] .dash-nav-icon {
+  opacity: 1;
+}
+
+/* Rail furniture -------------------------------------------------- */
+
+.sociq-dash .dash-rail-brand {
+  font-family: var(--font-plus-jakarta), ui-sans-serif, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+.sociq-dash .dash-rail-label {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dash-text-tertiary);
+}
+
+.sociq-dash .dash-rail-panel {
+  border: 1px solid var(--dash-divider);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.sociq-dash .dash-rail .dash-avatar {
+  background: var(--dash-cream);
+  color: var(--dash-berry-deep);
+}
+
+.sociq-dash .dash-mode {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--dash-divider);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.sociq-dash .dash-mode-btn {
+  flex: 1;
+  border-radius: 6px;
+  padding: 5px 6px;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--dash-text-tertiary);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.sociq-dash .dash-mode-btn[aria-pressed="true"] {
+  background: rgba(255, 241, 207, 0.14);
+  color: var(--dash-text-primary);
+  box-shadow: inset 0 0 0 1px rgba(255, 241, 207, 0.08);
+}
+
+.sociq-dash .dash-mode-btn:hover {
+  color: var(--dash-text-primary);
+}
+
+.sociq-dash .dash-mode-btn:focus-visible {
+  outline: 2px solid var(--dash-accent-strong);
+  outline-offset: 1px;
+}
+
+/* The inset sheet header */
+.sociq-dash .dash-sheet-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--dash-header-bg);
+  backdrop-filter: blur(14px);
+}
+
+.sociq-dash .dash-sheet-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    #FFF1CF 0%,
+    #F8B500 32%,
+    #EB6101 64%,
+    #824880 100%
+  );
+}
+
+.sociq-dash .dash-crumb {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dash-text-tertiary);
+}
+
+.sociq-dash .dash-header-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dash-text-secondary);
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.sociq-dash .dash-header-action:hover {
+  color: var(--dash-text-primary);
+  background: rgba(43, 15, 32, 0.045);
+}
+
+.dark .sociq-dash .dash-header-action:hover {
+  background: rgba(255, 241, 207, 0.055);
+}
+
+.sociq-dash .dash-header-action:focus-visible {
+  outline: 2px solid var(--dash-accent-strong);
+  outline-offset: 2px;
+}
+
+/* Editorial text filters ---------------------------------------- */
+
+.sociq-dash .dash-filter {
+  position: relative;
+  padding: 0.3125rem 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dash-text-tertiary);
+  transition: color 150ms ease;
+}
+
+.sociq-dash .dash-filter:hover {
+  color: var(--dash-text-primary);
+}
+
+.sociq-dash .dash-filter[aria-selected="true"],
+.sociq-dash .dash-filter[data-active="true"] {
+  color: var(--dash-text-primary);
+  font-weight: 600;
+}
+
+.sociq-dash .dash-filter[aria-selected="true"]::after,
+.sociq-dash .dash-filter[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--dash-accent-strong);
+}
+
+.sociq-dash .dash-filter:focus-visible {
+  outline: 2px solid var(--dash-accent-strong);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Pill tab strip (used for filters that should read as a control) */
+.sociq-dash .dash-tablist {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--dash-radius-pill);
+  border: 1px solid var(--dash-divider);
+  background: var(--dash-surface-muted);
+}
+
+.sociq-dash .dash-tab {
+  padding: 0.3125rem 0.75rem;
+  border-radius: var(--dash-radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dash-text-secondary);
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.sociq-dash .dash-tab:hover {
+  color: var(--dash-text-primary);
+}
+
+.sociq-dash .dash-tab[aria-selected="true"] {
+  background: var(--dash-surface-solid);
+  color: var(--dash-text-primary);
+  font-weight: 600;
+  box-shadow: var(--dash-shadow-sm);
+}
+
+.sociq-dash .dash-tab:focus-visible {
+  outline: 2px solid var(--dash-accent-strong);
+  outline-offset: 1px;
+}
+
+/* Links ----------------------------------------------------------- */
+
+.sociq-dash .dash-link {
+  color: var(--dash-accent);
+  text-decoration: none;
+  text-underline-offset: 3px;
+  transition: color 150ms ease;
+}
+
+.sociq-dash .dash-link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+.sociq-dash .dash-row {
+  transition: background-color 150ms ease;
+}
+
+.sociq-dash .dash-row:hover {
+  background: rgba(87, 32, 60, 0.035);
+}
+
+.dark .sociq-dash .dash-row:hover {
+  background: rgba(255, 241, 207, 0.035);
+}
+
+/* Banner (needs attention) --------------------------------------- */
+
+.sociq-dash .dash-banner {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--dash-surface-solid);
+  border: 1px solid var(--dash-divider);
+  border-left: 3px solid var(--dash-accent-strong);
+  border-radius: var(--dash-radius-md);
+  box-shadow: var(--dash-shadow-sm);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.sociq-dash .dash-banner:hover {
+  box-shadow: var(--dash-shadow-md);
+  transform: translateY(-1px);
+}
+
+.sociq-dash .dash-banner:focus-visible {
+  outline: 2px solid var(--dash-accent-strong);
+  outline-offset: 2px;
+}
+
+/* Ledger — one line of real numbers instead of four KPI boxes. */
+.sociq-dash .dash-ledger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  border-top: 1px solid var(--dash-divider);
+  border-bottom: 1px solid var(--dash-divider);
+}
+
+.sociq-dash .dash-ledger-item {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.75rem 0.875rem;
+  border-left: 1px solid var(--dash-divider);
+}
+
+.sociq-dash .dash-ledger-item:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+
+/* Table — semantic table styling for the library and calendar */
+.sociq-dash .dash-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.sociq-dash .dash-table thead th {
+  padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid var(--dash-divider-strong);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dash-text-tertiary);
+  white-space: nowrap;
+}
+
+.sociq-dash .dash-table tbody td {
+  padding: 0.75rem 0.875rem;
+  border-bottom: 1px solid var(--dash-divider);
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.sociq-dash .dash-table tbody tr {
+  transition: background-color 150ms ease;
+}
+
+.sociq-dash .dash-table tbody tr:hover {
+  background: var(--dash-card-hover);
+}
+
+/* Form fields ----------------------------------------------------- */
+
+.sociq-dash .dash-field {
+  width: 100%;
+  padding: 0.625rem 0.8125rem;
+  border-radius: var(--dash-radius-md);
+  border: 1px solid var(--dash-divider-strong);
+  background: var(--dash-surface-solid);
+  color: var(--dash-text-primary);
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 13.5px;
+  line-height: 1.5;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.sociq-dash .dash-field::placeholder {
+  color: var(--dash-text-tertiary);
+}
+
+.sociq-dash .dash-field:focus-visible {
+  outline: none;
+  border-color: var(--dash-accent-strong);
+  box-shadow: 0 0 0 3px var(--dash-focus);
+}
+
+.sociq-dash .dash-field:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background: var(--dash-surface-muted);
+}
+
+.sociq-dash .dash-field[aria-invalid="true"] {
+  border-color: var(--dash-danger);
+}
+
+.sociq-dash .dash-field[aria-invalid="true"]:focus-visible {
+  box-shadow: 0 0 0 3px rgba(174, 51, 70, 0.28);
+}
+
+.sociq-dash .dash-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dash-text-tertiary);
+}
+
+/* Scroll + loading ------------------------------------------------ */
+
+.sociq-dash .dash-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.sociq-dash .dash-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sociq-dash .dash-scroll::-webkit-scrollbar-thumb {
+  background: rgba(87, 32, 60, 0.18);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.dark .sociq-dash .dash-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 241, 207, 0.16);
+  background-clip: content-box;
+}
+
+.sociq-dash .skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--dash-surface-muted) 0%,
+    var(--dash-card-hover) 50%,
+    var(--dash-surface-muted) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.8s ease-in-out infinite;
+  border-radius: 6px;
+}
+
+.sociq-dash .dash-skeleton-line {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--dash-surface-muted);
+  animation: sociq-dash-breathe 1.8s ease-in-out infinite;
+}
+
+@keyframes sociq-dash-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.sociq-dash .dash-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.sociq-dash .dash-rail .dash-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 241, 207, 0.18);
+  background-clip: content-box;
+}
+
+/* Overview composition ------------------------------------------- */
+
+.sociq-dash .dash-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.sociq-dash .dash-hero {
+  display: grid;
+  gap: 28px;
+  align-items: stretch;
+}
+
+@media (min-width: 1280px) {
+  .sociq-dash .dash-hero {
+    grid-template-columns: minmax(0, 1fr) 356px;
+    gap: 40px;
+  }
+}
+
+.sociq-dash .dash-hero-title {
+  font-family: var(--font-plus-jakarta), ui-sans-serif, sans-serif;
+  font-size: clamp(2rem, 3.2vw, 2.75rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.sociq-dash .dash-hero-title .dash-serif {
+  font-size: 1.07em;
+  letter-spacing: -0.015em;
+}
+
+/* One contained sunset moment per screen. The gradient is a frame
+   around a readable ticket, never a wash behind text. */
+.sociq-dash .dash-next-frame {
+  position: relative;
+  min-height: 100%;
+  border-radius: 18px;
+  padding: 6px;
+  background: linear-gradient(
+    145deg,
+    #FFF1CF 0%,
+    #F8B500 30%,
+    #EB6101 65%,
+    #824880 100%
+  );
+}
+
+.sociq-dash .dash-next-ticket {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  border-radius: 13px;
+  background: rgba(255, 253, 249, 0.94);
+  padding: 16px;
+}
+
+@media (min-width: 640px) {
+  .sociq-dash .dash-next-ticket {
+    min-height: 200px;
+    padding: 20px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .sociq-dash .dash-next-ticket {
+    min-height: 232px;
+  }
+}
+
+@media (max-width: 639px) {
+  .sociq-dash .dash-next-day {
+    font-size: 38px;
+  }
+
+  .sociq-dash .dash-next-title {
+    font-size: 14px;
+  }
+}
+
+.dark .sociq-dash .dash-next-ticket {
+  background: rgba(26, 15, 22, 0.92);
+}
+
+.sociq-dash .dash-next-day {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 46px;
+  font-weight: 600;
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.sociq-dash .dash-next-title {
+  font-family: var(--font-plus-jakarta), ui-sans-serif, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  line-height: 1.35;
+}
+
+.sociq-dash .dash-attention {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  border: 1px solid var(--dash-divider);
+  border-radius: 14px;
+  background: var(--dash-surface-solid);
+  padding: 12px 14px;
+  box-shadow: var(--dash-shadow-sm);
+}
+
+@media (min-width: 640px) {
+  .sociq-dash .dash-attention {
+    padding: 12px 16px;
+  }
+}
+
+.sociq-dash .dash-attention-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--dash-accent);
+}
+
+.sociq-dash .dash-workbench {
+  display: grid;
+  gap: 36px;
+}
+
+@media (min-width: 1280px) {
+  .sociq-dash .dash-workbench {
+    grid-template-columns: minmax(0, 1fr) 356px;
+    gap: 40px;
+  }
+}
+
+.sociq-dash .dash-workbench-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* The lead post: a social object, not a row. */
+.sociq-dash .dash-lead {
+  position: relative;
+  border: 1px solid var(--dash-divider);
+  border-radius: 16px;
+  background: var(--dash-card);
+  padding: 20px;
+  box-shadow: var(--dash-shadow-sm);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+@media (min-width: 640px) {
+  .sociq-dash .dash-lead {
+    padding: 24px;
+  }
+}
+
+.sociq-dash .dash-lead:hover {
+  border-color: var(--dash-divider-strong);
+  box-shadow: var(--dash-shadow-md);
+}
+
+.sociq-dash .dash-lead-title {
+  font-family: var(--font-plus-jakarta), ui-sans-serif, sans-serif;
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  font-weight: 600;
+  letter-spacing: -0.032em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.sociq-dash .dash-post-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  border-bottom: 1px solid var(--dash-divider);
+  padding: 15px 8px 15px 0;
+  transition: background-color 150ms ease;
+}
+
+.sociq-dash .dash-post-row:hover {
+  background: rgba(43, 15, 32, 0.025);
+}
+
+.dark .sociq-dash .dash-post-row:hover {
+  background: rgba(255, 241, 207, 0.03);
+}
+
+.sociq-dash .dash-score-track {
+  width: 62px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--dash-surface-muted);
+}
+
+.sociq-dash .dash-score-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--dash-accent-strong);
+}
+
+.sociq-dash .dash-idea {
+  border-bottom: 1px solid var(--dash-divider);
+  padding: 15px 0;
+}
+
+.sociq-dash .dash-idea:last-child {
+  border-bottom: 0;
+}
+
+.sociq-dash .dash-idea-title {
+  font-family: var(--font-plus-jakarta), ui-sans-serif, sans-serif;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+}
+
+.sociq-dash .dash-ledger-v2 {
+  display: flex;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--dash-divider);
+  border-bottom: 1px solid var(--dash-divider);
+}
+
+.sociq-dash .dash-ledger-v2 > div {
+  flex: 1 1 0;
+  min-width: 130px;
+  padding: 14px 18px;
+  border-left: 1px solid var(--dash-divider);
+}
+
+.sociq-dash .dash-ledger-v2 > div:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+
+.sociq-dash .dash-activity-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--dash-divider);
+}
+
+.sociq-dash .dash-activity-row:last-child {
+  border-bottom: 0;
+}
+
+.sociq-dash .dash-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--dash-divider);
+  border-radius: 4px;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 9px;
+  color: var(--dash-text-tertiary);
+}
+
+.sociq-dash .dash-focus:focus-visible {
+  outline: 2px solid var(--dash-accent-strong);
+  outline-offset: 2px;
+}
+
+/* Collapsed rail --------------------------------------------------- */
+
+.sociq-dash[data-sidebar="collapsed"] {
+  --dash-sidebar-w: var(--dash-sidebar-w-collapsed);
+}
+
+@media (max-width: 639px) {
+  .sociq-dash .dash-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .sociq-dash .dash-rail .dash-nav-item {
+    min-height: 42px;
+  }
+
+  .sociq-dash .dash-filter {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+
+  .sociq-dash .dash-rail .dash-btn {
+    min-height: 40px;
+  }
+
+  .sociq-dash .dash-mode-btn {
+    min-height: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sociq-dash .dash-btn,
+  .sociq-dash .dash-btn svg,
+  .sociq-dash .dash-nav-item,
+  .sociq-dash .dash-filter,
+  .sociq-dash .dash-tab,
+  .sociq-dash .dash-row,
+  .sociq-dash .dash-card,
+  .sociq-dash .dash-banner {
+    transition: none;
+  }
+
+  .sociq-dash .dash-btn-primary:hover,
+  .sociq-dash .dash-btn-primary:active,
+  .sociq-dash .dash-card:hover,
+  .sociq-dash .dash-banner:hover {
+    transform: none;
+  }
+
+  .sociq-dash .dash-skeleton-line,
+  .sociq-dash .skeleton {
+    animation: none;
+  }
+}
 }

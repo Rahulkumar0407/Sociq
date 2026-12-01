@@ -26,7 +26,8 @@ export interface PublishResult {
   platform: SocialPlatform;
   publishedAt: Date;
   externalPostId?: string;
-  /** Canonical LinkedIn URN (e.g. urn:li:share:... / urn:li:post:...). */
+  /** Canonical LinkedIn URN (e.g. urn:li:share:...). Absent when the provider
+   *  accepted the post without returning an identifier — never synthesized. */
   externalPostUrn?: string;
   externalUrl?: string;
   /** Usable permalink (https://www.linkedin.com/feed/update/...). */
@@ -40,6 +41,7 @@ export interface PublishResult {
     code: string;
     message: string;
     retryable: boolean;
+    retryAfterSec?: number;
     rawError?: unknown;
   };
 }

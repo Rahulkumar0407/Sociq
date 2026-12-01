@@ -12,12 +12,18 @@ import {
   assertValidTransition,
   DEFAULT_REMINDER_OFFSET_MINUTES,
 } from "@/lib/publication/lifecycle";
+import { canManagePublications } from "@/lib/publication/permissions";
 import {
   assertScheduleIsFuture,
   normalizeScheduledAt,
   ScheduleTimeError,
 } from "@/lib/publication/timezone";
 import { enqueuePublishJob, enqueueReminderJob } from "@/lib/automation/queue";
+import {
+  enforcePlatformAvailable,
+  PlatformAvailabilityError,
+  platformErrorBody,
+} from "@/lib/platformAvailability";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +44,12 @@ export async function POST(
       );
     }
 
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse(
+        "Editor access is required to manage publications.",
+      );
+    }
     const workspaceId = workspace._id!;
 
     let body: { scheduledAt?: string; timezone?: string; reminderOffsetMinutes?: number };
@@ -85,6 +96,20 @@ export async function POST(
         { success: false, error: "Publication not found in active workspace." },
         { status: 404 },
       );
+    }
+
+    // Never re-arm an inactive/unsupported platform. The publication record
+    // stays untouched and the caller receives the shared controlled 422.
+    try {
+      enforcePlatformAvailable(existing.platform, "reschedule publication");
+    } catch (platformError) {
+      if (platformError instanceof PlatformAvailabilityError) {
+        return Response.json(
+          platformErrorBody(platformError),
+          { status: platformError.httpStatus },
+        );
+      }
+      throw platformError;
     }
 
     if (!RESCHEDULABLE.includes(existing.status)) {
@@ -250,6 +275,12 @@ export async function POST(
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();
+    if (error instanceof PlatformAvailabilityError) {
+      return Response.json(
+        platformErrorBody(error),
+        { status: error.httpStatus },
+      );
+    }
     // A compare-and-set rejection surfaces here as a plain Error.
     const message = (error as Error).message;
     const isCasConflict = message.includes("Refusing stale write") || message.includes("no row matched");

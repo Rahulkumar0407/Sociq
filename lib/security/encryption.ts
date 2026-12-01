@@ -80,3 +80,24 @@ export function decryptSecret(ciphertextWithTag: string): string {
 
   return decrypted;
 }
+
+/**
+ * Non-throwing capability probe: can this ciphertext be read with the key
+ * currently configured in this environment?
+ *
+ * Diagnostics must distinguish "a token is stored" from "the token is usable".
+ * A ciphertext written by a different deployment (or before a key rotation)
+ * looks present but fails the GCM authentication tag, so a publish attempt
+ * would fail at `AUTH_DECRYPTION_FAILED` — before any LinkedIn request. Callers
+ * use this to report that honestly instead of claiming the account is ready.
+ *
+ * Never returns or logs the plaintext.
+ */
+export function canDecryptSecret(ciphertext: string | null | undefined): boolean {
+  if (!ciphertext) return false;
+  try {
+    return decryptSecret(ciphertext).length > 0;
+  } catch {
+    return false;
+  }
+}

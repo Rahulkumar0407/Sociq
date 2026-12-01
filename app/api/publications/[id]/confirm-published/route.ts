@@ -9,6 +9,8 @@ import {
 import { ensureStore } from "@/lib/db/connect";
 import { BLOCKED_CONTENT_CODE, blockedContentMessage, isContentBlocked } from "@/lib/content/blocked";
 import { assertValidTransition } from "@/lib/publication/lifecycle";
+import { canManagePublications } from "@/lib/publication/permissions";
+import { sanitizeEmailError, sendScheduledPublicationEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +27,12 @@ export async function POST(
       );
     }
 
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse(
+        "Editor access is required to manage publications.",
+      );
+    }
     const workspaceId = workspace._id!;
 
     const store = await ensureStore();
@@ -102,6 +109,36 @@ export async function POST(
         deliveryMode: updated.deliveryMode,
       },
     });
+
+    // Email 2 — the user confirmed the post themselves. Strictly after the
+    // durable `user_published` write and the `publication_confirmed` activity
+    // above, so the email reports a state that already exists. Best-effort and
+    // wrapped: an email failure must never change the response, the persisted
+    // publication, or the HTTP status.
+    try {
+      const variant = updated.contentVariantId
+        ? await store.getContentVariantById(workspaceId, updated.contentVariantId)
+        : null;
+      let contentPreview = variant?.text || "";
+      if (!contentPreview) {
+        const parentContent = updated.contentId
+          ? await store.getContentById(workspaceId, updated.contentId)
+          : variant?.contentId
+            ? await store.getContentById(workspaceId, variant.contentId)
+            : null;
+        contentPreview = parentContent?.canonicalText || "";
+      }
+      await sendScheduledPublicationEmail({
+        publication: updated,
+        contentPreview,
+        store,
+      });
+    } catch (err) {
+      console.error(
+        `[confirm-published] publication ${id} confirmed but its email failed:`,
+        sanitizeEmailError(err),
+      );
+    }
 
     return Response.json({ success: true, publication: updated });
   } catch (error) {

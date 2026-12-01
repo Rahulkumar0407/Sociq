@@ -10,6 +10,7 @@
  */
 import "./loadEnv";
 import { MemoryBackend } from "@/lib/db/memoryStore";
+import { buildGenerationProvenance, sha256Text } from "@/lib/generation/provenance";
 import { processAutomationBatch } from "@/lib/automation/dispatcher";
 import { resolveSchedule, normalizeScheduledAt } from "@/lib/publication/timezone";
 import { DEFAULT_REMINDER_OFFSET_MINUTES } from "@/lib/publication/lifecycle";
@@ -97,7 +98,24 @@ async function seed(store: MemoryBackend, o: {
 }): Promise<IPublication> {
   const text = "We cut p99 from 840ms to 310ms with prefix caching. Here is the wiring.";
   const platform = o.platform || "linkedin";
-  const c = await store.createContent(WS, { workspaceId: WS, title: "v", canonicalText: text, status: "ready" });
+  const c = await store.createContent(WS, {
+    workspaceId: WS,
+    title: "v",
+    canonicalText: text,
+    status: "ready",
+    metadata: {
+      generation: buildGenerationProvenance({
+        origin: "model",
+        provider: "groq",
+        model: "test-model",
+        validated: true,
+        validatedAt: new Date().toISOString(),
+        textSha256: sha256Text(text),
+        validator: "scheduler-test",
+        researchSources: ["https://example.org/scheduler-test"],
+      }),
+    },
+  });
   const v = await store.createContentVariant(WS, { workspaceId: WS, contentId: c._id!, platform,
     format: platform === "linkedin" ? "linkedin_post" : "x_post", text, characterCount: text.length });
   const acct = (await store.listSocialAccounts(WS)).find((a) => a.platform === platform);

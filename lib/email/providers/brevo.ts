@@ -38,6 +38,8 @@ export class BrevoProvider implements IEmailProvider {
       return {
         success: false,
         status: "skipped_unconfigured",
+        stage: "failed",
+        provider: "brevo",
         error: "Brevo is not configured: missing BREVO_API_KEY.",
         idempotencyKey: message.idempotencyKey,
       };
@@ -85,26 +87,39 @@ export class BrevoProvider implements IEmailProvider {
         return {
           success: true,
           status: "sent",
+          stage: "accepted",
+          provider: "brevo",
           messageId,
           statusCode: 201,
           idempotencyKey: message.idempotencyKey,
         };
       }
 
-      const responseText = await response.text();
-      let errorMessage = `Brevo API error (${response.status}): ${responseText.slice(0, 300)}`;
-
-      if (response.status === 401) {
+      // Never surface Brevo's response body: it can echo the recipient address
+      // and internal validation detail. Status + a stable, safe message only.
+      let errorMessage = `Brevo API error (${response.status}).`;
+      if (response.status === 400) {
+        errorMessage =
+          "Brevo rejected the request (400): invalid sender or recipient configuration.";
+      } else if (response.status === 401) {
         errorMessage = "Brevo authentication failed (401): Invalid or missing BREVO_API_KEY.";
       } else if (response.status === 403) {
         errorMessage = "Brevo permission error (403): Sender identity unverified or domain not validated.";
+      } else if (response.status === 404) {
+        errorMessage = "Brevo endpoint not found (404).";
+      } else if (response.status === 422) {
+        errorMessage = "Brevo rejected the message payload (422). Check sender and recipient configuration.";
       } else if (response.status === 429) {
         errorMessage = "Brevo rate limit exceeded (429).";
+      } else if (response.status >= 500) {
+        errorMessage = `Brevo service error (${response.status}).`;
       }
 
       return {
         success: false,
         status: "failed",
+        stage: "failed",
+        provider: "brevo",
         statusCode: response.status,
         error: errorMessage,
         idempotencyKey: message.idempotencyKey,
@@ -115,7 +130,12 @@ export class BrevoProvider implements IEmailProvider {
       return {
         success: false,
         status: "failed",
-        error: isTimeout ? `Brevo request timed out after ${this.config.timeoutMs}ms.` : error.message,
+        stage: "failed",
+        provider: "brevo",
+        // Network errors can include internal hosts; keep the message stable.
+        error: isTimeout
+          ? `Brevo request timed out after ${this.config.timeoutMs}ms.`
+          : "Brevo request failed (network error).",
         idempotencyKey: message.idempotencyKey,
       };
     }

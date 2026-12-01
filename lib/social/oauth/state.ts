@@ -8,6 +8,7 @@ export interface OAuthStatePayload {
   nonce: string;
   redirectTo?: string;
   codeVerifier?: string;
+  redirectUri?: string;
 }
 
 const STATE_MAX_AGE_MS = 10 * 60 * 1000; // 10 minutes
@@ -29,6 +30,7 @@ export function createOAuthState(
   platform: string,
   redirectTo?: string,
   codeVerifier?: string,
+  redirectUri?: string,
 ): string {
   const payload: OAuthStatePayload = {
     workspaceId,
@@ -37,6 +39,7 @@ export function createOAuthState(
     nonce: randomUUID(),
     redirectTo,
     codeVerifier,
+    redirectUri,
   };
 
   const jsonStr = JSON.stringify(payload);

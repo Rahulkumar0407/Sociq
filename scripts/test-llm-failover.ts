@@ -32,12 +32,7 @@ const MANAGED_ENV = [
   "GEMINI_API_KEY",
   "GROQ_API_KEY",
   "MISTRAL_API_KEY",
-  "OPENCODE_ZEN_API_KEY",
-  "OPENCODE_ZEN_BASE_URL",
-  "OPENCODE_ZEN_MODEL",
-  "OPENCODE_ZEN_FREE_MODELS",
-  "OPENCODE_ZEN_ENABLED",
-  "OPENCODE_ZEN_ALLOW_PAID_FALLBACK",
+  "LLM_ALLOW_PAID_PRIMARY",
   "LLM_ALLOW_PAID_FALLBACK",
   "GEMINI_MODEL",
   "GROQ_MODEL",
@@ -163,6 +158,12 @@ function baseEnv(overrides: Record<string, string | undefined> = {}): void {
   process.env.GROQ_API_KEY = FAKE_KEYS.GROQ_API_KEY;
   process.env.MISTRAL_API_KEY = FAKE_KEYS.MISTRAL_API_KEY;
   process.env.LLM_RETRY_BACKOFF_MS = "0";
+  // This matrix exercises paid-provider mechanics (Gemini/Groq/Mistral), so the
+  // fixture explicitly authorizes the paid primary and paid failover paths it
+  // asserts on. The production DEFAULT remains denied; a case may still opt out
+  // by passing these as overrides.
+  process.env.LLM_ALLOW_PAID_PRIMARY = "true";
+  process.env.LLM_ALLOW_PAID_FALLBACK = "true";
   withEnv(overrides, () => {});
   scripts.clear();
   calls.length = 0;
@@ -207,6 +208,9 @@ function record(r: CaseResult): void {
 const GEN = { systemPrompt: "You are a test writer.", userPrompt: '{"task":"write"}', jsonMode: true as boolean };
 const SECRET_MARKERS = ["FAKEAAA", "FAKEBBB", "FAKECCC"];
 const consoleErrors: string[] = [];
+// Captured before main() swaps console.error for the assertion recorder, so a
+// crash still prints its reason instead of exiting silently.
+const MODULE_CONSOLE_ERROR = console.error;
 
 async function main(): Promise<void> {
   console.log("═".repeat(74));
@@ -589,7 +593,6 @@ async function main(): Promise<void> {
     const r = await generateStructured({ ...GEN, operation: "telemetry-probe" });
     const codeRe = /^LLM_[A-Z]+_[A-Z_]+$/;
     const codes = r.providerTrace.map((t) => t.errorCode).filter(Boolean) as string[];
-    // Note: default order now leads with opencode (skipped without a key).
     // The contract concerns attempted providers, so leading skips are ignored.
     const attempted = r.providerTrace.filter((t) => t.outcome !== "skipped");
     const pass =
@@ -703,6 +706,6 @@ async function main(): Promise<void> {
 }
 
 void main().catch((err) => {
-  console.error("Failover matrix crashed:", err);
+  MODULE_CONSOLE_ERROR("Failover matrix crashed:", err);
   process.exit(1);
 });

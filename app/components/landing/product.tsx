@@ -185,9 +185,9 @@ export function AxisBar({
 /* ─── Character budget ──────────────────────────────────────────────── */
 
 /**
- * A live character budget against a real platform limit. This is the part a
- * prose paragraph about "platform adaptation" can never carry: the number
- * moves as you change platform, and the warning state is visible.
+ * A live character budget against the real LinkedIn limit. This is the part a
+ * prose paragraph about "draft length" can never carry: the number moves as
+ * the draft changes, and the warning state is visible.
  */
 export function Budget({
   used,

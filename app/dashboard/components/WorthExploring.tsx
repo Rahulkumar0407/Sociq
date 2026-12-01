@@ -1,35 +1,35 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowRight, Sparkles, X, Compass, ExternalLink } from "lucide-react";
+import { ArrowUpRight, ExternalLink, X } from "lucide-react";
 import type { TopicView } from "@/app/types";
 import FadeIn from "./FadeIn";
-import EmptyState from "./EmptyState";
+import { SectionHead } from "./dash/primitives";
 
 interface WorthExploringProps {
   topics: TopicView[];
   onSelectTopic: (topicTitle: string) => void;
   onRunEngine: () => void;
+  onViewAll?: () => void;
 }
 
 export default function WorthExploring({
   topics,
   onSelectTopic,
   onRunEngine,
+  onViewAll,
 }: WorthExploringProps) {
   const [dismissedTopicIds, setDismissedTopicIds] = useState<string[]>([]);
 
-  // Filter out rejected and dismissed topics
   const activeTopics = topics.filter(
-    (t) =>
-      t.status !== "REJECTED" &&
-      t.status !== "DISMISSED" &&
-      t.decision !== "REJECT" &&
-      !dismissedTopicIds.includes(t._id || t.title),
+    (topic) =>
+      topic.status !== "REJECTED" &&
+      topic.status !== "DISMISSED" &&
+      topic.decision !== "REJECT" &&
+      !dismissedTopicIds.includes(topic._id || topic.title),
   );
 
-  const handleDismiss = async (id: string, title: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleDismiss = async (id: string, title: string) => {
     setDismissedTopicIds((prev) => [...prev, id]);
     try {
       await fetch("/api/topics/dismiss", {
@@ -38,124 +38,142 @@ export default function WorthExploring({
         body: JSON.stringify({ topicId: id, title }),
       });
     } catch {
-      // Non-blocking fallback
+      // Dismissal is optimistic; the next refresh reconciles it.
     }
   };
 
-  const getCleanReason = (text?: string) => {
-    if (!text) return "This topic is gaining discussion and matches your active persona interests.";
+  const cleanReason = (text?: string) => {
+    if (!text) return null;
     if (
       text.includes("LLM unavailable") ||
       text.includes("low-confidence fallback") ||
       text.includes("heuristic reject") ||
       text.includes("Heuristic reject")
     ) {
-      return "Doesn't strongly align with your editorial interests.";
+      return null;
     }
-    if (text.includes("Heuristic pass")) {
-      return "Aligned with your focus domains.";
-    }
+    if (text.includes("Heuristic pass")) return null;
     return text;
   };
 
   return (
-    <section className="flex flex-col gap-4" aria-label="Topics worth talking about">
-      <div>
-        <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold uppercase tracking-[0.14em] text-[var(--dash-text-tertiary)] block">
-          TOPIC DISCOVERY
-        </span>
-        <h3 className="text-[18px] font-semibold text-[var(--dash-text-primary)] tracking-[-0.02em]">
-          Topics worth talking about
-        </h3>
-        <p className="text-[12px] text-[var(--dash-text-secondary)] mt-0.5">
-          Discovered ideas and conversations that fit what you talk about.
-        </p>
-      </div>
+    <FadeIn delay={80}>
+      <section aria-label="Ideas worth exploring">
+        <SectionHead
+          eyebrow="On the radar"
+          title="Worth a look"
+          count={activeTopics.length > 0 ? `${activeTopics.length} ideas` : undefined}
+        />
 
-      <div className="flex flex-col divide-y divide-[var(--dash-divider)] border-y border-[var(--dash-divider)]">
         {activeTopics.length > 0 ? (
-          activeTopics.slice(0, 4).map((t, idx) => {
-            const topicId = t._id || t.title;
-            return (
-              <div
-                key={topicId}
-                className="group w-full py-4 px-2.5 flex items-start justify-between gap-3 text-left hover:bg-black/[0.015] dark:hover:bg-white/[0.02] rounded-xl transition-all duration-150"
-              >
-                <div className="flex items-start gap-3 min-w-0">
-                  <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold text-[var(--accent)] pt-0.5 tabular-nums">
-                    {String(idx + 1).padStart(2, "0")}
-                  </span>
-                  <div className="flex flex-col gap-1.5 min-w-0">
-                    <span className="text-[13.5px] font-semibold text-[var(--dash-text-primary)] group-hover:text-[var(--accent)] transition-colors leading-snug">
-                      {t.title}
+          <div className="mt-3 flex flex-col">
+            {activeTopics.slice(0, 3).map((topic, index) => {
+              const topicId = topic._id || topic.title;
+              const reason = cleanReason(
+                topic.editorialAngle || topic.acceptanceReason,
+              );
+              return (
+                <div
+                  key={topicId}
+                  className="group border-b border-[var(--dash-divider)] py-4 last:border-b-0"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <span className="dash-figure w-5 shrink-0 pt-0.5 text-[10px] font-semibold text-[var(--dash-text-tertiary)]">
+                      {String(index + 1).padStart(2, "0")}
                     </span>
 
-                    {/* Why this matters explanation */}
-                    <div className="text-[12px] text-[var(--dash-text-secondary)] line-clamp-2 leading-relaxed">
-                      <strong className="text-[var(--dash-text-primary)] font-medium">Why it matters: </strong>
-                      <span>
-                        {getCleanReason(t.editorialAngle || t.acceptanceReason)}
-                      </span>
+                    <div className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => onSelectTopic(topic.title)}
+                        className="block w-full text-left text-[14px] font-medium leading-[1.4] text-[var(--dash-text-primary)] transition-colors hover:text-[var(--dash-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dash-accent)]/40 rounded-sm"
+                      >
+                        {topic.title}
+                      </button>
+
+                      {reason && (
+                        <p className="mt-1.5 line-clamp-2 text-[12px] leading-[1.5] text-[var(--dash-text-secondary)]">
+                          {reason}
+                        </p>
+                      )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-tertiary)] pt-0.5">
-                      <span>Source: {t.source || "Web"}</span>
-                      <span>·</span>
-                      {t.url ? (
+                    <button
+                      type="button"
+                      onClick={() => handleDismiss(topicId, topic.title)}
+                      className="dash-icon-btn h-9 w-9 shrink-0 text-[var(--dash-text-tertiary)] opacity-70 transition-opacity hover:opacity-100 sm:h-7 sm:w-7"
+                      aria-label={`Dismiss idea: ${topic.title}`}
+                      title="Not for me"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pl-[30px]">
+                    <span className="flex flex-wrap items-center gap-2">
+                      {topic.source && (
+                        <span className="dash-chip dash-chip-plain text-[9.5px]">
+                          {topic.source}
+                        </span>
+                      )}
+                      {typeof topic.editorialScore === "number" && (
+                        <span className="dash-figure text-[10.5px] font-semibold text-[var(--dash-text-tertiary)]">
+                          Score {Math.round(topic.editorialScore)}
+                        </span>
+                      )}
+                      {topic.url && (
                         <a
-                          href={t.url}
+                          href={topic.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-0.5 text-[var(--accent)] hover:underline font-medium"
+                          className="inline-flex items-center gap-1 py-1 text-[11px] font-medium text-[var(--dash-text-tertiary)] transition-colors hover:text-[var(--dash-text-primary)]"
                         >
-                          <span>Open source</span>
-                          <ExternalLink className="w-2.5 h-2.5" />
+                          Open
+                          <ExternalLink className="h-3 w-3" />
                         </a>
-                      ) : (
-                        <span>Source unavailable</span>
                       )}
-                      <span>·</span>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                        {t.editorialScore ? `Score ${t.editorialScore}/100` : "Relevant"}
-                      </span>
-                    </div>
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => onSelectTopic(topic.title)}
+                      className="dash-link inline-flex items-center gap-1 py-1.5 text-[11.5px] font-semibold"
+                    >
+                      Use this idea
+                      <ArrowUpRight className="h-3 w-3" />
+                    </button>
                   </div>
                 </div>
+              );
+            })}
 
-                <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
-                  <button
-                    type="button"
-                    onClick={(e) => handleDismiss(topicId, t.title, e)}
-                    className="p-1.5 rounded-lg text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-primary)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors text-[11px]"
-                    title="Not for me"
-                    aria-label={`Dismiss topic: ${t.title}`}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onSelectTopic(t.title)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[var(--accent)] text-white text-[11px] font-semibold hover:opacity-90 transition-all shadow-xs active:scale-[0.97]"
-                    aria-label={`Create post from: ${t.title}`}
-                  >
-                    <span>Create post</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-            );
-          })
+            {onViewAll && (
+              <button
+                type="button"
+                onClick={onViewAll}
+                className="dash-link mt-1 inline-flex items-center gap-1.5 self-start py-1.5 text-[12px] font-semibold"
+              >
+                See all ideas
+                <ArrowUpRight className="h-3 w-3" />
+              </button>
+            )}
+          </div>
         ) : (
-          <EmptyState
-            icon={<Compass className="w-6 h-6" />}
-            title="No active topics"
-            description="SOCIQ hasn't found something that fits your interests. We'll keep looking or you can check right now."
-            action="Check for topics now →"
-            onAction={onRunEngine}
-          />
+          <div className="pt-4">
+            <p className="text-[13px] leading-[1.5] text-[var(--dash-text-secondary)]">
+              Nothing on the radar right now.
+            </p>
+            <button
+              type="button"
+              onClick={onRunEngine}
+              className="dash-link mt-2 inline-flex items-center gap-1.5 text-[12px] font-semibold"
+            >
+              Check for ideas
+              <ArrowUpRight className="h-3 w-3" />
+            </button>
+          </div>
         )}
-      </div>
-    </section>
+      </section>
+    </FadeIn>
   );
 }

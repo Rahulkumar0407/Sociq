@@ -10,9 +10,18 @@ compatibility_date = "2026-09-01"
 # deploy prompt.
 workers_dev = false
 
-# Exactly one trigger. Cloudflare cron expressions are evaluated in UTC.
+# Two schedules, ONE worker (no second scheduler exists).
+#
+#   "* * * * *"    per-minute publish + notification sweep
+#   "30 18 * * *"  daily trending cache refresh
+#
+# Cloudflare Cron Trigger expressions are evaluated in UTC. 18:30 UTC is exactly
+# 00:00 Asia/Kolkata on the following calendar date (IST is a fixed +05:30 with
+# no DST). The Worker routes each cron to its own endpoint via controller.cron.
+# The trending endpoint recomputes the IST batch date at invocation, so a
+# delayed delivery is still filed under the correct IST day.
 [triggers]
-crons = ["* * * * *"]
+crons = ["* * * * *", "30 18 * * *"]
 
 # Non-secret configuration only.
 #
@@ -25,3 +34,5 @@ crons = ["* * * * *"]
 SCHEDULER_URL = "https://www.sociq.live/api/cron/publish"
 REMINDER_URL = "https://www.sociq.live/api/publications/reminders/process"
 NOTIFICATIONS_URL = "https://www.sociq.live/api/cron/notifications"
+DISCOVERY_SWEEP_URL = "https://www.sociq.live/api/agent/run?mode=midnight"
+TRENDING_URL = "https://www.sociq.live/api/cron/trending"

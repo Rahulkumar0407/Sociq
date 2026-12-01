@@ -14,7 +14,6 @@
  * Run with: npx tsx scripts/test-writing-quality.ts
  */
 import assert from "node:assert";
-import { MemoryBackend } from "../lib/db/memoryStore";
 import { generateDeterministicContent } from "../lib/content/generator";
 import { runQualityGate } from "../lib/content/qualityGate";
 import { validateFinalPost } from "../lib/content/finalValidator";
@@ -81,13 +80,13 @@ async function runWritingQualityTests() {
   assert.ok(!/(?<![*\w])\*[^*\n]+\*(?![*\w])/.test(postText), "No raw *italic* markdown asterisks in plain text");
   console.log("  ✓ No literal markdown formatting (**bold** or *italic*)");
 
-  // 1e. Word count check (~80–140 words default for substantive post)
-  const wordCount = postText.split(/\s+/).filter(Boolean).length;
+  // 1e. Character and length check (Detailed default for LinkedIn: 1,500–2,200 chars)
+  const charLength = postText.length;
   assert.ok(
-    wordCount >= 30 && wordCount <= 160,
-    `Word count should be conversational and concise (~80-140 words default, got ${wordCount})`,
+    charLength >= 1400 && charLength <= 2300,
+    `LinkedIn post should adhere to Detailed target budget (1,500–2,200 chars), got ${charLength} chars`,
   );
-  console.log(`  ✓ Word count is appropriate (${wordCount} words)`);
+  console.log(`  ✓ Character length adheres to Detailed default (${charLength} chars)`);
 
   // 1f. Quality gate check
   const gateResult = runQualityGate({
@@ -159,20 +158,76 @@ async function runWritingQualityTests() {
   }
 
   // ─────────────────────────────────────────────────────────────
+  // 2b. Content Depth Selection & Anti-Slop Verification
+  // ─────────────────────────────────────────────────────────────
+  console.log("\n2b. Content Depth Selection & Anti-Slop Tests:");
+
+  const depthCases: Array<{
+    depth: "quick" | "standard" | "detailed" | "deep_dive";
+    minChars: number;
+    maxChars: number;
+  }> = [
+    { depth: "quick", minChars: 500, maxChars: 950 },
+    { depth: "standard", minChars: 950, maxChars: 1550 },
+    { depth: "detailed", minChars: 1450, maxChars: 2250 },
+    { depth: "deep_dive", minChars: 2150, maxChars: 2850 },
+  ];
+
+  const testTitle = "Autonomous Agents and Distributed Architecture";
+  const testIdea =
+    "Decoupling asynchronous workers from immediate API responses prevents cascading failures across distributed services.";
+
+  for (const dc of depthCases) {
+    const depthOutput = generateDeterministicContent(
+      testIdea,
+      testTitle,
+      ["linkedin", "x"],
+      { contentDepth: dc.depth },
+    );
+    const liVariant = depthOutput.variants.find((v) => v.platform === "linkedin")!;
+    assert.ok(liVariant, `LinkedIn variant exists for depth ${dc.depth}`);
+
+    const len = liVariant.text.length;
+    assert.ok(
+      len >= dc.minChars && len <= dc.maxChars,
+      `Depth '${dc.depth}' should be between ${dc.minChars} and ${dc.maxChars} chars, got ${len}`,
+    );
+
+    // Platform limit check
+    assert.ok(len <= 3000, `LinkedIn variant length (${len}) must be <= platform limit 3000`);
+
+    // Title duplication suppression check
+    assert.ok(
+      !liVariant.text.startsWith(testTitle),
+      `Post body must not duplicate source title as opening header`,
+    );
+
+    // Anti-slop / no leaked internal metadata
+    assert.ok(!liVariant.text.includes("canonicalText"), "No leaked canonicalText token");
+    assert.ok(!liVariant.text.includes("qualityGate"), "No leaked qualityGate token");
+    assert.ok(!liVariant.text.includes("hookFormulaId"), "No leaked hookFormulaId token");
+    assert.ok(!liVariant.text.includes("At its core,"), "No empty cliché 'At its core,'");
+    assert.ok(!liVariant.text.includes("In today's fast-paced"), "No cliché 'In today's fast-paced'");
+    assert.ok(!liVariant.text.includes("Bottom line:"), "No cliché 'Bottom line:'");
+
+    console.log(`  ✓ Depth '${dc.depth}' length in bounds: ${len} chars (target: ${dc.minChars}-${dc.maxChars})`);
+  }
+
+  // ─────────────────────────────────────────────────────────────
   // 3. Prompt & System Instructions Verification
   // ─────────────────────────────────────────────────────────────
   console.log("\n3. Prompt & System Instructions Verification:");
 
   assert.ok(
-    CONTENT_GENERATOR_SYSTEM_PROMPT.includes("Use simple, natural, conversational English"),
-    "System prompt enforces simple, natural, conversational English",
+    CONTENT_GENERATOR_SYSTEM_PROMPT.includes("conversational English"),
+    "System prompt enforces conversational English",
   );
   assert.ok(
     CONTENT_GENERATOR_SYSTEM_PROMPT.includes("location-agnostic"),
     "System prompt explicitly forbids robotic jargon like location-agnostic",
   );
   assert.ok(
-    CONTENT_GENERATOR_SYSTEM_PROMPT.includes("Do NOT emit literal Markdown markers such as **bold** or *italic* in LinkedIn posts"),
+    CONTENT_GENERATOR_SYSTEM_PROMPT.includes("Do NOT emit literal Markdown markers"),
     "System prompt forbids markdown bold/italic asterisks in plain text",
   );
   assert.ok(

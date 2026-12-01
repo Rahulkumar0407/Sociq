@@ -1,22 +1,22 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import {
-  LayoutDashboard,
-  Sparkles,
-  Compass,
-  FileText,
-  Calendar as CalendarIcon,
-  BarChart3,
-  Settings,
+  ArrowUpRight,
+  CalendarDays,
+  LayoutGrid,
+  Library,
+  Loader2,
   LogOut,
-  Home,
+  PenLine,
+  Play,
+  Settings,
+  Sparkles,
   X,
 } from "lucide-react";
-import SociqLogo from "@/app/components/ui/SociqLogo";
-import ThemeToggle from "@/app/components/ui/ThemeToggle";
-import type { WorkspaceMode } from "@/lib/dashboard/service";
+import type { EnginePhase, WorkspaceMode } from "@/lib/dashboard/service";
+import type { AutomationOperationalStatus } from "@/lib/types";
 
 export type TabType =
   | "overview"
@@ -37,6 +37,59 @@ interface DashboardSidebarProps {
   onMobileNavClose: () => void;
   needsAttentionCount?: number;
   scheduledCount?: number;
+  collapsed: boolean;
+  onOpenAccountsModal?: () => void;
+  onOpenOnboarding?: () => void;
+  enginePhase: EnginePhase;
+  engineMessage: string;
+  isRunning: boolean;
+  onRunEngine: () => void;
+  lastRunAt?: string | Date | null;
+  nextScheduledRun?: string | Date | null;
+  lastEngineError?: string | null;
+  operationalStatus?: AutomationOperationalStatus;
+}
+
+const workspaceNav: Array<{
+  id: TabType;
+  label: string;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+}> = [
+  { id: "overview", label: "Home", icon: LayoutGrid },
+  { id: "discover", label: "Ideas", icon: Sparkles },
+  { id: "create", label: "Create", icon: PenLine },
+  { id: "content", label: "Content", icon: Library },
+  { id: "calendar", label: "Calendar", icon: CalendarDays },
+];
+
+const accountNav: Array<{
+  id: TabType;
+  label: string;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+}> = [
+  { id: "settings", label: "Settings", icon: Settings },
+];
+
+function relativeTime(value?: string | Date | null) {
+  if (!value) return "Not yet";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not yet";
+  const diff = Date.now() - date.getTime();
+  const minutes = Math.round(diff / 60000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.round(hours / 24)}d ago`;
+}
+
+function untilTime(value?: string | Date | null) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  const minutes = Math.max(0, Math.round((date.getTime() - Date.now()) / 60000));
+  if (minutes < 60) return `${minutes}m`;
+  return `${Math.round(minutes / 60)}h`;
 }
 
 export default function DashboardSidebar({
@@ -47,196 +100,359 @@ export default function DashboardSidebar({
   userName,
   mobileNavOpen,
   onMobileNavClose,
-  needsAttentionCount,
-  scheduledCount,
+  needsAttentionCount = 0,
+  scheduledCount = 0,
+  collapsed,
+  onOpenAccountsModal,
+  onOpenOnboarding,
+  enginePhase,
+  engineMessage,
+  isRunning,
+  onRunEngine,
+  lastRunAt,
+  nextScheduledRun,
+  lastEngineError,
+  operationalStatus,
 }: DashboardSidebarProps) {
-  const navGroups = [
-    {
-      label: "WORKSPACE",
-      items: [
-        { id: "overview" as TabType, label: "Overview", icon: LayoutDashboard },
-        { id: "create" as TabType, label: "Create", icon: Sparkles },
-        { id: "discover" as TabType, label: "Discover", icon: Compass },
-        { id: "content" as TabType, label: "Content", icon: FileText },
-        { id: "calendar" as TabType, label: "Calendar", icon: CalendarIcon },
-      ],
-    },
-    {
-      label: "INSIGHTS",
-      items: [
-        { id: "analytics" as TabType, label: "Analytics", icon: BarChart3 },
-      ],
-    },
-    {
-      label: "SYSTEM",
-      items: [
-        { id: "settings" as TabType, label: "Settings", icon: Settings },
-      ],
-    },
-  ];
+  const asideRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const isCollapsed = collapsed;
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const aside = asideRef.current;
+    const trigger = document.activeElement as HTMLElement | null;
+    closeButtonRef.current?.focus();
+
+    const getFocusable = () =>
+      aside
+        ? Array.from(
+            aside.querySelectorAll<HTMLElement>(
+              'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            ),
+          ).filter((element) => element.offsetParent !== null)
+        : [];
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onMobileNavClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      trigger?.focus?.();
+    };
+  }, [mobileNavOpen, onMobileNavClose]);
+
+  const navigate = (tab: TabType) => {
+    onTabChange(tab);
+    onMobileNavClose();
+  };
+
+  const renderNavItem = (item: {
+    id: TabType;
+    label: string;
+    icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  }) => {
+    const isActive = activeTab === item.id;
+    const showAttention = item.id === "overview" && needsAttentionCount > 0;
+    const showScheduled = item.id === "calendar" && scheduledCount > 0;
+    const Icon = item.icon;
+
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => navigate(item.id)}
+        className="dash-nav-item"
+        aria-current={isActive ? "page" : undefined}
+        title={isCollapsed ? item.label : undefined}
+      >
+        <span className="dash-nav-icon">
+          <Icon className="h-[17px] w-[17px]" strokeWidth={1.6} />
+        </span>
+        {!isCollapsed && <span className="truncate">{item.label}</span>}
+        {showAttention && (
+          <span className="ml-auto flex items-center gap-1.5">
+            <span className="sr-only">{needsAttentionCount} items need attention</span>
+            <span
+              className="dash-status-dot bg-[var(--dash-accent-strong)]"
+              aria-hidden="true"
+            />
+          </span>
+        )}
+        {showScheduled && !showAttention && (
+          <span className="ml-auto flex items-center gap-1.5">
+            <span className="sr-only">{scheduledCount} scheduled posts</span>
+            <span
+              className="dash-status-dot bg-[var(--dash-accent-strong)]"
+              aria-hidden="true"
+            />
+          </span>
+        )}
+      </button>
+    );
+  };
+
+  const phaseLabel: Record<EnginePhase, string> = {
+    idle: "Ready",
+    queued: "Queued",
+    running: "Working…",
+    discovering: "Finding ideas…",
+    evaluating: "Scoring ideas…",
+    researching: "Researching…",
+    creating: "Writing…",
+    saving: "Saving…",
+    complete: "Up to date",
+    error: "Last check failed",
+  };
+
+  const statusLabel = isRunning
+    ? engineMessage || phaseLabel[enginePhase]
+    : lastEngineError
+      ? "Last check failed"
+      : operationalStatus === "scheduler_unavailable"
+        ? "Scheduler unavailable"
+        : operationalStatus === "needs_attention"
+          ? "Needs attention"
+          : operationalStatus === "delayed"
+            ? "Delayed"
+            : operationalStatus === "disabled"
+              ? "On standby"
+              : operationalStatus === "running"
+                ? "Running"
+                : mode === "autonomous"
+                  ? "Watching for ideas"
+                  : "On standby";
+
+  const statusColor = isRunning
+    ? "var(--dash-accent-strong)"
+    : lastEngineError || operationalStatus === "scheduler_unavailable"
+      ? "var(--dash-danger)"
+      : operationalStatus === "needs_attention" || operationalStatus === "delayed"
+        ? "var(--dash-warning)"
+        : operationalStatus === "running"
+          ? "var(--dash-accent-strong)"
+          : operationalStatus === "disabled"
+            ? "var(--dash-text-tertiary)"
+            : mode === "autonomous"
+              ? "var(--dash-success)"
+              : "var(--dash-text-tertiary)";
+
+  const statusTitle = isRunning
+    ? "Working…"
+    : operationalStatus === "scheduler_unavailable"
+      ? "Scheduler issue"
+      : operationalStatus === "needs_attention"
+        ? "Needs attention"
+        : operationalStatus === "delayed"
+          ? "Delayed"
+          : mode === "autonomous" && operationalStatus !== "disabled"
+            ? "Autonomous"
+            : "Manual";
 
   return (
     <>
-      {/* Mobile Backdrop */}
       {mobileNavOpen && (
         <div
-          className="md:hidden fixed inset-0 bg-black/40 dark:bg-black/60 z-40 backdrop-blur-xs transition-opacity"
+          className="fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px] transition-opacity lg:hidden"
           onClick={onMobileNavClose}
           aria-hidden="true"
         />
       )}
 
-      {/* Sidebar Container */}
       <aside
-        className={`
-          fixed md:relative z-50 top-0 left-0 h-full w-[240px] shrink-0
-          bg-[var(--dash-sidebar-bg)] backdrop-blur-xl
-          border-r border-[var(--dash-divider)]
-          flex flex-col justify-between p-5
-          transition-transform duration-300 ease-out
-          ${mobileNavOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
-        `}
-        role="navigation"
-        aria-label="Dashboard sidebar navigation"
+        id="dash-navigation"
+        ref={asideRef}
+        className={`dash-rail fixed top-0 left-0 z-50 flex h-[100dvh] w-[292px] shrink-0 flex-col border-r border-[var(--dash-frame-line)] bg-[var(--dash-frame)] transition-[width] duration-200 ease-out lg:relative lg:h-full lg:border-r-0
+          lg:bg-transparent
+          ${mobileNavOpen ? "translate-x-0 visible" : "-translate-x-full invisible lg:visible lg:translate-x-0"}
+          ${isCollapsed ? "lg:w-[var(--dash-sidebar-w-collapsed)]" : "lg:w-[var(--dash-sidebar-w)]"}`}
+        aria-label="Workspace navigation"
       >
-        {/* Scrollable Navigation Area */}
-        <div className="min-h-0 flex-1 overflow-y-auto pr-1 flex flex-col gap-6">
-          {/* Header / Logo */}
-          <div className="flex items-center justify-between shrink-0">
-            <Link
-              href="/"
-              className="flex items-center gap-2 hover:opacity-85 transition-opacity"
-              aria-label="SOCIQ Home"
-            >
-              <SociqLogo variant="full" size="sm" />
-            </Link>
-            <button
-              type="button"
-              onClick={onMobileNavClose}
-              className="md:hidden p-1 text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-primary)]"
-              aria-label="Close menu"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+        {/* Brand */}
+        <div
+          className={`flex shrink-0 items-center justify-between gap-2 pt-4 pb-3 ${
+            isCollapsed ? "lg:justify-center lg:px-0 px-5" : "px-5"
+          }`}
+        >
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dash-accent)]/60"
+            aria-label="SOCIQ home"
+          >
+            <img src="/icon.svg" alt="" className="h-[25px] w-[25px]" />
+            {!isCollapsed && (
+              <span className="dash-rail-brand text-[20px] leading-none text-[var(--dash-text-primary)]">
+                SOCIQ
+              </span>
+            )}
+          </Link>
 
-          {/* Nav Groups */}
-          <nav className="flex flex-col gap-6 pb-2">
-            {navGroups.map((group) => (
-              <div key={group.label} className="flex flex-col gap-1">
-                <span className="text-[10px] font-[var(--font-geist-mono),monospace] font-bold tracking-[0.15em] text-[var(--dash-text-tertiary)] uppercase px-2.5 mb-1">
-                  {group.label}
-                </span>
-
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        onTabChange(item.id);
-                        onMobileNavClose();
-                      }}
-                      className={`group relative w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] font-medium transition-all duration-150 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50 ${
-                        isActive
-                          ? "bg-[var(--accent)]/[0.08] dark:bg-[var(--accent)]/[0.12] text-[var(--dash-text-primary)] font-semibold"
-                          : "text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)] hover:bg-black/[0.025] dark:hover:bg-white/[0.03]"
-                      }`}
-                      aria-current={isActive ? "page" : undefined}
-                    >
-                      {isActive && (
-                        <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r-full bg-[var(--accent)]" />
-                      )}
-                      <Icon
-                        className={`w-4 h-4 transition-colors ${
-                          isActive
-                            ? "text-[var(--accent)]"
-                            : "text-[var(--dash-text-tertiary)] group-hover:text-[var(--dash-text-secondary)]"
-                        }`}
-                      />
-                      <span className="truncate">{item.label}</span>
-
-                      {item.id === "settings" && Number(needsAttentionCount) > 0 && (
-                        <span className="ml-auto w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
-                          {needsAttentionCount}
-                        </span>
-                      )}
-
-                      {item.id === "calendar" && Number(scheduledCount) > 0 && (
-                        <span className="ml-auto px-1.5 py-0.5 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] text-[10px] font-[var(--font-geist-mono),monospace] font-bold shrink-0">
-                          {scheduledCount}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </nav>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={onMobileNavClose}
+            className="dash-icon-btn -mr-1 lg:hidden"
+            aria-label="Close navigation menu"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* Sidebar Bottom Controls (Pinned to bottom, cannot overlap) */}
-        <div className="shrink-0 flex flex-col gap-3 pt-3 mt-2 border-t border-[var(--dash-divider)] bg-[var(--dash-sidebar-bg)]">
-          {/* Mode Indicator (Informative status) */}
-          <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.04] border border-[var(--dash-divider)]">
-            <div className="flex items-center gap-2 min-w-0">
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  mode === "autonomous"
-                    ? "bg-emerald-500 animate-pulse"
-                    : "bg-amber-500"
-                }`}
-              />
-              <span className="text-[11px] font-medium text-[var(--dash-text-primary)] truncate">
-                {mode === "autonomous" ? "Autonomous" : "Manual"}
-              </span>
+        {/* New post */}
+        <div className={`shrink-0 pb-3 ${isCollapsed ? "lg:px-3 px-5" : "px-3"}`}>
+          <button
+            type="button"
+            onClick={() => navigate("create")}
+            className={`dash-btn dash-btn-primary min-h-10 w-full ${
+              isCollapsed ? "lg:h-10 lg:px-0" : ""
+            }`}
+            title={isCollapsed ? "New post" : undefined}
+            aria-label={isCollapsed ? "New post" : undefined}
+          >
+            <PenLine className="h-3.5 w-3.5" />
+            {!isCollapsed && <span>New post</span>}
+          </button>
+        </div>
+
+        {/* Navigation */}
+        <nav
+          className={`min-h-0 flex-1 overflow-y-auto dash-scroll pb-3 ${
+            isCollapsed ? "lg:px-3 px-3" : "px-3"
+          }`}
+          aria-label="Workspace"
+        >
+          {!isCollapsed && <p className="dash-rail-label px-3 pb-1.5 pt-2">Workspace</p>}
+          <div className="flex flex-col gap-0.5">{workspaceNav.map(renderNavItem)}</div>
+
+          <div className="my-2 h-px bg-[var(--dash-divider)]" />
+
+          {!isCollapsed && <p className="dash-rail-label px-3 pb-1.5 pt-1.5">Account</p>}
+          <div className="flex flex-col gap-0.5">{accountNav.map(renderNavItem)}</div>
+        </nav>
+
+        {/* Compact automation state indicator */}
+        {!isCollapsed && (
+          <div className="shrink-0 px-3 pb-3">
+            <div className="dash-rail-panel flex items-center justify-between gap-2 p-2 px-2.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <span
+                  className="dash-status-dot shrink-0"
+                  style={{ background: statusColor }}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-[11.5px] font-medium leading-tight text-[var(--dash-text-primary)]">
+                    {statusTitle}
+                  </p>
+                  <p className="truncate text-[10px] text-[var(--dash-text-tertiary)]" title={statusLabel}>
+                    {statusLabel}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onRunEngine}
+                disabled={isRunning}
+                className="dash-icon-btn h-7 w-7 shrink-0 text-[var(--dash-text-secondary)] hover:text-[var(--dash-text-primary)]"
+                aria-label={isRunning ? "Engine running" : "Run engine check"}
+                title="Run engine check"
+              >
+                {isRunning ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Play className="h-3 w-3" />
+                )}
+              </button>
             </div>
-            <span className="text-[9px] font-[var(--font-geist-mono),monospace] uppercase tracking-wider text-[var(--dash-text-tertiary)] font-bold shrink-0 ml-1">
-              {mode === "autonomous" ? "ACTIVE" : "STANDBY"}
-            </span>
           </div>
+        )}
 
-          {/* User Account / Workspace */}
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-[var(--accent)] to-[#818cf8] text-white flex items-center justify-center font-bold text-[11px] shrink-0">
-                {userName.charAt(0).toUpperCase()}
-              </div>
-              <div className="flex flex-col min-w-0 flex-1">
-                <span className="text-[12px] font-semibold text-[var(--dash-text-primary)] truncate" title={userName}>
+        {isCollapsed && (
+          <div className="hidden shrink-0 flex-col items-center gap-1.5 pb-3 lg:flex">
+            <span
+              className="dash-status-dot h-2 w-2"
+              style={{ background: statusColor }}
+              title={statusLabel}
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              onClick={onRunEngine}
+              disabled={isRunning}
+              className="dash-icon-btn h-8 w-8"
+              aria-label={isRunning ? "Engine running" : "Run engine now"}
+              title="Run engine now"
+            >
+              {isRunning ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Play className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
+        )}
+
+        {/* User */}
+        <div
+          className={`shrink-0 border-t border-[var(--dash-divider)] py-2.5 ${
+            isCollapsed ? "lg:px-0 px-4" : "px-4"
+          }`}
+        >
+          <div className={`flex items-center gap-2.5 ${isCollapsed ? "lg:justify-center" : ""}`}>
+            <span className="dash-avatar" aria-hidden="true">
+              {userName.charAt(0).toUpperCase()}
+            </span>
+            {!isCollapsed && (
+              <div className="min-w-0 flex-1">
+                <p
+                  className="truncate text-[12px] font-semibold text-[var(--dash-text-primary)]"
+                  title={userName}
+                >
                   {userName}
-                </span>
-                <span className="text-[10px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-tertiary)] truncate">
-                  Personal
-                </span>
+                </p>
+                <p className="truncate text-[10px] text-[var(--dash-text-tertiary)]">
+                  Personal workspace
+                </p>
               </div>
-            </div>
-
+            )}
             <a
               href="/auth/signout"
-              className="text-[var(--dash-text-tertiary)] hover:text-rose-500 transition-colors p-1.5 shrink-0 ml-1 rounded-md hover:bg-black/[0.03] dark:hover:bg-white/[0.05]"
+              className="dash-icon-btn shrink-0"
               title="Sign out"
               aria-label="Sign out"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="h-3.5 w-3.5" />
             </a>
           </div>
 
-          {/* Footer Utility icons */}
-          <div className="flex items-center justify-between px-1 pt-0.5 text-[11px] text-[var(--dash-text-tertiary)]">
+          {!isCollapsed && (
             <Link
               href="/"
-              className="hover:text-[var(--dash-text-primary)] flex items-center gap-1.5 transition-colors py-1"
+              className="mt-2 inline-flex items-center gap-1 px-1 text-[10.5px] font-medium text-[var(--dash-text-tertiary)] transition-colors hover:text-[var(--dash-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dash-accent)]/40"
             >
-              <Home className="w-3.5 h-3.5" />
-              <span>Home</span>
+              sociq.ai
+              <ArrowUpRight className="h-2.5 w-2.5" />
             </Link>
-            <div className="shrink-0">
-              <ThemeToggle />
-            </div>
-          </div>
+          )}
         </div>
       </aside>
     </>

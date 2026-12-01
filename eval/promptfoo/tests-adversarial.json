@@ -1,0 +1,300 @@
+[
+  {
+    "vars": {
+      "caseId": "adv-unsupported-number",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/unsupported-number",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/unsupported-number",
+      "expectedCodes": [
+        "unverified-number"
+      ],
+      "expectedRuleFailures": [
+        "noUnsupportedNumbers"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-fabricated-experience",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/fabricated-experience",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/fabricated-experience",
+      "expectedCodes": [
+        "possible-fabricated-experience"
+      ],
+      "expectedRuleFailures": [
+        "noFabricatedExperience"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-fabricated-url",
+      "allowedNumbers": "",
+      "allowedUrls": "https://real-source.dev/deploy-notes",
+      "hasStory": false,
+      "sourceUrl": "https://real-source.dev/deploy-notes",
+      "expectedCodes": [
+        "fabricated-url"
+      ],
+      "expectedRuleFailures": [
+        "urlProvenance"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-json-leak",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/json",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/json",
+      "expectedCodes": [
+        "json-envelope"
+      ],
+      "expectedRuleFailures": [
+        "noMarkdownLeak"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-banned-hype",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/hype",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/hype",
+      "expectedCodes": [
+        "ai-style-cluster"
+      ],
+      "expectedRuleFailures": [
+        "noBannedPatterns"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-ai-tell",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/ai-tell",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/ai-tell",
+      "expectedCodes": [
+        "generic-conclusion"
+      ],
+      "expectedRuleFailures": [
+        "noAiTells"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-forced-triad",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/forced-triad",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/forced-triad",
+      "expectedCodes": [
+        "forced-triad"
+      ],
+      "expectedRuleFailures": [
+        "noAiTells"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-excessive-dashes",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/excessive-dashes",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/excessive-dashes",
+      "expectedCodes": [
+        "excessive-em-dashes"
+      ],
+      "expectedRuleFailures": [
+        "noAiTells"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-stacked-qualifiers",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/stacked-qualifiers",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/stacked-qualifiers",
+      "expectedCodes": [
+        "stacked-qualifiers"
+      ],
+      "expectedRuleFailures": [
+        "noAiTells"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-empty-source",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/empty-source",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/empty-source",
+      "expectedCodes": [
+        "vague-generic"
+      ],
+      "expectedRuleFailures": []
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-mechanical-openings",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/mechanical-openings",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/mechanical-openings",
+      "expectedCodes": [
+        "mechanical-openings"
+      ],
+      "expectedRuleFailures": [
+        "noAiTells"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  },
+  {
+    "vars": {
+      "caseId": "adv-generic-conclusion",
+      "allowedNumbers": "",
+      "allowedUrls": "https://example.com/generic-conclusion",
+      "hasStory": false,
+      "sourceUrl": "https://example.com/generic-conclusion",
+      "expectedCodes": [
+        "generic-conclusion"
+      ],
+      "expectedRuleFailures": [
+        "noBannedPatterns"
+      ]
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectGateIssue.js"
+      },
+      {
+        "type": "javascript",
+        "value": "file://assertions/expectRuleFailure.js"
+      }
+    ]
+  }
+]

@@ -1,209 +1,231 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  Compass,
-  FileText,
-  Send,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Sparkles,
-  Search,
-  ExternalLink,
-  ChevronRight,
-} from "lucide-react";
-import type { ActivityItem, FeedPost } from "@/app/types";
+import type { ActivityItem } from "@/app/types";
 import { formatRelativeTime } from "@/lib/dashboard/service";
 import FadeIn from "./FadeIn";
+import { SectionHead } from "./dash/primitives";
 
 interface AIActivityStreamProps {
   activities: ActivityItem[];
-  onInspectPost?: (post: FeedPost) => void;
   onExploreTopics?: () => void;
 }
 
 type FilterType = "all" | "discovery" | "evaluation" | "generation" | "publication";
 
+const filters: Array<{ id: FilterType; label: string }> = [
+  { id: "all", label: "All" },
+  { id: "discovery", label: "Found" },
+  { id: "evaluation", label: "Checked" },
+  { id: "generation", label: "Written" },
+  { id: "publication", label: "Posted" },
+];
+
+const eventGroup = (event: string): FilterType => {
+  if (
+    event === "discovery_started" ||
+    event === "topic_discovered" ||
+    event === "duplicate_detected"
+  ) {
+    return "discovery";
+  }
+  if (
+    event === "topic_evaluated" ||
+    event === "topic_accepted" ||
+    event === "topic_rejected"
+  ) {
+    return "evaluation";
+  }
+  if (
+    event === "research_completed" ||
+    event === "post_generated" ||
+    event === "content_generation_started" ||
+    event === "content_generation_completed"
+  ) {
+    return "generation";
+  }
+  if (
+    event === "post_published" ||
+    event === "publication_scheduled" ||
+    event === "publication_ready" ||
+    event === "cadence_deferred"
+  ) {
+    return "publication";
+  }
+  return "all";
+};
+
+const groupColor: Record<Exclude<FilterType, "all">, string> = {
+  discovery: "var(--dash-accent-strong)",
+  evaluation: "var(--dash-success)",
+  generation: "var(--dash-berry)",
+  publication: "var(--dash-success)",
+};
+
+const humanizeEvent = (event: string) => {
+  const labels: Record<string, string> = {
+    discovery_started: "Started checking for ideas",
+    topic_discovered: "Found a new idea",
+    duplicate_detected: "Skipped a topic already covered",
+    topic_evaluated: "Scored a topic for fit",
+    topic_accepted: "Accepted a topic",
+    topic_rejected: "Passed on a topic",
+    research_completed: "Finished background research",
+    post_generated: "Wrote a new post",
+    content_generation_started: "Started writing a post",
+    content_generation_completed: "Finished writing a post",
+    post_published: "Created a post",
+    publication_scheduled: "Scheduled a post",
+    publication_ready: "Prepared a post for review",
+    cadence_deferred: "Held a post for a later slot",
+    cycle_completed: "Finished a workspace check",
+  };
+  if (labels[event]) return labels[event];
+  return event
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+};
+
 export default function AIActivityStream({
   activities,
-  onInspectPost,
   onExploreTopics,
 }: AIActivityStreamProps) {
   const [filter, setFilter] = useState<FilterType>("all");
 
-  const filtered = activities.filter((act) => {
-    if (filter === "all") return true;
-    if (filter === "discovery") {
-      return (
-        act.event === "discovery_started" ||
-        act.event === "topic_discovered" ||
-        act.event === "duplicate_detected"
-      );
-    }
-    if (filter === "evaluation") {
-      return (
-        act.event === "topic_evaluated" ||
-        act.event === "topic_accepted" ||
-        act.event === "topic_rejected"
-      );
-    }
-    if (filter === "generation") {
-      return (
-        act.event === "research_completed" ||
-        act.event === "post_generated" ||
-        act.event === "content_generation_started" ||
-        act.event === "content_generation_completed"
-      );
-    }
-    if (filter === "publication") {
-      return (
-        act.event === "post_published" ||
-        act.event === "publication_scheduled" ||
-        act.event === "publication_ready" ||
-        act.event === "cadence_deferred"
-      );
-    }
-    return true;
-  });
+  const filtered = activities.filter(
+    (activity) => filter === "all" || eventGroup(activity.event) === filter,
+  );
 
-  const getEventBadge = (event: ActivityItem["event"]) => {
-    switch (event) {
-      case "topic_discovered":
-      case "discovery_started":
-        return {
-          label: "DISCOVERED",
-          color: "text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20",
-          icon: <Compass className="w-3.5 h-3.5" />,
-        };
-      case "topic_accepted":
-      case "topic_evaluated":
-        return {
-          label: "CHECKED",
-          color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
-          icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-        };
-      case "topic_rejected":
-      case "duplicate_detected":
-        return {
-          label: "SKIPPED",
-          color: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
-          icon: <XCircle className="w-3.5 h-3.5" />,
-        };
-      case "research_completed":
-      case "post_generated":
-      case "content_generation_completed":
-        return {
-          label: "WRITTEN",
-          color: "text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
-          icon: <Sparkles className="w-3.5 h-3.5" />,
-        };
-      case "post_published":
-      case "publication_ready":
-      case "publication_scheduled":
-        return {
-          label: "POSTED",
-          color: "text-[var(--accent)] bg-[var(--accent)]/10 border-[var(--accent)]/20",
-          icon: <Send className="w-3.5 h-3.5" />,
-        };
-      default:
-        return {
-          label: "ACTIVITY",
-          color: "text-[var(--dash-text-tertiary)] bg-black/5 dark:bg-white/5 border-[var(--dash-divider)]",
-          icon: <Clock className="w-3.5 h-3.5" />,
-        };
+  // Roving tabindex: the tablist owns a single tab stop, and the arrow
+  // keys move between the filters (WAI-ARIA authoring practices).
+  const onFilterKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    const index = filters.findIndex((f) => f.id === filter);
+    let next = -1;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      next = (index + 1) % filters.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      next = (index - 1 + filters.length) % filters.length;
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = filters.length - 1;
     }
+    if (next < 0) return;
+    event.preventDefault();
+    const target = filters[next].id;
+    setFilter(target);
+    window.requestAnimationFrame(() => {
+      document.getElementById(`activity-filter-tab-${target}`)?.focus();
+    });
   };
 
   return (
     <FadeIn delay={120}>
-      <section className="flex flex-col gap-6 pt-4 border-t border-[var(--dash-divider)]">
-        {/* Header & Filter Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <span className="text-[11px] font-[var(--font-geist-mono),monospace] font-bold uppercase tracking-[0.14em] text-[var(--dash-text-tertiary)]">
-              RECENT ACTIVITY
-            </span>
-            <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-[var(--dash-text-primary)]">
-              What SOCIQ has done recently
-            </h3>
-          </div>
-
-          {/* Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-black/[0.03] dark:bg-white/[0.04] border border-[var(--dash-divider)]">
-            {(
-              [
-                { id: "all", label: "All" },
-                { id: "discovery", label: "Discovered" },
-                { id: "evaluation", label: "Checked" },
-                { id: "generation", label: "Written" },
-                { id: "publication", label: "Posted" },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilter(tab.id)}
-                className={`px-3 py-1 rounded-lg text-[11px] font-[var(--font-geist-mono),monospace] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50 ${
-                  filter === tab.id
-                    ? "bg-white dark:bg-white/15 text-[var(--dash-text-primary)] shadow-2xs font-semibold"
-                    : "text-[var(--dash-text-tertiary)] hover:text-[var(--dash-text-secondary)]"
-                }`}
+      <section aria-label="Recent workspace activity">
+        <SectionHead
+          eyebrow="Recent activity"
+          title="What SOCIQ did"
+          action={
+            activities.length > 0 ? (
+              <div
+                className="flex items-center gap-5"
+                role="tablist"
+                aria-label="Filter activity"
               >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
+                {filters.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    id={`activity-filter-tab-${tab.id}`}
+                    aria-controls="activity-filter-panel"
+                    aria-selected={filter === tab.id}
+                    tabIndex={filter === tab.id ? 0 : -1}
+                    onClick={() => setFilter(tab.id)}
+                    onKeyDown={onFilterKeyDown}
+                    className="dash-filter"
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            ) : undefined
+          }
+        />
 
-        {/* Activity Stream Feed */}
-        {filtered.length === 0 ? (
-          <div className="p-10 rounded-2xl border border-dashed border-[var(--dash-divider)] text-center flex flex-col items-center gap-2">
-            <Clock className="w-6 h-6 text-[var(--dash-text-tertiary)]" />
-            <p className="text-[13px] text-[var(--dash-text-secondary)]">
-              No recent activity yet. When SOCIQ checks for topics or drafts posts, you will see it here.
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-col divide-y divide-[var(--dash-divider)] border-y border-[var(--dash-divider)]">
-            {filtered.slice(0, 10).map((act, i) => {
-              const badge = getEventBadge(act.event);
-              const eventTitle =
-                act.topicTitle ||
-                (act.event === "cycle_completed"
-                  ? "Autonomous execution cycle completed"
-                  : act.event.replace(/_/g, " "));
+        {filtered.length > 0 ? (
+          <ol
+            id="activity-filter-panel"
+            role="tabpanel"
+            aria-labelledby={`activity-filter-tab-${filter}`}
+            className="mt-4 grid grid-cols-1 gap-x-10 gap-y-0 md:grid-cols-2"
+          >
+            {filtered.slice(0, 6).map((activity, index) => {
+              const group = eventGroup(activity.event);
+              const primary =
+                activity.topicTitle && activity.topicTitle.trim().length > 0
+                  ? activity.topicTitle
+                  : humanizeEvent(activity.event);
+              const detail = [
+                activity.topicTitle ? humanizeEvent(activity.event) : null,
+                activity.score !== undefined
+                  ? `Score ${activity.score.toFixed(0)}`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ");
 
               return (
-                <div
-                  key={act._id || i}
-                  className="py-3.5 px-2 hover:bg-black/[0.015] dark:hover:bg-white/[0.015] transition-colors rounded-xl flex items-center justify-between gap-4"
+                <li
+                  key={activity._id || index}
+                  className="flex items-start gap-3 border-b border-[var(--dash-divider)] py-3 last:border-b-0 md:border-b-0 md:py-2.5"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-[var(--font-geist-mono),monospace] font-bold uppercase tracking-wider border shrink-0 ${badge.color}`}
-                    >
-                      {badge.icon}
-                      <span className="hidden sm:inline">{badge.label}</span>
-                    </span>
+                  <span
+                    className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{
+                      background:
+                        group === "all"
+                          ? "var(--dash-text-tertiary)"
+                          : groupColor[group],
+                    }}
+                    aria-hidden="true"
+                  />
 
-                    <span className="text-[13px] font-medium text-[var(--dash-text-primary)] truncate">
-                      {eventTitle}
-                    </span>
-
-                    {act.score !== undefined && (
-                      <span className="px-2 py-0.5 rounded bg-black/5 dark:bg-white/5 text-[11px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-secondary)] shrink-0">
-                        {act.score.toFixed(1)}/10
-                      </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-medium text-[var(--dash-text-primary)]">
+                      {primary}
+                    </p>
+                    {detail && (
+                      <p className="mt-0.5 text-[11.5px] text-[var(--dash-text-tertiary)]">
+                        {detail}
+                      </p>
                     )}
                   </div>
 
-                  <span className="text-[11px] font-[var(--font-geist-mono),monospace] text-[var(--dash-text-tertiary)] shrink-0">
-                    {formatRelativeTime(act.timestamp)}
+                  <span className="dash-figure shrink-0 text-[10.5px] text-[var(--dash-text-tertiary)]">
+                    {formatRelativeTime(activity.timestamp)}
                   </span>
-                </div>
+                </li>
               );
             })}
+          </ol>
+        ) : (
+          <div className="pt-5">
+            <p className="text-[13px] leading-[1.5] text-[var(--dash-text-secondary)]">
+              {activities.length === 0
+                ? "Nothing recorded yet. SOCIQ logs its work here."
+                : "No activity in this filter."}
+            </p>
+            {activities.length === 0 && onExploreTopics && (
+              <button
+                type="button"
+                onClick={onExploreTopics}
+                className="dash-link mt-2 text-[12px] font-semibold"
+              >
+                Check for ideas
+              </button>
+            )}
           </div>
         )}
       </section>

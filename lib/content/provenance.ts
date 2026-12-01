@@ -85,6 +85,8 @@ const EXPERIENCE_PATTERNS: RegExp[] = [
   /\b(our)\s+(users|customers|team|data|revenue|pipeline)\b/i,
   /\bin my experience\b/i,
   /\bwhen i\s+(joined|started|led|ran)\b/i,
+  /\b(during a recent|last week|yesterday|earlier this week)\b[^.]{0,80}\b(i|we|my|our)\b/i,
+  /\b(i|we)\s+(stared at|spent\s+\w+\s+hours|ran into|wrestled with|chased down)\b/i,
   /\b(i|we|my|our)\b[^.]{0,60}\b\d+\s+(months?|years?|weeks?)\b/i,
 ];
 
@@ -229,11 +231,60 @@ function normalizedPool(input: ProvenanceInput): string {
   return `${raw}\n${endpoints.join("\n")}`.replace(/[\s,]/g, "");
 }
 
+const HYPOTHETICAL_MARKER_RE = /\b(for example|e\.g\.|suppose|imagine|say you have|consider a|hypothetically)\b/i;
+
+function isTechnicalConstantToken(sentence: string, index: number, rawToken: string): boolean {
+  const before = sentence.slice(Math.max(0, index - 28), index);
+  const after = sentence.slice(index + rawToken.length, index + rawToken.length + 16);
+  // Exit/status/return codes (e.g. "exit 0", "status 0", "exit with 0")
+  if (/\b(?:exit|status|return|code|exits\s+with)\s*$/i.test(before)) return true;
+  // HTTP status codes (e.g. "HTTP 404", "status 503")
+  if (/\bhttp\s*$/i.test(before)) return true;
+  // Algorithm notation / complexity (e.g. "log2", "O(log2 n)", "base 2")
+  if (/\blog\s*$/i.test(before) || /^[\s)]*(?:steps|runs|n)\b/i.test(after) && /\blog/i.test(before)) return true;
+  // Version numbers (e.g. "v2.1", "v20.11", "v1.0.3")
+  if (/\bv$/i.test(before) || /(?:\bv\d+\.|\d+\.)\s*$/i.test(before) || /^\.\d+/.test(after)) return true;
+  return false;
+}
+
+function isOrderedListMarkerToken(sentence: string, index: number, rawToken: string): boolean {
+  if (!/^\d+$/.test(rawToken)) return false;
+  const num = Number(rawToken);
+  if (!Number.isInteger(num) || num < 1 || num > 20) return false;
+
+  const before = sentence.slice(0, index);
+  const after = sentence.slice(index + rawToken.length);
+
+  // Parenthesized list markers like "(1) write a script, (2) start bisect, (3) ..."
+  if (/\($/.test(before) && /^\)\s+[A-Za-z]/.test(after)) {
+    const beforeParen = before.slice(0, -1);
+    const hasSequentialParens = /\(1\)\s+[^()]{1,160}\(2\)\s+/.test(sentence);
+    const atClauseStart = /(?:^|[\n:;,])\s*$/.test(beforeParen);
+    if (hasSequentialParens || atClauseStart) return true;
+  }
+
+  // Inline ordered markers like "1) first, 2) second" or "1. first" after clause boundary
+  if (/^[.)]\s+[A-Za-z]/.test(after) && /(?:^|[\n:;,])\s*$/.test(before)) {
+    return true;
+  }
+
+  // Explicit "Step 1:" / "Phase 2:" structural labels
+  if (/\b(?:step|phase|part)\s+$/i.test(before) && /^\s*[:\-–—]/.test(after)) {
+    return true;
+  }
+
+  return false;
+}
+
 function extractNumberTokens(sentence: string): string[] {
   const out = new Set<string>();
   const res = sentence.matchAll(/(\$?\d[\d,]*(?:\.\d+)?\s?%|\$\d[\d,]*(?:\.\d+)?|\b\d[\d,]*(?:\.\d+)?\s?[xX]\b|\b\d[\d,]*(?:\.\d+)?\s?(?:M|K|B|m|k|b)\b|\b\d[\d,]*(?:\.\d+)?\b)/g);
   for (const m of res) {
-    const norm = m[1].replace(/[\s,]/g, "").toLowerCase();
+    const raw = m[1];
+    const idx = m.index ?? 0;
+    if (isTechnicalConstantToken(sentence, idx, raw)) continue;
+    if (isOrderedListMarkerToken(sentence, idx, raw)) continue;
+    const norm = raw.replace(/[\s,]/g, "").toLowerCase();
     if (/\d/.test(norm) && norm.length <= 24) out.add(norm);
   }
   return [...out];
@@ -289,21 +340,29 @@ export function analyzeProvenance(input: ProvenanceInput): ProvenanceFinding[] {
       continue;
     }
 
-    // First-person experience/result requires provenance.
+    // First-person experience/result requires provenance from Story Bank or a
+    // first-person user idea — third-person evidenceFacts never authorize
+    // inventing a personal anecdote.
     if (EXPERIENCE_PATTERNS.some((re) => re.test(sentence))) {
-      const backing = backingFor(sentence, input);
-      if (backing) {
-        findings.push({ sentence, provenance: backing, kind: "experience", detail: `Experience backed by ${backing}.` });
+      const sent = sentence.toLowerCase();
+      const inStory = [...contentTokens(storyPool(input.stories))].filter((t) => contentTokens(sent).has(t)).length >= 2;
+      const userHasFirstPerson = /\b(i|we|my|our|us)\b/i.test(input.idea || "");
+      const inIdea = userHasFirstPerson && [...contentTokens(input.idea || "")].filter((t) => contentTokens(sent).has(t)).length >= 2;
+      if (inStory) {
+        findings.push({ sentence, provenance: "STORY_BANK", kind: "experience", detail: "Experience backed by STORY_BANK." });
+      } else if (inIdea) {
+        findings.push({ sentence, provenance: "USER_PROVIDED", kind: "experience", detail: "Experience backed by USER_PROVIDED." });
       } else {
-        findings.push({ sentence, provenance: "UNSUPPORTED", kind: "experience", detail: "First-person experience/result with no backing in story, idea, or evidence." });
+        findings.push({ sentence, provenance: "UNSUPPORTED", kind: "experience", detail: "First-person experience/result with no backing in story or first-person user idea." });
       }
       continue;
     }
 
     // Numeric claims require a matching source — a literal match or an exact
-    // derivation (difference/ratio) from backed numbers.
+    // derivation (difference/ratio) from backed numbers. Clearly labeled
+    // hypothetical examples without first-person claims are treated as illustrative.
     const numbers = extractNumberTokens(sentence);
-    if (numbers.length > 0) {
+    if (numbers.length > 0 && !HYPOTHETICAL_MARKER_RE.test(sentence)) {
       const rawPool = [storyPool(input.stories), input.idea || "", (input.evidenceFacts || []).join("\n")].join("\n");
       const isBacked = (n: string): boolean => pool.includes(n) || isDerivedNumber(n, rawPool);
       const backed = numbers.filter(isBacked);

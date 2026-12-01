@@ -267,7 +267,9 @@ async function main(): Promise<void> {
     console.log("\n5. Research synthesis → autonomous writer → validation");
     const writerStart = geminiCalls.length;
     const writerStarted = Date.now();
-    const post = await generatePost(acceptedCandidate, research, persona);
+    const post = await generatePost(acceptedCandidate, research, persona, {
+      geminiApiKey: process.env.GEMINI_API_KEY,
+    });
     const writerCalls = geminiCalls.slice(writerStart);
     requireCondition(
       writerCalls.some((call) => call.status === 200),

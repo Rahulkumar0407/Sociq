@@ -14,6 +14,8 @@ export class MockEmailProvider implements IEmailProvider {
       return {
         success: false,
         status: "failed",
+        stage: "failed",
+        provider: "mock",
         error: "Mock email request timed out.",
         idempotencyKey: message.idempotencyKey,
       };
@@ -23,6 +25,8 @@ export class MockEmailProvider implements IEmailProvider {
       return {
         success: false,
         status: "failed",
+        stage: "failed",
+        provider: "mock",
         statusCode: this.simulatedError.status,
         error: this.simulatedError.message,
         idempotencyKey: message.idempotencyKey,
@@ -33,6 +37,8 @@ export class MockEmailProvider implements IEmailProvider {
     return {
       success: true,
       status: "sent",
+      stage: "accepted",
+      provider: "mock",
       messageId: `mock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       statusCode: 202,
       idempotencyKey: message.idempotencyKey,

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { ensureStore } from "@/lib/db/connect";
 import { processAutomationBatch } from "@/lib/automation/dispatcher";
+import { emailService } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -49,6 +50,18 @@ async function handle(req: NextRequest) {
     jobTypes: ["notification"],
   });
 
+  // Best-effort retry sweep. A failed sweep is reported in its own field and
+  // must never turn a successful worker run into a 500: the notification jobs
+  // already completed and the next cron tick will retry again.
+  let emailRetries = { attempted: 0, sent: 0, failed: 0, skipped: 0 };
+  try {
+    emailRetries = await emailService.retryDueEmailDeliveries(store, {
+      limit: 10,
+    });
+  } catch {
+    console.warn("[cron/notifications] Email retry sweep failed.");
+  }
+
   return Response.json(
     {
       success: true,
@@ -58,6 +71,7 @@ async function handle(req: NextRequest) {
       failed: result.failedCount,
       deadLetter: result.deadLetterCount,
       jobResults: result.jobResults,
+      emailRetries,
     },
     { status: 200 },
   );

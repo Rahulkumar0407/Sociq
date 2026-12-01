@@ -45,11 +45,11 @@ function PostCard({ post }: { post: FeedPost }) {
               </span>
             )}
             <span className="text-xs text-slate-400 font-mono">
-              {timeAgo(post.publishedAt)}
+              Generated {timeAgo(post.publishedAt)}
             </span>
             <span className="text-xs text-emerald-700 font-mono font-medium flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              Verified Autonomous
+              AI-generated
             </span>
           </div>
 

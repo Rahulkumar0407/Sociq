@@ -17,6 +17,7 @@ export interface AttemptTelemetry {
   bodyMs?: number;
   usage?: AttemptTokenUsage;
   rateLimit?: RateLimitHeaders;
+  finishReason?: string;
 }
 
 export interface ProviderTraceEntry {
@@ -42,11 +43,11 @@ export interface ProviderTraceEntry {
   usage?: AttemptTokenUsage;
   /** Rate-limit headers observed on this attempt's response, when sent. */
   rateLimit?: RateLimitHeaders;
+  /** Model completion finish reason (e.g. "stop", "length", "STOP", "MAX_TOKENS"). */
+  finishReason?: string;
   /**
-   * Pricing tier for cost verification ("free" only for allowlisted Zen
-   * models; "paid" for gemini/groq/mistral; "unknown" otherwise). Missing
-   * usage metadata never implies zero cost — this field names the policy
-   * tier, not the billed outcome.
+   * Provider pricing classification. Missing usage metadata never implies
+   * zero cost — this field names the policy tier, not the billed outcome.
    */
   pricingTier?: "free" | "paid" | "unknown";
 }
