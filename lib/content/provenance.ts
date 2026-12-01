@@ -276,6 +276,41 @@ function isOrderedListMarkerToken(sentence: string, index: number, rawToken: str
   return false;
 }
 
+const SPELLED_DURATION_RE =
+  /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|hundred|few|several|multi)[-\s]+(millisecond|milliseconds|ms|second|seconds|minute|minutes|hour|hours|day|days)\b/gi;
+
+const WORD_NUMBERS: Record<string, string> = {
+  one: "1", two: "2", three: "3", four: "4", five: "5",
+  six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
+  eleven: "11", twelve: "12", fifteen: "15", twenty: "20",
+  thirty: "30", forty: "40", fifty: "50", sixty: "60", hundred: "100",
+};
+
+/**
+ * Extracts spelled-out or vague quantified time/latency phrases (e.g.
+ * "five-minute", "a few milliseconds", "multi-hour") and returns those
+ * that do not appear in the supplied evidence pool.
+ */
+export function findUnbackedDurationPhrases(sentence: string, rawPool: string): string[] {
+  const poolLower = rawPool.toLowerCase();
+  const poolCompact = poolLower.replace(/[\s,-]/g, "");
+  const unbacked: string[] = [];
+  for (const m of sentence.matchAll(SPELLED_DURATION_RE)) {
+    const phrase = m[0].toLowerCase();
+    const word = m[1].toLowerCase();
+    const unit = m[2].toLowerCase();
+    const compactPhrase = phrase.replace(/[\s-]/g, "");
+    const digit = WORD_NUMBERS[word];
+    const digitUnit = digit ? `${digit}${unit}` : "";
+    const inPool =
+      poolLower.includes(phrase) ||
+      poolCompact.includes(compactPhrase) ||
+      (digitUnit.length > 0 && poolCompact.includes(digitUnit));
+    if (!inPool) unbacked.push(m[0]);
+  }
+  return unbacked;
+}
+
 function extractNumberTokens(sentence: string): string[] {
   const out = new Set<string>();
   const res = sentence.matchAll(/(\$?\d[\d,]*(?:\.\d+)?\s?%|\$\d[\d,]*(?:\.\d+)?|\b\d[\d,]*(?:\.\d+)?\s?[xX]\b|\b\d[\d,]*(?:\.\d+)?\s?(?:M|K|B|m|k|b)\b|\b\d[\d,]*(?:\.\d+)?\b)/g);
@@ -367,6 +402,16 @@ export function analyzeProvenance(input: ProvenanceInput): ProvenanceFinding[] {
       const isBacked = (n: string): boolean => pool.includes(n) || isDerivedNumber(n, rawPool);
       const backed = numbers.filter(isBacked);
       if (backed.length === numbers.length) {
+        const unbackedDurations = findUnbackedDurationPhrases(sentence, rawPool);
+        if (unbackedDurations.length > 0) {
+          findings.push({
+            sentence,
+            provenance: "UNSUPPORTED",
+            kind: "number",
+            detail: `Quantified time/latency claim (${unbackedDurations.slice(0, 2).join(", ")}) matches no supplied source.`,
+          });
+          continue;
+        }
         const kind = (input.stories || []).length > 0 && numbers.some((n) => storyPool(input.stories).toLowerCase().replace(/[\s,]/g, "").includes(n))
           ? "STORY_BANK"
           : (input.idea || "").toLowerCase().replace(/[\s,]/g, "") && numbers.some((n) => (input.idea || "").toLowerCase().replace(/[\s,]/g, "").includes(n))
@@ -377,6 +422,20 @@ export function analyzeProvenance(input: ProvenanceInput): ProvenanceFinding[] {
         findings.push({ sentence, provenance: "UNSUPPORTED", kind: "number", detail: `Numbers (${numbers.filter((n) => !isBacked(n)).slice(0, 3).join(", ")}) match no supplied source.` });
       }
       continue;
+    }
+
+    if (!HYPOTHETICAL_MARKER_RE.test(sentence)) {
+      const rawPool = [storyPool(input.stories), input.idea || "", (input.evidenceFacts || []).join("\n")].join("\n");
+      const unbackedDurations = findUnbackedDurationPhrases(sentence, rawPool);
+      if (unbackedDurations.length > 0) {
+        findings.push({
+          sentence,
+          provenance: "UNSUPPORTED",
+          kind: "number",
+          detail: `Quantified time/latency claim (${unbackedDurations.slice(0, 2).join(", ")}) matches no supplied source.`,
+        });
+        continue;
+      }
     }
 
     // Absolute factual assertions require backing (negated terms exempt).

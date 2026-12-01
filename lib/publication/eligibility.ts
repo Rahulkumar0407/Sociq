@@ -30,6 +30,7 @@ import {
   enforcePlatformAvailable,
   PlatformAvailabilityError,
 } from "@/lib/platformAvailability";
+import { findUnbackedDurationPhrases, splitSentences } from "@/lib/content/provenance";
 
 export type PublishEligibilityStage =
   | "content"
@@ -304,6 +305,26 @@ export function assessPublishEligibility(
         generation,
         trend,
       );
+    }
+    if (input.idea) {
+      const evidencePool = [
+        input.idea.title || "",
+        input.idea.description || "",
+        input.linkedTopic?.title || "",
+        input.linkedTopic?.snippet || "",
+      ].join("\n");
+      const unbackedDurations = splitSentences(input.text).flatMap((sentence) =>
+        findUnbackedDurationPhrases(sentence, evidencePool),
+      );
+      if (unbackedDurations.length > 0) {
+        return failure(
+          "validation",
+          "UNSUPPORTED_DURATION_CLAIM",
+          `Draft contains ungrounded time/latency claims (${unbackedDurations.slice(0, 2).join(", ")}) not supported by supplied evidence.`,
+          generation,
+          trend,
+        );
+      }
     }
   }
 
