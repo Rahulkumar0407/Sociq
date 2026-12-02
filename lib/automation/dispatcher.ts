@@ -142,11 +142,13 @@ export async function processAutomationBatch(
               ? payload.triggeredByUserId.trim()
               : undefined;
           const discoveryOnly = Boolean(payload?.discoveryOnly);
+          const enqueuedAt = job.createdAt ? new Date(job.createdAt).getTime() : Date.now();
+          const remainingMs = Math.max(1, enqueuedAt + 120_000 - Date.now());
           const res = await executeAutonomousCycleForWorkspace(
             job.workspaceId,
             new Date(),
             store,
-            { force, userId, discoveryOnly, jobId: job._id, deadlineMs: 120_000 },
+            { force, userId, discoveryOnly, jobId: job._id, deadlineMs: remainingMs },
           );
           if (res.status === "failed") {
             if (
