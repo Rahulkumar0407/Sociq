@@ -1,74 +1,170 @@
 -- ============================================================================
 -- 0022_agent_state_automation_preferences.sql
 --
--- Adds the automation-preference columns to agent_state that the application
--- (lib/db/supabaseBackend.ts setWorkspaceAutomationPreferences /
--- getAgentState / hydrateFallbackPreferences) already expects.
+-- Adds automation-preference columns to agent_state that the application
+-- (lib/db/supabaseBackend.ts) already expects, and backfills them from the
+-- most recent `autopilot_preferences_updated` activity row per workspace.
 --
--- !! NOT APPLIED AUTOMATICALLY. Apply manually with `supabase db push` or the
--- !! SQL editor, then verify. An agent must never run this.
+-- !! NOT APPLIED AUTOMATICALLY. Apply manually via SQL editor, then verify.
+-- !! An agent must never run this.
 --
--- Idempotent (`if not exists` everywhere) so re-running is safe.
--- Existing preferences persisted in `activities` metadata (fallback path) are
--- backfilled into the new columns WITHOUT overwriting any non-null value
--- already present. Publishing consent and auto-publish flags are preserved.
+-- Properties:
+--   * Idempotent (`if not exists` everywhere; safe to rerun).
+--   * Transactional (single BEGIN/COMMIT).
+--   * Existing canonical (non-null) values are NEVER overwritten.
+--   * Historical activity preferences take precedence over defaults.
+--   * Publishing consent fails closed (defaults to false; never restored from
+--     malformed or missing data).
+--   * Malformed historical metadata is ignored field-by-field (safe casts).
+--   * No workspace is silently switched to autonomous mode: automation_mode
+--     is left untouched when already set; null defaults to 'manual'.
 -- ============================================================================
 
--- 1. Add columns (all nullable so existing rows are valid).
-alter table public.agent_state
-  add column if not exists automation_mode text,
-  add column if not exists automation_interval_minutes integer,
-  add column if not exists daily_discovery_enabled boolean,
-  add column if not exists daily_discovery_time text,
-  add column if not exists auto_publish_enabled boolean,
-  add column if not exists publishing_consent boolean,
-  add column if not exists posting_time text,
-  add column if not exists timezone text,
-  add column if not exists posting_frequency text,
-  add column if not exists next_automation_run_at timestamptz;
+BEGIN;
 
--- 2. Backfill from the most recent autopilot_preferences_updated activity per
---    workspace. Only fill NULL columns; never overwrite a value already stored.
-do $$
-declare
-  r record;
-begin
-  for r in
-    select distinct on (a.workspace_id)
+-- 1. Add columns (nullable; existing rows remain valid).
+ALTER TABLE public.agent_state
+  ADD COLUMN IF NOT EXISTS automation_mode text,
+  ADD COLUMN IF NOT EXISTS automation_interval_minutes integer,
+  ADD COLUMN IF NOT EXISTS daily_discovery_enabled boolean,
+  ADD COLUMN IF NOT EXISTS daily_discovery_time text,
+  ADD COLUMN IF NOT EXISTS auto_publish_enabled boolean,
+  ADD COLUMN IF NOT EXISTS publishing_consent boolean,
+  ADD COLUMN IF NOT EXISTS posting_time text,
+  ADD COLUMN IF NOT EXISTS timezone text,
+  ADD COLUMN IF NOT EXISTS posting_frequency text,
+  ADD COLUMN IF NOT EXISTS next_automation_run_at timestamptz;
+
+-- 2. Backfill from the latest autopilot_preferences_updated activity per
+--    workspace. Only NULL columns are filled; canonical values are preserved.
+DO $$
+DECLARE
+  r RECORD;
+  v_meta jsonb;
+  v_daily_discovery_enabled boolean;
+  v_daily_discovery_time text;
+  v_auto_publish_enabled boolean;
+  v_publishing_consent boolean;
+  v_posting_time text;
+  v_timezone text;
+  v_posting_frequency text;
+  v_automation_mode text;
+  v_automation_interval integer;
+BEGIN
+  FOR r IN
+    SELECT DISTINCT ON (a.workspace_id)
            a.workspace_id,
            a.metadata
-      from public.activities a
-     where a.event = 'autopilot_preferences_updated'
-       and a.metadata is not null
-     order by a.workspace_id, a.event_at desc
-  loop
-    update public.agent_state s
-       set automation_mode = coalesce(s.automation_mode, 'autonomous'),
-           automation_interval_minutes = coalesce(s.automation_interval_minutes, 30),
-           daily_discovery_enabled = coalesce(s.daily_discovery_enabled, (r.metadata->>'dailyDiscoveryEnabled')::boolean, true),
-           daily_discovery_time = coalesce(s.daily_discovery_time, r.metadata->>'dailyDiscoveryTime', '00:00'),
-           auto_publish_enabled = coalesce(s.auto_publish_enabled, (r.metadata->>'autoPublishEnabled')::boolean, false),
-           publishing_consent = coalesce(s.publishing_consent, (r.metadata->>'publishingConsent')::boolean, false),
-           posting_time = coalesce(s.posting_time, r.metadata->>'postingTime', '09:00'),
-           timezone = coalesce(s.timezone, r.metadata->>'timezone', 'Asia/Kolkata'),
-           posting_frequency = coalesce(s.posting_frequency, r.metadata->>'postingFrequency', 'daily')
-     where s.workspace_id = r.workspace_id;
-  end loop;
-end $$;
+      FROM public.activities a
+     WHERE a.event = 'autopilot_preferences_updated'
+       AND a.metadata IS NOT NULL
+     ORDER BY a.workspace_id, a.event_at DESC
+  LOOP
+    v_meta := r.metadata::jsonb;
 
--- 3. Defaults for rows with no preference activity (kept nullable at DB level
---    so the application can distinguish "unset" from "explicitly default").
---    No forced default on the column; the app applies '09:00' / 'Asia/Kolkata'
---    at read time, preserving existing behavior.
+    -- Safe boolean cast.
+    v_daily_discovery_enabled := CASE
+      WHEN v_meta->>'dailyDiscoveryEnabled' IN ('true','false')
+        THEN (v_meta->>'dailyDiscoveryEnabled')::boolean
+      ELSE NULL
+    END;
 
--- 4. Verification (run manually after applying):
--- a. columns present:
--- select column_name from information_schema.columns
---  where table_name = 'agent_state'
---    and column_name in ('posting_time','timezone','posting_frequency','auto_publish_enabled','publishing_consent','daily_discovery_time','daily_discovery_enabled');
--- b. no null preferences where an activity exists (expect 0):
--- select count(*) from public.agent_state s
---  where s.posting_time is null
---    and exists (select 1 from public.activities a where a.workspace_id = s.workspace_id and a.event = 'autopilot_preferences_updated');
--- c. publishing consent preserved (spot check):
--- select workspace_id, auto_publish_enabled, publishing_consent, posting_time, timezone from public.agent_state where workspace_id = 'ef90d627-dc3d-4725-a3a7-5b292fd0338c';
+    -- Safe HH:mm time cast.
+    v_daily_discovery_time := CASE
+      WHEN v_meta->>'dailyDiscoveryTime' ~ '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$'
+        THEN v_meta->>'dailyDiscoveryTime'
+      ELSE NULL
+    END;
+
+    v_auto_publish_enabled := CASE
+      WHEN v_meta->>'autoPublishEnabled' IN ('true','false')
+        THEN (v_meta->>'autoPublishEnabled')::boolean
+      ELSE NULL
+    END;
+
+    -- Publishing consent fails closed: only true if explicitly recorded true.
+    v_publishing_consent := CASE
+      WHEN v_meta->>'publishingConsent' = 'true' THEN true
+      WHEN v_meta->>'publishingConsent' = 'false' THEN false
+      ELSE NULL
+    END;
+
+    v_posting_time := CASE
+      WHEN v_meta->>'postingTime' ~ '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$'
+        THEN v_meta->>'postingTime'
+      ELSE NULL
+    END;
+
+    v_timezone := CASE
+      WHEN v_meta->>'timezone' IS NOT NULL
+           AND length(v_meta->>'timezone') > 0
+        THEN v_meta->>'timezone'
+      ELSE NULL
+    END;
+
+    v_posting_frequency := CASE
+      WHEN v_meta->>'postingFrequency' IN ('daily','weekdays','three_per_week')
+        THEN v_meta->>'postingFrequency'
+      ELSE NULL
+    END;
+
+    v_automation_mode := CASE
+      WHEN v_meta->>'automationMode' IN ('autonomous','manual')
+        THEN v_meta->>'automationMode'
+      ELSE NULL
+    END;
+
+    v_automation_interval := CASE
+      WHEN v_meta->>'automationIntervalMinutes' ~ '^[0-9]+$'
+        THEN (v_meta->>'automationIntervalMinutes')::integer
+      ELSE NULL
+    END;
+
+    -- Automation mode is NOT in activity metadata in current app versions;
+    -- v_automation_mode will be NULL and coalesce leaves the canonical value
+    -- (or 'manual' if null). This prevents silent promotion to autonomous.
+
+    UPDATE public.agent_state s
+       SET automation_mode = COALESCE(s.automation_mode, v_automation_mode, 'manual'),
+           automation_interval_minutes = COALESCE(s.automation_interval_minutes, v_automation_interval, 30),
+           daily_discovery_enabled = COALESCE(s.daily_discovery_enabled, v_daily_discovery_enabled, true),
+           daily_discovery_time = COALESCE(s.daily_discovery_time, v_daily_discovery_time, '00:00'),
+           auto_publish_enabled = COALESCE(s.auto_publish_enabled, v_auto_publish_enabled, false),
+           publishing_consent = COALESCE(s.publishing_consent, v_publishing_consent, false),
+           posting_time = COALESCE(s.posting_time, v_posting_time, '09:00'),
+           timezone = COALESCE(s.timezone, v_timezone, 'Asia/Kolkata'),
+           posting_frequency = COALESCE(s.posting_frequency, v_posting_frequency, 'daily')
+     WHERE s.workspace_id = r.workspace_id;
+  END LOOP;
+
+  -- 3. Workspaces with no historical activity preferences keep safe defaults
+  --    applied at read time by the application; no forced values here beyond
+  --    the coalesce defaults above for any rows touched. Rows not touched
+  --    (no activity) remain NULL and the app applies defaults.
+END $$;
+
+COMMIT;
+
+-- ============================================================================
+-- VERIFICATION (run after applying)
+-- ============================================================================
+-- a. Columns present:
+-- SELECT column_name FROM information_schema.columns
+--  WHERE table_name = 'agent_state'
+--    AND column_name IN ('posting_time','timezone','posting_frequency','auto_publish_enabled','publishing_consent','daily_discovery_time','daily_discovery_enabled','automation_mode','automation_interval_minutes','next_automation_run_at');
+--
+-- b. Preferences preserved for target workspace:
+-- SELECT posting_time, timezone, auto_publish_enabled, publishing_consent, daily_discovery_time, automation_mode
+-- FROM agent_state WHERE workspace_id = 'ef90d627-dc3d-4725-a3a7-5b292fd0338c';
+--
+-- c. No null posting_time where activity exists (expect 0):
+-- SELECT count(*) FROM agent_state s
+--  WHERE s.posting_time IS NULL
+--    AND EXISTS (SELECT 1 FROM activities a WHERE a.workspace_id = s.workspace_id AND a.event = 'autopilot_preferences_updated');
+--
+-- d. Publishing consent never true without explicit activity (spot check):
+-- SELECT workspace_id, publishing_consent FROM agent_state
+--  WHERE publishing_consent = true
+--    AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.workspace_id = agent_state.workspace_id AND a.event = 'autopilot_preferences_updated' AND (a.metadata->>'publishingConsent')::text = 'true');
+--
+-- e. Rerun safety: re-running this migration must produce identical results.
