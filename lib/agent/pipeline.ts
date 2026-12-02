@@ -517,6 +517,27 @@ export async function publishTopic(
           tz,
           agentState.postingFrequency || "daily",
         );
+
+        // Avoid duplicate automatic publications for the same posting slot:
+        // if another autopilot publication is already scheduled within 5
+        // minutes of this slot, skip creating a second one.
+        const slotOccupied = (await store.listPublications(workspaceId, { platform: "linkedin" }))
+          .some((p) => {
+            const meta = p.metadata as Record<string, unknown> | undefined;
+            return (
+              meta?.source === "autopilot" &&
+              p.scheduledAt &&
+              Math.abs(new Date(p.scheduledAt).getTime() - scheduledAt.getTime()) <= 5 * 60 * 1000
+            );
+          });
+        if (slotOccupied) {
+          await logActivity(workspaceId, {
+            event: "publication_not_scheduled",
+            topicTitle: topic.title,
+            metadata: { reason: "slot_already_occupied", scheduledAt: scheduledAt.toISOString() },
+          }, store);
+          // skip publication creation
+        } else {
         const ideaRecord = await store.createContentIdea(workspaceId, {
           workspaceId,
           title: topic.title,
@@ -572,6 +593,7 @@ export async function publishTopic(
             },
           }, store);
         }
+        }  // close slotOccupied else
       }
     }
   }

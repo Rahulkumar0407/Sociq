@@ -653,13 +653,15 @@ export default function CalendarTab({
                   : "";
                 const { headline, excerpt } = publicationText(pub);
                 const title =
-                  headline || `${pConfig.displayName} Assisted Publication`;
+                  headline || `${pConfig.displayName} Publication`;
                 const deliveryLabel =
-                  pub.deliveryMode === "api"
+                  pub.status === "api_published" || pub.status === "published"
                     ? "Published automatically"
-                    : pub.deliveryMode === "assisted"
-                      ? "Assisted publishing"
-                      : "Publishing mode not set";
+                    : pub.deliveryMode === "api"
+                      ? "Scheduled for auto-publish"
+                      : pub.deliveryMode === "assisted"
+                        ? "Assisted publishing"
+                        : "Publishing mode not set";
 
                 return (
                   <li
