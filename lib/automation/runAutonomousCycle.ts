@@ -1,5 +1,6 @@
 import { ensureStore } from "@/lib/db/connect";
 import { runAutonomousCycle } from "@/lib/agent/pipeline";
+import { computeNextPostingSlot } from "@/lib/agent/pipeline";
 import { enqueueReminderJob } from "@/lib/automation/queue";
 import type { CycleResult, IAgentState } from "@/lib/types";
 import {
@@ -155,4 +156,126 @@ export async function executeAutonomousCyclesForAllWorkspaces(
   }
 
   return results;
+}
+
+/**
+ * Minute-level publication preparation sweep.
+ *
+ * Ensures an eligible automatic LinkedIn publication is prepared sufficiently
+ * before the user's configured posting slot. Does NOT execute generation
+ * inline; it enqueues an `autonomous_cycle` job (deduped by the store) so the
+ * normal dispatcher runs preparation with the usual BYOK/grounding guards.
+ *
+ * Preparation window: slot - 30 minutes. If the posting time is nearer, prepare
+ * promptly when safe. Missed slots are recorded (once) and never auto-published.
+ */
+export async function runPublicationPreparationSweep(
+  store: any,
+  now: Date = new Date(),
+  opts?: { workspaceId?: string },
+): Promise<{ prepared: number; skipped: number; missed: number }> {
+  await store.init();
+  const workspaces = opts?.workspaceId
+    ? [await store.getWorkspaceById(opts.workspaceId)].filter(Boolean)
+    : await store.listWorkspaces();
+
+  let prepared = 0;
+  let skipped = 0;
+  let missed = 0;
+  const PREP_BUFFER_MS = 30 * 60 * 1000;
+
+  for (const ws of workspaces) {
+    if (!ws?._id) continue;
+    const workspaceId = ws._id;
+    try {
+      const agentState = await store.getAgentState(workspaceId);
+      if (agentState.automationMode !== "autonomous") { skipped++; continue; }
+      if (agentState.autoPublishEnabled !== true || agentState.publishingConsent !== true) {
+        skipped++;
+        continue;
+      }
+      const tz = agentState.timezone || "Asia/Kolkata";
+      const postingTime = agentState.postingTime || "09:00";
+      const freq = agentState.postingFrequency || "daily";
+      const slot = computeNextPostingSlot(now, postingTime, tz, freq);
+
+      const pubs = await store.listPublications(workspaceId, { platform: "linkedin" });
+      const eligible = pubs.some((p: any) => {
+        if (!["scheduled", "queued", "ready_to_publish"].includes(p.status)) return false;
+        if (!p.scheduledAt) return false;
+        return Math.abs(new Date(p.scheduledAt).getTime() - slot.getTime()) <= 5 * 60 * 1000;
+      });
+
+      if (eligible) { skipped++; continue; }
+
+      // Missed publications: any opted-in scheduled publication whose slot has
+      // expired beyond tolerance is marked `missed` and never auto-published.
+      const latePubs = pubs.filter((p: any) =>
+        ["scheduled", "queued", "ready_to_publish"].includes(p.status) &&
+        p.scheduledAt &&
+        now.getTime() - new Date(p.scheduledAt).getTime() > 15 * 60 * 1000,
+      );
+      for (const lp of latePubs) {
+        try {
+          await store.updatePublication(workspaceId, lp._id, {
+            status: "missed",
+            errorMessage: "[MISSED_DEADLINE] Publication slot expired before dispatch.",
+            metadata: { ...((lp.metadata as any) || {}), lastErrorCode: "MISSED_DEADLINE" },
+          }, { expectedStatus: ["scheduled", "queued", "ready_to_publish"] });
+        } catch { /* best-effort */ }
+        await store.saveActivity(workspaceId, {
+          workspaceId, timestamp: now, event: "publication_missed",
+          postId: lp._id, metadata: { publicationId: lp._id, via: "preparation_sweep" },
+        });
+        missed++;
+      }
+      if (latePubs.length > 0) continue;
+
+      // Missed deadline: slot expired without a successful/eligible publication.
+      if (now.getTime() > slot.getTime()) {
+        await store.saveActivity(workspaceId, {
+          workspaceId,
+          timestamp: now,
+          event: "publication_missed",
+          reason: "Preparation did not complete before the configured posting slot.",
+          metadata: { slot: slot.toISOString(), via: "preparation_sweep" },
+        });
+        missed++;
+        continue;
+      }
+
+      // Preparation window: slot - 30min <= now < slot. If posting time is
+      // nearer than the buffer, prepare promptly when safe.
+      const prepStart = new Date(slot.getTime() - PREP_BUFFER_MS);
+      if (now.getTime() < prepStart.getTime()) { skipped++; continue; }
+
+      // Recheck consent right before scheduling.
+      const freshState = await store.getAgentState(workspaceId);
+      if (freshState.automationMode !== "autonomous" || freshState.autoPublishEnabled !== true || freshState.publishingConsent !== true) {
+        skipped++;
+        continue;
+      }
+
+      try {
+        await store.createAutomationJob({
+          workspaceId,
+          jobType: "autonomous_cycle",
+          status: "queued",
+          runAt: now,
+          payload: {
+            triggeredBy: "preparation_sweep",
+            preparationSlot: slot.toISOString(),
+          },
+        });
+        prepared++;
+      } catch {
+        // Dedup: an active job already exists; not an error.
+        skipped++;
+      }
+    } catch {
+      skipped++;
+    }
+  }
+
+  return { prepared, skipped, missed };
 }

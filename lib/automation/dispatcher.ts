@@ -789,6 +789,41 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
   const publicationId = pub._id;
   if (!publicationId) return;
 
+  // Missed-deadline guard: never auto-publish content that is materially late.
+  // A slot that expired beyond the tolerance is marked `missed` and the job
+  // completes without a provider call. Late content is not silently published.
+  if (pub.scheduledAt) {
+    const latenessMs = now.getTime() - new Date(pub.scheduledAt).getTime();
+    if (latenessMs > 15 * 60 * 1000) {
+      try {
+        await store.updatePublication(
+          job.workspaceId,
+          publicationId,
+          {
+            status: "missed",
+            errorMessage: "[MISSED_DEADLINE] Publication slot expired before dispatch.",
+            metadata: {
+              ...((pub.metadata as Record<string, unknown>) || {}),
+              lastErrorCode: "MISSED_DEADLINE",
+              lastErrorMessage: "Publication slot expired before dispatch.",
+            },
+          },
+          { expectedStatus: ["scheduled", "publishing", "missed", "ready_to_publish"] },
+        );
+      } catch {
+        // Best-effort; the refusal to send holds regardless.
+      }
+      await store.saveActivity(job.workspaceId, {
+        workspaceId: job.workspaceId,
+        timestamp: now,
+        event: "publication_missed",
+        postId: publicationId,
+        metadata: { publicationId, scheduledAt: pub.scheduledAt, latenessMs, via: "publish_job_guard" },
+      });
+      return;
+    }
+  }
+
   // 1. Idempotency guard — never re-send a confirmed publication:
   // covers worker retry, double-click, restart, and crash-after-accept.
   if (isAlreadyConfirmed(pub)) {

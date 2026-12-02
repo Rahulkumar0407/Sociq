@@ -186,6 +186,11 @@ export default {
         const sweepRes = await invoke(env.DISCOVERY_SWEEP_URL, env.CRON_SECRET, 15_000);
         discoverySweepStatus = sweepRes.status;
       }
+      let prepareStatus = null;
+      if (env.PREPARE_URL) {
+        const prepRes = await invoke(env.PREPARE_URL, env.CRON_SECRET, 30_000);
+        prepareStatus = prepRes.status;
+      }
       console.log(
         JSON.stringify({
           cron,
@@ -193,6 +198,7 @@ export default {
           schedulerStatus: primary.status,
           ...(notificationsStatus !== null ? { notificationsStatus } : {}),
           ...(discoverySweepStatus !== null ? { discoverySweepStatus } : {}),
+        ...(prepareStatus !== null ? { prepareStatus } : {}),
         }),
       );
       return;
