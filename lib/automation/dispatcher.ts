@@ -900,8 +900,9 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
   // the draft needs human correction and regeneration). This gate sits
   // before the reconciliation check and before any provider call, so no
   // retry path can carry blocked text to a publishable state.
+  const hasManualOverride = Boolean((pub.metadata as Record<string, unknown> | undefined)?.manualOverride);
   const blockedCheck = await isPublicationContentBlocked(store, pub);
-  if (blockedCheck.blocked) {
+  if (blockedCheck.blocked && !hasManualOverride) {
     try {
       await store.updatePublication(
         job.workspaceId,

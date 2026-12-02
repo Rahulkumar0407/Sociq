@@ -47,6 +47,8 @@ export type ActivityEvent =
   | "publication_not_scheduled"
   | "publication_cancelled"
   | "publication_rescheduled"
+  | "editorial_override_granted"
+  | "rejected_idea_used"
   | "social_account_attention_required"
   | "discovery_waiting_for_shared_batch"
   | "error";
@@ -396,6 +398,7 @@ export interface IAgentState {
   dailyDiscoveryTime?: string;
   autoPublishEnabled?: boolean;
   publishingConsent?: boolean;
+  allowRejectedIdeas?: boolean;
   postingTime?: string;
   timezone?: string;
   postingFrequency?: PostingFrequency;
@@ -947,6 +950,7 @@ export interface IAutomationStats {
   dailyDiscoveryTime: string;
   autoPublishEnabled: boolean;
   publishingConsent: boolean;
+  allowRejectedIdeas: boolean;
   postingTime: string;
   timezone: string;
   postingFrequency: PostingFrequency;

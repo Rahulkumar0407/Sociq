@@ -1813,6 +1813,7 @@ export class MemoryBackend implements StorageBackend {
       dailyDiscoveryTime?: string;
       autoPublishEnabled?: boolean;
       publishingConsent?: boolean;
+      allowRejectedIdeas?: boolean;
       postingTime?: string;
       timezone?: string;
       postingFrequency?: import("@/lib/types").PostingFrequency;
@@ -1827,6 +1828,7 @@ export class MemoryBackend implements StorageBackend {
     if (patch.dailyDiscoveryTime !== undefined) state.dailyDiscoveryTime = patch.dailyDiscoveryTime;
     if (patch.autoPublishEnabled !== undefined) state.autoPublishEnabled = patch.autoPublishEnabled;
     if (patch.publishingConsent !== undefined) state.publishingConsent = patch.publishingConsent;
+    if (patch.allowRejectedIdeas !== undefined) state.allowRejectedIdeas = patch.allowRejectedIdeas;
     if (patch.postingTime !== undefined) state.postingTime = patch.postingTime;
     if (patch.timezone !== undefined) state.timezone = patch.timezone;
     if (patch.postingFrequency !== undefined) state.postingFrequency = patch.postingFrequency;

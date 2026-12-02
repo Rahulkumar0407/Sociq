@@ -193,6 +193,7 @@ interface AgentStateRow {
   daily_discovery_time?: string | null;
   auto_publish_enabled?: boolean | null;
   publishing_consent?: boolean | null;
+  allow_rejected_ideas?: boolean | null;
   posting_time?: string | null;
   timezone?: string | null;
   posting_frequency?: string | null;
@@ -582,6 +583,7 @@ function mapAgentState(r: AgentStateRow): IAgentState {
     dailyDiscoveryTime: r.daily_discovery_time ?? "00:00",
     autoPublishEnabled: r.auto_publish_enabled ?? false,
     publishingConsent: r.publishing_consent ?? false,
+    allowRejectedIdeas: r.allow_rejected_ideas ?? false,
     postingTime: r.posting_time ?? "09:00",
     timezone: r.timezone ?? "Asia/Kolkata",
     postingFrequency: (r.posting_frequency as import("@/lib/types").PostingFrequency) ?? "daily",
@@ -1288,6 +1290,9 @@ export class SupabaseBackend implements StorageBackend {
         : {}),
       ...(typeof meta.publishingConsent === "boolean"
         ? { publishingConsent: meta.publishingConsent }
+        : {}),
+      ...(typeof meta.allowRejectedIdeas === "boolean"
+        ? { allowRejectedIdeas: meta.allowRejectedIdeas }
         : {}),
       ...(typeof meta.postingTime === "string" ? { postingTime: meta.postingTime } : {}),
       ...(typeof meta.timezone === "string" ? { timezone: meta.timezone } : {}),
@@ -2857,6 +2862,7 @@ export class SupabaseBackend implements StorageBackend {
       dailyDiscoveryTime?: string;
       autoPublishEnabled?: boolean;
       publishingConsent?: boolean;
+      allowRejectedIdeas?: boolean;
       postingTime?: string;
       timezone?: string;
       postingFrequency?: import("@/lib/types").PostingFrequency;
@@ -2885,6 +2891,9 @@ export class SupabaseBackend implements StorageBackend {
     }
     if (patch.publishingConsent !== undefined) {
       fullPayload.publishing_consent = patch.publishingConsent;
+    }
+    if (patch.allowRejectedIdeas !== undefined) {
+      fullPayload.allow_rejected_ideas = patch.allowRejectedIdeas;
     }
     if (patch.postingTime !== undefined) fullPayload.posting_time = patch.postingTime;
     if (patch.timezone !== undefined) fullPayload.timezone = patch.timezone;
@@ -2936,6 +2945,8 @@ export class SupabaseBackend implements StorageBackend {
         patch.autoPublishEnabled ?? existing.autoPublishEnabled ?? false,
       publishingConsent:
         patch.publishingConsent ?? existing.publishingConsent ?? false,
+      allowRejectedIdeas:
+        patch.allowRejectedIdeas ?? existing.allowRejectedIdeas ?? false,
       postingTime: patch.postingTime ?? existing.postingTime ?? "09:00",
       timezone: patch.timezone ?? existing.timezone ?? "Asia/Kolkata",
       postingFrequency:

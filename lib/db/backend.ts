@@ -426,6 +426,7 @@ export interface StorageBackend {
       dailyDiscoveryTime?: string;
       autoPublishEnabled?: boolean;
       publishingConsent?: boolean;
+      allowRejectedIdeas?: boolean;
       postingTime?: string;
       timezone?: string;
       postingFrequency?: import("@/lib/types").PostingFrequency;

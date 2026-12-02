@@ -42,7 +42,7 @@ export default function DiscoverTab({
   onNavigateToAiSettings,
 }: DiscoverTabProps) {
   const [dismissedTopicIds, setDismissedTopicIds] = useState<string[]>([]);
-  const [showRejectedAudit, setShowRejectedAudit] = useState(false);
+  const [activeTab, setActiveTab] = useState<"approved" | "rejected">("approved");
 
   const activeTopics = topics.filter(
     (topic) =>
@@ -58,6 +58,8 @@ export default function DiscoverTab({
       topic.status !== "DISMISSED" &&
       !dismissedTopicIds.includes(topic._id || topic.title),
   );
+
+  const visibleTopics = activeTab === "approved" ? activeTopics : rejectedTopics;
 
   const handleDismiss = async (id: string, title?: string) => {
     setDismissedTopicIds((prev) => [...prev, id]);
@@ -129,22 +131,35 @@ export default function DiscoverTab({
           </div>
         )}
 
-        <section aria-label="Open topics" className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--dash-divider)] pb-3">
-            <div className="flex items-baseline gap-3">
-              <p className="dash-eyebrow">Open topics</p>
-              <span className="text-[11px] text-[var(--dash-text-tertiary)]">
-                {formatLastChecked(lastRunAt)}
-              </span>
-            </div>
-            <span className="dash-figure text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--dash-text-tertiary)]">
-              {activeTopics.length} found
-            </span>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--dash-divider)] pb-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab("approved")}
+            className={`dash-btn h-9 px-4 text-[12.5px] ${activeTab === "approved" ? "dash-btn-secondary" : "dash-btn-quiet"}`}
+            aria-pressed={activeTab === "approved"}
+          >
+            Approved by Agent
+            <span className="dash-figure ml-2 text-[11px]">{activeTopics.length}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("rejected")}
+            className={`dash-btn h-9 px-4 text-[12.5px] ${activeTab === "rejected" ? "dash-btn-secondary" : "dash-btn-quiet"}`}
+            aria-pressed={activeTab === "rejected"}
+          >
+            Rejected by Agent
+            <span className="dash-figure ml-2 text-[11px]">{rejectedTopics.length}</span>
+          </button>
+          <span className="ml-auto text-[11px] text-[var(--dash-text-tertiary)]">
+            {formatLastChecked(lastRunAt)}
+          </span>
+        </div>
 
-          {activeTopics.length > 0 ? (
+        <section aria-label="Open topics" className="flex flex-col gap-5">
+
+          {(activeTab === "approved" ? activeTopics : rejectedTopics).length > 0 ? (
             <div className="columns-1 gap-3.5 xl:columns-2">
-              {activeTopics.map((topic, index) => {
+              {visibleTopics.map((topic, index) => {
                 const topicId = topic._id || topic.title;
                 const reason = cleanReason(
                   topic.editorialAngle || topic.acceptanceReason,
@@ -225,61 +240,28 @@ export default function DiscoverTab({
             </div>
           ) : (
             <EmptyState
-              title="Nothing new right now"
-              description="SOCIQ has not found a topic that clears your bar. Check again now, or refine what you talk about in Settings."
-              action="Check for topics"
-              onAction={onRunEngine}
+              title={activeTab === "approved" && rejectedTopics.length > 0 ? "No ideas approved by your agent" : "Nothing new right now"}
+              description={
+                activeTab === "approved" && rejectedTopics.length > 0
+                  ? "No ideas were approved by your agent. You can still explore the ideas it discovered."
+                  : "SOCIQ has not found a topic that clears your bar. Check again now, or refine what you talk about in Settings."
+              }
+              action={activeTab === "approved" && rejectedTopics.length > 0 ? "View rejected ideas" : "Check for topics"}
+              onAction={
+                activeTab === "approved" && rejectedTopics.length > 0
+                  ? () => setActiveTab("rejected")
+                  : onRunEngine
+              }
             />
           )}
         </section>
 
-        {rejectedTopics.length > 0 && (
-          <section aria-label="Filtered topics audit" className="flex flex-col">
-            <button
-              type="button"
-              onClick={() => setShowRejectedAudit((prev) => !prev)}
-              className="dash-btn dash-btn-quiet self-start text-[12px]"
-              aria-expanded={showRejectedAudit}
-            >
-              <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${
-                  showRejectedAudit ? "rotate-180" : ""
-                }`}
-              />
-              <span>
-                {showRejectedAudit ? "Hide" : "Show"}{" "}
-                <span className="dash-figure">{rejectedTopics.length}</span>{" "}
-                filtered topics
-              </span>
-            </button>
-
-            {showRejectedAudit && (
-              <div className="dash-panel mt-4 p-5">
-                <p className="max-w-[68ch] text-[12.5px] leading-[1.55] text-[var(--dash-text-secondary)]">
-                  These topics were reviewed and left out because they did not meet
-                  your editorial bar. They were never written or published.
-                </p>
-                <ul className="mt-4 flex flex-col">
-                  {rejectedTopics.map((topic) => {
-                    const reason = cleanReason(topic.rejectionReason);
-                    return (
-                      <li
-                        key={topic._id || topic.title}
-                        className="border-b border-[var(--dash-divider)] py-3 last:border-b-0 last:pb-0"
-                      >
-                        <p className="text-[13px] font-medium leading-snug text-[var(--dash-text-primary)]">
-                          {topic.title}
-                        </p>
-                        <p className="mt-1 max-w-[68ch] text-[12px] leading-[1.5] text-[var(--dash-text-tertiary)]">
-                          {reason || "No reason recorded."}
-                        </p>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-          </section>
+        {activeTab === "rejected" && rejectedTopics.length > 0 && (
+          <p className="max-w-[68ch] text-[12.5px] leading-[1.55] text-[var(--dash-text-secondary)]">
+            These topics were reviewed and left out because they did not meet your
+            editorial bar. They were never written or published. You can still
+            use any of them to create a post manually.
+          </p>
         )}
       </div>
     </FadeIn>

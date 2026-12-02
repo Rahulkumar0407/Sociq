@@ -310,6 +310,7 @@ export function buildAutomationStatsSummary(params: {
     dailyDiscoveryTime,
     autoPublishEnabled: agentState.autoPublishEnabled ?? false,
     publishingConsent: agentState.publishingConsent ?? false,
+    allowRejectedIdeas: agentState.allowRejectedIdeas ?? false,
     postingTime: agentState.postingTime || "09:00",
     timezone,
     postingFrequency: agentState.postingFrequency || "daily",

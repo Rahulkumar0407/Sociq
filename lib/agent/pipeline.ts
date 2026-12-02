@@ -1060,6 +1060,28 @@ export async function runAutonomousCycle(
       });
     }
 
+    const _agentState = await store.getAgentState(workspaceId);
+    // Allow rejected ideas fallback (when enabled and no approved ideas).
+    if (
+      _agentState.allowRejectedIdeas === true &&
+      summary.acceptedCount === 0 &&
+      !options?.discoveryOnly
+    ) {
+      const rejectedTopics = (await store.getTopics(workspaceId, { status: "REJECTED" }))
+        .filter((t) => /NO_POPULARITY|THRESHOLD|RELEVANCE/i.test(t.rejectionReason || ""))
+        .sort((a, b) => (b.editorialScore ?? 0) - (a.editorialScore ?? 0))
+        .slice(0, 1);
+      for (const rt of rejectedTopics) {
+        try {
+          const pid = await publishTopic(workspaceId, rt, rt.editorialScore ?? 0, rt.scoreBreakdown ?? ({} as any), persona, store, await getWriterCredentials());
+          if (pid) summary.publishedPostId = pid;
+          await logActivity(workspaceId, { event: "rejected_idea_used", topicTitle: rt.title, metadata: { cycleId } }, store);
+        } catch {
+          // Best-effort fallback; do not fail the cycle.
+        }
+      }
+    }
+
     await logActivity(workspaceId, {
       event: "cycle_completed",
       metadata: { ...summary, cycleId },

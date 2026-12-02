@@ -21,6 +21,7 @@ import {
   isPermittedPublishingOrigin,
   isValidationStale,
   readGenerationProvenance,
+  sha256Text,
 } from "@/lib/generation/provenance";
 import {
   isTrendAssessment,
@@ -222,7 +223,18 @@ export function assessPublishEligibility(
     );
   }
 
-  if (isContentBlocked(content)) {
+  // Manual editorial override: a user with publishing permission may explicitly
+  // accept flagged claims. The override is bound to the exact reviewed content
+  // (content hash) and does not mark claims as verified.
+  const override = (input.publication as any)?.metadata?.manualOverride;
+  const overrideValid =
+    override &&
+    typeof override.contentHash === "string" &&
+    override.contentHash === sha256Text(input.text.trim()) &&
+    typeof override.userId === "string" &&
+    typeof override.timestamp === "string";
+
+  if (isContentBlocked(content) && !overrideValid) {
     return failure(
       "content",
       "CONTENT_BLOCKED",

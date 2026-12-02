@@ -50,6 +50,7 @@ export async function POST(req: NextRequest) {
       dailyDiscoveryTime?: string;
       autoPublishEnabled?: boolean;
       publishingConsent?: boolean;
+      allowRejectedIdeas?: boolean;
       postingTime?: string;
       timezone?: string;
       postingFrequency?: PostingFrequency;
@@ -121,6 +122,7 @@ export async function POST(req: NextRequest) {
       dailyDiscoveryTime: body.dailyDiscoveryTime,
       autoPublishEnabled: body.autoPublishEnabled,
       publishingConsent: body.publishingConsent,
+      allowRejectedIdeas: body.allowRejectedIdeas,
       postingTime: body.postingTime,
       timezone: body.timezone,
       postingFrequency: body.postingFrequency,
