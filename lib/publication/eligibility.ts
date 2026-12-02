@@ -227,12 +227,16 @@ export function assessPublishEligibility(
   // accept flagged claims. The override is bound to the exact reviewed content
   // (content hash) and does not mark claims as verified.
   const override = (input.publication as any)?.metadata?.manualOverride;
+  const FORBIDDEN_OVERRIDE_FINDINGS = ["CONTENT_BLOCKED", "SAFETY", "CONSENT", "PERMISSION_DENIED", "NO_PLATFORM"];
+  const overrideFindings: string[] = Array.isArray(override?.findings) ? override.findings : [];
+  const findingsSafe = !overrideFindings.some((f) => FORBIDDEN_OVERRIDE_FINDINGS.some((code) => String(f).toUpperCase().includes(code)));
   const overrideValid =
     override &&
     typeof override.contentHash === "string" &&
     override.contentHash === sha256Text(input.text.trim()) &&
     typeof override.userId === "string" &&
-    typeof override.timestamp === "string";
+    typeof override.timestamp === "string" &&
+    findingsSafe;
 
   if (isContentBlocked(content) && !overrideValid) {
     return failure(
