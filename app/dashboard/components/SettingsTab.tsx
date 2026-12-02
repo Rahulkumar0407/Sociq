@@ -643,6 +643,7 @@ export default function SettingsTab({
     dailyDiscoveryTime?: string;
     autoPublishEnabled?: boolean;
     publishingConsent?: boolean;
+    allowRejectedIdeas?: boolean;
     postingTime?: string;
     timezone?: string;
     postingFrequency?: "daily" | "weekdays" | "three_per_week";
@@ -1815,6 +1816,7 @@ export default function SettingsTab({
             const dailyDiscoveryTime = automationStats?.dailyDiscoveryTime ?? "00:00";
             const autoPublishEnabled = automationStats?.autoPublishEnabled ?? false;
             const publishingConsent = automationStats?.publishingConsent ?? false;
+            const allowRejectedIdeas = automationStats?.allowRejectedIdeas ?? false;
             const postingTime = automationStats?.postingTime ?? "09:00";
             const timezone = automationStats?.timezone ?? "Asia/Kolkata";
             const postingFrequency = automationStats?.postingFrequency ?? "daily";
@@ -2056,6 +2058,31 @@ export default function SettingsTab({
                             </button>
                           )}
                         </div>
+
+                  {/* Allow rejected ideas */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--dash-divider)] pt-4">
+                    <div>
+                      <p className="text-[12.5px] font-medium text-[var(--dash-text-primary)]">
+                        Allow rejected ideas
+                      </p>
+                      <p className="text-[11.5px] text-[var(--dash-text-secondary)]">
+                        Allow SOCIQ to consider lower-ranked ideas that still match your interests, taste and writing voice.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={automationStats?.allowRejectedIdeas ?? false}
+                      disabled={isSwitchingMode}
+                      onClick={() => {
+                        const next = !(automationStats?.allowRejectedIdeas ?? false);
+                        void handleAutomationPrefUpdate({ allowRejectedIdeas: next });
+                      }}
+                      className="dash-btn dash-btn-secondary h-8 px-3 text-[11.5px]"
+                    >
+                      {(automationStats?.allowRejectedIdeas ?? false) ? "Enabled" : "Disabled"}
+                    </button>
+                  </div>
 
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           <label className="flex flex-col gap-1.5 text-[11.5px] text-[var(--dash-text-secondary)]">

@@ -270,6 +270,7 @@ export default function StudioTab({
 
   // ─── Freeform Generator State ─────────────────────────────
   const [prompt, setPrompt] = useState(initialPrompt);
+  const [overrideAcknowledged, setOverrideAcknowledged] = useState(false);
   const [sourceContext, setSourceContext] = useState<ISourceContext | undefined>(initialSourceContext);
   const [isGenerating, setIsGenerating] = useState(false);
   const [hookStyle, setHookStyle] = useState<string>("auto");
@@ -538,6 +539,25 @@ export default function StudioTab({
       setErrorMessage("Content synthesis encountered an error.");
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleEditorialOverride = async () => {
+    if (!publicationId || !overrideAcknowledged) return;
+    try {
+      const res = await fetch(`/api/publications/${publicationId}/editorial-override`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ acknowledgement: true, findings: [] }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || "Override failed");
+        return;
+      }
+      setOverrideAcknowledged(false);
+    } catch (e) {
+      alert("Override failed");
     }
   };
 
@@ -1646,6 +1666,23 @@ export default function StudioTab({
                                   >
                                     <Calendar className="h-3.5 w-3.5" />
                                     <span>Schedule (Locked)</span>
+                                  </button>
+                                  <label className="flex items-center gap-2 text-[11.5px] text-[var(--dash-text-secondary)]">
+                                    <input
+                                      type="checkbox"
+                                      checked={overrideAcknowledged}
+                                      onChange={(e) => setOverrideAcknowledged(e.target.checked)}
+                                    />
+                                    I have reviewed the flagged claims and accept responsibility for publishing this content.
+                                  </label>
+                                  <button
+                                    type="button"
+                                    disabled={!overrideAcknowledged || !publicationId}
+                                    onClick={() => void handleEditorialOverride()}
+                                    className="dash-btn dash-btn-accent h-9 px-3.5 text-[12px]"
+                                  >
+                                    <Calendar className="h-3.5 w-3.5" />
+                                    <span>Continue anyway</span>
                                   </button>
                                 </div>
                               </footer>
