@@ -48,7 +48,7 @@ import { AIProviderRequiredError, LLMUnavailableError } from "@/lib/llm/errors";
 import type { UserLLMCredentials } from "@/lib/llm/client";
 import { enforcePlatformAvailable } from "@/lib/platformAvailability";
 
-const STALE_LOCK_MS = 5 * 60 * 1000;
+const STALE_LOCK_MS = 15 * 60 * 1000;
 const MAX_EVALUATED_PER_CYCLE = 20;
 
 /** Deduplicate evidence records by source identity, keeping the first. */

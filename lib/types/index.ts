@@ -167,7 +167,7 @@ export interface TrendRelevance {
   explanation: string;
 }
 
-export type TrendConfidence = "high" | "medium" | "none";
+export type TrendConfidence = "high" | "medium" | "low" | "none";
 
 export interface TrendGateResult {
   gate: "source" | "freshness" | "relevance" | "trend_signal";
@@ -188,7 +188,7 @@ export interface TrendAssessment {
   freshness: TrendFreshness;
   relevance: TrendRelevance;
   trendSignal: {
-    kind: "cross_source_corroboration" | "source_popularity" | "none";
+    kind: "cross_source_corroboration" | "source_popularity" | "research_source" | "none";
     detail: string;
   };
   gates: TrendGateResult[];

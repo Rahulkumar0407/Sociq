@@ -212,9 +212,15 @@ export function matchInterests(
       phrase.length > 0 && termPattern(phrase).test(normalizedText);
     const tokens = interestTokens(interest);
     const tokenMatches = tokens.filter((t) => termPattern(t).test(normalizedText));
+    // Meaningful keyword overlap: a candidate is relevant when the phrase
+    // matches OR a majority of the interest's tokens are present. This keeps
+    // multi-word interests ("Model Context Protocol") from being dropped just
+    // because one token is paraphrased, while still rejecting unrelated text.
+    const majorityTokensMatch =
+      tokens.length > 0 && tokenMatches.length >= Math.ceil(tokens.length / 2);
     const allTokensMatch = tokens.length > 0 && tokenMatches.length === tokens.length;
 
-    if (phraseMatches || allTokensMatch) {
+    if (phraseMatches || allTokensMatch || majorityTokensMatch) {
       matchedInterests.push(interest);
       if (phraseMatches) matchedTerms.add(phrase);
       for (const t of tokenMatches) matchedTerms.add(t);
@@ -501,6 +507,19 @@ export function assessTrendCandidate(
           "HN_SPEED_THRESHOLD_NOT_MET",
           `Hacker News score ${describeActivity(activity)} is below the documented single-source threshold of ${HN_SINGLE_SOURCE_MIN_POINTS} points.`,
         ),
+      );
+    } else if (single.source === "arXiv") {
+      // Research/educational sources do not carry a popularity metric, so
+      // requiring one would discard legitimate emerging research. Accept on
+      // freshness + relevance alone, at low confidence, without fabricating
+      // any popularity evidence.
+      confidence = "low";
+      trendSignal = {
+        kind: "research_source",
+        detail: `Single research source accepted on freshness and relevance (${single.sourceKey}); no popularity metric is fabricated.`,
+      };
+      gates.push(
+        gate("trend_signal", true, "RESEARCH_SOURCE_ACCEPTED", trendSignal.detail),
       );
     } else {
       gates.push(

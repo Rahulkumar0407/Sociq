@@ -47,7 +47,7 @@ export interface StatusView {
   };
 }
 
-const STALE_LOCK_MS = 5 * 60 * 1000;
+const STALE_LOCK_MS = 15 * 60 * 1000;
 
 export async function getStatus(workspaceId: string): Promise<StatusView> {
   const store = await ensureStore();
