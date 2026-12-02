@@ -37,7 +37,7 @@
 const PRIMARY_TIMEOUT_MS = 55_000;
 const FALLBACK_TIMEOUT_MS = 30_000;
 // The trending route allows up to 300s (many combinations, bounded per combo).
-const TRENDING_TIMEOUT_MS = 290_000;
+const TRENDING_TIMEOUT_MS = 55_000;
 
 const TRENDING_CRON = "30 18 * * *";
 
@@ -185,12 +185,12 @@ export default {
     }
     let discoverySweepStatus = null;
     if (env.DISCOVERY_SWEEP_URL) {
-      const sweepRes = await invoke(env.DISCOVERY_SWEEP_URL, env.CRON_SECRET, 15_000);
+      const sweepRes = await invoke(env.DISCOVERY_SWEEP_URL, env.CRON_SECRET, 12_000);
       discoverySweepStatus = sweepRes.status;
     }
     let prepareStatus = null;
     if (env.PREPARE_URL) {
-      const prepRes = await invoke(env.PREPARE_URL, env.CRON_SECRET, 30_000);
+      const prepRes = await invoke(env.PREPARE_URL, env.CRON_SECRET, 25_000);
       prepareStatus = prepRes.status;
     }
 

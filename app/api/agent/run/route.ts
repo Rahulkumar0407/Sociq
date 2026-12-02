@@ -7,6 +7,7 @@ import { sweepDueMidnightWorkspaces } from "@/lib/trending/service";
 import { ensureStore } from "@/lib/db/connect";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /**
  * Autonomous agent trigger. Security model is preserved: this endpoint is

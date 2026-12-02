@@ -26,9 +26,9 @@ async function handle(req: NextRequest) {
   const store = await ensureStore();
   await store.init();
   const result = await runPublicationPreparationSweep(store, new Date(), { workspaceId });
-  // Process any enqueued preparation jobs immediately.
+  // Process at most a small bounded batch per request to avoid Vercel 60s timeouts.
   const { processAutomationBatch } = await import("@/lib/automation/dispatcher");
-  const batch = await processAutomationBatch({ workspaceId, customStore: store, batchSize: 25 });
+  const batch = await processAutomationBatch({ workspaceId, customStore: store, batchSize: 2 });
   return Response.json({ success: true, sweep: result, batch: { claimed: batch.claimedCount, completed: batch.completedCount, failed: batch.failedCount } });
 }
 
