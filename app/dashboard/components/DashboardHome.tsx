@@ -39,7 +39,7 @@ interface DashboardHomeProps {
   onNavigate: (tab: TabType) => void;
   onInspectPost: (post: FeedPost) => void;
   onInspectPublication: (publicationId: string) => void;
-  onSelectTopic: (title: string) => void;
+  onSelectTopic: (topic: { title: string; url?: string; snippet?: string }) => void;
   onOpenAccountsModal: () => void;
   operationalStatus?: AutomationOperationalStatus;
 }

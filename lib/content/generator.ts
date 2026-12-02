@@ -988,6 +988,64 @@ export async function generateContentFromIdea(params: {
         }
         // Decisive final gate on the actual final text (post-rewrite applied).
         decideFinalPublishability(gateInput.text, gateTarget);
+
+        // Bounded automatic repair: when the final gate blocks on an
+        // unsupported claim/number, attempt ONE targeted repair request using
+        // the user's own API key, then re-run the complete final validation.
+        // Never loops; never bypasses validation.
+        const initialBlockedCodes = fvState.current?.issues.filter((i) => i.blocking).map((i) => i.code) ?? [];
+        const repairable = initialBlockedCodes.some((c) =>
+          ["unverified-number", "unsupported-claim", "possible-fabricated-experience", "absolute-claim", "fabricated-url"].includes(c),
+        );
+        if (fvState.current?.blocked && repairable && !recoveryAttempted) {
+          recoveryAttempted = true;
+          try {
+            const repairIssues = fvState.current.issues.map((i) => ({
+              code: i.code,
+              pass: "semantic" as const,
+              severity: (i.severity === "high" ? "high" : "medium") as "high" | "medium" | "low",
+              message: i.message,
+            }));
+            const repairPrompt = buildQualityRewritePrompt({
+              text: gateTarget.text,
+              platform: gateTarget.platform,
+              issues: repairIssues,
+              voice: effectiveConfig.tone,
+              voiceGuidance,
+            });
+            const repairResult = await generateWithUserCredentials(
+              {
+                systemPrompt: personaSystemInstruction,
+                userPrompt: repairPrompt,
+                jsonMode: false,
+                operation: "final-validation-repair",
+                maxTokens: requestMaxTokens,
+              },
+              userCredentials,
+            );
+            const repairedText = (repairResult.text || "").trim();
+            if (repairedText.length > 20) {
+              const recheckGate = runQualityGate({ ...gateInput, text: repairedText });
+              const highs = (r: GateResult) => r.issues.filter((i) => i.severity === "high").length;
+              const mediums = (r: GateResult) => r.issues.filter((i) => i.severity === "medium").length;
+              if (
+                highs(recheckGate) <= highs(gateResult ?? { passed: false, needsRewrite: false, issues: [] }) &&
+                !(recheckGate.issues.some((i) => i.code === "json-envelope"))
+              ) {
+                gateResult = recheckGate;
+                gateRewrote = true;
+              }
+              gateTarget.text = repairedText;
+              gateTarget.characterCount = repairedText.length;
+              decideFinalPublishability(repairedText, gateTarget);
+            }
+          } catch (repairErr) {
+            if (repairErr instanceof LLMModelUnavailableError) {
+              throw repairErr;
+            }
+            // Best-effort; keep blocked draft.
+          }
+        }
       }
     } else {
       // Fallback deterministic generation for offline/test environments
@@ -1093,10 +1151,12 @@ export async function generateContentFromIdea(params: {
     // the review workflow read it from metadata.blockedDraftText.
     if (fvState.current?.blocked) {
       const blockedCodes = fvState.current.issues.filter((i) => i.blocking).map((i) => i.code);
+      const blockedStatements = fvState.current.issues.filter((i) => i.blocking).map((i) => i.message);
       const blockedMetadata = {
         blockedAt: new Date().toISOString(),
-        blockedReason: `Final publishability gate blocked: ${blockedCodes.join(", ")}`,
+        blockedReason: "Some technical claims could not be verified.",
         blockingCodes: blockedCodes,
+        blockedStatements,
         blockedDraftText: fvState.current.text.slice(0, 4000),
         blockedDraftLength: fvState.current.text.length,
         modelUsed,
@@ -1180,6 +1240,7 @@ export async function generateContentFromIdea(params: {
         isBlocked: true,
         blockedReason: blockedMetadata.blockedReason,
         blockingCodes: blockedCodes,
+        blockedStatements,
         blockedDraftText: fvState.current.text.slice(0, 4000),
         outcomeStatus: "needs_review",
       };

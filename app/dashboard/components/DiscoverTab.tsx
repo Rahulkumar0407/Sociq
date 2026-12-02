@@ -9,7 +9,7 @@ import DashboardPageIntro from "./DashboardPageIntro";
 
 interface DiscoverTabProps {
   topics: TopicView[];
-  onSelectTopic: (topicTitle: string) => void;
+  onSelectTopic: (topic: { title: string; url?: string; snippet?: string }) => void;
   onRunEngine: () => void;
   isRunning: boolean;
   lastRunAt?: string | Date | null;
@@ -164,7 +164,7 @@ export default function DiscoverTab({
                           <h3 className="min-w-0 flex-1">
                             <button
                               type="button"
-                              onClick={() => onSelectTopic(topic.title)}
+                              onClick={() => onSelectTopic(topic)}
                               className="block w-full break-words text-left text-[15px] font-medium leading-[1.35] text-[var(--dash-text-primary)] transition-colors hover:text-[var(--dash-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dash-accent)]/40 rounded-sm"
                             >
                               {topic.title}
@@ -210,7 +210,7 @@ export default function DiscoverTab({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onSelectTopic(topic.title)}
+                          onClick={() => onSelectTopic(topic)}
                           className="dash-btn dash-btn-secondary h-10 px-3.5 text-[12.5px] sm:h-9"
                           aria-label={`Create post from: ${topic.title}`}
                         >

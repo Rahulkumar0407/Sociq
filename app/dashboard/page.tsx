@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState, Suspense } from "react
 import { useSearchParams } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import type { FeedPost, StatusView, TopicView, ActivityItem } from "@/app/types";
-import type { IAutomationStats, IPersona, ISocialAccount, IPublication } from "@/lib/types";
+import type { IAutomationStats, IPersona, ISocialAccount, IPublication, ISourceContext } from "@/lib/types";
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 import {
   type WorkspaceMode,
@@ -78,6 +78,7 @@ function DashboardContent() {
   // ─── Inspector & Studio Navigation ─────────────────────────
   const [inspectedPost, setInspectedPost] = useState<FeedPost | null>(null);
   const [studioSeedPrompt, setStudioSeedPrompt] = useState("");
+  const [studioSeedSourceContext, setStudioSeedSourceContext] = useState<ISourceContext | undefined>(undefined);
   const [selectedPublicationId, setSelectedPublicationId] = useState<string | null>(null);
 
   // ─── AI Provider Readiness & Settings Routing ──────────────
@@ -403,8 +404,13 @@ function DashboardContent() {
   }, [navigateToTab]);
 
   const handleSelectTopicToCreate = useCallback(
-    (topicTitle: string) => {
-      setStudioSeedPrompt(topicTitle);
+    (topic: { title: string; url?: string; snippet?: string }) => {
+      setStudioSeedPrompt(topic.title);
+      setStudioSeedSourceContext({
+        title: topic.title,
+        url: topic.url,
+        text: topic.snippet,
+      });
       setSelectedPublicationId(null);
       navigateToTab("create");
     },
@@ -668,6 +674,7 @@ function DashboardContent() {
               {activeTab === "create" && (
                 <StudioTab
                   initialPrompt={studioSeedPrompt}
+                  initialSourceContext={studioSeedSourceContext}
                   publicationId={selectedPublicationId}
                   onNavigateToCalendar={() => navigateToTab("calendar")}
                   onNavigateToAiSettings={navigateToAiProviderSettings}

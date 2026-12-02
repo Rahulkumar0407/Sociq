@@ -21,6 +21,7 @@ import type {
   IGeneratedContentResponse,
   SocialPlatform,
   ContentDepth,
+  ISourceContext,
 } from "@/lib/types";
 
 // ─────────────────────────────────────────────────────────────
@@ -478,6 +479,7 @@ export async function generateContent(
     targetMinChars?: number;
     targetMaxChars?: number;
     expandShortDraft?: boolean;
+    sourceContext?: ISourceContext;
     /** Explicit platform requests are validated locally before any fetch. */
     platforms?: readonly SocialPlatform[];
   },
@@ -508,6 +510,7 @@ export async function generateContent(
         // already rejected above, so this is always ["linkedin"] today.
         platforms,
         expandShortDraft: opts?.expandShortDraft,
+        sourceContext: opts?.sourceContext,
         generationConfig: opts
           ? {
               hookStyle: opts.hookStyle,

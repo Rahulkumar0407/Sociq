@@ -213,15 +213,15 @@ export function buildContentGenerationPrompt(params: {
     isDetailed && platforms.includes("linkedin")
       ? `\nDETAILED DEPTH REQUIREMENTS (LinkedIn: strictly ${linkedinTargets.minChars ?? 1500}–${linkedinTargets.maxChars ?? 2200} characters):
 - Target ~1,800 characters across 4–5 well-developed paragraphs (hook, core mechanism or trade-off, concrete operational nuance, practical takeaway, and a sharp closing question + 3–4 hashtags).
-- Drafts below ${linkedinTargets.minChars ?? 1500} characters fail validation. Develop the reasoning thoroughly rather than compressing into a short summary, while staying strictly grounded without filler or invented anecdotes.\n`
+- The preferred range is guidance, not a license to fabricate. If the available evidence cannot support that much detail, return the strongest grounded draft even if it is shorter, and state the length advisory rather than inventing facts.\n`
       : "";
 
   const deepDiveBlock =
     isDeepDive && platforms.includes("linkedin")
-      ? `\nCRITICAL DEEP DIVE REQUIREMENTS (LinkedIn: strictly ${linkedinTargets.minChars ?? 2200}–${linkedinTargets.maxChars ?? 2800} characters):
-- The requested depth is DEEP DIVE. The LinkedIn draft MUST be a substantial, in-depth practitioner essay between ${linkedinTargets.minChars ?? 2200} and ${linkedinTargets.maxChars ?? 2800} characters (aim for ~2,450 characters).
-- DO NOT summarize, compress, or output a short overview. Short drafts below ${linkedinTargets.minChars ?? 2200} characters will fail quality validation.
-- Required Deep Dive Section Progression (5–8 substantial paragraphs):
+      ? `\nDEEP DIVE REQUIREMENTS (LinkedIn: preferred ${linkedinTargets.minChars ?? 2200}–${linkedinTargets.maxChars ?? 2800} characters):
+- The requested depth is DEEP DIVE. Aim for a substantial, in-depth practitioner essay between ${linkedinTargets.minChars ?? 2200} and ${linkedinTargets.maxChars ?? 2800} characters (about 2,450) when the evidence supports it.
+- Preferred length is guidance, not justification for fabrication. If the available evidence cannot support a deep dive, return the strongest grounded draft even if it is shorter than the preferred range; do not invent benchmark results, implementation details, percentages, performance numbers, or thresholds to reach the target.
+- Suggested Deep Dive Section Progression (use only sections the evidence can support):
   1. Opening Hook: 1 punchy observation or counterintuitive thesis (1–2 lines).
   2. Root Cause / Production Reality: 1–2 detailed paragraphs explaining where standard approaches fail and why the problem persists in practice.
   3. Core Mechanism & Architecture: 2 comprehensive paragraphs breaking down the exact mechanism, workflow, or architectural pattern.

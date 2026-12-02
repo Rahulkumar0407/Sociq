@@ -8,7 +8,7 @@ import { SectionHead } from "./dash/primitives";
 
 interface WorthExploringProps {
   topics: TopicView[];
-  onSelectTopic: (topicTitle: string) => void;
+  onSelectTopic: (topic: { title: string; url?: string; snippet?: string }) => void;
   onRunEngine: () => void;
   onViewAll?: () => void;
 }
@@ -85,7 +85,7 @@ export default function WorthExploring({
                     <div className="min-w-0 flex-1">
                       <button
                         type="button"
-                        onClick={() => onSelectTopic(topic.title)}
+                        onClick={() => onSelectTopic(topic)}
                         className="block w-full text-left text-[14px] font-medium leading-[1.4] text-[var(--dash-text-primary)] transition-colors hover:text-[var(--dash-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dash-accent)]/40 rounded-sm"
                       >
                         {topic.title}
@@ -136,7 +136,7 @@ export default function WorthExploring({
 
                     <button
                       type="button"
-                      onClick={() => onSelectTopic(topic.title)}
+                      onClick={() => onSelectTopic(topic)}
                       className="dash-link inline-flex items-center gap-1 py-1.5 text-[11.5px] font-semibold"
                     >
                       Use this idea

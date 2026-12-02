@@ -53,6 +53,7 @@ export interface TopicView {
   _id: string;
   title: string;
   url: string;
+  snippet?: string;
   source: string;
   status: string;
   editorialScore?: number;

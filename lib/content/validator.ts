@@ -115,7 +115,7 @@ export function assessLengthCompliance(
       preferredMaxChars: targets.maxChars,
       platformLimit,
       depth,
-      message: `${actualChars.toLocaleString()} chars is below the preferred ${DEPTH_CONFIGS[depth]?.label ?? depth} range (${targets.minChars.toLocaleString()}–${targets.maxChars.toLocaleString()} chars).`,
+      message: "This draft is shorter than requested because the available source material does not support additional technical detail.",
     };
   }
   if (actualChars > targets.maxChars) {

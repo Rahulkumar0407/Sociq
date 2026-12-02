@@ -29,6 +29,7 @@ import {
   type ContentDepth,
   type GenerationProvenance,
   type LengthAdvisory,
+  type ISourceContext,
   DEPTH_CONFIGS,
 } from "@/lib/types";
 import {
@@ -54,6 +55,7 @@ import {
 
 interface StudioTabProps {
   initialPrompt?: string;
+  initialSourceContext?: ISourceContext;
   publicationId?: string | null;
   onNavigateToCalendar?: () => void;
   onNavigateToAiSettings?: () => void;
@@ -259,6 +261,7 @@ export function getPressureTest(output: PressureTestOutput): PressureTestResult 
 
 export default function StudioTab({
   initialPrompt = "",
+  initialSourceContext,
   publicationId = null,
   onNavigateToCalendar,
   onNavigateToAiSettings,
@@ -267,6 +270,7 @@ export default function StudioTab({
 
   // ─── Freeform Generator State ─────────────────────────────
   const [prompt, setPrompt] = useState(initialPrompt);
+  const [sourceContext, setSourceContext] = useState<ISourceContext | undefined>(initialSourceContext);
   const [isGenerating, setIsGenerating] = useState(false);
   const [hookStyle, setHookStyle] = useState<string>("auto");
   const [output, setOutput] = useState<{
@@ -282,6 +286,7 @@ export default function StudioTab({
     isBlocked?: boolean;
     blockedReason?: string;
     blockingCodes?: string[];
+    blockedStatements?: string[];
     blockedDraftText?: string;
     lengthAdvisory?: LengthAdvisory;
   } | null>(null);
@@ -341,6 +346,12 @@ export default function StudioTab({
       setPrompt(initialPrompt);
     }
   }, [initialPrompt]);
+
+  useEffect(() => {
+    if (initialSourceContext) {
+      setSourceContext(initialSourceContext);
+    }
+  }, [initialSourceContext]);
 
   // Load connected social accounts to check API publishing availability
   useEffect(() => {
@@ -427,6 +438,7 @@ export default function StudioTab({
         targetMinChars: selectedDepth === "custom" ? customMinChars : undefined,
         targetMaxChars: selectedDepth === "custom" ? customMaxChars : undefined,
         expandShortDraft: options?.expandShortDraft,
+        sourceContext,
       });
 
       if (result.success && result.data) {
@@ -459,6 +471,11 @@ export default function StudioTab({
           result.data.blockingCodes ||
           (Array.isArray(metadata?.blockingCodes)
             ? (metadata.blockingCodes as string[])
+            : undefined);
+        const blockedStatements =
+          result.data.blockedStatements ||
+          (Array.isArray(metadata?.blockedStatements)
+            ? (metadata.blockedStatements as string[])
             : undefined);
         const blockedDraftText =
           result.data.blockedDraftText ||
@@ -499,6 +516,7 @@ export default function StudioTab({
           isBlocked,
           blockedReason,
           blockingCodes,
+          blockedStatements,
           blockedDraftText,
           lengthAdvisory,
         });
@@ -1497,13 +1515,16 @@ export default function StudioTab({
                                       Needs Review · Publishing Blocked
                                     </span>
                                     <span className="text-[12px] text-[var(--dash-text-secondary)]">
-                                      Final Publishability Gate
+                                      Some technical claims could not be verified.
                                     </span>
                                   </div>
                                   <h4 className="text-[14px] font-semibold text-[var(--dash-text-primary)]">
-                                    {output.blockedReason || "Content gated by publishability checks"}
+                                    {output.blockedReason || "Some technical claims could not be verified."}
                                   </h4>
                                   <ul className="mt-1 list-disc pl-4 text-[12.5px] leading-relaxed text-[var(--dash-text-secondary)]">
+                                    {output.blockedStatements && output.blockedStatements.length > 0 && output.blockedStatements.map((stmt, idx) => (
+                                      <li key={`stmt-${idx}`}>{stmt}</li>
+                                    ))}
                                     {blockingCodes.includes("unsupported-claim") && (
                                       <li>
                                         <strong>Unsupported claim detected:</strong> The draft contains factual assertions, statistics, or invented metrics not grounded in verified sources.
@@ -1563,7 +1584,43 @@ export default function StudioTab({
                                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                                   <span>Publishing &amp; scheduling are locked until quality gate passes.</span>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleGenerate()}
+                                    disabled={isGenerating}
+                                    className="dash-btn dash-btn-secondary h-9 px-3.5 text-[12px]"
+                                  >
+                                    Fix unsupported claims
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const el = document.getElementById(`studio-variant-blocked-${activePlatform}`);
+                                      if (el) (el as HTMLTextAreaElement).focus();
+                                    }}
+                                    className="dash-btn dash-btn-secondary h-9 px-3.5 text-[12px]"
+                                  >
+                                    Edit draft manually
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const el = document.getElementById("studio-context");
+                                      if (el) (el as HTMLInputElement).focus();
+                                    }}
+                                    className="dash-btn dash-btn-secondary h-9 px-3.5 text-[12px]"
+                                  >
+                                    Add supporting context
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleGenerate()}
+                                    disabled={isGenerating}
+                                    className="dash-btn dash-btn-secondary h-9 px-3.5 text-[12px]"
+                                  >
+                                    Recheck draft
+                                  </button>
                                   <button
                                     type="button"
                                     onClick={() => copyToClipboard(blockedText, `copy-blocked-${activePlatform}`)}

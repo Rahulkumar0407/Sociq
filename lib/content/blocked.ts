@@ -54,8 +54,7 @@ export function blockingCodesOf(content: BlockedCandidate): string[] {
 export function blockedContentMessage(content: BlockedCandidate): string {
   const codes = blockingCodesOf(content);
   return (
-    `This content was blocked by final validation${codes.length ? ` (${codes.join(", ")})` : ""} ` +
-    `and requires review before it can be published. Edit the idea and regenerate; ` +
-    `blocked drafts are never published directly.`
+    `Some technical claims could not be verified${codes.length ? ` (${codes.join(", ")})` : ""}. ` +
+    `Review and correct the flagged statements before publishing; blocked drafts are never published directly.`
   );
 }

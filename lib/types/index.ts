@@ -741,6 +741,7 @@ export interface IGeneratedContentResponse {
   blockedReason?: string;
   blockingCodes?: string[];
   blockedDraftText?: string;
+  blockedStatements?: string[];
   lengthAdvisory?: LengthAdvisory;
   outcomeStatus?: GenerationOutcomeStatus;
 }
