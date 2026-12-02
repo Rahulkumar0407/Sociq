@@ -320,7 +320,7 @@ async function main(): Promise<void> {
   if (enabled("V6")) {
     const ok = validateFinalPost({ text: "Strong closing sentence about caching wins.\n\n#Engineering #DevOps" });
     const excess = validateFinalPost({
-      text: "Strong closing sentence about caching wins.\n\n#One #Two #Three #Four #Five",
+      text: "Strong closing sentence about caching wins.\n\n#One #Two #Three #Four #Five #Six",
     });
     record({
       id: "V6",
@@ -331,7 +331,7 @@ async function main(): Promise<void> {
         ok.accepted &&
         ok.issues.some((i) => i.code === "hashtag-only-ending") &&
         excess.repaired &&
-        (excess.text.split("\n").pop() || "").trim() === "#One #Two #Three",
+        (excess.text.split("\n").pop() || "").trim() === "#One #Two #Three #Four #Five",
     });
   }
 
