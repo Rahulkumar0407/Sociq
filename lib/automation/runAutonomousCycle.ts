@@ -26,7 +26,7 @@ export async function executeAutonomousCycleForWorkspace(
   workspaceId: string,
   now: Date = new Date(),
   customStore?: any,
-  opts?: { force?: boolean; userId?: string; credentials?: UserLLMCredentials },
+  opts?: { force?: boolean; userId?: string; credentials?: UserLLMCredentials; discoveryOnly?: boolean },
 ): Promise<AutonomousCycleResult> {
   const store = customStore ?? (await ensureStore());
   await store.init();
@@ -57,6 +57,7 @@ export async function executeAutonomousCycleForWorkspace(
     const cycleResult = await runAutonomousCycle(workspaceId, store, {
       userId: opts?.userId,
       credentials: opts?.credentials,
+      discoveryOnly: opts?.discoveryOnly,
     });
     if (!cycleResult.success) {
       return {
@@ -104,15 +105,18 @@ export async function executeAutonomousCycleForWorkspace(
       }
     }
 
-    // 4. Update next scheduled autonomous run
-    const intervalMinutes = agentState.automationIntervalMinutes || 30;
-    const nextRunAt = new Date(now.getTime() + intervalMinutes * 60 * 1000);
-
-    await store.updateAgentState(workspaceId, {
-      lastRunAt: now,
-      nextAutomationRunAt: nextRunAt,
-      isProcessing: false,
-    });
+    // 4. Update next scheduled autonomous run (skip scheduling mutation in discovery-only mode)
+    if (opts?.discoveryOnly) {
+      await store.updateAgentState(workspaceId, { lastRunAt: now, isProcessing: false });
+    } else {
+      const intervalMinutes = agentState.automationIntervalMinutes || 30;
+      const nextRunAt = new Date(now.getTime() + intervalMinutes * 60 * 1000);
+      await store.updateAgentState(workspaceId, {
+        lastRunAt: now,
+        nextAutomationRunAt: nextRunAt,
+        isProcessing: false,
+      });
+    }
 
     return {
       workspaceId,

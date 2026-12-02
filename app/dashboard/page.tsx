@@ -345,7 +345,7 @@ function DashboardContent() {
   );
 
   // ─── Run Engine with Live Progression ──────────────────────
-  const handleRunEngine = useCallback(async () => {
+  const handleRunEngine = useCallback(async (mode: "full" | "discovery" = "full") => {
     setIsRunning(true);
     setLastEngineError(null);
     setEngineRequiresAiProvider(false);
@@ -355,7 +355,7 @@ function DashboardContent() {
     const res = await runAutonomousEngine((phase, msg) => {
       setEnginePhase(phase);
       setEngineMessage(msg);
-    });
+    }, mode);
 
     if (!res.success) {
       const needsProvider = isAiProviderRequiredError(null, res.error);

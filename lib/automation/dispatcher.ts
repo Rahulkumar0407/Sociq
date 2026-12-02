@@ -141,11 +141,12 @@ export async function processAutomationBatch(
             typeof payload?.triggeredByUserId === "string" && payload.triggeredByUserId.trim()
               ? payload.triggeredByUserId.trim()
               : undefined;
+          const discoveryOnly = Boolean(payload?.discoveryOnly);
           const res = await executeAutonomousCycleForWorkspace(
             job.workspaceId,
             new Date(),
             store,
-            { force, userId },
+            { force, userId, discoveryOnly },
           );
           if (res.status === "failed") {
             if (

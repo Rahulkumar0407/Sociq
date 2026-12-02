@@ -10,7 +10,7 @@ import DashboardPageIntro from "./DashboardPageIntro";
 interface DiscoverTabProps {
   topics: TopicView[];
   onSelectTopic: (topic: { title: string; url?: string; snippet?: string }) => void;
-  onRunEngine: () => void;
+  onRunEngine: (mode?: "full" | "discovery") => void;
   isRunning: boolean;
   lastRunAt?: string | Date | null;
   engineError?: string | null;
@@ -96,7 +96,7 @@ export default function DiscoverTab({
         >
           <button
             type="button"
-            onClick={onRunEngine}
+            onClick={() => onRunEngine("discovery")}
             disabled={isRunning}
             className="dash-btn dash-btn-secondary h-9 px-4"
           >

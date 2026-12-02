@@ -590,7 +590,7 @@ export async function publishTopic(
 export async function runAutonomousCycle(
   workspaceId: string,
   customStore?: StorageBackend,
-  options?: { userId?: string; credentials?: UserLLMCredentials },
+  options?: { userId?: string; credentials?: UserLLMCredentials; discoveryOnly?: boolean },
 ): Promise<CycleResult & { errorCode?: string }> {
   if (!workspaceId?.trim()) {
     throw new Error("runAutonomousCycle requires an explicit workspaceId.");
@@ -929,19 +929,28 @@ export async function runAutonomousCycle(
         continue;
       }
 
-      const pid = await publishTopic(
-        workspaceId,
-        topic,
-        score.totalScore,
-        breakdown,
-        persona,
-        store,
-        await getWriterCredentials(),
-      );
-      if (pid) summary.publishedPostId = pid;
+      if (options?.discoveryOnly) {
+        // Discovery-only mode: persist the evaluated idea and stop. No deep
+        // research, content generation or publication is performed, so manual
+        // "Check for topics" stays fast and cheap.
+        await store.updateTopic(workspaceId, topic._id!, { status: "EVALUATED" });
+      } else {
+        const pid = await publishTopic(
+          workspaceId,
+          topic,
+          score.totalScore,
+          breakdown,
+          persona,
+          store,
+          await getWriterCredentials(),
+        );
+        if (pid) summary.publishedPostId = pid;
+      }
     }
 
     // Drain accepted-but-deferred (QUEUED) topics as cadence allows.
+    // Discovery-only mode skips publication entirely.
+    if (!options?.discoveryOnly) {
     const queued = (
       await store.getTopics(workspaceId, { status: "QUEUED" })
     ).sort(
@@ -975,6 +984,7 @@ export async function runAutonomousCycle(
         await getWriterCredentials(),
       );
       if (pid) summary.publishedPostId = pid;
+    }
     }
 
     if (summary.acceptedCount === 0) {

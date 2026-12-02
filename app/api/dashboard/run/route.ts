@@ -5,6 +5,7 @@ import {
   getAuthenticatedContext,
   unauthorizedResponse,
 } from "@/lib/auth/context";
+import { NextRequest } from "next/server";
 import { ensureStore } from "@/lib/db/connect";
 import { enqueueAutonomousCycleJob } from "@/lib/automation/queue";
 import { processAutomationBatch } from "@/lib/automation/dispatcher";
@@ -22,7 +23,7 @@ export const dynamic = "force-dynamic";
  * If a job is already queued or running for this workspace, returns the existing
  * job without creating duplicates.
  */
-export async function POST() {
+export async function POST(req: NextRequest) {
   try {
     const { user, workspace } = await getAuthenticatedContext();
     const workspaceId = workspace._id!;
@@ -32,6 +33,7 @@ export async function POST() {
 
     const store = await ensureStore();
     await store.init();
+    const url = new URL(req.url);
 
     // 1. Guard against duplicate running jobs
     const existingJob = await store.getActiveAutonomousJob(workspaceId);
@@ -53,12 +55,14 @@ export async function POST() {
     const isManual = agentState.automationMode === "manual";
 
     // 3. Enqueue autonomous cycle job
+    const isDiscovery = url.searchParams.get("mode") === "discovery";
     const job = await enqueueAutonomousCycleJob(workspaceId, new Date(), {
       force: true,
       payload: {
         triggeredBy: "dashboard_button",
         triggeredByUserId: user._id,
         modeAtTrigger: isManual ? "manual" : "autonomous",
+        discoveryOnly: isDiscovery,
       },
       customStore: store,
     });

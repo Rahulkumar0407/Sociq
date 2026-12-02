@@ -383,11 +383,12 @@ export async function disconnectSocialAccount(
 
 export async function runAutonomousEngine(
   onProgress?: (phase: EnginePhase, message: string) => void,
+  mode: "full" | "discovery" = "full",
 ): Promise<EngineRunResult> {
   try {
     onProgress?.("queued", "Starting…");
 
-    const res = await fetch("/api/dashboard/run", { method: "POST" });
+    const res = await fetch(`/api/dashboard/run${mode === "discovery" ? "?mode=discovery" : ""}`, { method: "POST" });
     const data = await res.json();
 
     if (!res.ok && res.status !== 202) {
