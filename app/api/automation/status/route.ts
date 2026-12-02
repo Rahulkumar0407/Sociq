@@ -188,6 +188,26 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Near-term posting-time change: trigger preparation promptly when the new
+    // slot is approaching and no eligible publication exists. Runs the same
+    // sweep the Cloudflare Worker invokes, so manual settings changes do not
+    // wait for the next scheduler tick.
+    let preparationTriggered = 0;
+    if (scheduleChanged && updatedState.automationMode === "autonomous" &&
+        updatedState.autoPublishEnabled === true && updatedState.publishingConsent === true) {
+      try {
+        const { runPublicationPreparationSweep } = await import("@/lib/automation/runAutonomousCycle");
+        const sweepResult = await runPublicationPreparationSweep(store, new Date(), { workspaceId });
+        preparationTriggered = sweepResult.prepared;
+        // Process any enqueued preparation jobs promptly, strictly scoped to
+        // this authenticated workspace. Never runs for other workspaces.
+        const { processAutomationBatch } = await import("@/lib/automation/dispatcher");
+        await processAutomationBatch({ workspaceId, customStore: store, batchSize: 25 });
+      } catch (err) {
+        console.warn("[settings] preparation sweep failed:", (err as Error)?.message);
+      }
+    }
+
     return Response.json({
       success: true,
       automationMode: updatedState.automationMode,

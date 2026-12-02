@@ -50,7 +50,9 @@ const SOURCE_RUNNERS: {
 export async function discoverTopicsWithReport(
   perSource = { hn: 12, github: 10, arxiv: 12, rss: 14 },
   interests?: string[] | null,
+  deadlineMs?: number,
 ): Promise<DiscoveryResult> {
+  const overallDeadline = deadlineMs ? Date.now() + deadlineMs : undefined;
   const limits: Record<TopicSource, number> = {
     HackerNews: perSource.hn,
     GitHub: perSource.github,
@@ -59,9 +61,33 @@ export async function discoverTopicsWithReport(
     Manual: 0,
   };
 
-  const settled = await Promise.allSettled(
-    SOURCE_RUNNERS.map(({ run, source }) => run(limits[source])),
+  const SOURCE_TIMEOUT_MS = 15_000;
+  const perSourceMs = overallDeadline
+    ? Math.max(1, Math.min(SOURCE_TIMEOUT_MS, overallDeadline - Date.now()))
+    : SOURCE_TIMEOUT_MS;
+  const withTimeout = <T>(p: Promise<T>, ms: number): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("SourceTimeout")), ms);
+      p.then(
+        (v) => { clearTimeout(timer); resolve(v); },
+        (e) => { clearTimeout(timer); reject(e); },
+      );
+    });
+
+  const allSettledPromise = Promise.allSettled(
+    SOURCE_RUNNERS.map(({ run, source }) =>
+      withTimeout(run(limits[source]), perSourceMs),
+    ),
   );
+
+  const settled = overallDeadline
+    ? await Promise.race([
+        allSettledPromise,
+        new Promise<PromiseSettledResult<any>[]>((resolve) =>
+          setTimeout(() => resolve([]), Math.max(1, overallDeadline - Date.now())),
+        ),
+      ])
+    : await allSettledPromise;
 
   const collected: DiscoveredItem[] = [];
   const reports: DiscoverySourceReport[] = [];
@@ -117,7 +143,8 @@ function orderByInterest(
 export async function discoverTopics(
   perSource = { hn: 12, github: 10, arxiv: 12, rss: 14 },
   interests?: string[] | null,
+  deadlineMs?: number,
 ): Promise<DiscoveredItem[]> {
-  const { items } = await discoverTopicsWithReport(perSource, interests);
+  const { items } = await discoverTopicsWithReport(perSource, interests, deadlineMs);
   return items;
 }

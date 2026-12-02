@@ -175,22 +175,26 @@ export default {
 
     const primary = await invoke(env.SCHEDULER_URL, env.CRON_SECRET, PRIMARY_TIMEOUT_MS);
 
+    // Independent operations: run regardless of whether the primary publishing
+    // endpoint succeeded. Preparation and discovery must never be silently
+    // skipped because an unrelated endpoint failed. Each reports separately.
+    let notificationsStatus = null;
+    if (primary.ok && env.NOTIFICATIONS_URL) {
+      const notifRes = await invoke(env.NOTIFICATIONS_URL, env.CRON_SECRET, 15_000);
+      notificationsStatus = notifRes.status;
+    }
+    let discoverySweepStatus = null;
+    if (env.DISCOVERY_SWEEP_URL) {
+      const sweepRes = await invoke(env.DISCOVERY_SWEEP_URL, env.CRON_SECRET, 15_000);
+      discoverySweepStatus = sweepRes.status;
+    }
+    let prepareStatus = null;
+    if (env.PREPARE_URL) {
+      const prepRes = await invoke(env.PREPARE_URL, env.CRON_SECRET, 30_000);
+      prepareStatus = prepRes.status;
+    }
+
     if (primary.ok) {
-      let notificationsStatus = null;
-      if (env.NOTIFICATIONS_URL) {
-        const notifRes = await invoke(env.NOTIFICATIONS_URL, env.CRON_SECRET, 15_000);
-        notificationsStatus = notifRes.status;
-      }
-      let discoverySweepStatus = null;
-      if (env.DISCOVERY_SWEEP_URL) {
-        const sweepRes = await invoke(env.DISCOVERY_SWEEP_URL, env.CRON_SECRET, 15_000);
-        discoverySweepStatus = sweepRes.status;
-      }
-      let prepareStatus = null;
-      if (env.PREPARE_URL) {
-        const prepRes = await invoke(env.PREPARE_URL, env.CRON_SECRET, 30_000);
-        prepareStatus = prepRes.status;
-      }
       console.log(
         JSON.stringify({
           cron,
@@ -198,7 +202,7 @@ export default {
           schedulerStatus: primary.status,
           ...(notificationsStatus !== null ? { notificationsStatus } : {}),
           ...(discoverySweepStatus !== null ? { discoverySweepStatus } : {}),
-        ...(prepareStatus !== null ? { prepareStatus } : {}),
+          ...(prepareStatus !== null ? { prepareStatus } : {}),
         }),
       );
       return;
@@ -217,6 +221,8 @@ export default {
         fallbackUsed: true,
         fallbackStatus: fallback.status,
         fallbackError: fallback.error ?? null,
+        ...(discoverySweepStatus !== null ? { discoverySweepStatus } : {}),
+        ...(prepareStatus !== null ? { prepareStatus } : {}),
       }),
     );
   },

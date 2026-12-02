@@ -590,12 +590,20 @@ export async function publishTopic(
 export async function runAutonomousCycle(
   workspaceId: string,
   customStore?: StorageBackend,
-  options?: { userId?: string; credentials?: UserLLMCredentials; discoveryOnly?: boolean },
-): Promise<CycleResult & { errorCode?: string }> {
+  options?: {
+    userId?: string;
+    credentials?: UserLLMCredentials;
+    discoveryOnly?: boolean;
+    /** End-to-end deadline in ms from now (default 120000). */
+    deadlineMs?: number;
+  },
+): Promise<CycleResult & { errorCode?: string; timedOut?: boolean }> {
   if (!workspaceId?.trim()) {
     throw new Error("runAutonomousCycle requires an explicit workspaceId.");
   }
   const start = Date.now();
+  const deadlineMs = options?.deadlineMs ?? 120_000;
+  const deadlineAt = start + deadlineMs;
   const cycleId = `cycle_${Date.now()}`;
   const store = customStore ?? (await ensureStore());
   await store.init();
@@ -693,7 +701,7 @@ export async function runAutonomousCycle(
         workerId: `cycle_${cycleId}`,
         // Per-cycle discovery override keeps tests offline and lets the batch
         // report per-source evidence exactly as the scheduled run does.
-        discovery: () => discoverTopicsWithReport(undefined, interestKeywords),
+        discovery: () => discoverTopicsWithReport(undefined, interestKeywords, Math.max(1, deadlineAt - Date.now())),
       });
 
       if (shared.batch.status === "ready" && shared.batch.candidates.length > 0) {
@@ -734,7 +742,7 @@ export async function runAutonomousCycle(
     if (items === null) {
       items = interestKeywords.length > 0
         ? []
-        : await discoverTopics(undefined, interestKeywords);
+        : await discoverTopics(undefined, interestKeywords, Math.max(1, deadlineAt - Date.now()));
     }
 
     await logActivity(workspaceId, {
@@ -757,7 +765,12 @@ export async function runAutonomousCycle(
     const candidateGroups = groupCandidateItems(items, new Date());
     const gateFailureCounts: Record<string, number> = {};
 
+    let timedOut = false;
     for (const baseGroup of candidateGroups) {
+      if (Date.now() >= deadlineAt) {
+        timedOut = true;
+        break;
+      }
       const item = baseGroup.primary;
       const fromSharedBatch = baseGroup.members.flatMap(
         (member) => sharedEvidence.get(member.url) ?? [],
@@ -1052,22 +1065,30 @@ export async function runAutonomousCycle(
       metadata: { ...summary, cycleId },
     });
 
+    const timeoutMessage = timedOut
+      ? `Discovery stopped at the 120-second deadline; ${summary.acceptedCount} topic(s) persisted as partial results.`
+      : undefined;
     return {
-      success: true,
+      success: !timedOut || summary.acceptedCount > 0,
       cycleId,
       durationMs: Date.now() - start,
       discoveredCount: summary.discoveredCount,
       duplicatesCount: summary.duplicatesCount,
       evaluatedCount: summary.evaluatedCount,
       acceptedCount: summary.acceptedCount,
-      status: "completed",
+      status: timedOut && summary.acceptedCount === 0 ? "error" : "completed",
+      timedOut,
       publishedPostId: summary.publishedPostId,
+      ...(timedOut && summary.acceptedCount === 0
+        ? { errorCode: "DISCOVERY_TIMEOUT" }
+        : {}),
       message:
-        sharedBatchUnavailable
+        timeoutMessage ??
+        (sharedBatchUnavailable
           ? "Shared topic discovery is not ready. No per-workspace feed fallback was run."
           : summary.acceptedCount === 0
           ? `No qualified trend: ${trendRejectedCount} candidate group(s) failed the acceptance gates.`
-          : undefined,
+          : undefined),
     };
   } catch (err) {
     const errorMsg = (err as Error).message;

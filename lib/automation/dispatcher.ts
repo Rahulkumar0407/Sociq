@@ -146,7 +146,7 @@ export async function processAutomationBatch(
             job.workspaceId,
             new Date(),
             store,
-            { force, userId, discoveryOnly },
+            { force, userId, discoveryOnly, jobId: job._id, deadlineMs: 120_000 },
           );
           if (res.status === "failed") {
             if (

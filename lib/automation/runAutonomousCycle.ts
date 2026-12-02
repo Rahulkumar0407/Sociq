@@ -27,10 +27,23 @@ export async function executeAutonomousCycleForWorkspace(
   workspaceId: string,
   now: Date = new Date(),
   customStore?: any,
-  opts?: { force?: boolean; userId?: string; credentials?: UserLLMCredentials; discoveryOnly?: boolean },
+  opts?: { force?: boolean; userId?: string; credentials?: UserLLMCredentials; discoveryOnly?: boolean; jobId?: string; deadlineMs?: number },
 ): Promise<AutonomousCycleResult> {
   const store = customStore ?? (await ensureStore());
   await store.init();
+
+  // Late-worker guard: if this job is no longer active/owned, skip to avoid
+  // stale commits after a timeout or reclaim.
+  if (opts?.jobId && typeof store.getAutomationJob === "function") {
+    try {
+      const job = await store.getAutomationJob(workspaceId, opts.jobId);
+      if (job && (job.status === "completed" || job.status === "failed" || job.status === "dead_letter")) {
+        return { workspaceId, status: "skipped", reason: "Job no longer active; skipping stale execution." };
+      }
+    } catch {
+      // Best-effort; proceed.
+    }
+  }
 
   const agentState: IAgentState = await store.getAgentState(workspaceId);
 
@@ -59,6 +72,7 @@ export async function executeAutonomousCycleForWorkspace(
       userId: opts?.userId,
       credentials: opts?.credentials,
       discoveryOnly: opts?.discoveryOnly,
+      deadlineMs: opts?.deadlineMs ?? 120_000,
     });
     if (!cycleResult.success) {
       return {
