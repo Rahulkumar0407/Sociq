@@ -1030,6 +1030,23 @@ export async function runAutonomousCycle(
       });
     }
 
+    // Missed-slot transparency: record why no publication was scheduled so the
+    // dashboard can distinguish a configured posting time from an actual job.
+    if (!summary.publishedPostId) {
+      const st = await store.getAgentState(workspaceId);
+      const autoAllowed =
+        st.automationMode === "autonomous" &&
+        st.autoPublishEnabled === true &&
+        st.publishingConsent === true;
+      await logActivity(workspaceId, {
+        event: "publication_missed",
+        reason: autoAllowed
+          ? "No eligible validated draft was available for the configured posting slot."
+          : "Automatic publishing is not enabled or consent is missing.",
+        metadata: { cycleId, acceptedCount: summary.acceptedCount },
+      });
+    }
+
     await logActivity(workspaceId, {
       event: "cycle_completed",
       metadata: { ...summary, cycleId },

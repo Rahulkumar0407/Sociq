@@ -47,10 +47,27 @@ export interface StatusView {
   };
 }
 
+const STALE_LOCK_MS = 5 * 60 * 1000;
+
 export async function getStatus(workspaceId: string): Promise<StatusView> {
   const store = await ensureStore();
   await store.init();
   const state = await store.getAgentState(workspaceId);
+
+  // A crash or a killed worker can leave `isProcessing` stuck true. Treat a
+  // lock older than STALE_LOCK_MS as stale: report idle (and clear the flag
+  // best-effort) instead of an indefinite "Working" state in the UI.
+  const lastUpdate = state.updatedAt ? new Date(state.updatedAt).getTime() : 0;
+  const lockStale =
+    Boolean(state.isProcessing) && Date.now() - lastUpdate > STALE_LOCK_MS;
+  if (lockStale) {
+    try {
+      await store.updateAgentState(workspaceId, { isProcessing: false });
+    } catch {
+      // Best-effort; reporting idle is still correct.
+    }
+    state.isProcessing = false;
+  }
   const m = {
     topicsDiscovered: state.topicsDiscovered,
     topicsRejected: state.topicsRejected,

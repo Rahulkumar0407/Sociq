@@ -43,6 +43,8 @@ export type ActivityEvent =
   /** No candidate group satisfied the evidence-backed trend gates. */
   | "no_qualified_trend"
   | "publication_confirmed"
+  /** Autopilot accepted a draft but did not schedule a publication. */
+  | "publication_not_scheduled"
   | "publication_cancelled"
   | "publication_rescheduled"
   | "social_account_attention_required"
