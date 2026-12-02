@@ -169,13 +169,14 @@ async function runTests(): Promise<void> {
     assert(rssItem !== null);
     assert.equal(rssItem.activity, undefined);
 
-    // Assess single arXiv entry without popularity signal
+    // Assess single arXiv entry without popularity signal: research sources are
+    // accepted on freshness + relevance alone (no fabricated popularity).
     const groups = groupCandidateItems([arxivItems[0]]);
     const assessment = assessTrendCandidate(groups[0], ["Speculative Decoding"]);
-    assert.equal(assessment.qualified, false);
+    assert.equal(assessment.qualified, true);
     const trendSignalGate = assessment.gates.find((g) => g.gate === "trend_signal");
-    assert.equal(trendSignalGate?.passed, false);
-    assert.equal(trendSignalGate?.code, "SINGLE_SOURCE_NO_POPULARITY");
+    assert.equal(trendSignalGate?.passed, true);
+    assert.equal(trendSignalGate?.code, "RESEARCH_SOURCE_ACCEPTED");
   });
 
   // 3. Fresh but unrelated topic is rejected
