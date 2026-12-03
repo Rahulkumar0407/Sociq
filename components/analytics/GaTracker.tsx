@@ -6,22 +6,26 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 const MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
-const EXCLUDED_PREFIXES = [
-  "/dashboard",
-  "/create",
-  "/auth/callback",
-  "/auth/signout",
-  "/api",
-];
+const PRIVATE_ROUTE_NAMES: Record<string, string> = {
+  "/dashboard": "/dashboard",
+  "/create": "/create",
+};
 
-const SENSITIVE_PARAMS = ["token", "code", "access_token", "refresh_token", "secret", "key", "password"];
+const SENSITIVE_PARAMS = ["token", "code", "access_token", "refresh_token", "secret", "key", "password", "id", "workspace", "user", "post"];
 
-function isExcluded(pathname: string): boolean {
-  return EXCLUDED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));
+function sanitizePrivatePath(pathname: string): string {
+  // Collapse dynamic/private segments to a generic route name
+  if (pathname.startsWith("/dashboard")) return "/dashboard";
+  if (pathname.startsWith("/create")) return "/create";
+  if (pathname.startsWith("/auth")) return "/auth";
+  return pathname;
 }
 
 function sanitizeUrl(pathname: string, searchParams: URLSearchParams | null): string {
-  if (!searchParams) return pathname;
+  const base = sanitizePrivatePath(pathname);
+  // Private routes: never include query params
+  if (base !== pathname) return base;
+  if (!searchParams) return base;
   const params = new URLSearchParams();
   searchParams.forEach((value, key) => {
     if (!SENSITIVE_PARAMS.includes(key.toLowerCase())) {
@@ -29,8 +33,11 @@ function sanitizeUrl(pathname: string, searchParams: URLSearchParams | null): st
     }
   });
   const qs = params.toString();
-  return qs ? `${pathname}?${qs}` : pathname;
+  return qs ? `${base}?${qs}` : base;
 }
+
+// Module-level dedup to survive remounts
+let lastTracked: string | null = null;
 
 export default function GaTracker() {
   const pathname = usePathname();
@@ -39,10 +46,11 @@ export default function GaTracker() {
   useEffect(() => {
     if (!MEASUREMENT_ID) return;
     if (process.env.NODE_ENV !== "production") return;
-    if (isExcluded(pathname)) return;
 
     const url = sanitizeUrl(pathname, searchParams);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if (lastTracked === url) return;
+    lastTracked = url;
+
     const w = window as any;
     if (typeof w.gtag === "function") {
       w.gtag("config", MEASUREMENT_ID, {
@@ -56,10 +64,7 @@ export default function GaTracker() {
 
   return (
     <>
-      <Script
-        src={`https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`}
-        strategy="afterInteractive"
-      />
+      <Script src={`https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`} strategy="afterInteractive" />
       <Script id="ga-init" strategy="afterInteractive">
         {`
           window.dataLayer = window.dataLayer || [];
