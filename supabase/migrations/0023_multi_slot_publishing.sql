@@ -42,6 +42,11 @@ alter table public.agent_state
   add column if not exists posting_times text[],
   add column if not exists writing_preferences jsonb;
 
+-- Prevent duplicate autonomous publications for the same workspace slot/time.
+create unique index if not exists publications_autopilot_slot_unique
+  on public.publications (workspace_id, scheduled_at)
+  where (metadata->>'source' = 'autopilot' and status in ('scheduled','queued','ready_to_publish'));
+
 -- Backward-compatible seed: convert existing single posting_time into one slot.
 -- Only inserts when an agent_state row has a posting_time; does not enable extra automation.
 insert into public.publishing_schedule_slots (workspace_id, local_time, enabled, preparation_lead_minutes)

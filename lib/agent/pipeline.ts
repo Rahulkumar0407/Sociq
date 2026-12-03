@@ -513,7 +513,7 @@ export async function publishTopic(
         const tz = agentState.timezone || "Asia/Kolkata";
         const scheduledAt = computeNextPostingSlot(
           new Date(),
-          agentState.postingTime || "09:00",
+          (agentState.postingTimes && agentState.postingTimes.length ? agentState.postingTimes[0] : agentState.postingTime) || "09:00",
           tz,
           agentState.postingFrequency || "daily",
         );

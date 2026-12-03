@@ -11,7 +11,6 @@ import { getSafeErrorMessage } from "@/lib/utils/errors";
 import { isLinkedInConfigured } from "@/lib/social/oauth/linkedin";
 import { assessLinkedInPublishingReadiness } from "@/lib/social/linkedin/readiness";
 import { canDecryptSecret } from "@/lib/security/encryption";
-import { processAutomationBatch } from "@/lib/automation/dispatcher";
 
 export const dynamic = "force-dynamic";
 
@@ -28,19 +27,6 @@ export async function GET() {
 
     const store = await ensureStore();
     await store.init();
-
-    // Opportunistic due-job sweep: ensures due publications and reminders advance
-    // reliably even in local dev or between external cron ticks.
-    try {
-      await processAutomationBatch({
-        workspaceId,
-        batchSize: 5,
-        jobTypes: ["publish", "reminder"],
-        customStore: store,
-      });
-    } catch {
-      // Non-blocking opportunistic sweep
-    }
 
     // Concurrently fetch all sections using verified service functions
     const [
