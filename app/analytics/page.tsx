@@ -99,7 +99,7 @@ export default function AnalyticsPage() {
                   <Button
                     key={r.key}
                     variant={range === r.key ? "default" : "outline"}
-                    onClick={() => setRange(r.key)}
+                    onClick={() => { setRange(r.key); setSelected(null); }}
                     className="rounded-full"
                   >
                     {r.label}

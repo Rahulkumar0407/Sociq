@@ -46,6 +46,7 @@ export default function GaTracker() {
   useEffect(() => {
     if (!MEASUREMENT_ID) return;
     if (process.env.NODE_ENV !== "production") return;
+    if (localStorage.getItem("sociq_analytics_consent") === "denied") return;
 
     const url = sanitizeUrl(pathname, searchParams);
     if (lastTracked === url) return;
@@ -53,9 +54,10 @@ export default function GaTracker() {
 
     const w = window as any;
     if (typeof w.gtag === "function") {
-      w.gtag("config", MEASUREMENT_ID, {
+      w.gtag("event", "page_view", {
         page_path: url,
         page_location: window.location.origin + url,
+        page_title: document.title,
       });
     }
   }, [pathname, searchParams]);

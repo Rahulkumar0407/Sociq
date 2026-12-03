@@ -75,7 +75,7 @@ export async function fetchGa4Report(range: string): Promise<Ga4Report> {
   if (!client) throw new Error("GA4 credentials not configured");
 
   const days = RANGE_DAYS[range] ?? 30;
-  const startDate = daysAgo(days);
+  const startDate = daysAgo(days - 1);
   const endDate = formatDate(new Date());
 
   const property = `properties/${propertyId}`;
