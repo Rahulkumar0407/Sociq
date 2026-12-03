@@ -428,6 +428,8 @@ export interface StorageBackend {
       publishingConsent?: boolean;
       allowRejectedIdeas?: boolean;
       postingTime?: string;
+      postingTimes?: string[];
+      writingPreferences?: import("@/lib/types").IAgentState["writingPreferences"];
       timezone?: string;
       postingFrequency?: import("@/lib/types").PostingFrequency;
     },

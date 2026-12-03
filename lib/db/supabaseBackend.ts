@@ -195,6 +195,8 @@ interface AgentStateRow {
   publishing_consent?: boolean | null;
   allow_rejected_ideas?: boolean | null;
   posting_time?: string | null;
+  posting_times?: string[] | null;
+  writing_preferences?: any;
   timezone?: string | null;
   posting_frequency?: string | null;
   last_run_at: string | null;
@@ -585,6 +587,8 @@ function mapAgentState(r: AgentStateRow): IAgentState {
     publishingConsent: r.publishing_consent ?? false,
     allowRejectedIdeas: r.allow_rejected_ideas ?? false,
     postingTime: r.posting_time ?? "09:00",
+    postingTimes: Array.isArray(r.posting_times) ? r.posting_times : undefined,
+    writingPreferences: r.writing_preferences ?? undefined,
     timezone: r.timezone ?? "Asia/Kolkata",
     postingFrequency: (r.posting_frequency as import("@/lib/types").PostingFrequency) ?? "daily",
     lastRunAt: toDate(r.last_run_at),
@@ -2864,6 +2868,8 @@ export class SupabaseBackend implements StorageBackend {
       publishingConsent?: boolean;
       allowRejectedIdeas?: boolean;
       postingTime?: string;
+      postingTimes?: string[];
+      writingPreferences?: import("@/lib/types").IAgentState["writingPreferences"];
       timezone?: string;
       postingFrequency?: import("@/lib/types").PostingFrequency;
     },
@@ -2896,6 +2902,8 @@ export class SupabaseBackend implements StorageBackend {
       fullPayload.allow_rejected_ideas = patch.allowRejectedIdeas;
     }
     if (patch.postingTime !== undefined) fullPayload.posting_time = patch.postingTime;
+    if (patch.postingTimes !== undefined) fullPayload.posting_times = patch.postingTimes;
+    if (patch.writingPreferences !== undefined) fullPayload.writing_preferences = patch.writingPreferences;
     if (patch.timezone !== undefined) fullPayload.timezone = patch.timezone;
     if (patch.postingFrequency !== undefined) {
       fullPayload.posting_frequency = patch.postingFrequency;
@@ -2948,6 +2956,8 @@ export class SupabaseBackend implements StorageBackend {
       allowRejectedIdeas:
         patch.allowRejectedIdeas ?? existing.allowRejectedIdeas ?? false,
       postingTime: patch.postingTime ?? existing.postingTime ?? "09:00",
+      postingTimes: patch.postingTimes ?? existing.postingTimes ?? [],
+      writingPreferences: patch.writingPreferences ?? existing.writingPreferences,
       timezone: patch.timezone ?? existing.timezone ?? "Asia/Kolkata",
       postingFrequency:
         patch.postingFrequency ?? existing.postingFrequency ?? "daily",

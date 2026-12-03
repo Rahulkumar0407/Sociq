@@ -1815,6 +1815,8 @@ export class MemoryBackend implements StorageBackend {
       publishingConsent?: boolean;
       allowRejectedIdeas?: boolean;
       postingTime?: string;
+      postingTimes?: string[];
+      writingPreferences?: import("@/lib/types").IAgentState["writingPreferences"];
       timezone?: string;
       postingFrequency?: import("@/lib/types").PostingFrequency;
     },
@@ -1830,6 +1832,8 @@ export class MemoryBackend implements StorageBackend {
     if (patch.publishingConsent !== undefined) state.publishingConsent = patch.publishingConsent;
     if (patch.allowRejectedIdeas !== undefined) state.allowRejectedIdeas = patch.allowRejectedIdeas;
     if (patch.postingTime !== undefined) state.postingTime = patch.postingTime;
+    if (patch.postingTimes !== undefined) state.postingTimes = patch.postingTimes;
+    if (patch.writingPreferences !== undefined) state.writingPreferences = patch.writingPreferences;
     if (patch.timezone !== undefined) state.timezone = patch.timezone;
     if (patch.postingFrequency !== undefined) state.postingFrequency = patch.postingFrequency;
     state.updatedAt = new Date();

@@ -52,6 +52,8 @@ export async function POST(req: NextRequest) {
       publishingConsent?: boolean;
       allowRejectedIdeas?: boolean;
       postingTime?: string;
+      postingTimes?: string[];
+      writingPreferences?: { englishComplexity?: "simple" | "advanced"; useEmojis?: boolean; highlightImportant?: boolean; includeHashtags?: boolean };
       timezone?: string;
       postingFrequency?: PostingFrequency;
     };
@@ -84,6 +86,21 @@ export async function POST(req: NextRequest) {
         { success: false, error: "postingTime must be HH:mm in 24-hour format." },
         { status: 400 },
       );
+    }
+    if (body?.postingTimes !== undefined) {
+      body.postingTimes = [...body.postingTimes].sort();
+      if (!Array.isArray(body.postingTimes) || body.postingTimes.length === 0 || body.postingTimes.length > 5) {
+        return Response.json({ success: false, error: "postingTimes must be an array of 1-5 HH:mm times." }, { status: 400 });
+      }
+      const uniq = new Set(body.postingTimes);
+      if (uniq.size !== body.postingTimes.length) {
+        return Response.json({ success: false, error: "Duplicate posting times are not allowed." }, { status: 400 });
+      }
+      for (const t of body.postingTimes) {
+        if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)) {
+          return Response.json({ success: false, error: "postingTimes must be HH:mm in 24-hour format." }, { status: 400 });
+        }
+      }
     }
     if (
       body?.postingFrequency !== undefined &&
@@ -124,12 +141,15 @@ export async function POST(req: NextRequest) {
       publishingConsent: body.publishingConsent,
       allowRejectedIdeas: body.allowRejectedIdeas,
       postingTime: body.postingTime,
+      postingTimes: body.postingTimes,
+      writingPreferences: body.writingPreferences,
       timezone: body.timezone,
       postingFrequency: body.postingFrequency,
     });
 
     const scheduleChanged =
       (body.postingTime !== undefined && body.postingTime !== previousState.postingTime) ||
+      (body.postingTimes !== undefined && JSON.stringify(body.postingTimes) !== JSON.stringify(previousState.postingTimes)) ||
       (body.timezone !== undefined && body.timezone !== previousState.timezone) ||
       (body.postingFrequency !== undefined &&
         body.postingFrequency !== previousState.postingFrequency);

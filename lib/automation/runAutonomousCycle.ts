@@ -209,7 +209,7 @@ export async function runPublicationPreparationSweep(
         continue;
       }
       const tz = agentState.timezone || "Asia/Kolkata";
-      const postingTime = agentState.postingTime || "09:00";
+      const postingTime = (agentState.postingTimes && agentState.postingTimes.length ? agentState.postingTimes[0] : agentState.postingTime) || "09:00";
       const freq = agentState.postingFrequency || "daily";
       const slot = computeNextPostingSlot(now, postingTime, tz, freq);
 

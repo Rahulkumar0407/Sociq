@@ -645,6 +645,8 @@ export default function SettingsTab({
     publishingConsent?: boolean;
     allowRejectedIdeas?: boolean;
     postingTime?: string;
+    postingTimes?: string[];
+    writingPreferences?: { englishComplexity?: "simple" | "advanced"; useEmojis?: boolean; highlightImportant?: boolean; includeHashtags?: boolean };
     timezone?: string;
     postingFrequency?: "daily" | "weekdays" | "three_per_week";
   }) => {
@@ -1068,6 +1070,52 @@ export default function SettingsTab({
           {/* ══ 1. Profile & Voice ══════════════════════════════════ */}
           {activeSection === "profile" && (
             <div className="flex min-w-0 flex-col gap-12">
+            {/* Writing preferences */}
+            <div className="flex flex-col gap-4 rounded-lg border border-[var(--dash-divider)] p-4">
+              <p className="text-[13px] font-medium text-[var(--dash-text-primary)]">Writing preferences</p>
+              <label className="flex items-center justify-between text-[12px]">
+                <span>English complexity</span>
+                <select
+                  value={automationStats?.writingPreferences?.englishComplexity ?? "simple"}
+                  disabled={isSwitchingMode}
+                  onChange={(e) =>
+                    void handleAutomationPrefUpdate({
+                      writingPreferences: {
+                        ...(automationStats?.writingPreferences ?? {}),
+                        englishComplexity: e.target.value as "simple" | "advanced",
+                      },
+                    })
+                  }
+                  className="dash-field h-9 px-2.5 text-[12px]"
+                >
+                  <option value="simple">Simple & Conversational</option>
+                  <option value="advanced">Advanced & Professional</option>
+                </select>
+              </label>
+              {[
+                { key: "useEmojis", label: "Use emojis" },
+                { key: "highlightImportant", label: "Highlight important text" },
+                { key: "includeHashtags", label: "Include hashtags" },
+              ].map((opt) => (
+                <label key={opt.key} className="flex items-center justify-between text-[12px]">
+                  <span>{opt.label}</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean((automationStats?.writingPreferences as any)?.[opt.key] ?? (opt.key === "includeHashtags"))}
+                    disabled={isSwitchingMode}
+                    onChange={(e) =>
+                      void handleAutomationPrefUpdate({
+                        writingPreferences: {
+                          ...(automationStats?.writingPreferences ?? {}),
+                          [opt.key]: e.target.checked,
+                        },
+                      })
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+
             {/* Replay product tour */}
             <div className="flex items-center justify-between rounded-lg border border-[var(--dash-divider)] p-4">
               <div>
@@ -2099,21 +2147,47 @@ export default function SettingsTab({
                     </button>
                   </div>
 
+                        <div className="flex flex-col gap-2">
+                          <span className="text-[11.5px] text-[var(--dash-text-secondary)]">Posting times (max 5)</span>
+                          {(automationStats?.postingTimes ?? [postingTime]).map((t, idx) => (
+                            <div key={idx} className="flex items-center gap-2">
+                              <input
+                                type="time"
+                                value={t}
+                                disabled={isSwitchingMode}
+                                onChange={(e) => {
+                                  const next = [...(automationStats?.postingTimes ?? [postingTime])];
+                                  next[idx] = e.target.value;
+                                  void handleAutomationPrefUpdate({ postingTimes: next, postingTime: next[0] });
+                                }}
+                                className="dash-field h-9 px-2.5 text-[12px]"
+                              />
+                              <button
+                                type="button"
+                                disabled={isSwitchingMode || (automationStats?.postingTimes ?? [postingTime]).length <= 1}
+                                onClick={() => {
+                                  const next = (automationStats?.postingTimes ?? [postingTime]).filter((_, i) => i !== idx);
+                                  void handleAutomationPrefUpdate({ postingTimes: next, postingTime: next[0] });
+                                }}
+                                className="dash-btn dash-btn-secondary h-9 px-2 text-[11px]"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          ))}
+                          <button
+                            type="button"
+                            disabled={isSwitchingMode || (automationStats?.postingTimes ?? [postingTime]).length >= 5}
+                            onClick={() => {
+                              const next = [...(automationStats?.postingTimes ?? [postingTime]), "09:00"];
+                              void handleAutomationPrefUpdate({ postingTimes: next });
+                            }}
+                            className="dash-btn dash-btn-secondary h-9 px-3 text-[11px] self-start"
+                          >
+                            Add posting time
+                          </button>
+                        </div>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <label className="flex flex-col gap-1.5 text-[11.5px] text-[var(--dash-text-secondary)]">
-                            <span>Posting time</span>
-                            <input
-                              type="time"
-                              value={postingTime}
-                              disabled={isSwitchingMode}
-                              onChange={(e) =>
-                                void handleAutomationPrefUpdate({
-                                  postingTime: e.target.value,
-                                })
-                              }
-                              className="dash-field h-9 px-2.5 text-[12px]"
-                            />
-                          </label>
                           <label className="flex flex-col gap-1.5 text-[11.5px] text-[var(--dash-text-secondary)]">
                             <span>Posting frequency</span>
                             <select

@@ -400,6 +400,13 @@ export interface IAgentState {
   publishingConsent?: boolean;
   allowRejectedIdeas?: boolean;
   postingTime?: string;
+  postingTimes?: string[];
+  writingPreferences?: {
+    englishComplexity?: "simple" | "advanced";
+    useEmojis?: boolean;
+    highlightImportant?: boolean;
+    includeHashtags?: boolean;
+  };
   timezone?: string;
   postingFrequency?: PostingFrequency;
   lastRunAt?: Date;
@@ -952,6 +959,8 @@ export interface IAutomationStats {
   publishingConsent: boolean;
   allowRejectedIdeas: boolean;
   postingTime: string;
+  postingTimes?: string[];
+  writingPreferences?: IAgentState["writingPreferences"];
   timezone: string;
   postingFrequency: PostingFrequency;
   lastRunAt?: Date;
