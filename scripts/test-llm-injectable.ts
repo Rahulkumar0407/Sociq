@@ -3,7 +3,8 @@ process.env.SOCIQ_STORAGE = "memory";
 process.env.SOCIQ_ENCRYPTION_KEY = process.env.SOCIQ_ENCRYPTION_KEY || "0123456789abcdef0123456789abcdef";
 import { MemoryBackend } from "@/lib/db/memoryStore";
 import { runAutonomousCycle } from "@/lib/agent/pipeline";
-import type { ITopic, IPersona, ResearchData } from "@/lib/types";
+import type { ITopic, IPersona } from "@/lib/types";
+import type { ResearchData } from "@/lib/agent/research";
 
 async function main() {
   const store = new MemoryBackend();
