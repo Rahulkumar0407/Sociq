@@ -120,16 +120,10 @@ export async function GET(req: NextRequest) {
     }
 
     if (payload.platform === "linkedin") {
-      console.log(`[OAuth Callback] Step A: Code received (${Boolean(code)}), State received (${Boolean(state)})`);
-      console.log(`[OAuth Callback] Step B: State validated (workspace=${payload.workspaceId}, platform=linkedin)`);
-
       const redirectUri = payload.redirectUri || getLinkedInRedirectUri();
-      console.log("[OAuth Callback] Step C: Exchanging authorization code with LinkedIn");
       const tokenResponse = await exchangeLinkedInCode(code, redirectUri);
-      console.log(`[OAuth Callback] Step D: Token exchange succeeded (hasAccessToken=${Boolean(tokenResponse.access_token)})`);
 
       const userInfo = await fetchLinkedInUserInfo(tokenResponse.access_token);
-      console.log(`[OAuth Callback] Step E: OIDC user info retrieved (hasSub=${Boolean(userInfo.sub)}, name=${userInfo.name || "present"})`);
 
       const encryptedAccessToken = encryptSecret(tokenResponse.access_token);
       const encryptedRefreshToken = tokenResponse.refresh_token
@@ -142,7 +136,6 @@ export async function GET(req: NextRequest) {
         ? `@${userInfo.email.split("@")[0]}`
         : `@${userInfo.name.replace(/\s+/g, "").toLowerCase()}`;
 
-      console.log(`[OAuth Callback] Step F: Upserting social account into database for workspace=${payload.workspaceId}`);
       // Canonical LinkedIn identity: persist the member URN once at connect
       // time. The publish layer resolves it server-side — never from client input.
       const existingForMeta = await store.listSocialAccounts(payload.workspaceId).catch(() => []);
@@ -189,10 +182,7 @@ export async function GET(req: NextRequest) {
         publishingSupported: readiness.ready,
         metadata,
       });
-      console.log("[OAuth Callback] Step G: Social account successfully stored in database");
-
       const redirectPath = payload.redirectTo || "/dashboard?tab=settings&connected=linkedin";
-      console.log(`[OAuth Callback] Step H: Redirecting browser to ${redirectPath}`);
       return NextResponse.redirect(new URL(redirectPath, baseUrl));
     }
 

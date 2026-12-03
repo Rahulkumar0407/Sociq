@@ -396,7 +396,7 @@ begin
     v_replaced_occ_id := v_occ_id;
     v_replaced_pub_id := v_occ_pub_id;
 
-    update public.automation_jobs
+    update public.automation_jobs j
     set status = 'dead_letter',
         last_error = 'Replaced by user manual schedule.',
         locked_at = null,
@@ -404,21 +404,21 @@ begin
         claim_token = null,
         failed_at = v_now,
         updated_at = v_now
-    where workspace_id = p_workspace_id
-      and status in ('queued', 'processing')
+    where j.workspace_id = p_workspace_id
+      and j.status in ('queued', 'processing')
       and (
-        (payload->>'occurrenceId') = v_occ_id::text
-        or (v_occ_pub_id is not null and publication_id = v_occ_pub_id)
+        (j.payload->>'occurrenceId') = v_occ_id::text
+        or (v_occ_pub_id is not null and j.publication_id = v_occ_pub_id)
       );
 
     if v_occ_pub_id is not null then
-      update public.publications
+      update public.publications p
       set status = 'cancelled',
           cancelled_at = v_now,
           updated_at = v_now
-      where id = v_occ_pub_id
-        and workspace_id = p_workspace_id
-        and status not in ('publishing', 'reconciling', 'published', 'api_published', 'user_published', 'cancelled');
+      where p.id = v_occ_pub_id
+        and p.workspace_id = p_workspace_id
+        and p.status not in ('publishing', 'reconciling', 'published', 'api_published', 'user_published', 'cancelled');
     end if;
   end if;
 

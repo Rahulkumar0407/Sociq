@@ -585,14 +585,15 @@ async function main() {
     // 19. Crash AFTER transmission / DB unavailable after provider acceptance (externalTransmissionStartedAt present):
     // replacement worker enters reconciling and makes 0 publish calls
     const { ws: ws19, pub: pub19 } = await seedPublishFixture(store, "19");
+    const txStart19 = new Date(new Date(pub19.scheduledAt!).getTime() - 60_000);
     await store.updatePublication(ws19, pub19._id!, {
       status: "publishing",
       metadata: {
         ...(pub19.metadata || {}),
         operationId: `pub_${pub19._id}`,
         externalAttemptId: `pub_${pub19._id}:attempt:1`,
-        externalTransmissionStartedAt: baseNow.toISOString(),
-        reconcileStartedAt: baseNow.toISOString(),
+        externalTransmissionStartedAt: txStart19.toISOString(),
+        reconcileStartedAt: txStart19.toISOString(),
       },
     });
     await store.createAutomationJob({

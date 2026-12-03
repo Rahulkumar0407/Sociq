@@ -6,6 +6,7 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { getServerSupabaseClient } from "@/lib/supabase/server";
+import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import {
   isUserLLMProvider,
   testLLMProviderConnection,
@@ -252,7 +253,7 @@ export async function PUT(request: Request) {
     const userId = context.user._id!;
     const workspaceId = context.workspace._id!;
     const encryptedApiKey = encryptUserLLMApiKey(apiKey);
-    const supabase = await getServerSupabaseClient();
+    const supabase = getServiceSupabaseClient();
     const { error } = await supabase.from("user_llm_credentials").upsert(
       {
         user_id: userId,
@@ -305,7 +306,7 @@ export async function DELETE(request: Request) {
 
     const userId = context.user._id!;
     const workspaceId = context.workspace._id!;
-    const supabase = await getServerSupabaseClient();
+    const supabase = getServiceSupabaseClient();
     const { error } = await supabase
       .from("user_llm_credentials")
       .delete()
