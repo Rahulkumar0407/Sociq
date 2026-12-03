@@ -1,21 +1,10 @@
 "use client";
 
-/**
- * LandingNav — the hero's single clean horizontal navigation bar.
- *
- * Left: the spaced SOCIQ wordmark. Centre: product links. Right: sign in and
- * the dark "Start creating" action. Matches the reference composition; the
- * destinations below are the page's real sections, so nothing in the nav is
- * a decorative dead end.
- *
- * Below 1024px the centre links fold into a compact drawer. The theme switch
- * lives there too, so the bar itself stays as spare as the reference.
- */
-
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { SwitchButton } from "@/app/components/ui/ThemeToggle";
+import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 
 const NAV_LINKS = [
   { label: "Product", href: "#hero" },
@@ -27,6 +16,18 @@ const NAV_LINKS = [
 export default function LandingNav({ className = "" }: { className?: string }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [authed, setAuthed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const supabase = getBrowserSupabaseClient();
+    supabase.auth.getSession().then(({ data }) => {
+      setAuthed(Boolean(data.session));
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAuthed(Boolean(session));
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -63,14 +64,22 @@ export default function LandingNav({ className = "" }: { className?: string }) {
             </nav>
 
             <div className="hx-nav-right">
-              <Link href="/auth/login" className="hx-nav-signin">
-                Sign in
-              </Link>
-
-              <Link href="/auth/login" className="hx-nav-cta">
-                Start creating
-                <ArrowRight aria-hidden="true" />
-              </Link>
+              {authed === true ? (
+                <Link href="/dashboard" className="hx-nav-cta">
+                  Go to Dashboard
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              ) : (
+                <>
+                  <Link href="/auth/login" className="hx-nav-signin">
+                    Sign in
+                  </Link>
+                  <Link href="/auth/login" className="hx-nav-cta">
+                    Start creating
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                </>
+              )}
 
               <button
                 type="button"
@@ -98,13 +107,32 @@ export default function LandingNav({ className = "" }: { className?: string }) {
               {link.label}
             </a>
           ))}
-          <Link
-            href="/auth/login"
-            onClick={() => setMobileOpen(false)}
-            className="hx-nav-drawer-link sm:hidden"
-          >
-            Sign in
-          </Link>
+          {authed === true ? (
+            <Link
+              href="/dashboard"
+              onClick={() => setMobileOpen(false)}
+              className="hx-nav-drawer-link"
+            >
+              Dashboard
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/auth/login"
+                onClick={() => setMobileOpen(false)}
+                className="hx-nav-drawer-link"
+              >
+                Sign in
+              </Link>
+              <Link
+                href="/auth/login"
+                onClick={() => setMobileOpen(false)}
+                className="hx-nav-drawer-link"
+              >
+                Start creating
+              </Link>
+            </>
+          )}
           <div className="mt-1 flex items-center justify-between border-t border-[var(--hx-line)] px-3.5 pt-3">
             <span className="text-[13px] font-medium text-[var(--hx-soft)]">Theme</span>
             <SwitchButton />

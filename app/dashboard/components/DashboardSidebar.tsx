@@ -181,6 +181,7 @@ export default function DashboardSidebar({
         type="button"
         onClick={() => navigate(item.id)}
         className="dash-nav-item"
+        data-tour={`tour-${item.id}`}
         aria-current={isActive ? "page" : undefined}
         title={isCollapsed ? item.label : undefined}
       >
@@ -320,6 +321,7 @@ export default function DashboardSidebar({
         <div className={`shrink-0 pb-3 ${isCollapsed ? "lg:px-3 px-5" : "px-3"}`}>
           <button
             type="button"
+            data-tour="tour-newpost"
             onClick={() => navigate("create")}
             className={`dash-btn dash-btn-primary min-h-10 w-full ${
               isCollapsed ? "lg:h-10 lg:px-0" : ""

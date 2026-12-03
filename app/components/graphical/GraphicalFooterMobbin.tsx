@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import SunsetBands from "@/app/components/ui/SunsetBands";
 
 interface DroppedIcon {
   id: number;
@@ -14,7 +13,22 @@ interface DroppedIcon {
 
 export default function GraphicalFooterMobbin() {
   const [droppedIcons, setDroppedIcons] = useState<DroppedIcon[]>([]);
+  const [authed, setAuthed] = useState<boolean | null>(null);
   const prefersReducedMotion = useReducedMotion();
+
+  React.useEffect(() => {
+    (async () => {
+      try {
+        const { getBrowserSupabaseClient } = await import("@/lib/supabase/client");
+        const supabase = getBrowserSupabaseClient();
+        const { data } = await supabase.auth.getSession();
+        setAuthed(Boolean(data.session));
+        supabase.auth.onAuthStateChange((_e, s) => setAuthed(Boolean(s)));
+      } catch {
+        setAuthed(false);
+      }
+    })();
+  }, []);
 
   // Mobbin Easter egg: click a giant letter to drop reaction icons
   const handleLetterClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -41,27 +55,14 @@ export default function GraphicalFooterMobbin() {
 
   return (
     <footer
-      className="relative text-[#180614] pt-20 sm:pt-36 lg:pt-[160px] pb-10 px-6 sm:px-12 lg:px-20 overflow-hidden select-none min-h-[600px] sm:min-h-[820px] flex flex-col justify-between border-t border-black/10 shadow-[0_-20px_60px_rgba(235,97,1,0.2)]"
+      className="relative text-[#180614] pt-12 sm:pt-20 lg:pt-24 pb-8 px-4 sm:px-8 lg:px-12 overflow-hidden select-none min-h-[420px] sm:min-h-[640px] flex flex-col justify-between border-t border-black/10 shadow-[0_-20px_60px_rgba(235,97,1,0.2)] pb-[env(safe-area-inset-bottom)]"
       style={{
         background:
           "linear-gradient(180deg, #FFF1CF 0%, #F8B500 28%, #EB6101 62%, #824880 100%)",
       }}
     >
-      {/* Exact Ethereal Sunset Bands Color Theme Background (Static, No Wave Effect) */}
+      {/* Continuous background treatment (no seams) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        {/* 1. Static Sunset Bands Canvas Engine (paused, no animation) */}
-        <SunsetBands
-          paused={true}
-          speed={0}
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            aspectRatio: "auto",
-          }}
-        />
-
         {/* 2. Paper Grain Noise Texture */}
         <div
           className="absolute inset-0 pointer-events-none opacity-30 mix-blend-overlay"
@@ -151,9 +152,22 @@ export default function GraphicalFooterMobbin() {
               Account
             </p>
             <ul className="flex flex-col gap-3 text-[16px] font-medium text-[#2B0E27]/90">
+              {authed ? (
+                <li>
+                  <Link href="/dashboard" className="hover:text-[#EB6101] transition-colors duration-150">
+                    Dashboard
+                  </Link>
+                </li>
+              ) : (
+                <li>
+                  <Link href="/login" className="hover:text-[#EB6101] transition-colors duration-150">
+                    Login
+                  </Link>
+                </li>
+              )}
               <li>
-                <Link href="/login" className="hover:text-[#EB6101] transition-colors duration-150">
-                  Login
+                <Link href="/analytics" className="hover:text-[#EB6101] transition-colors duration-150">
+                  Analytics
                 </Link>
               </li>
             </ul>
@@ -214,7 +228,7 @@ export default function GraphicalFooterMobbin() {
       <div className="relative z-10 w-full -mb-10 mt-8 sm:mt-12 overflow-hidden pointer-events-auto">
         <div
           className="w-full flex items-end justify-between select-none"
-          style={{ height: "clamp(140px, 24vw, 320px)" }}
+          style={{ height: "clamp(80px, 16vw, 220px)" }}
         >
           {letters.map((char) => (
             <button
@@ -227,7 +241,7 @@ export default function GraphicalFooterMobbin() {
               <span
                 className="font-bold tracking-[-0.05em] leading-[0.8] select-none block"
                 style={{
-                  fontSize: "clamp(140px, 24vw, 330px)",
+                  fontSize: "clamp(80px, 16vw, 220px)",
                   fontFamily: "var(--font-plus-jakarta), sans-serif",
                 }}
               >

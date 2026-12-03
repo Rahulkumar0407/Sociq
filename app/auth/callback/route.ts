@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
   try {
     await getAuthenticatedContext();
   } catch (err) {
-    console.warn("[auth/callback] provisioning skipped:", (err as Error).message);
+    console.warn("[auth/callback] provisioning skipped:", (err as Error)?.message, (err as Error)?.stack);
   }
 
   return NextResponse.redirect(`${origin}${next}`);

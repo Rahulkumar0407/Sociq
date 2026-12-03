@@ -32,6 +32,7 @@ import DiscoverTab from "./components/DiscoverTab";
 import ContentTab from "./components/ContentTab";
 import CalendarTab from "./components/CalendarTab";
 import AnalyticsTab from "./components/AnalyticsTab";
+import ProductTour from "@/components/onboarding/ProductTour";
 import SettingsTab, { type SettingsSection } from "./components/SettingsTab";
 import AiProviderBanner, {
   type AiProviderReadiness,
@@ -64,6 +65,7 @@ function DashboardContent() {
   // ─── Workspace & User State ────────────────────────────────
   const [userName, setUserName] = useState("Rahul");
   const [userEmail, setUserEmail] = useState("");
+  const [userId, setUserId] = useState<string | null>(null);
   const [mode, setMode] = useState<WorkspaceMode>("autonomous");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -132,6 +134,7 @@ function DashboardContent() {
           "Rahul";
         setUserName(name as string);
         if (data.user.email) setUserEmail(data.user.email);
+        if (data.user.id) setUserId(data.user.id);
       }
     });
     setMode(getWorkspaceMode());
@@ -488,6 +491,7 @@ function DashboardContent() {
         Skip to content
       </a>
 
+      <ProductTour userId={userId} />
       <DashboardSidebar
         activeTab={activeTab}
         onTabChange={navigateToTab}
