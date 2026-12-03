@@ -98,7 +98,7 @@ async function runXPublisherTests() {
   assert.notStrictEqual(codeVerifier, codeChallenge, "challenge must be hashed digest, not raw verifier");
 
   // State with embedded PKCE
-  const stateWithPkce = createOAuthState(workspaceId, "x", undefined, codeVerifier);
+  const stateWithPkce = createOAuthState(workspaceId, "test-user", "x", undefined, codeVerifier);
   const decodedWithPkce = verifyOAuthState(stateWithPkce);
   assert.strictEqual(decodedWithPkce?.codeVerifier, codeVerifier, "code_verifier preserved in state");
   console.log("   ✅ PKCE code_verifier and S256 code_challenge verified.");

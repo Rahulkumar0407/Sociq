@@ -27,7 +27,7 @@ export async function executeAutonomousCycleForWorkspace(
   workspaceId: string,
   now: Date = new Date(),
   customStore?: any,
-  opts?: { force?: boolean; userId?: string; credentials?: UserLLMCredentials; discoveryOnly?: boolean; jobId?: string; deadlineMs?: number },
+  opts?: { force?: boolean; userId?: string; credentials?: UserLLMCredentials; discoveryOnly?: boolean; jobId?: string; deadlineMs?: number; scheduledAt?: Date },
 ): Promise<AutonomousCycleResult> {
   const store = customStore ?? (await ensureStore());
   await store.init();
@@ -73,6 +73,7 @@ export async function executeAutonomousCycleForWorkspace(
       credentials: opts?.credentials,
       discoveryOnly: opts?.discoveryOnly,
       deadlineMs: opts?.deadlineMs ?? 120_000,
+      scheduledAt: opts?.scheduledAt,
     });
     if (!cycleResult.success) {
       return {
@@ -300,6 +301,24 @@ export async function runPublicationPreparationSweep(
           continue;
         }
 
+      // Reserve the slot occurrence atomically before enqueueing.
+      let occurrenceId: string | undefined;
+      try {
+        const r = await store.reserveSlotOccurrence({
+          workspaceId,
+          slotId: slot.toISOString(), // placeholder identity
+          localDate: slot.toISOString().slice(0, 10),
+          scheduledAt: slot,
+          expectedRevision: 1,
+          origin: "autonomous",
+        });
+        occurrenceId = r.occurrenceId;
+        if (r.conflict) { skipped++; continue; }
+      } catch {
+        skipped++;
+        continue;
+      }
+
       try {
         await store.createAutomationJob({
           workspaceId,
@@ -309,6 +328,8 @@ export async function runPublicationPreparationSweep(
           payload: {
             triggeredBy: "preparation_sweep",
             preparationSlot: slot.toISOString(),
+            occurrenceId,
+            scheduledAt: slot.toISOString(),
           },
         });
         prepared++;

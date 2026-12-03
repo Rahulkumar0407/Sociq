@@ -62,7 +62,7 @@ async function run() {
   assert.strictEqual(buildLinkedInHeaders("t")["X-Restli-Protocol-Version"], "2.0.0");
 
   // 2. OAuth state: valid, tampered, replay
-  const state = createOAuthState(WS, "linkedin");
+  const state = createOAuthState(WS, "test-user", "linkedin");
   const first = verifyAndConsumeOAuthState(state);
   assert(first && first.workspaceId === WS, "valid state must verify");
   assert.strictEqual(verifyAndConsumeOAuthState(state), null, "replay must be rejected");

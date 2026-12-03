@@ -221,6 +221,7 @@ export async function publishTopic(
     research?: typeof performDeepResearch;
     generate?: typeof generatePost;
   } = {},
+  occurrenceScheduledAt?: Date,
 ): Promise<string | undefined> {
   const store = customStore ?? (await ensureStore());
   const research = await (dependencies.research ?? performDeepResearch)(
@@ -511,12 +512,14 @@ export async function publishTopic(
       ).filter((p) => (p.metadata as Record<string, unknown> | undefined)?.postId === post._id);
       if (existingPubs.length === 0) {
         const tz = agentState.timezone || "Asia/Kolkata";
-        const scheduledAt = computeNextPostingSlot(
-          new Date(),
-          (agentState.postingTimes && agentState.postingTimes.length ? agentState.postingTimes[0] : agentState.postingTime) || "09:00",
-          tz,
-          agentState.postingFrequency || "daily",
-        );
+        const scheduledAt = occurrenceScheduledAt
+          ? occurrenceScheduledAt
+          : computeNextPostingSlot(
+              new Date(),
+              (agentState.postingTimes && agentState.postingTimes.length ? agentState.postingTimes[0] : agentState.postingTime) || "09:00",
+              tz,
+              agentState.postingFrequency || "daily",
+            );
 
         // Avoid duplicate automatic publications for the same posting slot:
         // if another autopilot publication is already scheduled within 5
@@ -618,6 +621,8 @@ export async function runAutonomousCycle(
     discoveryOnly?: boolean;
     /** End-to-end deadline in ms from now (default 120000). */
     deadlineMs?: number;
+    /** Optional occurrence-bound scheduled timestamp. */
+    scheduledAt?: Date;
   },
 ): Promise<CycleResult & { errorCode?: string; timedOut?: boolean }> {
   if (!workspaceId?.trim()) {
@@ -978,6 +983,8 @@ export async function runAutonomousCycle(
           persona,
           store,
           await getWriterCredentials(),
+          {},
+          options?.scheduledAt,
         );
         if (pid) summary.publishedPostId = pid;
       }
@@ -1017,6 +1024,8 @@ export async function runAutonomousCycle(
         persona,
         store,
         await getWriterCredentials(),
+        {},
+        options?.scheduledAt,
       );
       if (pid) summary.publishedPostId = pid;
     }
