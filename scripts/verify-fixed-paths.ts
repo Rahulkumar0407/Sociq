@@ -227,7 +227,7 @@ async function step3(): Promise<void> {
     // 3.1 scheduled -> publishing -> api_published
     behaviour = "ok";
     const s1 = await newStore(true);
-    const pubA = await seed(s1, { deliveryMode: "api", scheduledAt: new Date(BASE + 20 * MIN), platform: "x" });
+    const pubA = await seed(s1, { deliveryMode: "api", scheduledAt: new Date(BASE + 20 * MIN), platform: "linkedin" });
     clock.at(BASE + 21 * MIN);
     await processAutomationBatch({ customStore: s1, batchSize: 25 });
     const pA = await s1.getPublicationById(WS, pubA._id!);
@@ -239,7 +239,7 @@ async function step3(): Promise<void> {
     // 3.2 retryable error -> back to scheduled, job re-armed in the future
     behaviour = "retryable";
     const s2 = await newStore(true);
-    const pubR = await seed(s2, { deliveryMode: "api", scheduledAt: new Date(BASE + 20 * MIN), platform: "x" });
+    const pubR = await seed(s2, { deliveryMode: "api", scheduledAt: new Date(BASE + 20 * MIN), platform: "linkedin" });
     clock.at(BASE + 21 * MIN);
     const res = await processAutomationBatch({ customStore: s2, batchSize: 25 });
     const pR = await s2.getPublicationById(WS, pubR._id!);
@@ -252,7 +252,7 @@ async function step3(): Promise<void> {
     // 3.3 terminal error -> failed
     behaviour = "terminal";
     const s3 = await newStore(true);
-    const pubT = await seed(s3, { deliveryMode: "api", scheduledAt: new Date(BASE + 20 * MIN), platform: "x" });
+    const pubT = await seed(s3, { deliveryMode: "api", scheduledAt: new Date(BASE + 20 * MIN), platform: "linkedin" });
     clock.at(BASE + 21 * MIN);
     await processAutomationBatch({ customStore: s3, batchSize: 25 });
     const pT = await s3.getPublicationById(WS, pubT._id!);
@@ -263,7 +263,7 @@ async function step3(): Promise<void> {
     // 3.4 FAIL-CLOSED: api publication with NO connected account must not reach a publisher
     behaviour = "ok";
     const s4 = await newStore(false); // no accounts at all
-    const pubN = await seed(s4, { deliveryMode: "api", scheduledAt: new Date(BASE + 20 * MIN), platform: "x" });
+    const pubN = await seed(s4, { deliveryMode: "api", scheduledAt: new Date(BASE + 20 * MIN), platform: "linkedin" });
     clock.at(BASE + 21 * MIN);
     await processAutomationBatch({ customStore: s4, batchSize: 25 });
     const pN = await s4.getPublicationById(WS, pubN._id!);
