@@ -39,6 +39,12 @@ export async function POST(
         { status: 422 },
       );
     }
+    if (!body.contentHash) {
+      return Response.json(
+        { success: false, error: "Reviewed content hash is required.", code: "HASH_REQUIRED" },
+        { status: 422 },
+      );
+    }
 
     const store = await ensureStore();
     await store.init();
@@ -54,7 +60,7 @@ export async function POST(
       if (v?.text) text = v.text;
     }
     const hash = sha256Text(text);
-    if (body.contentHash && body.contentHash !== hash) {
+    if (body.contentHash !== hash) {
       return Response.json({ success: false, error: "Content changed since review; override invalidated.", code: "CONTENT_CHANGED" }, { status: 409 });
     }
 
@@ -66,7 +72,9 @@ export async function POST(
           userId: user._id,
           timestamp: now.toISOString(),
           contentHash: hash,
-          findings: Array.isArray(body.findings) ? body.findings : [],
+          findings: Array.isArray(body.findings)
+            ? body.findings.filter((f) => typeof f === "string" && ["unsupported_claims", "manual_review", "editorial_judgment"].includes(f))
+            : [],
           acknowledgement: "I have reviewed the flagged claims and accept responsibility for publishing this content.",
         },
       },

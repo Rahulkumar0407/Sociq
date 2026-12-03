@@ -28,8 +28,9 @@ export async function GET(req: NextRequest) {
   const isBrowserNavigation = acceptHeader.includes("text/html");
 
   try {
-    const { workspace } = await getAuthenticatedContext();
+    const { user, workspace } = await getAuthenticatedContext();
     const workspaceId = workspace._id!;
+    const userId = user._id!;
 
     const searchParams = req.nextUrl.searchParams;
     const platform = searchParams.get("platform") || "linkedin";
@@ -81,14 +82,14 @@ export async function GET(req: NextRequest) {
 
     if (platform === "x") {
       const { codeVerifier, codeChallenge } = generatePkce();
-      const state = createOAuthState(workspaceId, platform, redirectTo, codeVerifier);
+      const state = createOAuthState(workspaceId, userId, platform, redirectTo, codeVerifier);
       authUrl = getXAuthUrl(state, codeChallenge);
     } else if (platform === "instagram") {
-      const state = createOAuthState(workspaceId, platform, redirectTo);
+      const state = createOAuthState(workspaceId, userId, platform, redirectTo);
       authUrl = getInstagramAuthUrl(state);
     } else {
       const redirectUri = getLinkedInRedirectUri();
-      const state = createOAuthState(workspaceId, platform, redirectTo, undefined, redirectUri);
+      const state = createOAuthState(workspaceId, userId, platform, redirectTo, undefined, redirectUri);
       authUrl = getLinkedInAuthUrl(state, redirectUri);
     }
 

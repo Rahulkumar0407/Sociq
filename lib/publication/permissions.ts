@@ -49,6 +49,7 @@ export const SERVER_METADATA_KEYS = [
   "verified",
   "source",
   "automationAuthorized",
+  "manualOverride",
 ] as const;
 
 export type ServerMetadataKey = (typeof SERVER_METADATA_KEYS)[number];

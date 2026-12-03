@@ -76,6 +76,26 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  // Revalidate authenticated identity and workspace membership before privileged storage writes.
+  try {
+    const { getAuthenticatedContext } = await import("@/lib/auth/context");
+    const ctx = await getAuthenticatedContext(payload.workspaceId);
+    if (ctx.user._id !== payload.userId) {
+      throw new Error("OAuth callback user mismatch.");
+    }
+    const hasMembership = ctx.allMemberships?.some((m) => m.workspaceId === payload.workspaceId);
+    if (!hasMembership) {
+      throw new Error("Workspace membership required.");
+    }
+  } catch {
+    return NextResponse.redirect(
+      new URL(
+        `/dashboard?tab=settings&oauth_error=${encodeURIComponent("Workspace authorization required to complete this connection.")}`,
+        baseUrl
+      )
+    );
+  }
+
   try {
     const store = await ensureStore();
     await store.init();

@@ -3,12 +3,14 @@ import { encryptSecret, decryptSecret } from "@/lib/security/encryption";
 
 export interface OAuthStatePayload {
   workspaceId: string;
+  userId: string;
   platform: string;
   timestamp: number;
   nonce: string;
   redirectTo?: string;
   codeVerifier?: string;
   redirectUri?: string;
+  browserFingerprint?: string;
 }
 
 const STATE_MAX_AGE_MS = 10 * 60 * 1000; // 10 minutes
@@ -27,19 +29,23 @@ export function generatePkce(): { codeVerifier: string; codeChallenge: string } 
  */
 export function createOAuthState(
   workspaceId: string,
+  userId: string,
   platform: string,
   redirectTo?: string,
   codeVerifier?: string,
   redirectUri?: string,
+  browserFingerprint?: string,
 ): string {
   const payload: OAuthStatePayload = {
     workspaceId,
+    userId,
     platform,
     timestamp: Date.now(),
     nonce: randomUUID(),
     redirectTo,
     codeVerifier,
     redirectUri,
+    browserFingerprint,
   };
 
   const jsonStr = JSON.stringify(payload);
@@ -58,7 +64,7 @@ export function verifyOAuthState(state: string): OAuthStatePayload | null {
     const decrypted = decryptSecret(state);
     const payload: OAuthStatePayload = JSON.parse(decrypted);
 
-    if (!payload.workspaceId || !payload.platform || !payload.timestamp) {
+    if (!payload.workspaceId || !payload.userId || !payload.platform || !payload.timestamp) {
       return null;
     }
 

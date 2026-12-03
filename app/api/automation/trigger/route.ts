@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { processAutomationBatch } from "@/lib/automation/dispatcher";
 import { classifyAutomationJobFailure } from "@/lib/automation/failureClassifier";
 import { getAuthenticatedContext } from "@/lib/auth/context";
+import { canManagePublications } from "@/lib/publication/permissions";
 import { ensureStore } from "@/lib/db/connect";
 import type { ActivityEvent, IPublication, JobType } from "@/lib/types";
 
@@ -74,7 +75,10 @@ export async function POST(req: NextRequest) {
 
   // ── 2. User path: authenticated session, own workspace only ─────
   try {
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership?.role)) {
+      return Response.json({ success: false, error: "Forbidden." }, { status: 403 });
+    }
     return run(
       workspace._id,
       searchParams.get("batchSize") || undefined,
