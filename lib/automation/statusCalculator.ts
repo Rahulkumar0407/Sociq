@@ -6,11 +6,14 @@ import type {
   IAutomationStats,
   IFailedAutomationJobSummary,
   IPublication,
+  IScheduleSlot,
   ISocialAccount,
   JobType,
 } from "@/lib/types";
 import { classifyAutomationJobFailure } from "@/lib/automation/failureClassifier";
 import { computeNextDiscoverySlot } from "@/lib/trending/service";
+import { normalizeWritingPreferences } from "@/lib/db/writingPreferences";
+import { computeNextScheduledOccurrences } from "@/lib/publication/scheduleSlots";
 
 const FORTY_EIGHT_HOURS_MS = 48 * 3600 * 1000;
 const DISCOVERY_TOLERANCE_MS = 15 * 60 * 1000;
@@ -170,9 +173,10 @@ export function buildAutomationStatsSummary(params: {
   publications: IPublication[];
   socialAccounts: ISocialAccount[];
   activities: IActivity[];
+  scheduleSlots?: IScheduleSlot[];
   now?: Date;
 }): IAutomationStats {
-  const { agentState, jobs, publications, socialAccounts, activities } = params;
+  const { agentState, jobs, publications, socialAccounts, activities, scheduleSlots } = params;
   const now = params.now ?? new Date();
 
   const counts = {
@@ -304,6 +308,32 @@ export function buildAutomationStatsSummary(params: {
       now,
     });
 
+  const postingTimes =
+    agentState.postingTimes && agentState.postingTimes.length > 0
+      ? agentState.postingTimes
+      : scheduleSlots && scheduleSlots.some((s) => s.enabled)
+        ? scheduleSlots.filter((s) => s.enabled).map((s) => s.localTime).sort()
+        : [agentState.postingTime || "09:00"];
+  const postingFrequency = agentState.postingFrequency || "daily";
+  const effectiveSlots: IScheduleSlot[] =
+    scheduleSlots && scheduleSlots.length > 0
+      ? scheduleSlots
+      : postingTimes.map((localTime) => ({
+          _id: `virtual_${localTime}`,
+          workspaceId: agentState.workspaceId,
+          localTime,
+          enabled: activeMode === "autonomous" && agentState.autoPublishEnabled === true,
+          frequency: postingFrequency,
+          preparationLeadMinutes: 30,
+          revision: 1,
+        }));
+  const nextScheduledOccurrences = computeNextScheduledOccurrences({
+    slots: effectiveSlots,
+    timezone,
+    frequency: postingFrequency,
+    now,
+  });
+
   return {
     activeMode,
     dailyDiscoveryEnabled,
@@ -311,9 +341,13 @@ export function buildAutomationStatsSummary(params: {
     autoPublishEnabled: agentState.autoPublishEnabled ?? false,
     publishingConsent: agentState.publishingConsent ?? false,
     allowRejectedIdeas: agentState.allowRejectedIdeas ?? false,
-    postingTime: agentState.postingTime || "09:00",
+    postingTime: postingTimes[0] || agentState.postingTime || "09:00",
+    postingTimes,
+    writingPreferences: normalizeWritingPreferences(agentState.writingPreferences),
+    scheduleSlots: effectiveSlots,
+    nextScheduledOccurrences,
     timezone,
-    postingFrequency: agentState.postingFrequency || "daily",
+    postingFrequency,
     lastRunAt: agentState.lastRunAt,
     lastDiscoveryAt: agentState.lastDiscoveryAt,
     lastAttemptedDiscoveryAt,

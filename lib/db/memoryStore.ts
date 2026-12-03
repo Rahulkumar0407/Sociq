@@ -20,6 +20,8 @@ import type {
   IPersonaVoiceProfile,
   IPost,
   IPublication,
+  IScheduleSlot,
+  IScheduledSlotOccurrence,
   ISocialAccount,
   ITopic,
   ITrendingBatch,
@@ -28,11 +30,15 @@ import type {
   IWorkspaceInterest,
   JobStatus,
   JobType,
+  OccurrenceStatus,
+  PostingFrequency,
   PublicationStatus,
   SocialPlatform,
   TopicStatus,
   TrendingBatchKey,
+  WritingPreferences,
 } from "@/lib/types";
+import { normalizeWritingPreferences } from "@/lib/db/writingPreferences";
 import {
   STALE_JOB_LOCK_MS,
   STALE_TRENDING_BATCH_LOCK_MS,
@@ -525,7 +531,7 @@ export class MemoryBackend implements StorageBackend {
     return this.scheduleSlots.get(workspaceId) ?? [];
   }
 
-  async ensureScheduleSlots(workspaceId: string, times: string[]): Promise<import("@/lib/types").IScheduleSlot[]> {
+  async ensureScheduleSlots(workspaceId: string, times: string[]): Promise<IScheduleSlot[]> {
     const existing = this.scheduleSlots.get(workspaceId) ?? [];
     const result = [...existing];
     for (const t of times) {
@@ -543,6 +549,93 @@ export class MemoryBackend implements StorageBackend {
     }
     this.scheduleSlots.set(workspaceId, result);
     return result;
+  }
+
+  async syncScheduleSlots(
+    workspaceId: string,
+    opts: {
+      times: string[];
+      frequency: PostingFrequency;
+      enabled: boolean;
+      preparationLeadMinutes?: number;
+    },
+  ): Promise<IScheduleSlot[]> {
+    const existing = this.scheduleSlots.get(workspaceId) ?? [];
+    const byTime = new Map(existing.map((s) => [s.localTime, { ...s }]));
+    const timeSet = new Set(opts.times);
+    const lead = opts.preparationLeadMinutes ?? 30;
+
+    for (const t of opts.times) {
+      const prev = byTime.get(t);
+      if (prev) {
+        prev.enabled = opts.enabled;
+        prev.frequency = opts.frequency;
+        prev.preparationLeadMinutes = lead;
+        prev.revision += 1;
+        byTime.set(t, prev);
+      } else {
+        byTime.set(t, {
+          _id: `slot_${workspaceId}_${t}`,
+          workspaceId,
+          localTime: t,
+          enabled: opts.enabled,
+          frequency: opts.frequency,
+          preparationLeadMinutes: lead,
+          revision: 1,
+        });
+      }
+    }
+
+    for (const [t, slot] of byTime.entries()) {
+      if (!timeSet.has(t)) {
+        slot.enabled = false;
+        slot.revision += 1;
+        byTime.set(t, slot);
+      }
+    }
+
+    const updatedSlots = Array.from(byTime.values()).sort((a, b) =>
+      a.localTime.localeCompare(b.localTime),
+    );
+    this.scheduleSlots.set(workspaceId, updatedSlots);
+
+    // Invalidate stale queued autonomous_cycle jobs for disabled/stale slots
+    const now = new Date();
+    for (const job of this.automationJobs) {
+      if (
+        job.workspaceId === workspaceId &&
+        job.jobType === "autonomous_cycle" &&
+        job.status === "queued" &&
+        typeof job.payload?.occurrenceId === "string"
+      ) {
+        const occ = this.slotOccurrencesV2.find(
+          (o) => o._id === job.payload?.occurrenceId && o.workspaceId === workspaceId,
+        );
+        if (
+          occ &&
+          occ.origin === "autonomous" &&
+          (occ.status === "planned" || occ.status === "preparing")
+        ) {
+          const slot = updatedSlots.find((s) => s._id === occ.slotId);
+          if (!slot || !slot.enabled || occ.scheduleRevision < slot.revision) {
+            job.status = "dead_letter";
+            job.lastError = "Invalidated by schedule settings update.";
+            job.lockedAt = undefined;
+            job.lockedBy = undefined;
+            job.failedAt = now;
+            job.updatedAt = now;
+          }
+        }
+      }
+    }
+
+    return updatedSlots;
+  }
+
+  async getTopicById(workspaceId: string, topicId: string): Promise<ITopic | null> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const found = this.topics.find((t) => t.workspaceId === scoped && t._id === topicId);
+    return found ? { ...found } : null;
   }
 
   async getAgentState(workspaceId: string): Promise<IAgentState> {
@@ -1898,13 +1991,14 @@ export class MemoryBackend implements StorageBackend {
 
   async getAutomationStats(workspaceId: string): Promise<IAutomationStats> {
     const scoped = requireWorkspaceId(workspaceId);
-    const [agentState, jobs, publications, socialAccounts, activities] =
+    const [agentState, jobs, publications, socialAccounts, activities, scheduleSlots] =
       await Promise.all([
         this.getAgentState(scoped),
         this.listAutomationJobs(scoped),
         this.listPublications(scoped),
         this.listSocialAccounts(scoped),
         this.getActivities(scoped, 200),
+        this.listScheduleSlots(scoped),
       ]);
 
     return buildAutomationStatsSummary({
@@ -1913,6 +2007,7 @@ export class MemoryBackend implements StorageBackend {
       publications,
       socialAccounts,
       activities,
+      scheduleSlots,
     });
   }
 
@@ -1955,8 +2050,20 @@ export class MemoryBackend implements StorageBackend {
     if (patch.publishingConsent !== undefined) state.publishingConsent = patch.publishingConsent;
     if (patch.allowRejectedIdeas !== undefined) state.allowRejectedIdeas = patch.allowRejectedIdeas;
     if (patch.postingTime !== undefined) state.postingTime = patch.postingTime;
-    if (patch.postingTimes !== undefined) state.postingTimes = patch.postingTimes;
-    if (patch.writingPreferences !== undefined) state.writingPreferences = patch.writingPreferences;
+    if (patch.postingTimes !== undefined) {
+      state.postingTimes = patch.postingTimes;
+      if (patch.postingTime === undefined && patch.postingTimes.length > 0) {
+        state.postingTime = patch.postingTimes[0];
+      }
+    } else if (patch.postingTime !== undefined && !state.postingTimes?.length) {
+      state.postingTimes = [patch.postingTime];
+    }
+    if (patch.writingPreferences !== undefined) {
+      state.writingPreferences = normalizeWritingPreferences(
+        patch.writingPreferences,
+        state.writingPreferences,
+      );
+    }
     if (patch.aiProviderBlocked !== undefined) state.aiProviderBlocked = patch.aiProviderBlocked;
     if (patch.aiProviderBlockReason !== undefined) state.aiProviderBlockReason = patch.aiProviderBlockReason;
     if (patch.aiProviderBlockUntil !== undefined) state.aiProviderBlockUntil = patch.aiProviderBlockUntil ?? undefined;
@@ -2208,6 +2315,7 @@ export class MemoryBackend implements StorageBackend {
      -------------------------------------------------------------------------- */
 
   private slotOccurrences = new Map<string, { id: string; scheduledAt: Date }>();
+  private slotOccurrencesV2: IScheduledSlotOccurrence[] = [];
   private occurrenceIdeas = new Map<string, string>(); // occurrenceId -> ideaId
   private reservedIdeas = new Set<string>();
 
@@ -2220,29 +2328,325 @@ export class MemoryBackend implements StorageBackend {
     origin?: string;
   }): Promise<{ occurrenceId: string; scheduledAt: Date; created: boolean; conflict: boolean }> {
     const key = `${input.workspaceId}:${input.slotId}:${input.localDate}`;
-    const existing = this.slotOccurrences.get(key);
+    const existing = this.slotOccurrencesV2.find(
+      (o) =>
+        o.workspaceId === input.workspaceId &&
+        o.slotId === input.slotId &&
+        o.localDate === input.localDate &&
+        o.status !== "cancelled" &&
+        o.status !== "skipped",
+    );
     if (existing) {
-      return { occurrenceId: existing.id, scheduledAt: existing.scheduledAt, created: false, conflict: true };
+      return { occurrenceId: existing._id, scheduledAt: existing.scheduledAt, created: false, conflict: true };
     }
-    const id = `occ_${this.slotOccurrences.size + 1}`;
+    const id = `occ_${randomUUID()}`;
+    const occ: IScheduledSlotOccurrence = {
+      _id: id,
+      workspaceId: input.workspaceId,
+      slotId: input.slotId,
+      localDate: input.localDate,
+      scheduledAt: input.scheduledAt,
+      platform: "linkedin",
+      origin: (input.origin as IScheduledSlotOccurrence["origin"]) ?? "autonomous",
+      status: "planned",
+      idempotencyKey: randomUUID(),
+      scheduleRevision: input.expectedRevision,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.slotOccurrencesV2.push(occ);
     this.slotOccurrences.set(key, { id, scheduledAt: input.scheduledAt });
     return { occurrenceId: id, scheduledAt: input.scheduledAt, created: true, conflict: false };
   }
 
   async reserveIdeaForOccurrence(workspaceId: string, occurrenceId: string): Promise<string | null> {
+    const occ = this.slotOccurrencesV2.find(
+      (o) => o._id === occurrenceId && o.workspaceId === workspaceId,
+    );
+    if (occ?.ideaId) return occ.ideaId;
     const existing = this.occurrenceIdeas.get(occurrenceId);
     if (existing) return existing;
+
+    const activeReservedIds = new Set(
+      this.slotOccurrencesV2
+        .filter(
+          (o) =>
+            o.workspaceId === workspaceId &&
+            o.ideaId &&
+            o.status !== "cancelled" &&
+            o.status !== "skipped",
+        )
+        .map((o) => o.ideaId!),
+    );
+
     const eligible = this.topics.filter(
       (t) =>
         t.workspaceId === workspaceId &&
         ["EVALUATED", "QUEUED", "ACCEPTED"].includes(t.status) &&
-        !this.reservedIdeas.has(t._id ?? ""),
+        !this.reservedIdeas.has(t._id ?? "") &&
+        !activeReservedIds.has(t._id ?? ""),
     );
     if (eligible.length === 0) return null;
     const idea = eligible.sort((a, b) => (b.editorialScore ?? 0) - (a.editorialScore ?? 0))[0];
     this.occurrenceIdeas.set(occurrenceId, idea._id ?? "");
     this.reservedIdeas.add(idea._id ?? "");
+    if (occ) {
+      occ.ideaId = idea._id ?? null;
+      occ.updatedAt = new Date();
+    }
     return idea._id ?? null;
+  }
+
+  async reserveTopicForSchedule(input: {
+    workspaceId: string;
+    topicId: string;
+    slotId?: string | null;
+    localDate: string;
+    scheduledAt: Date;
+    timezone: string;
+    authorizeGeneration: boolean;
+    authorizeAutoPublish: boolean;
+    replaceExisting: boolean;
+    platform?: SocialPlatform;
+    writingPreferencesOverride?: Partial<WritingPreferences> | null;
+  }): Promise<{
+    occurrenceId?: string;
+    scheduledAt?: Date;
+    status?: OccurrenceStatus;
+    conflict: boolean;
+    conflictCode?: string;
+    existing?: {
+      occurrenceId: string;
+      status?: string;
+      origin?: string;
+      ideaId?: string;
+      publicationId?: string;
+      scheduledAt?: Date;
+    };
+    replacedOccurrenceId?: string;
+    replacedPublicationId?: string;
+  }> {
+    const topic = this.topics.find(
+      (t) => t.workspaceId === input.workspaceId && t._id === input.topicId,
+    );
+    if (!topic) throw new Error("TOPIC_NOT_FOUND");
+    if (["REJECTED", "DISMISSED", "PUBLISHED"].includes(topic.status)) {
+      throw new Error(`TOPIC_NOT_SCHEDULABLE:${topic.status}`);
+    }
+
+    const existingIdeaOcc = this.slotOccurrencesV2.find(
+      (o) =>
+        o.workspaceId === input.workspaceId &&
+        o.ideaId === input.topicId &&
+        o.status !== "cancelled" &&
+        o.status !== "skipped",
+    );
+    if (existingIdeaOcc) {
+      return {
+        conflict: true,
+        conflictCode: "IDEA_ALREADY_RESERVED",
+        existing: { occurrenceId: existingIdeaOcc._id, ideaId: input.topicId },
+      };
+    }
+
+    let slotRevision = 1;
+    let leadMinutes = 30;
+    let occupying: IScheduledSlotOccurrence | undefined;
+
+    if (input.slotId) {
+      const slot = (this.scheduleSlots.get(input.workspaceId) ?? []).find(
+        (s) => s._id === input.slotId,
+      );
+      if (!slot) throw new Error("SLOT_NOT_FOUND");
+      if (!slot.enabled) throw new Error("SLOT_DISABLED");
+      slotRevision = slot.revision;
+      leadMinutes = slot.preparationLeadMinutes;
+      occupying = this.slotOccurrencesV2.find(
+        (o) =>
+          o.workspaceId === input.workspaceId &&
+          o.slotId === input.slotId &&
+          o.localDate === input.localDate &&
+          o.status !== "cancelled" &&
+          o.status !== "skipped",
+      );
+    } else {
+      occupying = this.slotOccurrencesV2.find(
+        (o) =>
+          o.workspaceId === input.workspaceId &&
+          o.scheduledAt.getTime() === input.scheduledAt.getTime() &&
+          o.status !== "cancelled" &&
+          o.status !== "skipped",
+      );
+    }
+
+    let replacedOccurrenceId: string | undefined;
+    let replacedPublicationId: string | undefined;
+
+    if (occupying) {
+      const pub = occupying.publicationId
+        ? this.publications.find(
+            (p) => p._id === occupying!.publicationId && p.workspaceId === input.workspaceId,
+          )
+        : undefined;
+      if (
+        ["publishing", "needs_reconciliation", "published"].includes(occupying.status) ||
+        (pub && ["publishing", "reconciling", "published", "api_published", "user_published"].includes(pub.status))
+      ) {
+        return {
+          conflict: true,
+          conflictCode: "PUBLISH_IN_PROGRESS",
+          existing: {
+            occurrenceId: occupying._id,
+            status: occupying.status,
+            origin: occupying.origin,
+            ideaId: occupying.ideaId ?? undefined,
+            publicationId: occupying.publicationId ?? undefined,
+            scheduledAt: occupying.scheduledAt,
+          },
+        };
+      }
+      if (!input.replaceExisting) {
+        return {
+          conflict: true,
+          conflictCode: "SLOT_OCCUPIED",
+          existing: {
+            occurrenceId: occupying._id,
+            status: occupying.status,
+            origin: occupying.origin,
+            ideaId: occupying.ideaId ?? undefined,
+            publicationId: occupying.publicationId ?? undefined,
+            scheduledAt: occupying.scheduledAt,
+          },
+        };
+      }
+      const now = new Date();
+      occupying.status = "cancelled";
+      occupying.cancelledAt = now;
+      occupying.updatedAt = now;
+      replacedOccurrenceId = occupying._id;
+      replacedPublicationId = occupying.publicationId ?? undefined;
+      await this.cancelAutomationJobsForOccurrence(input.workspaceId, occupying._id, "Replaced by user manual schedule.");
+      if (pub && !["publishing", "reconciling", "published", "api_published", "user_published", "cancelled"].includes(pub.status)) {
+        pub.status = "cancelled";
+        pub.cancelledAt = now;
+        pub.updatedAt = now;
+        await this.cancelAutomationJobsForPublication(input.workspaceId, pub._id!);
+      }
+    }
+
+    const newStatus: OccurrenceStatus = input.authorizeGeneration ? "preparing" : "planned";
+    const id = `occ_${randomUUID()}`;
+    const occ: IScheduledSlotOccurrence = {
+      _id: id,
+      workspaceId: input.workspaceId,
+      slotId: input.slotId ?? null,
+      localDate: input.localDate,
+      scheduledAt: input.scheduledAt,
+      preparationAt: new Date(input.scheduledAt.getTime() - leadMinutes * 60_000),
+      timezone: input.timezone,
+      platform: input.platform ?? "linkedin",
+      title: topic.title,
+      ideaId: input.topicId,
+      origin: "user_selected",
+      status: newStatus,
+      authorizeGeneration: input.authorizeGeneration,
+      authorizeAutoPublish: input.authorizeAutoPublish,
+      writingPreferencesOverride: input.writingPreferencesOverride ?? null,
+      idempotencyKey: randomUUID(),
+      scheduleRevision: slotRevision,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.slotOccurrencesV2.push(occ);
+    this.occurrenceIdeas.set(id, input.topicId);
+    this.reservedIdeas.add(input.topicId);
+    if (["DISCOVERED", "EVALUATED", "ACCEPTED"].includes(topic.status)) {
+      topic.status = "QUEUED";
+    }
+    return {
+      conflict: false,
+      occurrenceId: id,
+      scheduledAt: input.scheduledAt,
+      status: newStatus,
+      replacedOccurrenceId,
+      replacedPublicationId,
+    };
+  }
+
+  async listSlotOccurrences(
+    workspaceId: string,
+    opts?: { from?: Date; to?: Date; status?: OccurrenceStatus[]; limit?: number },
+  ): Promise<IScheduledSlotOccurrence[]> {
+    let items = this.slotOccurrencesV2.filter((o) => o.workspaceId === workspaceId);
+    if (opts?.from) items = items.filter((o) => o.scheduledAt.getTime() >= opts.from!.getTime());
+    if (opts?.to) items = items.filter((o) => o.scheduledAt.getTime() <= opts.to!.getTime());
+    if (opts?.status?.length) items = items.filter((o) => opts.status!.includes(o.status));
+    items = items.sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime());
+    if (opts?.limit) items = items.slice(0, opts.limit);
+    return items.map((o) => ({ ...o }));
+  }
+
+  async getSlotOccurrenceById(
+    workspaceId: string,
+    occurrenceId: string,
+  ): Promise<IScheduledSlotOccurrence | null> {
+    const found = this.slotOccurrencesV2.find(
+      (o) => o.workspaceId === workspaceId && o._id === occurrenceId,
+    );
+    return found ? { ...found } : null;
+  }
+
+  async updateSlotOccurrence(
+    workspaceId: string,
+    occurrenceId: string,
+    update: Partial<IScheduledSlotOccurrence>,
+  ): Promise<IScheduledSlotOccurrence> {
+    const found = this.slotOccurrencesV2.find(
+      (o) => o.workspaceId === workspaceId && o._id === occurrenceId,
+    );
+    if (!found) throw new Error(`Occurrence ${occurrenceId} not found`);
+    Object.assign(found, update, { updatedAt: new Date() });
+    return { ...found };
+  }
+
+  async cancelAutomationJobsForOccurrence(
+    workspaceId: string,
+    occurrenceId: string,
+    reason = "Occurrence cancelled by user.",
+  ): Promise<void> {
+    const now = new Date();
+    for (const j of this.automationJobs) {
+      if (
+        j.workspaceId === workspaceId &&
+        (j.status === "queued" || j.status === "processing") &&
+        j.payload?.occurrenceId === occurrenceId
+      ) {
+        j.status = "dead_letter";
+        j.lastError = reason;
+        j.lockedAt = undefined;
+        j.lockedBy = undefined;
+        j.failedAt = now;
+        j.updatedAt = now;
+      }
+    }
+  }
+
+  async updateAutomationJobTimingForOccurrence(
+    workspaceId: string,
+    occurrenceId: string,
+    newRunAt: Date,
+  ): Promise<void> {
+    const now = new Date();
+    for (const j of this.automationJobs) {
+      if (
+        j.workspaceId === workspaceId &&
+        j.status === "queued" &&
+        j.payload?.occurrenceId === occurrenceId
+      ) {
+        j.runAt = newRunAt;
+        j.updatedAt = now;
+      }
+    }
   }
 
   async claimEmailDelivery(

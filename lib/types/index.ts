@@ -385,6 +385,72 @@ export type AutomationMode = "autonomous" | "manual";
 
 export type PostingFrequency = "daily" | "weekdays" | "three_per_week";
 
+export type WritingMode = "simple" | "advanced";
+
+export interface WritingPreferences {
+  writingMode: WritingMode;
+  useEmojis: boolean;
+  highlightImportantText: boolean;
+  includeHashtags: boolean;
+  /** @deprecated Legacy alias retained for backward compatibility with older UI components. */
+  englishComplexity?: WritingMode;
+  /** @deprecated Legacy alias retained for backward compatibility with older UI components. */
+  highlightImportant?: boolean;
+}
+
+export type OccurrenceOrigin = "autonomous" | "user_selected" | "manual";
+
+export type OccurrenceStatus =
+  | "planned"
+  | "preparing"
+  | "awaiting_approval"
+  | "scheduled"
+  | "publishing"
+  | "published"
+  | "needs_reconciliation"
+  | "needs_attention"
+  | "failed"
+  | "cancelled"
+  | "skipped"
+  | "missed";
+
+export interface IScheduledSlotOccurrence {
+  _id: string;
+  workspaceId: string;
+  slotId?: string | null;
+  localDate: string;
+  scheduledAt: Date;
+  preparationAt?: Date | null;
+  timezone?: string | null;
+  platform: SocialPlatform;
+  title?: string | null;
+  ideaId?: string | null;
+  publicationId?: string | null;
+  origin: OccurrenceOrigin;
+  status: OccurrenceStatus;
+  authorizeGeneration?: boolean;
+  authorizeAutoPublish?: boolean;
+  errorMessage?: string | null;
+  cancelledAt?: Date | null;
+  writingPreferencesOverride?: Partial<WritingPreferences> | null;
+  idempotencyKey: string;
+  scheduleRevision: number;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export interface NextScheduledOccurrence {
+  slotId: string;
+  localTime: string;
+  localDate: string;
+  scheduledAt: string;
+  preparationAt: string;
+  preparationLeadMinutes: number;
+  enabled: boolean;
+  frequency: PostingFrequency;
+  timezone: string;
+}
+
 export interface IScheduleSlot {
   _id: string;
   workspaceId: string;
@@ -411,12 +477,7 @@ export interface IAgentState {
   allowRejectedIdeas?: boolean;
   postingTime?: string;
   postingTimes?: string[];
-  writingPreferences?: {
-    englishComplexity?: "simple" | "advanced";
-    useEmojis?: boolean;
-    highlightImportant?: boolean;
-    includeHashtags?: boolean;
-  };
+  writingPreferences?: Partial<WritingPreferences>;
   aiProviderBlocked?: boolean;
   aiProviderBlockReason?: string;
   aiProviderBlockUntil?: Date;
@@ -977,7 +1038,9 @@ export interface IAutomationStats {
   allowRejectedIdeas: boolean;
   postingTime: string;
   postingTimes?: string[];
-  writingPreferences?: IAgentState["writingPreferences"];
+  writingPreferences?: Partial<WritingPreferences>;
+  scheduleSlots?: IScheduleSlot[];
+  nextScheduledOccurrences?: NextScheduledOccurrence[];
   timezone: string;
   postingFrequency: PostingFrequency;
   lastRunAt?: Date;

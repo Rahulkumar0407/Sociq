@@ -124,8 +124,8 @@ export async function executeAutonomousCycleForWorkspace(
       }
     }
 
-    // 4. Update next scheduled autonomous run (skip scheduling mutation in discovery-only mode)
-    if (opts?.discoveryOnly) {
+    // 4. Update next scheduled autonomous run (skip scheduling mutation in discovery-only or occurrence-bound mode)
+    if (opts?.discoveryOnly || opts?.occurrenceBound) {
       await store.updateAgentState(workspaceId, { lastRunAt: now, isProcessing: false });
     } else {
       const intervalMinutes = agentState.automationIntervalMinutes || 30;

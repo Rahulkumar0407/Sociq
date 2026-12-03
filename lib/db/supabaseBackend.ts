@@ -20,6 +20,8 @@ import type {
   IPersonaVoiceProfile,
   IPost,
   IPublication,
+  IScheduleSlot,
+  IScheduledSlotOccurrence,
   ISocialAccount,
   ITopic,
   ITrendingBatch,
@@ -33,6 +35,9 @@ import type {
   MediaProvider,
   MediaType,
   MembershipRole,
+  OccurrenceOrigin,
+  OccurrenceStatus,
+  PostingFrequency,
   PublicationStatus,
   ScoreBreakdown,
   SocialPlatform,
@@ -40,7 +45,9 @@ import type {
   TopicStatus,
   TrendAssessment,
   TrendingBatchKey,
+  WritingPreferences,
 } from "@/lib/types";
+import { normalizeWritingPreferences } from "@/lib/db/writingPreferences";
 import {
   STALE_JOB_LOCK_MS,
   STALE_TRENDING_BATCH_LOCK_MS,
@@ -593,7 +600,9 @@ function mapAgentState(r: AgentStateRow): IAgentState {
     allowRejectedIdeas: r.allow_rejected_ideas ?? false,
     postingTime: r.posting_time ?? "09:00",
     postingTimes: Array.isArray(r.posting_times) ? r.posting_times : undefined,
-    writingPreferences: r.writing_preferences ?? undefined,
+    writingPreferences: r.writing_preferences
+      ? normalizeWritingPreferences(r.writing_preferences)
+      : undefined,
     aiProviderBlocked: r.ai_provider_blocked ?? false,
     aiProviderBlockReason: r.ai_provider_block_reason ?? undefined,
     aiProviderBlockUntil: toDate(r.ai_provider_block_until),
@@ -1141,6 +1150,19 @@ export class SupabaseBackend implements StorageBackend {
     return mapTopic(data as TopicRow);
   }
 
+  async getTopicById(workspaceId: string, topicId: string): Promise<ITopic | null> {
+    const scoped = requireWorkspaceId(workspaceId);
+    if (!isUuid(topicId)) return null;
+    const { data, error } = await this.client
+      .from("topics")
+      .select()
+      .eq("workspace_id", scoped)
+      .eq("id", topicId)
+      .maybeSingle();
+    if (error) fail("getTopicById", error);
+    return data ? mapTopic(data as TopicRow) : null;
+  }
+
   async updateTopic(
     workspaceId: string,
     id: string,
@@ -1368,7 +1390,7 @@ export class SupabaseBackend implements StorageBackend {
     }));
   }
 
-  async ensureScheduleSlots(workspaceId: string, times: string[]): Promise<import("@/lib/types").IScheduleSlot[]> {
+  async ensureScheduleSlots(workspaceId: string, times: string[]): Promise<IScheduleSlot[]> {
     const scoped = requireWorkspaceId(workspaceId);
     for (const t of times) {
       const { error } = await this.client
@@ -1377,6 +1399,35 @@ export class SupabaseBackend implements StorageBackend {
       if (error) fail("ensureScheduleSlots", error);
     }
     return this.listScheduleSlots(scoped);
+  }
+
+  async syncScheduleSlots(
+    workspaceId: string,
+    opts: {
+      times: string[];
+      frequency: PostingFrequency;
+      enabled: boolean;
+      preparationLeadMinutes?: number;
+    },
+  ): Promise<IScheduleSlot[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { data, error } = await this.client.rpc("sync_publishing_schedule_slots", {
+      p_workspace_id: scoped,
+      p_local_times: opts.times,
+      p_frequency: opts.frequency,
+      p_enabled: opts.enabled,
+      p_preparation_lead_minutes: opts.preparationLeadMinutes ?? 30,
+    });
+    if (error) fail("syncScheduleSlots", error);
+    return (data ?? []).map((r: any) => ({
+      _id: r.id,
+      workspaceId: r.workspace_id,
+      localTime: r.local_time,
+      enabled: r.enabled ?? true,
+      frequency: r.frequency ?? "daily",
+      preparationLeadMinutes: r.preparation_lead_minutes ?? 30,
+      revision: r.revision ?? 1,
+    }));
   }
 
   async updateAgentState(
@@ -2919,13 +2970,14 @@ export class SupabaseBackend implements StorageBackend {
 
   async getAutomationStats(workspaceId: string): Promise<IAutomationStats> {
     const scoped = requireWorkspaceId(workspaceId);
-    const [agentState, jobs, publications, socialAccounts, activities] =
+    const [agentState, jobs, publications, socialAccounts, activities, scheduleSlots] =
       await Promise.all([
         this.getAgentState(scoped),
         this.listAutomationJobs(scoped),
         this.listPublications(scoped),
         this.listSocialAccounts(scoped),
         this.getActivities(scoped, 200),
+        this.listScheduleSlots(scoped),
       ]);
 
     return buildAutomationStatsSummary({
@@ -2934,6 +2986,7 @@ export class SupabaseBackend implements StorageBackend {
       publications,
       socialAccounts,
       activities,
+      scheduleSlots,
     });
   }
 
@@ -2993,8 +3046,20 @@ export class SupabaseBackend implements StorageBackend {
       fullPayload.allow_rejected_ideas = patch.allowRejectedIdeas;
     }
     if (patch.postingTime !== undefined) fullPayload.posting_time = patch.postingTime;
-    if (patch.postingTimes !== undefined) fullPayload.posting_times = patch.postingTimes;
-    if (patch.writingPreferences !== undefined) fullPayload.writing_preferences = patch.writingPreferences;
+    if (patch.postingTimes !== undefined) {
+      fullPayload.posting_times = patch.postingTimes;
+      if (patch.postingTime === undefined && patch.postingTimes.length > 0) {
+        fullPayload.posting_time = patch.postingTimes[0];
+      }
+    } else if (patch.postingTime !== undefined && !existing.postingTimes?.length) {
+      fullPayload.posting_times = [patch.postingTime];
+    }
+    if (patch.writingPreferences !== undefined) {
+      fullPayload.writing_preferences = normalizeWritingPreferences(
+        patch.writingPreferences,
+        existing.writingPreferences,
+      );
+    }
     if (patch.aiProviderBlocked !== undefined) fullPayload.ai_provider_blocked = patch.aiProviderBlocked;
     if (patch.aiProviderBlockReason !== undefined) fullPayload.ai_provider_block_reason = patch.aiProviderBlockReason;
     if (patch.aiProviderBlockUntil !== undefined) fullPayload.ai_provider_block_until = patch.aiProviderBlockUntil;
@@ -3974,6 +4039,232 @@ export class SupabaseBackend implements StorageBackend {
     });
     if (error) throw new Error(error.message || "Idea reservation failed");
     return data ?? null;
+  }
+
+  async reserveTopicForSchedule(input: {
+    workspaceId: string;
+    topicId: string;
+    slotId?: string | null;
+    localDate: string;
+    scheduledAt: Date;
+    timezone: string;
+    authorizeGeneration: boolean;
+    authorizeAutoPublish: boolean;
+    replaceExisting: boolean;
+    platform?: SocialPlatform;
+    writingPreferencesOverride?: Partial<WritingPreferences> | null;
+  }): Promise<{
+    occurrenceId?: string;
+    scheduledAt?: Date;
+    status?: OccurrenceStatus;
+    conflict: boolean;
+    conflictCode?: string;
+    existing?: {
+      occurrenceId: string;
+      status?: string;
+      origin?: string;
+      ideaId?: string;
+      publicationId?: string;
+      scheduledAt?: Date;
+    };
+    replacedOccurrenceId?: string;
+    replacedPublicationId?: string;
+  }> {
+    const scoped = requireWorkspaceId(input.workspaceId);
+    const { data, error } = await this.client.rpc("reserve_topic_for_schedule", {
+      p_workspace_id: scoped,
+      p_topic_id: input.topicId,
+      p_slot_id: input.slotId ?? null,
+      p_local_date: input.localDate,
+      p_scheduled_at: input.scheduledAt.toISOString(),
+      p_timezone: input.timezone,
+      p_authorize_generation: input.authorizeGeneration,
+      p_authorize_auto_publish: input.authorizeAutoPublish,
+      p_replace_existing: input.replaceExisting,
+      p_platform: input.platform ?? "linkedin",
+      p_writing_preferences_override: input.writingPreferencesOverride ?? null,
+    });
+    if (error) {
+      throw new Error(error.message || "Topic schedule reservation failed");
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) {
+      throw new Error("Topic schedule reservation returned no result");
+    }
+    if (row.conflict) {
+      return {
+        conflict: true,
+        conflictCode: row.conflict_code ?? "SLOT_OCCUPIED",
+        existing: row.existing_occurrence_id
+          ? {
+              occurrenceId: row.existing_occurrence_id,
+              status: row.existing_status ?? undefined,
+              origin: row.existing_origin ?? undefined,
+              ideaId: row.existing_idea_id ?? undefined,
+              publicationId: row.existing_publication_id ?? undefined,
+              scheduledAt: row.existing_scheduled_at ? new Date(row.existing_scheduled_at) : undefined,
+            }
+          : undefined,
+      };
+    }
+    return {
+      conflict: false,
+      occurrenceId: row.occurrence_id,
+      scheduledAt: row.scheduled_at ? new Date(row.scheduled_at) : input.scheduledAt,
+      status: (row.status as OccurrenceStatus) ?? "planned",
+      replacedOccurrenceId: row.replaced_occurrence_id ?? undefined,
+      replacedPublicationId: row.replaced_publication_id ?? undefined,
+    };
+  }
+
+  private mapSlotOccurrence(r: any): IScheduledSlotOccurrence {
+    return {
+      _id: r.id,
+      workspaceId: r.workspace_id,
+      slotId: r.slot_id ?? null,
+      localDate: r.local_date,
+      scheduledAt: new Date(r.scheduled_at),
+      preparationAt: r.preparation_at ? new Date(r.preparation_at) : null,
+      timezone: r.timezone ?? null,
+      platform: (r.platform as SocialPlatform) || "linkedin",
+      title: r.title ?? null,
+      ideaId: r.idea_id ?? null,
+      publicationId: r.publication_id ?? null,
+      origin: (r.origin as OccurrenceOrigin) || "autonomous",
+      status: (r.status as OccurrenceStatus) || "planned",
+      authorizeGeneration: r.authorize_generation ?? false,
+      authorizeAutoPublish: r.authorize_auto_publish ?? false,
+      errorMessage: r.error_message ?? null,
+      cancelledAt: r.cancelled_at ? new Date(r.cancelled_at) : null,
+      writingPreferencesOverride: r.writing_preferences_override ?? null,
+      idempotencyKey: r.idempotency_key,
+      scheduleRevision: r.schedule_revision ?? 1,
+      createdAt: r.created_at ? new Date(r.created_at) : undefined,
+      updatedAt: r.updated_at ? new Date(r.updated_at) : undefined,
+    };
+  }
+
+  async listSlotOccurrences(
+    workspaceId: string,
+    opts?: {
+      from?: Date;
+      to?: Date;
+      status?: OccurrenceStatus[];
+      limit?: number;
+    },
+  ): Promise<IScheduledSlotOccurrence[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    let query = this.client
+      .from("scheduled_slot_occurrences")
+      .select()
+      .eq("workspace_id", scoped)
+      .order("scheduled_at", { ascending: true });
+    if (opts?.from) query = query.gte("scheduled_at", opts.from.toISOString());
+    if (opts?.to) query = query.lte("scheduled_at", opts.to.toISOString());
+    if (opts?.status && opts.status.length > 0) query = query.in("status", opts.status);
+    if (opts?.limit) query = query.limit(opts.limit);
+    const { data, error } = await query;
+    if (error) fail("listSlotOccurrences", error);
+    return (data ?? []).map((r: any) => this.mapSlotOccurrence(r));
+  }
+
+  async getSlotOccurrenceById(
+    workspaceId: string,
+    occurrenceId: string,
+  ): Promise<IScheduledSlotOccurrence | null> {
+    const scoped = requireWorkspaceId(workspaceId);
+    if (!isUuid(occurrenceId)) return null;
+    const { data, error } = await this.client
+      .from("scheduled_slot_occurrences")
+      .select()
+      .eq("workspace_id", scoped)
+      .eq("id", occurrenceId)
+      .maybeSingle();
+    if (error) fail("getSlotOccurrenceById", error);
+    return data ? this.mapSlotOccurrence(data) : null;
+  }
+
+  async updateSlotOccurrence(
+    workspaceId: string,
+    occurrenceId: string,
+    update: Partial<IScheduledSlotOccurrence>,
+  ): Promise<IScheduledSlotOccurrence> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (update.slotId !== undefined) row.slot_id = update.slotId;
+    if (update.localDate !== undefined) row.local_date = update.localDate;
+    if (update.scheduledAt !== undefined) row.scheduled_at = new Date(update.scheduledAt).toISOString();
+    if (update.preparationAt !== undefined) {
+      row.preparation_at = update.preparationAt ? new Date(update.preparationAt).toISOString() : null;
+    }
+    if (update.timezone !== undefined) row.timezone = update.timezone;
+    if (update.platform !== undefined) row.platform = update.platform;
+    if (update.title !== undefined) row.title = update.title;
+    if (update.ideaId !== undefined) row.idea_id = update.ideaId;
+    if (update.publicationId !== undefined) row.publication_id = update.publicationId;
+    if (update.origin !== undefined) row.origin = update.origin;
+    if (update.status !== undefined) row.status = update.status;
+    if (update.authorizeGeneration !== undefined) row.authorize_generation = update.authorizeGeneration;
+    if (update.authorizeAutoPublish !== undefined) row.authorize_auto_publish = update.authorizeAutoPublish;
+    if (update.errorMessage !== undefined) row.error_message = update.errorMessage;
+    if (update.cancelledAt !== undefined) {
+      row.cancelled_at = update.cancelledAt ? new Date(update.cancelledAt).toISOString() : null;
+    }
+    if (update.writingPreferencesOverride !== undefined) {
+      row.writing_preferences_override = update.writingPreferencesOverride;
+    }
+    const { data, error } = await this.client
+      .from("scheduled_slot_occurrences")
+      .update(row)
+      .eq("workspace_id", scoped)
+      .eq("id", occurrenceId)
+      .select()
+      .single();
+    if (error || !data) fail("updateSlotOccurrence", error);
+    return this.mapSlotOccurrence(data);
+  }
+
+  async cancelAutomationJobsForOccurrence(
+    workspaceId: string,
+    occurrenceId: string,
+    reason = "Occurrence cancelled by user.",
+  ): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const nowIso = new Date().toISOString();
+    const { error } = await this.client
+      .from("automation_jobs")
+      .update({
+        status: "dead_letter",
+        last_error: reason,
+        locked_at: null,
+        locked_by: null,
+        claim_token: null,
+        failed_at: nowIso,
+        updated_at: nowIso,
+      })
+      .eq("workspace_id", scoped)
+      .in("status", ["queued", "processing"])
+      .eq("payload->>occurrenceId", occurrenceId);
+    if (error) fail("cancelAutomationJobsForOccurrence", error);
+  }
+
+  async updateAutomationJobTimingForOccurrence(
+    workspaceId: string,
+    occurrenceId: string,
+    newRunAt: Date,
+  ): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const nowIso = new Date().toISOString();
+    const { error } = await this.client
+      .from("automation_jobs")
+      .update({
+        run_at: newRunAt.toISOString(),
+        updated_at: nowIso,
+      })
+      .eq("workspace_id", scoped)
+      .eq("status", "queued")
+      .eq("payload->>occurrenceId", occurrenceId);
+    if (error) fail("updateAutomationJobTimingForOccurrence", error);
   }
 
   async claimEmailDelivery(

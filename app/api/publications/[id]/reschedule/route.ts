@@ -182,6 +182,22 @@ export async function POST(
       { expectedStatus: RESCHEDULABLE as never },
     );
 
+    if (updated.occurrenceId) {
+      const localDate = new Intl.DateTimeFormat("en-CA", {
+        timeZone: timezone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(instant);
+      await store.updateSlotOccurrence(workspaceId, updated.occurrenceId, {
+        scheduledAt: instant,
+        localDate,
+        timezone,
+        status: "scheduled",
+        errorMessage: null,
+      }).catch(() => {});
+    }
+
     await store.saveActivity(workspaceId, {
       workspaceId,
       timestamp: now,

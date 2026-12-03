@@ -502,13 +502,22 @@ export async function publishTopic(
   // when the workspace has explicitly enabled autonomous mode, autoPublishEnabled,
   // and publishingConsent, and the draft is model-validated with a healthy LinkedIn account.
   const agentState = await store.getAgentState(workspaceId);
-  const autoPublishAllowed =
-    agentState.automationMode === "autonomous" &&
-    agentState.autoPublishEnabled === true &&
-    agentState.publishingConsent === true &&
-    generation.validated === true;
+  const occurrence = occurrenceId
+    ? await store.getSlotOccurrenceById(workspaceId, occurrenceId).catch(() => null)
+    : null;
+  const isUserSelectedOccurrence = occurrence?.origin === "user_selected";
 
-  if (autoPublishAllowed && post._id) {
+  const autoPublishAllowed = isUserSelectedOccurrence
+    ? occurrence.authorizeAutoPublish === true && generation.validated === true
+    : agentState.automationMode === "autonomous" &&
+      agentState.autoPublishEnabled === true &&
+      agentState.publishingConsent === true &&
+      generation.validated === true;
+
+  const shouldPersistDraftForApproval =
+    isUserSelectedOccurrence && !autoPublishAllowed && Boolean(post._id);
+
+  if ((autoPublishAllowed || shouldPersistDraftForApproval) && post._id) {
     const accounts = await store.listSocialAccounts(workspaceId);
     const linkedInAccount = accounts.find(
       (a) =>
@@ -516,26 +525,37 @@ export async function publishTopic(
         a.status === "connected" &&
         (!Array.isArray(a.scopes) || a.scopes.length === 0 || a.scopes.includes("w_member_social")),
     );
-    if (linkedInAccount) {
+    if (linkedInAccount || shouldPersistDraftForApproval) {
       const existingPubs = (
         await store.listPublications(workspaceId, { platform: "linkedin" })
       ).filter((p) => (p.metadata as Record<string, unknown> | undefined)?.postId === post._id);
       if (existingPubs.length === 0) {
-        const tz = agentState.timezone || "Asia/Kolkata";
+        const tz = occurrence?.timezone || agentState.timezone || "Asia/Kolkata";
+        const candidateTimes =
+          agentState.postingTimes && agentState.postingTimes.length > 0
+            ? agentState.postingTimes
+            : [agentState.postingTime || "09:00"];
         const scheduledAt = occurrenceScheduledAt
           ? occurrenceScheduledAt
-          : computeNextPostingSlot(
-            new Date(),
-            (agentState.postingTimes && agentState.postingTimes.length ? agentState.postingTimes[0] : agentState.postingTime) || "09:00",
-            tz,
-            agentState.postingFrequency || "daily",
-          );
+          : occurrence?.scheduledAt
+            ? new Date(occurrence.scheduledAt)
+            : candidateTimes
+                .map((t) =>
+                  computeNextPostingSlot(
+                    new Date(),
+                    t,
+                    tz,
+                    agentState.postingFrequency || "daily",
+                  ),
+                )
+                .sort((a, b) => a.getTime() - b.getTime())[0];
 
         // Avoid duplicate automatic publications for the same posting slot:
         // if another autopilot publication is already scheduled within 5
         // minutes of this slot, skip creating a second one.
-        const slotOccupied = (await store.listPublications(workspaceId, { platform: "linkedin" }))
-          .some((p) => {
+        const slotOccupied =
+          !isUserSelectedOccurrence &&
+          (await store.listPublications(workspaceId, { platform: "linkedin" })).some((p) => {
             const meta = p.metadata as Record<string, unknown> | undefined;
             return (
               meta?.source === "autopilot" &&
@@ -551,64 +571,79 @@ export async function publishTopic(
           }, store);
           // skip publication creation
         } else {
+          const writingPrefsMeta = occurrence?.writingPreferencesOverride
+            ? { writingPreferences: occurrence.writingPreferencesOverride }
+            : {};
           const ideaRecord = await store.createContentIdea(workspaceId, {
             workspaceId,
             title: topic.title,
-            sourceType: "autopilot",
+            sourceType: isUserSelectedOccurrence ? "topic" : "autopilot",
             sourceTopicId: topic._id,
           });
           const contentRecord = await store.createContent(workspaceId, {
             workspaceId,
             ideaId: ideaRecord._id!,
+            title: topic.title,
             canonicalText: finalContent,
-            status: "ready",
+            status: generation.validated === true ? "ready" : "needs-review",
             occurrenceId,
-            metadata: { generation },
+            metadata: { generation, ...writingPrefsMeta },
           });
           const variantRecord = await store.createContentVariant(workspaceId, {
             workspaceId,
             contentId: contentRecord._id!,
             platform: "linkedin",
             format: "linkedin_post",
+            title: topic.title,
             text: finalContent,
             characterCount: finalContent.length,
-            metadata: { generation },
+            metadata: { generation, ...writingPrefsMeta },
           });
+          const willAutoPublish = autoPublishAllowed && Boolean(linkedInAccount);
           const pub = await store.createPublication(workspaceId, {
             workspaceId,
             contentId: contentRecord._id!,
             contentVariantId: variantRecord._id!,
             platform: "linkedin",
-            deliveryMode: "api",
-            status: "scheduled",
-            socialAccountId: linkedInAccount._id,
+            deliveryMode: willAutoPublish ? "api" : "assisted",
+            status: willAutoPublish ? "scheduled" : "draft",
+            socialAccountId: linkedInAccount?._id,
             scheduledAt,
             timezone: tz,
             occurrenceId,
             metadata: {
               operationId: randomUUID(),
-              source: "autopilot",
-              automationAuthorized: true,
+              source: isUserSelectedOccurrence ? "user_selected" : "autopilot",
+              automationAuthorized: willAutoPublish,
               postId: post._id,
               content: finalContent,
               generation,
+              ...writingPrefsMeta,
             },
           });
-          if (pub._id) {
+          if (occurrenceId) {
+            await store
+              .updateSlotOccurrence(workspaceId, occurrenceId, {
+                publicationId: pub._id ?? null,
+                status: willAutoPublish ? "scheduled" : "awaiting_approval",
+              })
+              .catch(() => {});
+          }
+          if (pub._id && willAutoPublish) {
             await enqueuePublishJob(workspaceId, pub._id, scheduledAt, store);
             await logActivity(workspaceId, {
               event: "publication_scheduled",
               topicTitle: topic.title,
               postId: post._id,
               metadata: {
-                source: "autopilot",
+                source: isUserSelectedOccurrence ? "user_selected" : "autopilot",
                 publicationId: pub._id,
                 scheduledAt: scheduledAt.toISOString(),
                 timezone: tz,
               },
             }, store);
           }
-        }  // close slotOccupied else
+        } // close slotOccupied else
       }
     }
   }
