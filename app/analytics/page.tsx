@@ -4,6 +4,7 @@ import React, { useEffect, useState, Suspense, lazy } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
 const AnalyticsGlobe = lazy(() => import("@/components/analytics/AnalyticsGlobe"));
 
@@ -18,6 +19,7 @@ interface CountryRow {
 interface Report {
   totals: { pageViews: number; activeUsers: number; sessions: number; countriesReached: number };
   countries: CountryRow[];
+  daily: { date: string; pageViews: number; activeUsers: number; sessions: number }[];
   startDate: string;
   endDate: string;
   generatedAt: string;
@@ -135,13 +137,19 @@ export default function AnalyticsPage() {
 
             {/* Globe */}
             <section className="mt-12">
-              <Suspense fallback={<div className="h-[420px] animate-pulse rounded-xl bg-white/5" />}>
-                <AnalyticsGlobe
-                  countries={data.countries}
-                  selected={selected}
-                  onSelect={setSelected}
-                />
-              </Suspense>
+              {typeof window !== "undefined" && !window.WebGLRenderingContext ? (
+                <div className="rounded-xl border border-white/10 p-6 text-white/60">
+                  WebGL is unavailable. See the country table below.
+                </div>
+              ) : (
+                <Suspense fallback={<div className="h-[420px] animate-pulse rounded-xl bg-white/5" />}>
+                  <AnalyticsGlobe
+                    countries={data.countries}
+                    selected={selected}
+                    onSelect={setSelected}
+                  />
+                </Suspense>
+              )}
               {selected && (
                 <div className="mt-4 rounded-xl border border-white/10 p-4">
                   <h3 className="font-semibold">{selected.country}</h3>
@@ -197,12 +205,21 @@ export default function AnalyticsPage() {
               </div>
             </section>
 
-            {/* Traffic over time placeholder */}
+            {/* Traffic over time */}
             <section className="mt-12">
               <h2 className="text-xl font-semibold">Traffic over time</h2>
-              <p className="mt-2 text-sm text-white/40">
-                Time-series available via GA4; chart rendering uses daily aggregates.
-              </p>
+              <div className="mt-4 h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={data.daily}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+                    <XAxis dataKey="date" stroke="rgba(255,255,255,0.5)" tick={{ fontSize: 10 }} />
+                    <YAxis stroke="rgba(255,255,255,0.5)" tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <Line type="monotone" dataKey="pageViews" stroke="#fbbf24" dot={false} />
+                    <Line type="monotone" dataKey="sessions" stroke="#60a5fa" dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
             </section>
 
             <p className="mt-10 text-xs text-white/40">

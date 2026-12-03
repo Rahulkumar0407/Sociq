@@ -12,8 +12,9 @@
  * DOM in real CSS.
  */
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 import { ArrowRight, CalendarDays, Layers, Pencil, Play, Search } from "lucide-react";
 import HeroBackdrop from "./hero/HeroWorkspace";
 import HeroComposePanel from "./hero/HeroComposePanel";
@@ -49,6 +50,14 @@ function FeatureRow() {
 }
 
 export default function HeroScene() {
+  const [authed, setAuthed] = useState<boolean | null>(null);
+  useEffect(() => {
+    const supabase = getBrowserSupabaseClient();
+    supabase.auth.getSession().then(({ data }) => setAuthed(Boolean(data.session)));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setAuthed(Boolean(s)));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
   return (
     <section id="hero" className="sociq-hero" aria-label="SOCIQ hero">
       <div className="hx-shell">
@@ -73,8 +82,8 @@ export default function HeroScene() {
             </p>
 
             <div className="hx-actions">
-              <Link href="/auth/login" className="hx-cta hx-cta-primary">
-                Start creating
+              <Link href={authed ? "/dashboard" : "/auth/login"} className="hx-cta hx-cta-primary">
+                {authed ? "Go to Dashboard" : "Start creating"}
                 <ArrowRight className="hx-cta-arrow h-[17px] w-[17px]" aria-hidden="true" />
               </Link>
               <a href="#workflow" className="hx-cta hx-cta-secondary">

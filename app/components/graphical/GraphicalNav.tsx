@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import SociqLogo from "@/app/components/ui/SociqLogo";
+import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 
 const NAV_LINKS = [
   { label: "Studio", href: "#workspace" },
@@ -13,6 +14,14 @@ const NAV_LINKS = [
 
 export default function GraphicalNav() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [authed, setAuthed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const supabase = getBrowserSupabaseClient();
+    supabase.auth.getSession().then(({ data }) => setAuthed(Boolean(data.session)));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setAuthed(Boolean(s)));
+    return () => sub.subscription.unsubscribe();
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -55,19 +64,30 @@ export default function GraphicalNav() {
 
         {/* Right: Primary CTA + Mobile Menu Toggle */}
         <div className="pointer-events-auto flex items-center gap-2">
-          <Link
-            href="/login"
-            className="hidden sm:inline-flex items-center justify-center min-h-[44px] text-[13px] font-semibold text-[#171717] px-4 py-2 rounded-full border border-black/12 hover:border-black/30 bg-white/90 hover:bg-white shadow-xs backdrop-blur-md transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]"
-          >
-            Login
-          </Link>
+          {authed ? (
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center justify-center min-h-[44px] text-[13px] font-semibold text-[#FFF6DE] px-4 sm:px-5 py-2 rounded-full bg-[#171717] hover:bg-[#2B0F20] shadow-xs transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]"
+            >
+              Go to Dashboard
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="hidden sm:inline-flex items-center justify-center min-h-[44px] text-[13px] font-semibold text-[#171717] px-4 py-2 rounded-full border border-black/12 hover:border-black/30 bg-white/90 hover:bg-white shadow-xs backdrop-blur-md transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]"
+              >
+                Login
+              </Link>
 
-          <Link
-            href="/login"
-            className="inline-flex items-center justify-center min-h-[44px] text-[13px] font-semibold text-[#FFF6DE] px-4 sm:px-5 py-2 rounded-full bg-[#171717] hover:bg-[#2B0F20] shadow-xs transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]"
-          >
-            Get Started
-          </Link>
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center min-h-[44px] text-[13px] font-semibold text-[#FFF6DE] px-4 sm:px-5 py-2 rounded-full bg-[#171717] hover:bg-[#2B0F20] shadow-xs transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]"
+              >
+                Get Started
+              </Link>
+            </>
+          )}
 
           <button
             type="button"

@@ -64,7 +64,7 @@ export default function LandingNav({ className = "" }: { className?: string }) {
             </nav>
 
             <div className="hx-nav-right">
-              {authed === true ? (
+              {authed === null ? null : authed ? (
                 <Link href="/dashboard" className="hx-nav-cta">
                   Go to Dashboard
                   <ArrowRight aria-hidden="true" />

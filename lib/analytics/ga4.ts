@@ -15,9 +15,17 @@ export interface Ga4Totals {
   countriesReached: number;
 }
 
+export interface Ga4DailyRow {
+  date: string;
+  pageViews: number;
+  activeUsers: number;
+  sessions: number;
+}
+
 export interface Ga4Report {
   totals: Ga4Totals;
   countries: Ga4CountryRow[];
+  daily: Ga4DailyRow[];
   startDate: string;
   endDate: string;
   generatedAt: string;
@@ -115,11 +123,60 @@ export async function fetchGa4Report(range: string): Promise<Ga4Report> {
       .filter((v) => v && v !== "(not set)"),
   ).size;
 
+  // Daily aggregates for traffic over time
+  const [dailyResponse] = await client.runReport({
+    property,
+    dateRanges: [{ startDate, endDate }],
+    dimensions: [{ name: "date" }],
+    metrics: [
+      { name: "screenPageViews" },
+      { name: "activeUsers" },
+      { name: "sessions" },
+    ],
+    orderBys: [{ dimension: { dimensionName: "date" } }],
+  });
+
+  const daily: Ga4DailyRow[] = (dailyResponse.rows ?? []).map((row) => {
+    const raw = row.dimensionValues?.[0]?.value ?? "";
+    const formatted = raw.length === 8
+      ? `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`
+      : raw;
+    return {
+      date: formatted,
+      pageViews: Number(row.metricValues?.[0]?.value ?? 0),
+      activeUsers: Number(row.metricValues?.[1]?.value ?? 0),
+      sessions: Number(row.metricValues?.[2]?.value ?? 0),
+    };
+  });
+
+  // Suppress very small country counts: group countries with < 5 views into "Other"
+  const suppressed: Ga4CountryRow[] = [];
+  let otherViews = 0;
+  let otherUsers = 0;
+  let otherSessions = 0;
+  for (const c of countries.filter((x) => x.country && x.country !== "(not set)")) {
+    if (c.pageViews < 5) {
+      otherViews += c.pageViews;
+      otherUsers += c.activeUsers;
+      otherSessions += c.sessions;
+    } else {
+      suppressed.push(c);
+    }
+  }
+  if (otherViews > 0) {
+    suppressed.push({
+      country: "Other (small counts)",
+      countryId: "OTHER",
+      pageViews: otherViews,
+      activeUsers: otherUsers,
+      sessions: otherSessions,
+    });
+  }
+
   return {
     totals: { pageViews, activeUsers, sessions, countriesReached },
-    countries: countries
-      .filter((c) => c.country && c.country !== "(not set)")
-      .sort((a, b) => b.pageViews - a.pageViews),
+    countries: suppressed.sort((a, b) => b.pageViews - a.pageViews),
+    daily,
     startDate,
     endDate,
     generatedAt: new Date().toISOString(),

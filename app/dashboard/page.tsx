@@ -503,6 +503,7 @@ function DashboardContent() {
         needsAttentionCount={needsAttentionCount}
         scheduledCount={scheduledPublicationCount ?? 0}
         collapsed={sidebarCollapsed}
+        onCollapsedChange={setSidebarCollapsed}
         onOpenAccountsModal={() => setIsAccountsModalOpen(true)}
         onOpenOnboarding={() => setIsOnboardingOpen(true)}
         enginePhase={enginePhase}

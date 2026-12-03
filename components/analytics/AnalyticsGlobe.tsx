@@ -27,7 +27,7 @@ export default function AnalyticsGlobe({
   const [geo, setGeo] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch("https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson")
+    fetch("/world.geojson")
       .then((r) => r.json())
       .then((g) => setGeo(g.features ?? []))
       .catch(() => setGeo([]));
