@@ -212,101 +212,93 @@ export async function runPublicationPreparationSweep(
         continue;
       }
       const tz = agentState.timezone || "Asia/Kolkata";
-      const postingTime = (agentState.postingTimes && agentState.postingTimes.length ? agentState.postingTimes[0] : agentState.postingTime) || "09:00";
+      const slots = (agentState.postingTimes && agentState.postingTimes.length ? agentState.postingTimes : [agentState.postingTime || "09:00"]);
       const freq = agentState.postingFrequency || "daily";
-      const slot = computeNextPostingSlot(now, postingTime, tz, freq);
 
-      const pubs = await store.listPublications(workspaceId, { platform: "linkedin" });
-      const eligible = pubs.some((p: any) => {
-        if (!["scheduled", "queued", "ready_to_publish"].includes(p.status)) return false;
-        if (!p.scheduledAt) return false;
-        return Math.abs(new Date(p.scheduledAt).getTime() - slot.getTime()) <= 5 * 60 * 1000;
-      });
+      for (const postingTime of slots) {
+        const slot = computeNextPostingSlot(now, postingTime, tz, freq);
 
-      if (eligible) { skipped++; continue; }
+        const pubs = await store.listPublications(workspaceId, { platform: "linkedin" });
+        const eligible = pubs.some((p: any) => {
+          if (!["scheduled", "queued", "ready_to_publish"].includes(p.status)) return false;
+          if (!p.scheduledAt) return false;
+          return Math.abs(new Date(p.scheduledAt).getTime() - slot.getTime()) <= 5 * 60 * 1000;
+        });
 
-      // Missed publications: any opted-in scheduled publication whose slot has
-      // expired beyond tolerance is marked `missed` and never auto-published.
-      const latePubs = pubs.filter((p: any) =>
-        ["scheduled", "queued", "ready_to_publish"].includes(p.status) &&
-        p.scheduledAt &&
-        now.getTime() - new Date(p.scheduledAt).getTime() > 15 * 60 * 1000,
-      );
-      for (const lp of latePubs) {
+        if (eligible) { skipped++; continue; }
+
+        const latePubs = pubs.filter((p: any) =>
+          ["scheduled", "queued", "ready_to_publish"].includes(p.status) &&
+          p.scheduledAt &&
+          now.getTime() - new Date(p.scheduledAt).getTime() > 15 * 60 * 1000,
+        );
+        for (const lp of latePubs) {
+          try {
+            await store.updatePublication(workspaceId, lp._id, {
+              status: "missed",
+              errorMessage: "[MISSED_DEADLINE] Publication slot expired before dispatch.",
+              metadata: { ...((lp.metadata as any) || {}), lastErrorCode: "MISSED_DEADLINE" },
+            }, { expectedStatus: ["scheduled", "queued", "ready_to_publish"] });
+          } catch { /* best-effort */ }
+          await store.saveActivity(workspaceId, {
+            workspaceId, timestamp: now, event: "publication_missed",
+            postId: lp._id, metadata: { publicationId: lp._id, via: "preparation_sweep" },
+          });
+          missed++;
+        }
+        if (latePubs.length > 0) continue;
+
+        if (now.getTime() > slot.getTime()) {
+          await store.saveActivity(workspaceId, {
+            workspaceId,
+            timestamp: now,
+            event: "publication_missed",
+            reason: "Preparation did not complete before the configured posting slot.",
+            metadata: { slot: slot.toISOString(), via: "preparation_sweep" },
+          });
+          missed++;
+          continue;
+        }
+
+        const prepStart = new Date(slot.getTime() - PREP_BUFFER_MS);
+        if (now.getTime() < prepStart.getTime()) { skipped++; continue; }
+
+        const freshState = await store.getAgentState(workspaceId);
+        if (freshState.automationMode !== "autonomous" || freshState.autoPublishEnabled !== true || freshState.publishingConsent !== true) {
+          skipped++;
+          continue;
+        }
+
+        if (freshState.aiProviderBlocked) {
+          if (freshState.aiProviderBlockUntil && now.getTime() < new Date(freshState.aiProviderBlockUntil).getTime()) {
+            skipped++;
+            continue;
+          }
+        }
+
+        const check = opts?.credentialCheck ?? (async (userId: string, workspaceId: string) => {
+          const { requireUsableUserLLMCredentials } = await import("@/lib/security/userLlmCredentials");
+          await requireUsableUserLLMCredentials(userId, workspaceId);
+        });
         try {
-          await store.updatePublication(workspaceId, lp._id, {
-            status: "missed",
-            errorMessage: "[MISSED_DEADLINE] Publication slot expired before dispatch.",
-            metadata: { ...((lp.metadata as any) || {}), lastErrorCode: "MISSED_DEADLINE" },
-          }, { expectedStatus: ["scheduled", "queued", "ready_to_publish"] });
-        } catch { /* best-effort */ }
-        await store.saveActivity(workspaceId, {
-          workspaceId, timestamp: now, event: "publication_missed",
-          postId: lp._id, metadata: { publicationId: lp._id, via: "preparation_sweep" },
-        });
-        missed++;
-      }
-      if (latePubs.length > 0) continue;
-
-      // Missed deadline: slot expired without a successful/eligible publication.
-      if (now.getTime() > slot.getTime()) {
-        await store.saveActivity(workspaceId, {
-          workspaceId,
-          timestamp: now,
-          event: "publication_missed",
-          reason: "Preparation did not complete before the configured posting slot.",
-          metadata: { slot: slot.toISOString(), via: "preparation_sweep" },
-        });
-        missed++;
-        continue;
-      }
-
-      // Preparation window: slot - 30min <= now < slot. If posting time is
-      // nearer than the buffer, prepare promptly when safe.
-      const prepStart = new Date(slot.getTime() - PREP_BUFFER_MS);
-      if (now.getTime() < prepStart.getTime()) { skipped++; continue; }
-
-      // Recheck consent right before scheduling.
-      const freshState = await store.getAgentState(workspaceId);
-      if (freshState.automationMode !== "autonomous" || freshState.autoPublishEnabled !== true || freshState.publishingConsent !== true) {
-        skipped++;
-        continue;
-      }
-
-      // Durable blocker: skip when AI provider is blocked.
-      if (agentState.aiProviderBlocked) {
-        if (agentState.aiProviderBlockUntil && now.getTime() < new Date(agentState.aiProviderBlockUntil).getTime()) {
+          await check(ws.ownerId, workspaceId);
+        } catch (err) {
+          const msg = (err as Error)?.message || "";
+          let code = "AI_PROVIDER_REQUIRED";
+          if (msg.includes("invalid") || msg.includes("INVALID")) code = "AI_PROVIDER_INVALID";
+          if (msg.includes("rate") || msg.includes("429")) code = "AI_PROVIDER_RATE_LIMITED";
+          if (msg.includes("unavailable") || msg.includes("timeout")) code = "AI_PROVIDER_UNAVAILABLE";
+          if (msg.includes("writing access") || msg.includes("membership") || msg.includes("database")) {
+            skipped++;
+            continue;
+          }
+          await store.updateAgentState(workspaceId, {
+            aiProviderBlocked: true,
+            aiProviderBlockReason: code,
+          });
           skipped++;
           continue;
         }
-        // expired block; clear lazily
-      }
-
-      // Current BYOK credential eligibility check before enqueue.
-      const check = opts?.credentialCheck ?? (async (userId: string, workspaceId: string) => {
-        const { requireUsableUserLLMCredentials } = await import("@/lib/security/userLlmCredentials");
-        await requireUsableUserLLMCredentials(userId, workspaceId);
-      });
-      try {
-        await check(ws.ownerId, workspaceId);
-      } catch (err) {
-        const msg = (err as Error)?.message || "";
-        let code = "AI_PROVIDER_REQUIRED";
-        if (msg.includes("invalid") || msg.includes("INVALID")) code = "AI_PROVIDER_INVALID";
-        if (msg.includes("rate") || msg.includes("429")) code = "AI_PROVIDER_RATE_LIMITED";
-        if (msg.includes("unavailable") || msg.includes("timeout")) code = "AI_PROVIDER_UNAVAILABLE";
-        if (msg.includes("writing access") || msg.includes("membership") || msg.includes("database")) {
-          // infrastructure/authorization failure: do not persist permanent blocker
-          skipped++;
-          continue;
-        }
-        await store.updateAgentState(workspaceId, {
-          aiProviderBlocked: true,
-          aiProviderBlockReason: code,
-        });
-        skipped++;
-        continue;
-      }
 
       try {
         await store.createAutomationJob({
@@ -324,6 +316,7 @@ export async function runPublicationPreparationSweep(
         // Dedup: an active job already exists; not an error.
         skipped++;
       }
+      } // end for slots
     } catch {
       skipped++;
     }
