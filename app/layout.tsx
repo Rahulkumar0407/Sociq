@@ -7,6 +7,8 @@ import {
   Plus_Jakarta_Sans,
 } from "next/font/google";
 import { ThemeProvider } from "./components/ThemeProvider";
+import GaTracker from "@/components/analytics/GaTracker";
+import { Suspense } from "react";
 import { landingMeta } from "@/content/landing";
 import "./globals.css";
 
@@ -88,6 +90,9 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           {children}
+          <Suspense fallback={null}>
+            <GaTracker />
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>
