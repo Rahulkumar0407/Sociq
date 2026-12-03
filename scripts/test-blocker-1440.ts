@@ -19,22 +19,36 @@ async function main() {
     });
     wsIds.push(w._id!);
   }
-  let totalJobs = 0;
+
+  const credentialCheck = async (userId: string, workspaceId: string) => {
+    // Workspace 3 (index 3) has valid synthetic credentials; others missing.
+    if (workspaceId === wsIds[3]) return;
+    throw new Error("Add a Groq or Gemini API key in Settings to use AI features.");
+  };
+
+  const countsBefore: Record<string, number> = {};
+  for (const ws of wsIds) countsBefore[ws] = 0;
+
   for (let tick = 0; tick < 1440; tick++) {
     const now = new Date(Date.now() + tick * 60000);
     for (const ws of wsIds) {
-      await runPublicationPreparationSweep(store, now, { workspaceId: ws });
+      await runPublicationPreparationSweep(store, now, { workspaceId: ws, credentialCheck });
     }
   }
+
   for (const ws of wsIds) {
     const jobs = await store.listAutomationJobs(ws, {});
-    totalJobs += jobs.length;
+    const c = jobs.length;
+    console.log(`Workspace ${wsIds.indexOf(ws)} (${ws}): jobs created = ${c}`);
+    if (ws !== wsIds[3]) {
+      if (c !== 0) { console.error("FAIL: missing-cred workspace created jobs"); process.exit(1); }
+    } else {
+      if (c === 0) { console.error("FAIL: healthy workspace created no jobs"); process.exit(1); }
+      // no duplicates: distinct run_at or job ids
+      const ids = new Set(jobs.map((j: any) => j._id));
+      if (ids.size !== jobs.length) { console.error("FAIL: duplicate jobs"); process.exit(1); }
+    }
   }
-  console.log("Total jobs created across 4 workspaces after 1440 ticks:", totalJobs);
-  if (totalJobs !== 0) {
-    console.error("FAIL: expected 0 jobs");
-    process.exit(1);
-  }
-  console.log("PASS: no unnecessary jobs created");
+  console.log("PASS: per-workspace assertions satisfied");
 }
 main();

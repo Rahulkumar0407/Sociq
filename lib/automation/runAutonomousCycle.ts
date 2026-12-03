@@ -189,7 +189,7 @@ export async function executeAutonomousCyclesForAllWorkspaces(
 export async function runPublicationPreparationSweep(
   store: any,
   now: Date = new Date(),
-  opts?: { workspaceId?: string },
+  opts?: { workspaceId?: string; credentialCheck?: (userId: string, workspaceId: string) => Promise<void> },
 ): Promise<{ prepared: number; skipped: number; missed: number }> {
   await store.init();
   const workspaces = opts?.workspaceId
@@ -283,13 +283,26 @@ export async function runPublicationPreparationSweep(
       }
 
       // Current BYOK credential eligibility check before enqueue.
-      try {
+      const check = opts?.credentialCheck ?? (async (userId: string, workspaceId: string) => {
         const { requireUsableUserLLMCredentials } = await import("@/lib/security/userLlmCredentials");
-        await requireUsableUserLLMCredentials(ws.ownerId, workspaceId);
-      } catch {
+        await requireUsableUserLLMCredentials(userId, workspaceId);
+      });
+      try {
+        await check(ws.ownerId, workspaceId);
+      } catch (err) {
+        const msg = (err as Error)?.message || "";
+        let code = "AI_PROVIDER_REQUIRED";
+        if (msg.includes("invalid") || msg.includes("INVALID")) code = "AI_PROVIDER_INVALID";
+        if (msg.includes("rate") || msg.includes("429")) code = "AI_PROVIDER_RATE_LIMITED";
+        if (msg.includes("unavailable") || msg.includes("timeout")) code = "AI_PROVIDER_UNAVAILABLE";
+        if (msg.includes("writing access") || msg.includes("membership") || msg.includes("database")) {
+          // infrastructure/authorization failure: do not persist permanent blocker
+          skipped++;
+          continue;
+        }
         await store.updateAgentState(workspaceId, {
           aiProviderBlocked: true,
-          aiProviderBlockReason: "AI_PROVIDER_REQUIRED",
+          aiProviderBlockReason: code,
         });
         skipped++;
         continue;
