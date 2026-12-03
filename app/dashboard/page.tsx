@@ -33,6 +33,7 @@ import ContentTab from "./components/ContentTab";
 import CalendarTab from "./components/CalendarTab";
 import AnalyticsTab from "./components/AnalyticsTab";
 import ProductTour from "@/components/onboarding/ProductTour";
+import { SidebarProvider } from "@/components/ui/sidebar";
 import SettingsTab, { type SettingsSection } from "./components/SettingsTab";
 import AiProviderBanner, {
   type AiProviderReadiness,
@@ -492,6 +493,7 @@ function DashboardContent() {
       </a>
 
       <ProductTour userId={userId} />
+      <SidebarProvider open={!sidebarCollapsed} onOpenChange={(open) => setSidebarCollapsed(!open)} defaultOpen={!sidebarCollapsed}>
       <DashboardSidebar
         activeTab={activeTab}
         onTabChange={navigateToTab}
@@ -770,6 +772,7 @@ function DashboardContent() {
         initialMode={mode}
         onModeChange={handleModeToggle}
       />
+      </SidebarProvider>
     </div>
   );
 }

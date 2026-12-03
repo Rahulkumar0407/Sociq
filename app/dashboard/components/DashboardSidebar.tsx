@@ -283,15 +283,5 @@ function SidebarBody(props: DashboardSidebarProps) {
 }
 
 export default function DashboardSidebar(props: DashboardSidebarProps) {
-  const { collapsed, onCollapsedChange, mobileNavOpen, onMobileNavClose } = props;
-  return (
-    <SidebarProvider
-      open={!collapsed}
-      onOpenChange={(open) => onCollapsedChange?.(!open)}
-      defaultOpen={!collapsed}
-    >
-      <MobileSync mobileNavOpen={mobileNavOpen} onMobileNavClose={onMobileNavClose} />
-      <SidebarBody {...props} />
-    </SidebarProvider>
-  );
+  return <SidebarBody {...props} />;
 }
