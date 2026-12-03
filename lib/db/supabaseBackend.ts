@@ -4085,6 +4085,13 @@ export class SupabaseBackend implements StorageBackend {
       p_writing_preferences_override: input.writingPreferencesOverride ?? null,
     });
     if (error) {
+      if (error.code === "23505" || /duplicate key value/i.test(error.message || "")) {
+        const isTopicDup = /topic|idea/i.test(error.message || "");
+        return {
+          conflict: true,
+          conflictCode: isTopicDup ? "IDEA_ALREADY_SCHEDULED" : "SLOT_OCCUPIED",
+        };
+      }
       throw new Error(error.message || "Topic schedule reservation failed");
     }
     const row = Array.isArray(data) ? data[0] : data;
