@@ -251,6 +251,7 @@ interface ContentIdeaRow {
 interface ContentRow {
   id: string;
   workspace_id: string;
+  occurrence_id?: string | null;
   idea_id: string | null;
   title: string | null;
   canonical_text: string | null;
@@ -294,6 +295,7 @@ interface MediaAssetRow {
 interface PublicationRow {
   id: string;
   workspace_id: string;
+  occurrence_id?: string | null;
   content_id: string | null;
   content_variant_id: string;
   platform: string | null;
@@ -651,6 +653,7 @@ function mapContent(r: ContentRow): IContent {
   return {
     _id: r.id,
     workspaceId: r.workspace_id,
+    occurrenceId: r.occurrence_id ?? undefined,
     ideaId: r.idea_id ?? undefined,
     title: r.title ?? undefined,
     canonicalText: r.canonical_text ?? undefined,
@@ -700,6 +703,7 @@ function mapPublication(r: PublicationRow): IPublication {
   return {
     _id: r.id,
     workspaceId: r.workspace_id,
+    occurrenceId: r.occurrence_id ?? undefined,
     contentId: r.content_id ?? undefined,
     contentVariantId: r.content_variant_id,
     platform: (r.platform as SocialPlatform) ?? undefined,
@@ -1489,6 +1493,7 @@ export class SupabaseBackend implements StorageBackend {
     const payload: Record<string, unknown> = {
       workspace_id: scoped,
       idea_id: content.ideaId ?? null,
+      occurrence_id: (content as any).occurrenceId ?? null,
       title: content.title ?? null,
       canonical_text: content.canonicalText ?? null,
       status: content.status ?? "draft",
@@ -1501,7 +1506,19 @@ export class SupabaseBackend implements StorageBackend {
       .insert(payload)
       .select()
       .single();
-    if (error || !data) fail("createContent", error);
+    if (error) {
+      if (error.code === "23505" && (content as any).occurrenceId) {
+        const { data: existing } = await this.client
+          .from("contents")
+          .select()
+          .eq("workspace_id", scoped)
+          .eq("occurrence_id", (content as any).occurrenceId)
+          .maybeSingle();
+        if (existing) return mapContent(existing as ContentRow);
+      }
+      fail("createContent", error);
+    }
+    if (!data) fail("createContent", error);
     return mapContent(data as ContentRow);
   }
 
@@ -1719,6 +1736,7 @@ export class SupabaseBackend implements StorageBackend {
 
     const payload: Record<string, unknown> = {
       workspace_id: scoped,
+      occurrence_id: pub.occurrenceId ?? null,
       content_id: pub.contentId ?? null,
       content_variant_id: pub.contentVariantId,
       platform: pub.platform ?? null,
@@ -1755,7 +1773,19 @@ export class SupabaseBackend implements StorageBackend {
       .insert(payload)
       .select()
       .single();
-    if (error || !data) fail("createPublication", error);
+    if (error) {
+      if (error.code === "23505" && pub.occurrenceId) {
+        const { data: existing } = await this.client
+          .from("publications")
+          .select()
+          .eq("workspace_id", scoped)
+          .eq("occurrence_id", pub.occurrenceId)
+          .maybeSingle();
+        if (existing) return mapPublication(existing as PublicationRow);
+      }
+      fail("createPublication", error);
+    }
+    if (!data) fail("createPublication", error);
     return mapPublication(data as PublicationRow);
   }
 

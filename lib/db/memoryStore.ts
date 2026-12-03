@@ -629,6 +629,10 @@ export class MemoryBackend implements StorageBackend {
   ): Promise<IContent> {
     const scoped = requireWorkspaceId(workspaceId);
     assertWorkspaceMatch(scoped, content.workspaceId);
+    if (content.occurrenceId) {
+      const existing = this.contents.find((c) => c.workspaceId === scoped && c.occurrenceId === content.occurrenceId);
+      if (existing) return { ...existing };
+    }
     const now = new Date();
     const created: IContent = {
       _id: randomUUID(),
@@ -808,6 +812,10 @@ export class MemoryBackend implements StorageBackend {
   ): Promise<IPublication> {
     const scoped = requireWorkspaceId(workspaceId);
     assertWorkspaceMatch(scoped, pub.workspaceId);
+    if (pub.occurrenceId) {
+      const existing = this.publications.find((p) => p.workspaceId === scoped && p.occurrenceId === pub.occurrenceId);
+      if (existing) return { ...existing };
+    }
     const now = new Date();
     const created: IPublication = {
       _id: randomUUID(),

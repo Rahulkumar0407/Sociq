@@ -527,6 +527,7 @@ export interface IContentIdea {
 export interface IContent {
   _id?: string;
   workspaceId: string;
+  occurrenceId?: string;
   ideaId?: string;
   title?: string;
   canonicalText?: string;
@@ -598,6 +599,7 @@ export type DeliveryMode = "assisted" | "api";
 export interface IPublication {
   _id?: string;
   workspaceId: string;
+  occurrenceId?: string;
   contentId?: string;
   contentVariantId: string;
   platform?: SocialPlatform;
