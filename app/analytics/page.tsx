@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
-const AnalyticsGlobe = lazy(() => import("@/components/analytics/AnalyticsGlobe"));
+const AnalyticsMap = lazy(() => import("@/components/analytics/AnalyticsMap"));
 
 interface CountryRow {
   country: string;
@@ -135,21 +135,16 @@ export default function AnalyticsPage() {
               <Metric label="Sessions" value={data.totals.sessions} />
             </section>
 
-            {/* Globe */}
+            {/* World map */}
             <section className="mt-12">
-              {typeof window !== "undefined" && !window.WebGLRenderingContext ? (
-                <div className="rounded-xl border border-white/10 p-6 text-white/60">
-                  WebGL is unavailable. See the country table below.
-                </div>
-              ) : (
-                <Suspense fallback={<div className="h-[420px] animate-pulse rounded-xl bg-white/5" />}>
-                  <AnalyticsGlobe
-                    countries={data.countries}
-                    selected={selected}
-                    onSelect={setSelected}
-                  />
-                </Suspense>
-              )}
+              <Suspense fallback={<div className="h-[420px] animate-pulse rounded-xl bg-white/5" />}>
+                <AnalyticsMap
+                  countries={data.countries}
+                  selected={selected}
+                  onSelect={setSelected}
+                  search={search}
+                />
+              </Suspense>
               {selected && (
                 <div className="mt-4 rounded-xl border border-white/10 p-4">
                   <h3 className="font-semibold">{selected.country}</h3>

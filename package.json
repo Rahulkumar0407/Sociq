@@ -89,7 +89,7 @@
     "next-themes": "^0.4.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "react-globe.gl": "^2.38.0",
+    "react-simple-maps": "^5.0.5",
     "recharts": "^3.11.3",
     "rss-parser": "^3.13.0",
     "sonner": "^2.0.8",
