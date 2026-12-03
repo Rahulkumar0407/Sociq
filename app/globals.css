@@ -3123,21 +3123,7 @@ body {
 }
 
 /* The active marker is the brand ramp, held to 3px. */
-.sociq-dash .dash-nav-item[aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.5rem;
-  bottom: 0.5rem;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: linear-gradient(
-    180deg,
-    #F8B500 0%,
-    #EB6101 52%,
-    #824880 100%
-  );
-}
+
 
 .sociq-dash .dash-nav-item:focus-visible {
   outline: 2px solid var(--dash-accent-strong);
@@ -3180,11 +3166,7 @@ body {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
 
-.sociq-dash .dash-rail .dash-nav-item[aria-current="page"]::before {
-  top: 0.625rem;
-  bottom: 0.625rem;
-  width: 2px;
-}
+
 
 .sociq-dash .dash-rail .dash-nav-icon {
   opacity: 0.86;
@@ -3963,25 +3945,25 @@ body {
 }
 
 :root {
-  --sidebar: hsl(0 0% 98%);
-  --sidebar-foreground: hsl(240 5.3% 26.1%);
-  --sidebar-primary: hsl(240 5.9% 10%);
-  --sidebar-primary-foreground: hsl(0 0% 98%);
-  --sidebar-accent: hsl(240 4.8% 95.9%);
-  --sidebar-accent-foreground: hsl(240 5.9% 10%);
-  --sidebar-border: hsl(220 13% 91%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #171717;
+  --sidebar-primary: #DD5704;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #F3F4F6;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: #E5E7EB;
+  --sidebar-ring: #DD5704;
 }
 
 .dark {
-  --sidebar: hsl(240 5.9% 10%);
-  --sidebar-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-primary: hsl(224.3 76.3% 48%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-accent: hsl(240 3.7% 15.9%);
-  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-border: hsl(240 3.7% 15.9%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
+  --sidebar: #080808;
+  --sidebar-foreground: #F5F5F5;
+  --sidebar-primary: #F97316;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #1A1A1A;
+  --sidebar-accent-foreground: #F5F5F5;
+  --sidebar-border: #2A2A2A;
+  --sidebar-ring: #F97316;
 }
 
 @theme inline {
