@@ -623,6 +623,8 @@ export async function runAutonomousCycle(
     deadlineMs?: number;
     /** Optional occurrence-bound scheduled timestamp. */
     scheduledAt?: Date;
+    /** Optional occurrence ID for idea reservation. */
+    occurrenceId?: string;
     /** Whether this run is bound to a persisted occurrence. */
     occurrenceBound?: boolean;
   },
@@ -636,6 +638,18 @@ export async function runAutonomousCycle(
   const cycleId = `cycle_${Date.now()}`;
   const store = customStore ?? (await ensureStore());
   await store.init();
+
+  if (options?.occurrenceId) {
+    const occId = options.occurrenceId;
+    try {
+      const ideaId = await store.reserveIdeaForOccurrence(workspaceId, occId);
+      if (!ideaId) {
+        return { success: false, message: "Insufficient eligible ideas.", errorCode: "INSUFFICIENT_IDEAS" } as any;
+      }
+    } catch {
+      return { success: false, message: "Idea reservation failed.", errorCode: "IDEA_RESERVATION_FAILED" } as any;
+    }
+  }
 
   if (options?.occurrenceBound && !options?.scheduledAt) {
     return { success: false, message: "Missing occurrence scheduling data.", errorCode: "OCCURRENCE_DATA_MISSING" } as any;

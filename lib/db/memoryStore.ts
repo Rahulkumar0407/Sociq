@@ -2116,6 +2116,8 @@ export class MemoryBackend implements StorageBackend {
      -------------------------------------------------------------------------- */
 
   private slotOccurrences = new Map<string, { id: string; scheduledAt: Date }>();
+  private occurrenceIdeas = new Map<string, string>(); // occurrenceId -> ideaId
+  private reservedIdeas = new Set<string>();
 
   async reserveSlotOccurrence(input: {
     workspaceId: string;
@@ -2133,6 +2135,22 @@ export class MemoryBackend implements StorageBackend {
     const id = `occ_${this.slotOccurrences.size + 1}`;
     this.slotOccurrences.set(key, { id, scheduledAt: input.scheduledAt });
     return { occurrenceId: id, scheduledAt: input.scheduledAt, created: true, conflict: false };
+  }
+
+  async reserveIdeaForOccurrence(workspaceId: string, occurrenceId: string): Promise<string | null> {
+    const existing = this.occurrenceIdeas.get(occurrenceId);
+    if (existing) return existing;
+    const eligible = this.topics.filter(
+      (t) =>
+        t.workspaceId === workspaceId &&
+        ["EVALUATED", "QUEUED", "ACCEPTED"].includes(t.status) &&
+        !this.reservedIdeas.has(t._id ?? ""),
+    );
+    if (eligible.length === 0) return null;
+    const idea = eligible.sort((a, b) => (b.editorialScore ?? 0) - (a.editorialScore ?? 0))[0];
+    this.occurrenceIdeas.set(occurrenceId, idea._id ?? "");
+    this.reservedIdeas.add(idea._id ?? "");
+    return idea._id ?? null;
   }
 
   async claimEmailDelivery(

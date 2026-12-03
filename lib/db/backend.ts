@@ -552,6 +552,8 @@ export interface StorageBackend {
     expectedRevision: number;
     origin?: string;
   }): Promise<{ occurrenceId: string; scheduledAt: Date; created: boolean; conflict: boolean }>;
+
+  reserveIdeaForOccurrence(workspaceId: string, occurrenceId: string): Promise<string | null>;
   updateEmailDelivery(
     idempotencyKey: string,
     update: EmailDeliveryUpdate,

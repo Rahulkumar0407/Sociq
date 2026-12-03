@@ -3920,6 +3920,15 @@ export class SupabaseBackend implements StorageBackend {
     };
   }
 
+  async reserveIdeaForOccurrence(workspaceId: string, occurrenceId: string): Promise<string | null> {
+    const { data, error } = await this.client.rpc("reserve_idea_for_occurrence", {
+      p_workspace_id: workspaceId,
+      p_occurrence_id: occurrenceId,
+    });
+    if (error) throw new Error(error.message || "Idea reservation failed");
+    return data ?? null;
+  }
+
   async claimEmailDelivery(
     claim: EmailDeliveryClaim,
     now: Date = new Date(),

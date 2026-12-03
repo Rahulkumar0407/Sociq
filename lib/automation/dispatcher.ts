@@ -148,7 +148,7 @@ export async function processAutomationBatch(
             job.workspaceId,
             new Date(),
             store,
-            { force, userId, discoveryOnly, jobId: job._id, deadlineMs: remainingMs, scheduledAt: typeof payload?.scheduledAt === "string" ? new Date(payload.scheduledAt) : undefined, occurrenceBound: typeof payload?.occurrenceId === "string" },
+            { force, userId, discoveryOnly, jobId: job._id, deadlineMs: remainingMs, scheduledAt: typeof payload?.scheduledAt === "string" ? new Date(payload.scheduledAt) : undefined, occurrenceBound: typeof payload?.occurrenceId === "string", occurrenceId: typeof payload?.occurrenceId === "string" ? payload.occurrenceId : undefined },
           );
           if (res.status === "failed") {
             if (
