@@ -48,23 +48,23 @@ begin
   end if;
 
   -- Try insert; on conflict return existing.
-  insert into public.scheduled_slot_occurrences (
+  insert into public.scheduled_slot_occurrences as o (
     workspace_id, slot_id, local_date, scheduled_at, origin, status, idempotency_key, schedule_revision
   ) values (
     p_workspace_id, p_slot_id, p_local_date, p_scheduled_at, p_origin, 'planned',
     gen_random_uuid()::text, p_expected_revision
   )
   on conflict (workspace_id, slot_id, local_date) do nothing
-  returning id, scheduled_at into v_new_id, v_existing_scheduled;
+  returning o.id, o.scheduled_at into v_new_id, v_existing_scheduled;
 
   if v_new_id is not null then
     return query select v_new_id, v_existing_scheduled, true, false;
     return;
   end if;
 
-  select id, scheduled_at into v_existing_id, v_existing_scheduled
-  from public.scheduled_slot_occurrences
-  where workspace_id = p_workspace_id and slot_id = p_slot_id and local_date = p_local_date;
+  select o.id, o.scheduled_at into v_existing_id, v_existing_scheduled
+  from public.scheduled_slot_occurrences o
+  where o.workspace_id = p_workspace_id and o.slot_id = p_slot_id and o.local_date = p_local_date;
 
   return query select v_existing_id, v_existing_scheduled, false, true;
 end;

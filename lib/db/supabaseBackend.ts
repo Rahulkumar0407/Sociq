@@ -1408,6 +1408,18 @@ export class SupabaseBackend implements StorageBackend {
       row.posts_published = update.postsPublished;
     if (update.duplicatesAvoided !== undefined)
       row.duplicates_avoided = update.duplicatesAvoided;
+    if ("nextAutomationRunAt" in update)
+      row.next_automation_run_at = update.nextAutomationRunAt
+        ? new Date(update.nextAutomationRunAt).toISOString()
+        : null;
+    if ("aiProviderBlocked" in update)
+      row.ai_provider_blocked = update.aiProviderBlocked ?? false;
+    if ("aiProviderBlockReason" in update)
+      row.ai_provider_block_reason = update.aiProviderBlockReason ?? null;
+    if ("aiProviderBlockUntil" in update)
+      row.ai_provider_block_until = update.aiProviderBlockUntil
+        ? new Date(update.aiProviderBlockUntil).toISOString()
+        : null;
 
     const { data, error } = await this.client
       .from("agent_state")
