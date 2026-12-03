@@ -266,6 +266,19 @@ export async function PUT(request: Request) {
     if (error) return responseError("Unable to save this credential.", 500);
 
     verificationCache.delete(cacheKey(userId, workspaceId, body.provider));
+    // Clear durable AI provider blocker on successful credential save.
+    try {
+      const { ensureStore } = await import("@/lib/db/connect");
+      const store = await ensureStore();
+      await store.init();
+      await store.setWorkspaceAutomationPreferences(workspaceId, {
+        aiProviderBlocked: false,
+        aiProviderBlockReason: undefined,
+        aiProviderBlockUntil: null,
+      });
+    } catch {
+      // best-effort
+    }
     return Response.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();

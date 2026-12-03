@@ -197,6 +197,9 @@ interface AgentStateRow {
   posting_time?: string | null;
   posting_times?: string[] | null;
   writing_preferences?: any;
+  ai_provider_blocked?: boolean | null;
+  ai_provider_block_reason?: string | null;
+  ai_provider_block_until?: string | null;
   timezone?: string | null;
   posting_frequency?: string | null;
   last_run_at: string | null;
@@ -589,6 +592,9 @@ function mapAgentState(r: AgentStateRow): IAgentState {
     postingTime: r.posting_time ?? "09:00",
     postingTimes: Array.isArray(r.posting_times) ? r.posting_times : undefined,
     writingPreferences: r.writing_preferences ?? undefined,
+    aiProviderBlocked: r.ai_provider_blocked ?? false,
+    aiProviderBlockReason: r.ai_provider_block_reason ?? undefined,
+    aiProviderBlockUntil: toDate(r.ai_provider_block_until),
     timezone: r.timezone ?? "Asia/Kolkata",
     postingFrequency: (r.posting_frequency as import("@/lib/types").PostingFrequency) ?? "daily",
     lastRunAt: toDate(r.last_run_at),
@@ -2870,6 +2876,9 @@ export class SupabaseBackend implements StorageBackend {
       postingTime?: string;
       postingTimes?: string[];
       writingPreferences?: import("@/lib/types").IAgentState["writingPreferences"];
+      aiProviderBlocked?: boolean;
+      aiProviderBlockReason?: string;
+      aiProviderBlockUntil?: Date | null;
       timezone?: string;
       postingFrequency?: import("@/lib/types").PostingFrequency;
     },
@@ -2904,6 +2913,9 @@ export class SupabaseBackend implements StorageBackend {
     if (patch.postingTime !== undefined) fullPayload.posting_time = patch.postingTime;
     if (patch.postingTimes !== undefined) fullPayload.posting_times = patch.postingTimes;
     if (patch.writingPreferences !== undefined) fullPayload.writing_preferences = patch.writingPreferences;
+    if (patch.aiProviderBlocked !== undefined) fullPayload.ai_provider_blocked = patch.aiProviderBlocked;
+    if (patch.aiProviderBlockReason !== undefined) fullPayload.ai_provider_block_reason = patch.aiProviderBlockReason;
+    if (patch.aiProviderBlockUntil !== undefined) fullPayload.ai_provider_block_until = patch.aiProviderBlockUntil;
     if (patch.timezone !== undefined) fullPayload.timezone = patch.timezone;
     if (patch.postingFrequency !== undefined) {
       fullPayload.posting_frequency = patch.postingFrequency;

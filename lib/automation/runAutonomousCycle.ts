@@ -139,8 +139,11 @@ export async function executeAutonomousCycleForWorkspace(
       cycleSummary: cycleResult as any,
     };
   } catch (err) {
+    const msg = (err as Error)?.message || "";
+    const blocked = msg.includes("AI_PROVIDER_REQUIRED") || msg.includes("Add a Groq or Gemini");
     await store.updateAgentState(workspaceId, {
       isProcessing: false,
+      ...(blocked ? { aiProviderBlocked: true, aiProviderBlockReason: "AI_PROVIDER_REQUIRED" } : {}),
     });
     return {
       workspaceId,
@@ -270,16 +273,13 @@ export async function runPublicationPreparationSweep(
         continue;
       }
 
-      // Prevent infinite job creation when AI credentials are missing.
-      try {
-        const jobs = await store.listAutomationJobs?.(workspaceId, { jobType: "autonomous_cycle", status: "failed" });
-        const recentlyBlocked = (jobs || []).some((j: any) =>
-          (j.errorMessage || j.safeError || "").includes("AI_PROVIDER_REQUIRED") ||
-          (j.errorMessage || j.safeError || "").includes("Add a Groq or Gemini")
-        );
-        if (recentlyBlocked) { skipped++; continue; }
-      } catch {
-        // best-effort
+      // Durable blocker: skip when AI provider is blocked.
+      if (agentState.aiProviderBlocked) {
+        if (agentState.aiProviderBlockUntil && now.getTime() < new Date(agentState.aiProviderBlockUntil).getTime()) {
+          skipped++;
+          continue;
+        }
+        // expired block; clear lazily
       }
 
       try {

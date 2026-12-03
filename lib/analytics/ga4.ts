@@ -149,13 +149,14 @@ export async function fetchGa4Report(range: string): Promise<Ga4Report> {
     };
   });
 
-  // Suppress very small country counts: group countries with < 5 views into "Other"
+  const threshold = Math.max(1, Number(process.env.GA4_MIN_COUNTRY_PAGE_VIEWS ?? 1) || 1);
+  // Suppress very small country counts only when threshold > 1.
   const suppressed: Ga4CountryRow[] = [];
   let otherViews = 0;
   let otherUsers = 0;
   let otherSessions = 0;
   for (const c of countries.filter((x) => x.country && x.country !== "(not set)")) {
-    if (c.pageViews < 5) {
+    if (threshold > 1 && c.pageViews < threshold) {
       otherViews += c.pageViews;
       otherUsers += c.activeUsers;
       otherSessions += c.sessions;

@@ -1817,6 +1817,9 @@ export class MemoryBackend implements StorageBackend {
       postingTime?: string;
       postingTimes?: string[];
       writingPreferences?: import("@/lib/types").IAgentState["writingPreferences"];
+      aiProviderBlocked?: boolean;
+      aiProviderBlockReason?: string;
+      aiProviderBlockUntil?: Date | null;
       timezone?: string;
       postingFrequency?: import("@/lib/types").PostingFrequency;
     },
@@ -1834,6 +1837,9 @@ export class MemoryBackend implements StorageBackend {
     if (patch.postingTime !== undefined) state.postingTime = patch.postingTime;
     if (patch.postingTimes !== undefined) state.postingTimes = patch.postingTimes;
     if (patch.writingPreferences !== undefined) state.writingPreferences = patch.writingPreferences;
+    if (patch.aiProviderBlocked !== undefined) state.aiProviderBlocked = patch.aiProviderBlocked;
+    if (patch.aiProviderBlockReason !== undefined) state.aiProviderBlockReason = patch.aiProviderBlockReason;
+    if (patch.aiProviderBlockUntil !== undefined) state.aiProviderBlockUntil = patch.aiProviderBlockUntil ?? undefined;
     if (patch.timezone !== undefined) state.timezone = patch.timezone;
     if (patch.postingFrequency !== undefined) state.postingFrequency = patch.postingFrequency;
     state.updatedAt = new Date();

@@ -407,6 +407,9 @@ export interface IAgentState {
     highlightImportant?: boolean;
     includeHashtags?: boolean;
   };
+  aiProviderBlocked?: boolean;
+  aiProviderBlockReason?: string;
+  aiProviderBlockUntil?: Date;
   timezone?: string;
   postingFrequency?: PostingFrequency;
   lastRunAt?: Date;

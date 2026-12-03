@@ -430,6 +430,9 @@ export interface StorageBackend {
       postingTime?: string;
       postingTimes?: string[];
       writingPreferences?: import("@/lib/types").IAgentState["writingPreferences"];
+      aiProviderBlocked?: boolean;
+      aiProviderBlockReason?: string;
+      aiProviderBlockUntil?: Date | null;
       timezone?: string;
       postingFrequency?: import("@/lib/types").PostingFrequency;
     },

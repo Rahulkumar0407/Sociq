@@ -151,7 +151,11 @@ export default function AnalyticsPage() {
                     onChange={(e) => setSearch(e.target.value)}
                     className="w-full sm:max-w-xs rounded-lg border border-black/10 bg-white px-3 py-2 text-sm"
                   />
-                  <div className="text-xs text-[#6B6B6B]">Visitors / No data legend</div>
+                  <div className="flex items-center gap-2 text-xs text-[#6B6B6B]">
+                    <span>No data</span>
+                    <span className="h-3 w-24 rounded" style={{ background: "linear-gradient(90deg, rgb(255,189,89), rgb(255,154,90), rgb(255,141,119), rgb(223,138,151), rgb(67,33,50))" }} />
+                    <span>High traffic</span>
+                  </div>
                 </div>
 
                 {selected && (
