@@ -32,8 +32,11 @@ export default function AnalyticsMap({
     const row = byName.get(name.toLowerCase());
     if (!row || row.pageViews <= 0) return "#2a2d35";
     const t = row.pageViews / maxViews;
-    const v = Math.round(180 + 75 * t);
-    return `rgb(${v}, ${Math.round(90 + 40 * t)}, ${Math.round(40 + 20 * t)})`;
+    // Social flare gradient: amber -> orange -> plum
+    const r = Math.round(255 - 180 * t);
+    const g = Math.round(189 - 120 * t);
+    const b = Math.round(89 + 40 * t - 60 * t);
+    return `rgb(${r}, ${g}, ${b})`;
   }, [byName, maxViews]);
 
   const handleZoomIn = () => setPosition((p) => ({ ...p, zoom: Math.min(p.zoom * 1.5, 8) }));
