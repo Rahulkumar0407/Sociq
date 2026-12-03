@@ -8,7 +8,8 @@ import { enqueueAutonomousCycleJob, enqueuePublishJob } from "@/lib/automation/q
 import { processAutomationBatch } from "@/lib/automation/dispatcher";
 import { decodeHtmlEntities } from "@/lib/utils/html";
 import { getTopicViews } from "@/lib/agent/queries";
-import type { IAutomationJob, IPublication, ISocialAccount } from "@/lib/types";
+import type { IAutomationJob, IPersona, IPublication, ISocialAccount, ITopic } from "@/lib/types";
+import type { ResearchData } from "@/lib/agent/research";
 
 async function runStabilizationTests() {
   console.log("==================================================================");
@@ -29,6 +30,36 @@ async function runStabilizationTests() {
     ownerId: user._id!,
   });
   const workspaceId = ws._id!;
+  await store.createMembership({ workspaceId, userId: user._id!, role: "owner" });
+  const syntheticCredentials = { groqApiKey: "gsk_mock_phase7_test_key" };
+  const mockResearch = async (topic: ITopic): Promise<ResearchData> => ({
+    fullText: topic.snippet || topic.title,
+    keyTakeaways: [topic.snippet || topic.title],
+    codeSnippets: [],
+    origin: "model",
+    provider: "groq",
+    model: "mock-research-model",
+    extraction: { method: "readability", charCount: (topic.snippet || topic.title).length },
+  });
+  const mockGenerate = async (topic: ITopic, _research: ResearchData, persona?: IPersona | null) => ({
+    title: topic.title,
+    content: `${topic.title}\n\n${topic.snippet || topic.title}\n\n#Engineering`,
+    summary: topic.snippet || topic.title,
+    whySelected: "Synthetic stabilization test topic.",
+    whyNow: "Relevant to stabilization verification.",
+    keyTakeaways: [topic.snippet || topic.title],
+    sources: [topic.url],
+    persona: persona?.name || "Stabilization Tester",
+    generation: {
+      origin: "model" as const,
+      provider: "groq" as const,
+      model: "mock-phase7-model",
+      fallbackUsed: false,
+      validated: false,
+      validator: "pending",
+      researchSources: [topic.url],
+    },
+  });
 
   // ─────────────────────────────────────────────────────────────
   // TEST 1: Asynchronous Run Engine & Job State Pipeline
@@ -72,7 +103,17 @@ async function runStabilizationTests() {
   // TEST 3: Process Automation Job & Status Completion
   // ─────────────────────────────────────────────────────────────
   console.log("\n3. Testing Automation Job Processing...");
-  const batchResult = await processAutomationBatch({ workspaceId, customStore: store });
+  const batchResult = await processAutomationBatch({
+    workspaceId,
+    customStore: store,
+    credentials: syntheticCredentials,
+    dependencies: {
+      research: mockResearch,
+      generate: mockGenerate as unknown as NonNullable<
+        NonNullable<Parameters<typeof processAutomationBatch>[0]>["dependencies"]
+      >["generate"],
+    },
+  });
   assert.strictEqual(batchResult.claimedCount, 1, "Dispatcher should claim 1 job");
   assert.strictEqual(batchResult.completedCount, 1, "Dispatcher should complete 1 job");
 
@@ -333,7 +374,9 @@ async function runStabilizationTests() {
   console.log("==================================================================");
 }
 
-runStabilizationTests().catch((err) => {
-  console.error("\n❌ Stabilization Test Suite Failed:", err);
-  process.exit(1);
-});
+runStabilizationTests()
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error("\n❌ Stabilization Test Suite Failed:", err);
+    process.exit(1);
+  });
