@@ -33,7 +33,7 @@ import ContentTab from "./components/ContentTab";
 import CalendarTab from "./components/CalendarTab";
 import AnalyticsTab from "./components/AnalyticsTab";
 import ProductTour from "@/components/onboarding/ProductTour";
-import { SidebarProvider } from "@/components/ui/sidebar";
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import SettingsTab, { type SettingsSection } from "./components/SettingsTab";
 import AiProviderBanner, {
   type AiProviderReadiness,
@@ -93,7 +93,7 @@ function DashboardContent() {
   } | null>(null);
   const [engineRequiresAiProvider, setEngineRequiresAiProvider] = useState(false);
 
-  const mainRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
 
   // ─── Query Params Init ────────────────────────────────────
   useEffect(() => {
@@ -493,7 +493,7 @@ function DashboardContent() {
       </a>
 
       <ProductTour userId={userId} />
-      <SidebarProvider open={!sidebarCollapsed} onOpenChange={(open) => setSidebarCollapsed(!open)} defaultOpen={!sidebarCollapsed}>
+      <SidebarProvider open={!sidebarCollapsed} onOpenChange={(open) => setSidebarCollapsed(!open)} defaultOpen={!sidebarCollapsed} style={{ "--sidebar-width": "236px", "--sidebar-width-icon": "72px" } as React.CSSProperties}>
       <DashboardSidebar
         activeTab={activeTab}
         onTabChange={navigateToTab}
@@ -518,7 +518,7 @@ function DashboardContent() {
         operationalStatus={automationStats?.operationalStatus}
       />
 
-      <main
+      <SidebarInset
         id="dash-main"
         ref={mainRef}
         className="dash-sheet relative flex min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden dash-scroll"
@@ -748,7 +748,7 @@ function DashboardContent() {
             </>
           )}
         </div>
-      </main>
+      </SidebarInset>
 
       <ContentInspector
         post={inspectedPost}
