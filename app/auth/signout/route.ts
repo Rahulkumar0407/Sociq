@@ -9,9 +9,20 @@ export const dynamic = "force-dynamic";
  */
 async function handleSignOut(request: NextRequest) {
   const supabase = await getServerSupabaseClient();
-  await supabase.auth.signOut();
+  try {
+    await supabase.auth.signOut();
+  } catch (err) {
+    console.warn("[auth/signout] signOut error:", (err as Error)?.message);
+  }
   const { origin } = new URL(request.url);
-  return NextResponse.redirect(`${origin}/`, { status: 303 });
+  const response = NextResponse.redirect(`${origin}/`, { status: 303 });
+  // Ensure auth cookies are cleared even if signOut partially failed.
+  for (const cookie of request.cookies.getAll()) {
+    if (cookie.name.startsWith("sb-") || cookie.name.includes("supabase")) {
+      response.cookies.delete(cookie.name);
+    }
+  }
+  return response;
 }
 
 export async function GET(request: NextRequest) {

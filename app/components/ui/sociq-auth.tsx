@@ -73,7 +73,7 @@ export function SociqAuth() {
   }, [router]);
 
   // 4. Google OAuth
-  const handleGoogleAuth = async () => {
+  const handleGoogleAuth = async (promptSelectAccount = false) => {
     setLoading(true);
     setError(null);
     try {
@@ -82,6 +82,7 @@ export function SociqAuth() {
         provider: "google",
         options: {
           redirectTo: `${window.location.origin}/auth/callback`,
+          queryParams: promptSelectAccount ? { prompt: "select_account" } : undefined,
         },
       });
       if (error) {
@@ -93,6 +94,7 @@ export function SociqAuth() {
       setLoading(false);
     }
   };
+
 
   // 5. Development / Email Access
   const handleDevLogin = async () => {
@@ -152,7 +154,7 @@ export function SociqAuth() {
                 Or{" "}
                 <button
                   type="button"
-                  onClick={handleDevLogin}
+                  onClick={() => handleGoogleAuth(true)}
                   className="font-medium text-[rgb(38,35,35)] underline underline-offset-4 decoration-[rgba(38,35,35,0.4)] hover:decoration-[rgb(38,35,35)] transition-colors cursor-pointer"
                 >
                   create a new account
@@ -186,7 +188,7 @@ export function SociqAuth() {
               {/* Google Button */}
               <button
                 type="button"
-                onClick={handleGoogleAuth}
+                onClick={() => handleGoogleAuth(false)}
                 disabled={loading || checkingAuth}
                 className="inline-flex items-center justify-center font-medium rounded-full transition-colors active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none relative border border-black/10 text-black/70 hover:bg-black/5 px-4 py-2 text-base h-10 w-full gap-3 cursor-pointer"
               >
@@ -220,15 +222,17 @@ export function SociqAuth() {
                 )}
               </button>
 
-              {/* Email / Dev Button */}
-              <button
-                type="button"
-                onClick={handleDevLogin}
-                disabled={loading || checkingAuth}
-                className="inline-flex items-center justify-center font-medium rounded-full transition-colors active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none relative border border-black/10 text-black/70 hover:bg-black/5 px-4 py-2 text-base h-10 w-full cursor-pointer"
-              >
-                <span>Continue with Email</span>
-              </button>
+              {/* Email / Dev Button (development only) */}
+              {process.env.NODE_ENV !== "production" && (
+                <button
+                  type="button"
+                  onClick={handleDevLogin}
+                  disabled={loading || checkingAuth}
+                  className="inline-flex items-center justify-center font-medium rounded-full transition-colors active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none relative border border-black/10 text-black/70 hover:bg-black/5 px-4 py-2 text-base h-10 w-full cursor-pointer"
+                >
+                  <span>Continue with Email (Dev)</span>
+                </button>
+              )}
             </div>
 
             {/* Legal Notice */}
