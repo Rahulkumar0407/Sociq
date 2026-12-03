@@ -1,5 +1,4 @@
 import { NextRequest } from "next/server";
-import { computeNextPostingSlot } from "@/lib/agent/pipeline";
 import {
   AuthenticationRequiredError,
   WorkspaceAccessDeniedError,
@@ -8,10 +7,18 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
+import {
+  normalizeWritingPreferences,
+  parseWritingPreferencesPatch,
+} from "@/lib/db/writingPreferences";
 import { canManagePublications } from "@/lib/publication/permissions";
+import {
+  computeEarliestNextMultiSlot,
+  computeNextScheduledOccurrences,
+} from "@/lib/publication/scheduleSlots";
 import { AIProviderRequiredError } from "@/lib/llm/errors";
 import { requireUsableUserLLMCredentials } from "@/lib/security/userLlmCredentials";
-import type { AutomationMode, PostingFrequency } from "@/lib/types";
+import type { AutomationMode, PostingFrequency, WritingPreferences } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -53,9 +60,10 @@ export async function POST(req: NextRequest) {
       allowRejectedIdeas?: boolean;
       postingTime?: string;
       postingTimes?: string[];
-      writingPreferences?: { englishComplexity?: "simple" | "advanced"; useEmojis?: boolean; highlightImportant?: boolean; includeHashtags?: boolean };
+      writingPreferences?: unknown;
       timezone?: string;
       postingFrequency?: PostingFrequency;
+      enabled?: boolean;
     };
     try {
       body = await req.json();
@@ -88,10 +96,10 @@ export async function POST(req: NextRequest) {
       );
     }
     if (body?.postingTimes !== undefined) {
-      body.postingTimes = [...body.postingTimes].sort();
       if (!Array.isArray(body.postingTimes) || body.postingTimes.length === 0 || body.postingTimes.length > 5) {
         return Response.json({ success: false, error: "postingTimes must be an array of 1-5 HH:mm times." }, { status: 400 });
       }
+      body.postingTimes = [...body.postingTimes].sort();
       const uniq = new Set(body.postingTimes);
       if (uniq.size !== body.postingTimes.length) {
         return Response.json({ success: false, error: "Duplicate posting times are not allowed." }, { status: 400 });
@@ -122,6 +130,18 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    let writingPrefsPatch: Partial<WritingPreferences> | undefined;
+    if (body?.writingPreferences !== undefined) {
+      const parsedPrefs = parseWritingPreferencesPatch(body.writingPreferences);
+      if (!parsedPrefs.valid) {
+        return Response.json(
+          { success: false, error: parsedPrefs.error },
+          { status: 400 },
+        );
+      }
+      writingPrefsPatch = parsedPrefs.patch;
+    }
+
     // BYOK gate: enabling AI-powered auto-discovery or autonomous auto-drafts
     // requires usable user AI credentials; non-AI scheduling/consent remains intact.
     if (body.mode === "autonomous" || body.dailyDiscoveryEnabled === true) {
@@ -132,6 +152,10 @@ export async function POST(req: NextRequest) {
     await store.init();
 
     const previousState = await store.getAgentState(workspaceId);
+    const mergedWritingPreferences = writingPrefsPatch
+      ? normalizeWritingPreferences(writingPrefsPatch, previousState.writingPreferences)
+      : undefined;
+
     const updatedState = await store.setWorkspaceAutomationPreferences(workspaceId, {
       mode: body.mode,
       intervalMinutes: body.intervalMinutes,
@@ -140,9 +164,9 @@ export async function POST(req: NextRequest) {
       autoPublishEnabled: body.autoPublishEnabled,
       publishingConsent: body.publishingConsent,
       allowRejectedIdeas: body.allowRejectedIdeas,
-      postingTime: body.postingTime,
+      postingTime: body.postingTime ?? body.postingTimes?.[0],
       postingTimes: body.postingTimes,
-      writingPreferences: body.writingPreferences,
+      writingPreferences: mergedWritingPreferences,
       timezone: body.timezone,
       postingFrequency: body.postingFrequency,
     });
@@ -152,14 +176,33 @@ export async function POST(req: NextRequest) {
       (body.postingTimes !== undefined && JSON.stringify(body.postingTimes) !== JSON.stringify(previousState.postingTimes)) ||
       (body.timezone !== undefined && body.timezone !== previousState.timezone) ||
       (body.postingFrequency !== undefined &&
-        body.postingFrequency !== previousState.postingFrequency);
+        body.postingFrequency !== previousState.postingFrequency) ||
+      (body.mode !== undefined && body.mode !== previousState.automationMode) ||
+      (body.autoPublishEnabled !== undefined && body.autoPublishEnabled !== previousState.autoPublishEnabled) ||
+      body.enabled !== undefined;
+
+    const targetTimes =
+      updatedState.postingTimes && updatedState.postingTimes.length > 0
+        ? updatedState.postingTimes
+        : [updatedState.postingTime || "09:00"];
+    const targetTz = updatedState.timezone || "Asia/Kolkata";
+    const targetFreq = updatedState.postingFrequency || "daily";
+    const slotsEnabled =
+      body.enabled !== undefined
+        ? Boolean(body.enabled)
+        : updatedState.automationMode === "autonomous" && updatedState.autoPublishEnabled === true;
+
+    const scheduleSlots = scheduleChanged
+      ? await store.syncScheduleSlots(workspaceId, {
+          times: targetTimes,
+          frequency: targetFreq,
+          enabled: slotsEnabled,
+        })
+      : await store.listScheduleSlots(workspaceId);
 
     let rescheduledPublications = 0;
     if (scheduleChanged) {
       const now = new Date();
-      const targetTime = updatedState.postingTime || "09:00";
-      const targetTz = updatedState.timezone || "Asia/Kolkata";
-      const targetFreq = updatedState.postingFrequency || "daily";
 
       const scheduledPubs = await store.listPublications(workspaceId, {
         status: "scheduled",
@@ -181,9 +224,9 @@ export async function POST(req: NextRequest) {
 
       let cursor = now;
       for (const pub of futureAutopilotPubs) {
-        const nextSlot = computeNextPostingSlot(
+        const { scheduledAt: nextSlot } = computeEarliestNextMultiSlot(
           cursor,
-          targetTime,
+          targetTimes,
           targetTz,
           targetFreq,
         );
@@ -195,6 +238,19 @@ export async function POST(req: NextRequest) {
             { scheduledAt: nextSlot, timezone: targetTz },
             { expectedStatus: "scheduled" },
           );
+          if (pub.occurrenceId) {
+            const localDate = new Intl.DateTimeFormat("en-CA", {
+              timeZone: targetTz,
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit",
+            }).format(nextSlot);
+            await store.updateSlotOccurrence(workspaceId, pub.occurrenceId, {
+              scheduledAt: nextSlot,
+              localDate,
+              timezone: targetTz,
+            }).catch(() => {});
+          }
           if (pub.deliveryMode === "api") {
             await store.updateAutomationJobTiming(
               workspaceId,
@@ -230,6 +286,12 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const nextScheduledOccurrences = computeNextScheduledOccurrences({
+      slots: scheduleSlots,
+      timezone: targetTz,
+      frequency: targetFreq,
+    });
+
     return Response.json({
       success: true,
       automationMode: updatedState.automationMode,
@@ -238,10 +300,15 @@ export async function POST(req: NextRequest) {
       dailyDiscoveryTime: updatedState.dailyDiscoveryTime ?? "00:00",
       autoPublishEnabled: updatedState.autoPublishEnabled ?? false,
       publishingConsent: updatedState.publishingConsent ?? false,
-      postingTime: updatedState.postingTime ?? "09:00",
-      timezone: updatedState.timezone ?? "Asia/Kolkata",
-      postingFrequency: updatedState.postingFrequency ?? "daily",
+      postingTime: targetTimes[0] ?? "09:00",
+      postingTimes: targetTimes,
+      writingPreferences: normalizeWritingPreferences(updatedState.writingPreferences),
+      timezone: targetTz,
+      postingFrequency: targetFreq,
+      scheduleSlots,
+      nextScheduledOccurrences,
       rescheduledPublications,
+      preparationTriggered,
     });
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();

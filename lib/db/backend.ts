@@ -148,6 +148,17 @@ export interface StorageBackend {
 
   listScheduleSlots(workspaceId: string): Promise<import("@/lib/types").IScheduleSlot[]>;
   ensureScheduleSlots(workspaceId: string, times: string[]): Promise<import("@/lib/types").IScheduleSlot[]>;
+  syncScheduleSlots(
+    workspaceId: string,
+    opts: {
+      times: string[];
+      frequency: import("@/lib/types").PostingFrequency;
+      enabled: boolean;
+      preparationLeadMinutes?: number;
+    },
+  ): Promise<import("@/lib/types").IScheduleSlot[]>;
+
+  getTopicById(workspaceId: string, topicId: string): Promise<ITopic | null>;
 
   /* --------------------------------------------------------------------------
      UNIFIED CONTENT ARCHITECTURE (P1-1)
@@ -570,6 +581,69 @@ export interface StorageBackend {
   }): Promise<{ occurrenceId: string; scheduledAt: Date; created: boolean; conflict: boolean }>;
 
   reserveIdeaForOccurrence(workspaceId: string, occurrenceId: string): Promise<string | null>;
+
+  reserveTopicForSchedule(input: {
+    workspaceId: string;
+    topicId: string;
+    slotId?: string | null;
+    localDate: string;
+    scheduledAt: Date;
+    timezone: string;
+    authorizeGeneration: boolean;
+    authorizeAutoPublish: boolean;
+    replaceExisting: boolean;
+    platform?: SocialPlatform;
+    writingPreferencesOverride?: Partial<import("@/lib/types").WritingPreferences> | null;
+  }): Promise<{
+    occurrenceId?: string;
+    scheduledAt?: Date;
+    status?: import("@/lib/types").OccurrenceStatus;
+    conflict: boolean;
+    conflictCode?: string;
+    existing?: {
+      occurrenceId: string;
+      status?: string;
+      origin?: string;
+      ideaId?: string;
+      publicationId?: string;
+      scheduledAt?: Date;
+    };
+    replacedOccurrenceId?: string;
+    replacedPublicationId?: string;
+  }>;
+
+  listSlotOccurrences(
+    workspaceId: string,
+    opts?: {
+      from?: Date;
+      to?: Date;
+      status?: import("@/lib/types").OccurrenceStatus[];
+      limit?: number;
+    },
+  ): Promise<import("@/lib/types").IScheduledSlotOccurrence[]>;
+
+  getSlotOccurrenceById(
+    workspaceId: string,
+    occurrenceId: string,
+  ): Promise<import("@/lib/types").IScheduledSlotOccurrence | null>;
+
+  updateSlotOccurrence(
+    workspaceId: string,
+    occurrenceId: string,
+    update: Partial<import("@/lib/types").IScheduledSlotOccurrence>,
+  ): Promise<import("@/lib/types").IScheduledSlotOccurrence>;
+
+  cancelAutomationJobsForOccurrence(
+    workspaceId: string,
+    occurrenceId: string,
+    reason?: string,
+  ): Promise<void>;
+
+  updateAutomationJobTimingForOccurrence(
+    workspaceId: string,
+    occurrenceId: string,
+    newRunAt: Date,
+  ): Promise<void>;
   updateEmailDelivery(
     idempotencyKey: string,
     update: EmailDeliveryUpdate,

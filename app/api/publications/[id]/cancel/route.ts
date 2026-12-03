@@ -103,6 +103,17 @@ export async function POST(
     // as an error rather than swallowed.
     try {
       await store.cancelAutomationJobsForPublication(workspaceId, id);
+      if (updated.occurrenceId) {
+        await store.updateSlotOccurrence(workspaceId, updated.occurrenceId, {
+          status: "cancelled",
+          cancelledAt: now,
+        }).catch(() => {});
+        await store.cancelAutomationJobsForOccurrence(
+          workspaceId,
+          updated.occurrenceId,
+          "Publication cancelled by user.",
+        ).catch(() => {});
+      }
     } catch (err) {
       console.error(
         `[cancel/route] publication ${id} is cancelled but its jobs could not be cancelled. ` +
