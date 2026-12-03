@@ -270,6 +270,18 @@ export async function runPublicationPreparationSweep(
         continue;
       }
 
+      // Prevent infinite job creation when AI credentials are missing.
+      try {
+        const jobs = await store.listAutomationJobs?.(workspaceId, { jobType: "autonomous_cycle", status: "failed" });
+        const recentlyBlocked = (jobs || []).some((j: any) =>
+          (j.errorMessage || j.safeError || "").includes("AI_PROVIDER_REQUIRED") ||
+          (j.errorMessage || j.safeError || "").includes("Add a Groq or Gemini")
+        );
+        if (recentlyBlocked) { skipped++; continue; }
+      } catch {
+        // best-effort
+      }
+
       try {
         await store.createAutomationJob({
           workspaceId,
