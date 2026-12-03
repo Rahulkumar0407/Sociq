@@ -24,7 +24,7 @@ export class BrevoProvider implements IEmailProvider {
       apiKey: config?.apiKey ?? process.env.BREVO_API_KEY,
       fromEmail: config?.fromEmail ?? process.env.SOCIQ_EMAIL_FROM_ADDRESS ?? "notifications@sociq.live",
       fromName: config?.fromName ?? process.env.SOCIQ_EMAIL_FROM_NAME ?? "SOCIQ",
-      replyTo: config?.replyTo ?? process.env.SOCIQ_EMAIL_REPLY_TO ?? "support@sociq.live",
+      replyTo: config?.replyTo ?? process.env.SOCIQ_EMAIL_REPLY_TO ?? "rahulmait2025@gmail.com",
       timeoutMs: config?.timeoutMs ?? 10_000,
     };
   }
