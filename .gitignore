@@ -90,3 +90,25 @@ GEMINI.md
 /scripts/capture-*.ts
 /scripts/inspect-*.ts
 /scripts/render-email-previews.ts
+
+# User-requested: ignore images, docs, markdown and agent files
+*.md
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.svg
+*.ico
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.agents/
+.opencode/
+.opencode-worktrees/
+.claude/
+.cursor/
+.gemini/
+.21st/
+/skills/
+/skills-lock.json
