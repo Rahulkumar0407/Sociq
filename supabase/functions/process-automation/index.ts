@@ -37,15 +37,19 @@ Deno.serve(async (req: Request) => {
     const authHeader = req.headers.get("Authorization");
     const cronHeader = req.headers.get("x-cron-secret");
 
-    if (cronSecret) {
-      const isBearerValid = authHeader === `Bearer ${cronSecret}`;
-      const isHeaderValid = cronHeader === cronSecret;
-      if (!isBearerValid && !isHeaderValid) {
-        return new Response(
-          JSON.stringify({ success: false, error: "Unauthorized: Invalid invocation secret." }),
-          { status: 401, headers: { "Content-Type": "application/json" } },
-        );
-      }
+    if (!cronSecret) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Unauthorized: CRON_SECRET is not configured." }),
+        { status: 401, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    const isBearerValid = authHeader === `Bearer ${cronSecret}`;
+    const isHeaderValid = cronHeader === cronSecret;
+    if (!isBearerValid && !isHeaderValid) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Unauthorized: Invalid invocation secret." }),
+        { status: 401, headers: { "Content-Type": "application/json" } },
+      );
     }
 
     // 2. Initialize Supabase Admin Client

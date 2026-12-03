@@ -1,5 +1,9 @@
 import { createCipheriv, createDecipheriv, randomBytes, createHash } from "crypto";
 
+if (typeof window !== "undefined") {
+  throw new Error("encryption module is server-only");
+}
+
 const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH_BYTES = 12; // 96-bit nonce recommended for GCM
 const AUTH_TAG_LENGTH_BYTES = 16;
@@ -12,17 +16,20 @@ const AUTH_TAG_LENGTH_BYTES = 16;
  */
 function getEncryptionKey(): Buffer {
   const envKey = process.env.SOCIQ_ENCRYPTION_KEY || process.env.SECRET_KEY;
-  if (envKey) {
-    // If it's a 64-char hex string, parse it directly
-    if (/^[0-9a-fA-F]{64}$/.test(envKey)) {
-      return Buffer.from(envKey, "hex");
+  if (!envKey) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("SOCIQ_ENCRYPTION_KEY is required in production.");
     }
-    // Otherwise derive a 32-byte key via SHA-256
-    return createHash("sha256").update(envKey).digest();
+    // Isolated test/dev fallback only
+    if (process.env.SOCIQ_ALLOW_TEST_ENCRYPTION_FALLBACK === "true") {
+      return createHash("sha256").update("sociq_test_only_fallback").digest();
+    }
+    throw new Error("SOCIQ_ENCRYPTION_KEY is required.");
   }
-
-  // Fallback for isolated test environments
-  return createHash("sha256").update("sociq_default_secure_dev_key_2026").digest();
+  if (/^[0-9a-fA-F]{64}$/.test(envKey)) {
+    return Buffer.from(envKey, "hex");
+  }
+  return createHash("sha256").update(envKey).digest();
 }
 
 /**
