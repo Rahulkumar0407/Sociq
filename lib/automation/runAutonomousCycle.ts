@@ -282,6 +282,19 @@ export async function runPublicationPreparationSweep(
         // expired block; clear lazily
       }
 
+      // Current BYOK credential eligibility check before enqueue.
+      try {
+        const { requireUsableUserLLMCredentials } = await import("@/lib/security/userLlmCredentials");
+        await requireUsableUserLLMCredentials(ws.ownerId, workspaceId);
+      } catch {
+        await store.updateAgentState(workspaceId, {
+          aiProviderBlocked: true,
+          aiProviderBlockReason: "AI_PROVIDER_REQUIRED",
+        });
+        skipped++;
+        continue;
+      }
+
       try {
         await store.createAutomationJob({
           workspaceId,
