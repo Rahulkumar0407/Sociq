@@ -27,7 +27,7 @@ export async function executeAutonomousCycleForWorkspace(
   workspaceId: string,
   now: Date = new Date(),
   customStore?: any,
-  opts?: { force?: boolean; userId?: string; credentials?: UserLLMCredentials; discoveryOnly?: boolean; jobId?: string; deadlineMs?: number; scheduledAt?: Date; occurrenceBound?: boolean; occurrenceId?: string },
+  opts?: { force?: boolean; userId?: string; credentials?: UserLLMCredentials; discoveryOnly?: boolean; jobId?: string; deadlineMs?: number; scheduledAt?: Date; occurrenceBound?: boolean; occurrenceId?: string; dependencies?: any },
 ): Promise<AutonomousCycleResult> {
   const store = customStore ?? (await ensureStore());
   await store.init();
@@ -76,6 +76,7 @@ export async function executeAutonomousCycleForWorkspace(
       scheduledAt: opts?.scheduledAt,
       occurrenceBound: opts?.occurrenceBound,
       occurrenceId: opts?.occurrenceId,
+      dependencies: (opts as any)?.dependencies,
     });
     if (!cycleResult.success) {
       return {

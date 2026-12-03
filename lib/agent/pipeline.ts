@@ -627,6 +627,8 @@ export async function runAutonomousCycle(
     occurrenceId?: string;
     /** Whether this run is bound to a persisted occurrence. */
     occurrenceBound?: boolean;
+    /** Optional dependency overrides (e.g. mocked LLM generation). */
+    dependencies?: { research?: typeof performDeepResearch; generate?: typeof generatePost };
   },
 ): Promise<CycleResult & { errorCode?: string; timedOut?: boolean }> {
   if (!workspaceId?.trim()) {
@@ -1007,7 +1009,7 @@ export async function runAutonomousCycle(
           persona,
           store,
           await getWriterCredentials(),
-          {},
+          options?.dependencies ?? {},
           options?.scheduledAt,
         );
         if (pid) summary.publishedPostId = pid;
@@ -1048,7 +1050,7 @@ export async function runAutonomousCycle(
         persona,
         store,
         await getWriterCredentials(),
-        {},
+        options?.dependencies ?? {},
         options?.scheduledAt,
       );
       if (pid) summary.publishedPostId = pid;
