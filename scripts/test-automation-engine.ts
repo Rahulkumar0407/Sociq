@@ -86,7 +86,7 @@ async function main() {
   // ─── 3. Successful Job Completion ──────────────────────────
   console.log("3. Testing Job Completion Lifecycle...");
 
-  const completedJob = await store.completeAutomationJob(jobA._id!);
+  const completedJob = await store.completeAutomationJob(jobA._id!, "worker-1", claimedJobA.claimToken!);
   assert(completedJob.status === "completed", "Job transitioned to completed");
   assert(completedJob.completedAt !== undefined, "completedAt timestamp set");
   assert(completedJob.lockedBy === undefined, "Lock released on completion");
@@ -133,12 +133,16 @@ async function main() {
     maxAttempts: 3,
   });
 
+  const claimedFailing1 = await store.claimAutomationJobs("worker-retry", 10, workspaceIdA);
+  const failingLease1 = claimedFailing1.find((j) => j._id === failingJob._id)!;
   const nextRetryTime = new Date(Date.now() + 60 * 1000);
   const retried = await store.failAutomationJob(
     failingJob._id!,
     "Temporary API timeout",
     nextRetryTime,
     false,
+    "worker-retry",
+    failingLease1.claimToken!,
   );
   assert(retried.status === "queued", "Retried job status is queued");
   assert(retried.lastError === "Temporary API timeout", "Error message recorded");
@@ -149,11 +153,15 @@ async function main() {
   // ─── 5. Dead-Letter Queue State ────────────────────────────
   console.log("5. Testing Dead-Letter State...");
 
+  const claimedFailing2 = await store.claimAutomationJobs("worker-dead", 10, workspaceIdA, undefined, nextRetryTime);
+  const failingLease2 = claimedFailing2.find((j) => j._id === failingJob._id)!;
   const deadJob = await store.failAutomationJob(
     failingJob._id!,
     "Permanent unrecoverable error",
     undefined,
     true,
+    "worker-dead",
+    failingLease2.claimToken!,
   );
   assert(deadJob.status === "dead_letter", "Job status is dead_letter");
   assert(deadJob.lastError === "Permanent unrecoverable error", "Dead letter reason recorded");

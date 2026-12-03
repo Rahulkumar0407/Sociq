@@ -238,7 +238,10 @@ export interface StorageBackend {
      * Implementations return the row, or throw / return null on conflict —
      * callers must treat "not applied" as a lost race, not as success.
      */
-    options?: { expectedStatus?: PublicationStatus | PublicationStatus[] },
+    options?: {
+      expectedStatus?: PublicationStatus | PublicationStatus[];
+      expectedPublishingClaimToken?: string;
+    },
   ): Promise<IPublication>;
   listPublicationsByVariant(
     workspaceId: string,
@@ -391,17 +394,17 @@ export interface StorageBackend {
    */
   completeAutomationJob(
     jobId: string,
-    workerId?: string,
-    claimToken?: string,
+    workerId: string,
+    claimToken: string,
     now?: Date,
   ): Promise<IAutomationJob>;
   failAutomationJob(
     jobId: string,
     error: string,
-    nextRunAt?: Date,
-    isDeadLetter?: boolean,
-    workerId?: string,
-    claimToken?: string,
+    nextRunAt: Date | undefined,
+    isDeadLetter: boolean,
+    workerId: string,
+    claimToken: string,
     now?: Date,
   ): Promise<IAutomationJob>;
   getAutomationJob(workspaceId: string, jobId: string): Promise<IAutomationJob | null>;

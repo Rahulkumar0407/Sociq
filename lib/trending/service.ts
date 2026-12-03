@@ -874,6 +874,7 @@ export async function sweepDueMidnightWorkspaces(options: {
         1,
         ws._id,
         ["autonomous_cycle"],
+        now,
       );
       if (claimedJobs.length === 0) {
         skippedContended++;
@@ -891,17 +892,17 @@ export async function sweepDueMidnightWorkspaces(options: {
             cycleOut.error || cycleOut.message || "Midnight discovery cycle returned error status.";
           const isTerminal = cycleOut.errorCode === "AI_PROVIDER_REQUIRED";
           const nextRetry = isTerminal ? undefined : new Date(now.getTime() + 5 * 60 * 1000);
-          await options.store.failAutomationJob(job._id!, msg, nextRetry, isTerminal, workerId);
+          await options.store.failAutomationJob(job._id!, msg, nextRetry, isTerminal, workerId, job.claimToken!, now);
           failed++;
         } else {
           await options.store.updateAgentState(ws._id, { lastDiscoveryAt: now });
-          await options.store.completeAutomationJob(job._id!, workerId);
+          await options.store.completeAutomationJob(job._id!, workerId, job.claimToken!, now);
           succeeded++;
         }
       } catch (err) {
         const msg = (err as Error)?.message || "Midnight discovery cycle failed.";
         const nextRetry = new Date(now.getTime() + 5 * 60 * 1000);
-        await options.store.failAutomationJob(job._id!, msg, nextRetry, false, workerId);
+        await options.store.failAutomationJob(job._id!, msg, nextRetry, false, workerId, job.claimToken!, now);
         failed++;
       }
     } catch {

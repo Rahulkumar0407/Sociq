@@ -192,27 +192,27 @@ async function main() {
 
     // 4. Stale worker cannot completeAutomationJob
     await assert.rejects(
-      () => store.completeAutomationJob(job1._id!, firstOwner, firstLease.claimToken, staleNow),
+      () => store.completeAutomationJob(job1._id!, firstOwner, firstLease.claimToken!, staleNow),
       /locked by|claim token mismatch/i,
       "4. Stale worker must be rejected from completeAutomationJob",
     );
 
     // 5. Stale worker cannot failAutomationJob
     await assert.rejects(
-      () => store.failAutomationJob(job1._id!, "stale failure", undefined, false, firstOwner, firstLease.claimToken, staleNow),
+      () => store.failAutomationJob(job1._id!, "stale failure", undefined, false, firstOwner, firstLease.claimToken!, staleNow),
       /locked by|claim token mismatch/i,
       "5. Stale worker must be rejected from failAutomationJob",
     );
 
     // Complete job1 by active owner and verify terminal non-resurrection (Test 6)
-    const completed1 = await store.completeAutomationJob(job1._id!, "worker-c", reclaimed[0].claimToken, staleNow);
+    const completed1 = await store.completeAutomationJob(job1._id!, "worker-c", reclaimed[0].claimToken!, staleNow);
     assert.equal(completed1.status, "completed");
 
     // 6. Terminal job cannot be claimed or completed/failed again
     const reClaimCompleted = await store.claimAutomationJobs("worker-d", 10, ws1, ["notification"], new Date(staleNow.getTime() + 60_000));
     assert.equal(reClaimCompleted.length, 0, "6. Completed terminal job must never be re-claimed");
     await assert.rejects(
-      () => store.completeAutomationJob(job1._id!, "worker-c", reclaimed[0].claimToken, staleNow),
+      () => store.completeAutomationJob(job1._id!, "worker-c", reclaimed[0].claimToken!, staleNow),
       /not processing/i,
       "6. Completed job cannot be completed again",
     );
@@ -228,10 +228,10 @@ async function main() {
     });
     const c1 = await store.claimAutomationJobs("worker-e", 10, wsMax, ["notification"], baseNow);
     assert.equal(c1.length, 1);
-    await store.failAutomationJob(exhaustedJob._id!, "err 1", baseNow, false, "worker-e", c1[0].claimToken, baseNow);
+    await store.failAutomationJob(exhaustedJob._id!, "err 1", baseNow, false, "worker-e", c1[0].claimToken!, baseNow);
     const c2 = await store.claimAutomationJobs("worker-e", 10, wsMax, ["notification"], baseNow);
     assert.equal(c2.length, 1);
-    await store.failAutomationJob(exhaustedJob._id!, "err 2", baseNow, false, "worker-e", c2[0].claimToken, baseNow);
+    await store.failAutomationJob(exhaustedJob._id!, "err 2", baseNow, false, "worker-e", c2[0].claimToken!, baseNow);
     const claimedExhausted = await store.claimAutomationJobs("worker-e", 10, wsMax, ["notification"], baseNow);
     assert.equal(claimedExhausted.length, 0, "7. Job at attempts >= maxAttempts must not be claimed");
 
@@ -486,20 +486,207 @@ async function main() {
       now: new Date("2026-12-03T10:10:00.000Z"),
     });
     assert.equal(publishCalls14, 0, "14. Cancelled or unconsented publications must never call publisher.publish");
+
+    // 15. Missing workerId or claimToken is rejected by completeAutomationJob and failAutomationJob
+    const ws15 = "ws_fencing_15";
+    const job15 = await store.createAutomationJob({
+      workspaceId: ws15,
+      jobType: "notification",
+      status: "queued",
+      runAt: baseNow,
+      maxAttempts: 3,
+    });
+    await store.claimAutomationJobs("worker-15", 10, ws15, ["notification"], baseNow);
+    await assert.rejects(
+      () => store.completeAutomationJob(job15._id!, "worker-15", ""),
+      /required/i,
+      "15. Missing claimToken must be rejected by completeAutomationJob",
+    );
+    await assert.rejects(
+      () => store.failAutomationJob(job15._id!, "err", undefined, false, "worker-15", ""),
+      /required/i,
+      "15. Missing claimToken must be rejected by failAutomationJob",
+    );
+
+    // 16. Publication persistence fenced by expectedPublishingClaimToken
+    const { ws: ws16, pub: pub16 } = await seedPublishFixture(store, "16");
+    await store.updatePublication(ws16, pub16._id!, {
+      status: "publishing",
+      metadata: { ...(pub16.metadata || {}), publishingClaimToken: "valid-token-16" },
+    });
+    await assert.rejects(
+      () =>
+        store.updatePublication(
+          ws16,
+          pub16._id!,
+          { status: "api_published" },
+          { expectedStatus: ["publishing"], expectedPublishingClaimToken: "stale-token-16" },
+        ),
+      /publishingClaimToken mismatch/i,
+      "16. updatePublication must reject stale publishingClaimToken",
+    );
+
+    // 17. Exhausted expired processing job transitions to dead_letter instead of staying stuck in processing
+    const ws17 = "ws_fencing_17";
+    const job17 = await store.createAutomationJob({
+      workspaceId: ws17,
+      jobType: "notification",
+      status: "queued",
+      runAt: baseNow,
+      maxAttempts: 1,
+    });
+    const claimed17 = await store.claimAutomationJobs("worker-17-crashed", 10, ws17, ["notification"], baseNow);
+    assert.equal(claimed17.length, 1);
+    const expired17Now = new Date(baseNow.getTime() + STALE_JOB_LOCK_MS + 60_000);
+    const sweep17 = await store.claimAutomationJobs("worker-17-sweeper", 10, ws17, ["notification"], expired17Now);
+    assert.equal(sweep17.length, 0, "17. Exhausted job must not be re-claimed");
+    const job17After = await store.getAutomationJob(ws17, job17._id!);
+    assert.equal(job17After?.status, "dead_letter", "17. Expired exhausted processing job must transition to dead_letter");
+
+    // 18. Crash BEFORE external transmission (publishing without externalTransmissionStartedAt): replacement worker safely publishes once
+    const { ws: ws18, pub: pub18 } = await seedPublishFixture(store, "18");
+    await store.updatePublication(ws18, pub18._id!, {
+      status: "publishing",
+      metadata: { ...(pub18.metadata || {}), operationId: `pub_${pub18._id}`, publishingClaimToken: "crashed-before-tx" },
+    });
+    await store.createAutomationJob({
+      workspaceId: ws18,
+      jobType: "publish",
+      status: "queued",
+      publicationId: pub18._id!,
+      runAt: baseNow,
+      maxAttempts: 5,
+    });
+    let publishCalls18 = 0;
+    registerPublisher("api:linkedin", {
+      platform: "linkedin",
+      deliveryMode: "api",
+      publish: async (): Promise<PublishResult> => {
+        publishCalls18++;
+        return {
+          success: true,
+          platform: "linkedin",
+          publishedAt: new Date(pub18.scheduledAt!),
+          externalPostId: "urn:li:share:18",
+        };
+      },
+    } satisfies SocialPublisher);
+    const batch18 = await processAutomationBatch({
+      workerId: "worker-18",
+      workspaceId: ws18,
+      customStore: store,
+      jobTypes: ["publish"],
+      now: new Date(pub18.scheduledAt!),
+    });
+    assert.equal(publishCalls18, 1, "18. Crash before transmission allows replacement worker to publish once");
+    assert.equal(batch18.completedCount, 1);
+    assert.equal((await store.getPublicationById(ws18, pub18._id!))?.status, "api_published");
+
+    // 19. Crash AFTER transmission / DB unavailable after provider acceptance (externalTransmissionStartedAt present):
+    // replacement worker enters reconciling and makes 0 publish calls
+    const { ws: ws19, pub: pub19 } = await seedPublishFixture(store, "19");
+    await store.updatePublication(ws19, pub19._id!, {
+      status: "publishing",
+      metadata: {
+        ...(pub19.metadata || {}),
+        operationId: `pub_${pub19._id}`,
+        externalAttemptId: `pub_${pub19._id}:attempt:1`,
+        externalTransmissionStartedAt: baseNow.toISOString(),
+        reconcileStartedAt: baseNow.toISOString(),
+      },
+    });
+    await store.createAutomationJob({
+      workspaceId: ws19,
+      jobType: "publish",
+      status: "queued",
+      publicationId: pub19._id!,
+      runAt: baseNow,
+      maxAttempts: 5,
+    });
+    let publishCalls19 = 0;
+    registerPublisher("api:linkedin", {
+      platform: "linkedin",
+      deliveryMode: "api",
+      publish: async (): Promise<PublishResult> => {
+        publishCalls19++;
+        return { success: true, platform: "linkedin", publishedAt: baseNow, externalPostId: "urn:li:share:19" };
+      },
+    } satisfies SocialPublisher);
+    await processAutomationBatch({
+      workerId: "worker-19",
+      workspaceId: ws19,
+      customStore: store,
+      jobTypes: ["publish"],
+      now: new Date(pub19.scheduledAt!),
+    });
+    assert.equal(publishCalls19, 0, "19. Unresolved in-flight transmission must enter reconciling without re-sending");
+    assert.equal((await store.getPublicationById(ws19, pub19._id!))?.status, "reconciling");
+
+    // 20. Clock consistency for handlePublishJob MISSED_DEADLINE boundary (before, at, after +15m)
+    const { ws: ws20b, pub: pub20b } = await seedPublishFixture(store, "20b");
+    const sched20 = new Date(pub20b.scheduledAt!);
+    await store.createAutomationJob({
+      workspaceId: ws20b,
+      jobType: "publish",
+      status: "queued",
+      publicationId: pub20b._id!,
+      runAt: sched20,
+      maxAttempts: 5,
+    });
+    let publishCalls20 = 0;
+    registerPublisher("api:linkedin", {
+      platform: "linkedin",
+      deliveryMode: "api",
+      publish: async (): Promise<PublishResult> => {
+        publishCalls20++;
+        return { success: true, platform: "linkedin", publishedAt: sched20, externalPostId: `urn:li:share:20_${publishCalls20}` };
+      },
+    } satisfies SocialPublisher);
+    // At exact 15m boundary: still eligible
+    await processAutomationBatch({
+      workerId: "worker-20b",
+      workspaceId: ws20b,
+      customStore: store,
+      jobTypes: ["publish"],
+      now: new Date(sched20.getTime() + 15 * 60 * 1000),
+    });
+    assert.equal(publishCalls20, 1, "20a. At exact 15m deadline boundary, publication is still dispatched");
+
+    // Past 15m + 1ms boundary: marked missed, 0 publish calls
+    const { ws: ws20c, pub: pub20c } = await seedPublishFixture(store, "20c");
+    const sched20c = new Date(pub20c.scheduledAt!);
+    await store.createAutomationJob({
+      workspaceId: ws20c,
+      jobType: "publish",
+      status: "queued",
+      publicationId: pub20c._id!,
+      runAt: sched20c,
+      maxAttempts: 5,
+    });
+    await processAutomationBatch({
+      workerId: "worker-20c",
+      workspaceId: ws20c,
+      customStore: store,
+      jobTypes: ["publish"],
+      now: new Date(sched20c.getTime() + 15 * 60 * 1000 + 1),
+    });
+    assert.equal(publishCalls20, 1, "20b. Past 15m+1ms deadline, publication is NOT dispatched");
+    assert.equal((await store.getPublicationById(ws20c, pub20c._id!))?.status, "missed");
+
     assert.equal(externalNetworkRequests, 0, "External network requests must be 0");
 
     console.log(
       JSON.stringify(
         {
           ok: true,
-          scenariosPassed: 14,
+          scenariosPassed: 20,
           externalNetworkRequests,
         },
         null,
         2,
       ),
     );
-    console.log("PASS: all 14 worker fencing, retry, and publishing safety scenarios verified");
+    console.log("PASS: all 20 worker fencing, retry, and publishing safety scenarios verified");
   } finally {
     registerPublisher("api:linkedin", originalLinkedInPublisher);
     globalThis.fetch = originalFetch;

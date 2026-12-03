@@ -1,4 +1,3 @@
-import { randomUUID } from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   AutomationMode,
@@ -1811,7 +1810,10 @@ export class SupabaseBackend implements StorageBackend {
     workspaceId: string,
     id: string,
     update: Omit<Partial<IPublication>, "workspaceId" | "contentVariantId">,
-    options?: { expectedStatus?: PublicationStatus | PublicationStatus[] },
+    options?: {
+      expectedStatus?: PublicationStatus | PublicationStatus[];
+      expectedPublishingClaimToken?: string;
+    },
   ): Promise<IPublication> {
     const scoped = requireWorkspaceId(workspaceId);
     const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
@@ -1863,6 +1865,13 @@ export class SupabaseBackend implements StorageBackend {
         ? options.expectedStatus
         : [options.expectedStatus];
       query = query.in("status", allowed);
+    }
+    if (options?.expectedPublishingClaimToken !== undefined) {
+      query = query.filter(
+        "metadata->>publishingClaimToken",
+        "eq",
+        options.expectedPublishingClaimToken,
+      );
     }
 
     const { data, error } = await query.select();
@@ -2626,100 +2635,38 @@ export class SupabaseBackend implements StorageBackend {
     batchSize = 10,
     workspaceId?: string,
     jobTypes?: JobType[],
-    now = new Date(),
+    _now = new Date(),
   ): Promise<IAutomationJob[]> {
-    // 1. Try atomic PostgreSQL stored procedure with FOR UPDATE SKIP LOCKED.
-    //    This is the authoritative claim: a single UPDATE ... RETURNING whose
-    //    CTE holds row locks for the whole statement, so two concurrent
-    //    workers cannot select the same row.
-    try {
-      const { data, error } = await this.client.rpc("claim_automation_jobs", {
-        p_worker_id: workerId,
-        p_batch_size: batchSize,
-        p_workspace_id: workspaceId || null,
-        // Filtered by type so a dispatcher that cannot service a type never
-        // steals it. Ignored by the pre-migration RPC signature.
-        p_job_types: jobTypes && jobTypes.length > 0 ? jobTypes : null,
-      });
+    // Authoritative atomic claim via PostgreSQL FOR UPDATE SKIP LOCKED RPC.
+    // Fail closed if the RPC or migration 0030 is unavailable — never fall
+    // back to a non-atomic application-level select/update loop.
+    const { data, error } = await this.client.rpc("claim_automation_jobs", {
+      p_worker_id: workerId,
+      p_batch_size: batchSize,
+      p_workspace_id: workspaceId || null,
+      p_job_types: jobTypes && jobTypes.length > 0 ? jobTypes : null,
+    });
 
-      if (!error && Array.isArray(data)) {
-        const rows = data as AutomationJobRow[];
-        if (!jobTypes || jobTypes.length === 0) {
-          return rows.map(mapAutomationJob);
-        }
-        // The installed RPC may predate p_job_types and ignore it, so the
-        // filter is re-applied here rather than trusted.
-        return rows.filter((r) => jobTypes.includes(r.job_type as JobType)).map(mapAutomationJob);
-      }
-    } catch {
-      // Fall through to fallback query
+    if (error) {
+      fail("claimAutomationJobs:rpc", error);
+    }
+    if (!Array.isArray(data)) {
+      throw new Error("claimAutomationJobs:rpc returned non-array payload; failing closed.");
     }
 
-    // 2. Fallback when the RPC is unavailable (local/test environments).
-    //    Mirrors the RPC's due predicate INCLUDING stale-lock recovery — the
-    //    old fallback only looked at `queued`, so a job stranded in
-    //    `processing` by a crashed worker was never reclaimed when the RPC
-    //    could not resolve.
-    const nowIso = now.toISOString();
-    const staleBeforeIso = new Date(now.getTime() - STALE_JOB_LOCK_MS).toISOString();
-    let query = this.client
-      .from("automation_jobs")
-      .select()
-      .or(`and(status.eq.queued,run_at.lte.${nowIso}),and(status.eq.processing,locked_at.lt.${staleBeforeIso})`)
-      .order("run_at", { ascending: true })
-      .limit(batchSize);
-
-    if (workspaceId) {
-      query = query.eq("workspace_id", workspaceId);
-    }
-    if (jobTypes && jobTypes.length > 0) {
-      query = query.in("job_type", jobTypes);
-    }
-
-    const { data: candidates, error: findErr } = await query;
-    if (findErr) fail("claimAutomationJobs:find", findErr);
-    if (!candidates || candidates.length === 0) return [];
-
-    const claimed: IAutomationJob[] = [];
-    for (const c of candidates as AutomationJobRow[]) {
-      if ((c.attempts || 0) >= (c.max_attempts || 5)) continue;
-      // P0 §10: the fallback used to guard every claim with
-      // `.eq("status", "queued")`, so a stale `processing` row was selected
-      // above and then matched zero rows here — a crashed worker's job was
-      // NEVER reclaimed when the RPC was unavailable. Guard per candidate
-      // state instead, re-checking the lease at write time so a lock another
-      // worker legitimately refreshed in the meantime is not stolen.
-      const isStaleCandidate =
-        (c.status as string) === "processing" && c.locked_at && c.locked_at < staleBeforeIso;
-      const currentLeaseVersion =
-        (c as unknown as { lease_version?: number | null }).lease_version ?? 0;
-      let claimQuery = this.client
-        .from("automation_jobs")
-        .update({
-          status: "processing",
-          locked_at: nowIso,
-          locked_by: workerId,
-          claim_token: randomUUID(),
-          lease_version: currentLeaseVersion + 1,
-          started_at: nowIso,
-          attempts: (c.attempts || 0) + 1,
-          updated_at: nowIso,
-        })
-        .eq("id", c.id)
-        .lt("attempts", c.max_attempts || 5);
-      claimQuery = isStaleCandidate
-        ? claimQuery.eq("status", "processing").lt("locked_at", staleBeforeIso)
-        : claimQuery.eq("status", "queued");
-      const { data: updated, error: claimErr } = await claimQuery.select();
-
-      // `.single()` would ERROR on the zero-row case, silently hiding the
-      // lost race. `.select()` + length check distinguishes the two outcomes.
-      if (!claimErr && Array.isArray(updated) && updated.length > 0) {
-        claimed.push(mapAutomationJob(updated[0] as AutomationJobRow));
+    const rows = data as AutomationJobRow[];
+    for (const r of rows) {
+      if (!(r as unknown as { claim_token?: string | null }).claim_token) {
+        throw new Error(
+          "claimAutomationJobs:rpc returned a job without claim_token; migration 0030_worker_lease_fencing.sql is required.",
+        );
       }
     }
 
-    return claimed;
+    if (!jobTypes || jobTypes.length === 0) {
+      return rows.map(mapAutomationJob);
+    }
+    return rows.filter((r) => jobTypes.includes(r.job_type as JobType)).map(mapAutomationJob);
   }
 
   async heartbeatAutomationJob(
@@ -2760,12 +2707,15 @@ export class SupabaseBackend implements StorageBackend {
 
   async completeAutomationJob(
     jobId: string,
-    workerId?: string,
-    claimToken?: string,
+    workerId: string,
+    claimToken: string,
     now = new Date(),
   ): Promise<IAutomationJob> {
+    if (!workerId || !claimToken) {
+      throw new Error("completeAutomationJob: workerId and claimToken are required for lease fencing.");
+    }
     const nowIso = now.toISOString();
-    let query = this.client
+    const { data, error } = await this.client
       .from("automation_jobs")
       .update({
         status: "completed",
@@ -2776,17 +2726,14 @@ export class SupabaseBackend implements StorageBackend {
         updated_at: nowIso,
       })
       .eq("id", jobId)
-      .eq("status", "processing");
+      .eq("status", "processing")
+      .eq("locked_by", workerId)
+      .eq("claim_token", claimToken)
+      .select();
 
-    // Lock & lease fencing guard: a worker may only complete a job it still holds, so a slow
-    // worker cannot mark a job done that a faster one already redelivered.
-    if (workerId) query = query.eq("locked_by", workerId);
-    if (claimToken) query = query.eq("claim_token", claimToken);
-
-    const { data, error } = await query.select();
     if (error) fail("completeAutomationJob", error);
     if (!Array.isArray(data) || data.length === 0) {
-      throw new Error(`completeAutomationJob: job ${jobId} is not held by ${workerId || "this worker"} (lease fenced).`);
+      throw new Error(`completeAutomationJob: job ${jobId} is not held by ${workerId} (lease fenced).`);
     }
     return mapAutomationJob(data[0] as AutomationJobRow);
   }
@@ -2794,16 +2741,19 @@ export class SupabaseBackend implements StorageBackend {
   async failAutomationJob(
     jobId: string,
     errorMsg: string,
-    nextRunAt?: Date,
+    nextRunAt: Date | undefined,
     isDeadLetter = false,
-    workerId?: string,
-    claimToken?: string,
+    workerId: string,
+    claimToken: string,
     now = new Date(),
   ): Promise<IAutomationJob> {
+    if (!workerId || !claimToken) {
+      throw new Error("failAutomationJob: workerId and claimToken are required for lease fencing.");
+    }
     const nowIso = now.toISOString();
     const status: JobStatus = isDeadLetter ? "dead_letter" : "queued";
 
-    let query = this.client
+    const { data, error } = await this.client
       .from("automation_jobs")
       .update({
         status,
@@ -2816,17 +2766,14 @@ export class SupabaseBackend implements StorageBackend {
         updated_at: nowIso,
       })
       .eq("id", jobId)
-      .eq("status", "processing");
+      .eq("status", "processing")
+      .eq("locked_by", workerId)
+      .eq("claim_token", claimToken)
+      .select();
 
-    // Lock & lease fencing guard: only the holder may fail (or dead-letter) the job, so a
-    // slow worker cannot kill a job another worker has already rescheduled.
-    if (workerId) query = query.eq("locked_by", workerId);
-    if (claimToken) query = query.eq("claim_token", claimToken);
-
-    const { data, error } = await query.select();
     if (error) fail("failAutomationJob", error);
     if (!Array.isArray(data) || data.length === 0) {
-      throw new Error(`failAutomationJob: job ${jobId} is not held by ${workerId || "this worker"} (lease fenced).`);
+      throw new Error(`failAutomationJob: job ${jobId} is not held by ${workerId} (lease fenced).`);
     }
     return mapAutomationJob(data[0] as AutomationJobRow);
   }

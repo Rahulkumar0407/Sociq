@@ -184,10 +184,18 @@ export function reconcileAmbiguousPublication(
   };
 }
 
-/** True when a publication is parked awaiting reconciliation. */
+/** True when a publication is parked awaiting reconciliation or has an unresolved in-flight transmission. */
 export function needsReconciliation(pub: IPublication | null | undefined): boolean {
   if (!pub) return false;
   if (pub.status === "reconciling") return true;
   const meta = (pub.metadata as Record<string, unknown> | undefined) || {};
-  return meta.needsReconciliation === true;
+  if (meta.needsReconciliation === true) return true;
+  if (
+    pub.status === "publishing" &&
+    typeof meta.externalTransmissionStartedAt === "string" &&
+    meta.externalTransmissionStartedAt.length > 0
+  ) {
+    return true;
+  }
+  return false;
 }

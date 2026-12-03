@@ -216,7 +216,7 @@ export async function processAutomationBatch(
           break;
         }
         case "publish": {
-          await handlePublishJob(job, store);
+          await handlePublishJob(job, store, now);
           break;
         }
         default: {
@@ -340,7 +340,7 @@ export async function processAutomationBatch(
   //   - missed schedule: worker down at 10:00, back at 10:07. Policy is to
   //     publish as soon as the worker returns and record the lateness, NOT to
   //     discard the post or silently skip it.
-  const recovered = await recoverDuePublications(store, workerId, opts?.workspaceId);
+  const recovered = await recoverDuePublications(store, workerId, opts?.workspaceId, now);
 
   // 4b. Sweep direct due publication reminders as a fallback guarantee.
   //
@@ -864,12 +864,12 @@ async function finalizeReconciledPublication(
   }
 }
 
-async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Promise<void> {
+async function handlePublishJob(
+  job: IAutomationJob,
+  store: StorageBackend,
+  now: Date = new Date(),
+): Promise<void> {
   if (!job.publicationId) return;
-
-  // One clock reading for the whole handler, so the attempt timestamp, the
-  // schedule delay and the activity log cannot disagree with each other.
-  const now = new Date();
 
   const pub = await store.getPublicationById(job.workspaceId, job.publicationId);
   if (!pub) return;
@@ -1109,6 +1109,8 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
         metadata: {
           ...((fresh?.metadata as Record<string, unknown>) || (pub.metadata as Record<string, unknown>) || {}),
           operationId,
+          publishingJobId: job._id,
+          publishingClaimToken: job.claimToken,
           publishStartedAt: now.toISOString(),
           actualStartedAt: now.toISOString(),
           scheduledAtCanonical: pub.scheduledAt ? new Date(pub.scheduledAt).toISOString() : undefined,
@@ -1598,6 +1600,31 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
 
   await assertJobLeaseHeld(store, job);
 
+  // Persist durable pre-transmission identity immediately before calling the
+  // external provider so any crash, lost response, or DB outage after this
+  // point leaves unambiguous evidence of an in-flight external attempt.
+  const attemptId = `${operationId}:attempt:${attemptCount}`;
+  const preTransmitMeta: Record<string, unknown> = {
+    ...((currentPub.metadata as Record<string, unknown>) || {}),
+    operationId,
+    externalAttemptId: attemptId,
+    externalTransmissionStartedAt: now.toISOString(),
+    publishingJobId: job._id,
+    publishingClaimToken: job.claimToken,
+    reconcileStartedAt:
+      ((currentPub.metadata as Record<string, unknown>) || {}).reconcileStartedAt ??
+      now.toISOString(),
+  };
+  await store.updatePublication(
+    job.workspaceId,
+    publicationId,
+    { metadata: preTransmitMeta },
+    {
+      expectedStatus: ["publishing"],
+      expectedPublishingClaimToken: job.claimToken,
+    },
+  );
+
   const result = await publisher.publish({
     publicationId,
     workspaceId: job.workspaceId,
@@ -1605,7 +1632,7 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
     content: contentText,
     account,
     media,
-    metadata: { ...((currentPub.metadata as Record<string, unknown>) || {}), operationId },
+    metadata: preTransmitMeta,
     idempotencyKey: operationId,
   });
 
@@ -1634,28 +1661,36 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
   if (result.success) {
     await assertJobLeaseHeld(store, job);
     try {
-      await store.updatePublication(job.workspaceId, publicationId, {
-        status: "api_published",
-        publishedAt: result.publishedAt || new Date(),
-        externalPostId: result.externalPostId,
-        externalUrl: result.externalUrl || result.permalink,
-        errorMessage: null,
-        metadata: {
-          ...((currentPub.metadata as Record<string, unknown>) || {}),
-          operationId,
-          externalPostUrn: result.externalPostUrn || result.externalPostId,
-          permalink: result.permalink || result.externalUrl,
-          publishLatencyMs: publishDurationMs,
-          verified: result.verified ?? undefined,
+      await store.updatePublication(
+        job.workspaceId,
+        publicationId,
+        {
+          status: "api_published",
+          publishedAt: result.publishedAt || now,
+          externalPostId: result.externalPostId,
+          externalUrl: result.externalUrl || result.permalink,
+          errorMessage: null,
+          metadata: {
+            ...preTransmitMeta,
+            operationId,
+            externalPostUrn: result.externalPostUrn || result.externalPostId,
+            permalink: result.permalink || result.externalUrl,
+            publishLatencyMs: publishDurationMs,
+            verified: result.verified ?? undefined,
+          },
         },
-      });
+        {
+          expectedStatus: ["publishing"],
+          expectedPublishingClaimToken: job.claimToken,
+        },
+      );
     } catch (persistErr) {
       try {
         await store.updatePublication(job.workspaceId, publicationId, {
           status: "reconciling",
           errorMessage: `[POST_PUBLISH_PERSIST_FAILED] ${(persistErr as Error).message}`,
           metadata: {
-            ...((currentPub.metadata as Record<string, unknown>) || {}),
+            ...preTransmitMeta,
             operationId,
             needsReconciliation: true,
             externalPostId: result.externalPostId,
@@ -1663,7 +1698,8 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
           },
         });
       } catch {
-        // Best effort
+        // Best effort: externalTransmissionStartedAt is already durably
+        // persisted so any replacement worker enters reconciliation.
       }
       throw new TerminalJobError(
         `[POST_PUBLISH_PERSIST_FAILED] Published externally (${result.externalPostId || operationId}) but failed to persist api_published: ${(persistErr as Error).message}`,
@@ -1672,7 +1708,7 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
 
     await store.saveActivity(job.workspaceId, {
       workspaceId: job.workspaceId,
-      timestamp: new Date(),
+      timestamp: now,
       event: "publication_api_published",
       postId: publicationId,
       metadata: {
@@ -1763,7 +1799,7 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
 
     await store.saveActivity(job.workspaceId, {
       workspaceId: job.workspaceId,
-      timestamp: new Date(),
+      timestamp: now,
       event: "publication_publish_failed",
       postId: publicationId,
       metadata: {
@@ -1780,38 +1816,56 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
       // Transport died without confirmation: LinkedIn may already have the
       // post. Park as reconciling with full context — never mark FAILED here,
       // so the next worker pass re-checks instead of double-posting.
-      await store.updatePublication(job.workspaceId, publicationId, {
-        status: "reconciling",
-        errorMessage: `[${errorDetails.code}] ${errorDetails.message}`,
-        metadata: {
-          ...((currentPub.metadata as Record<string, unknown>) || {}),
-          operationId,
-          lastErrorCode: errorDetails.code,
-          lastErrorMessage: errorDetails.message,
-          publishLatencyMs: publishDurationMs,
-          needsReconciliation: true,
+      await store.updatePublication(
+        job.workspaceId,
+        publicationId,
+        {
+          status: "reconciling",
+          errorMessage: `[${errorDetails.code}] ${errorDetails.message}`,
+          metadata: {
+            ...preTransmitMeta,
+            operationId,
+            lastErrorCode: errorDetails.code,
+            lastErrorMessage: errorDetails.message,
+            publishLatencyMs: publishDurationMs,
+            needsReconciliation: true,
+          },
         },
-      });
+        {
+          expectedStatus: ["publishing"],
+          expectedPublishingClaimToken: job.claimToken,
+        },
+      );
       throw new Error(`[AMBIGUOUS_PUBLISH] Reconciliation required for operation ${operationId}.`);
     }
 
     if (errorDetails.retryable) {
-      // Revert status to scheduled so subsequent retries can pick it up cleanly
-      await store.updatePublication(job.workspaceId, publicationId, {
-        status: "scheduled",
-        errorMessage: `[${errorDetails.code}] ${errorDetails.message}`,
-        metadata: {
-          ...((currentPub.metadata as Record<string, unknown>) || {}),
-          operationId,
-          lastErrorCode: errorDetails.code,
-          lastErrorMessage: errorDetails.message,
-          publishLatencyMs: publishDurationMs,
+      // Confirmed pre-creation retryable failure (e.g. 429): clear the
+      // in-flight transmission marker and revert to scheduled.
+      const { externalTransmissionStartedAt: _cleared, ...restMeta } = preTransmitMeta;
+      await store.updatePublication(
+        job.workspaceId,
+        publicationId,
+        {
+          status: "scheduled",
+          errorMessage: `[${errorDetails.code}] ${errorDetails.message}`,
+          metadata: {
+            ...restMeta,
+            operationId,
+            lastErrorCode: errorDetails.code,
+            lastErrorMessage: errorDetails.message,
+            publishLatencyMs: publishDurationMs,
+          },
         },
-      });
+        {
+          expectedStatus: ["publishing"],
+          expectedPublishingClaimToken: job.claimToken,
+        },
+      );
 
       await store.saveActivity(job.workspaceId, {
         workspaceId: job.workspaceId,
-        timestamp: new Date(),
+        timestamp: now,
         event: "publication_retry_scheduled",
         postId: publicationId,
         metadata: {
@@ -1826,17 +1880,25 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
       throw new RetryableJobError(`[${errorDetails.code}] ${errorDetails.message}`, errorDetails.retryAfterSec);
     } else {
       // Terminal failure — dead-letter immediately without retrying
-      await store.updatePublication(job.workspaceId, publicationId, {
-        status: "failed",
-        errorMessage: `[${errorDetails.code}] ${errorDetails.message}`,
-        metadata: {
-          ...((currentPub.metadata as Record<string, unknown>) || {}),
-          operationId,
-          lastErrorCode: errorDetails.code,
-          lastErrorMessage: errorDetails.message,
-          publishLatencyMs: publishDurationMs,
+      await store.updatePublication(
+        job.workspaceId,
+        publicationId,
+        {
+          status: "failed",
+          errorMessage: `[${errorDetails.code}] ${errorDetails.message}`,
+          metadata: {
+            ...preTransmitMeta,
+            operationId,
+            lastErrorCode: errorDetails.code,
+            lastErrorMessage: errorDetails.message,
+            publishLatencyMs: publishDurationMs,
+          },
         },
-      });
+        {
+          expectedStatus: ["publishing"],
+          expectedPublishingClaimToken: job.claimToken,
+        },
+      );
       throw new TerminalJobError(`[${errorDetails.code}] ${errorDetails.message}`);
     }
   }

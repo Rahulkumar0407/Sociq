@@ -30,6 +30,24 @@ declare
   v_now timestamptz := now();
   v_stale_before timestamptz := v_now - interval '15 minutes';
 begin
+  -- Recover expired processing jobs that have exhausted max_attempts so they
+  -- never remain permanently stranded in `processing`.
+  update public.automation_jobs
+  set
+    status = 'dead_letter',
+    failed_at = v_now,
+    locked_at = null,
+    locked_by = null,
+    claim_token = null,
+    last_error = coalesce(last_error, 'Exhausted max_attempts after lease expiry'),
+    updated_at = v_now
+  where status = 'processing'
+    and locked_at is not null
+    and locked_at < v_stale_before
+    and attempts >= coalesce(max_attempts, 5)
+    and (p_workspace_id is null or workspace_id = p_workspace_id)
+    and (p_job_types is null or job_type = any(p_job_types));
+
   return query
   with candidate_jobs as (
     select id
