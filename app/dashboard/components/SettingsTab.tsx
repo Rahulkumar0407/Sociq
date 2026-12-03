@@ -1068,6 +1068,21 @@ export default function SettingsTab({
           {/* ══ 1. Profile & Voice ══════════════════════════════════ */}
           {activeSection === "profile" && (
             <div className="flex min-w-0 flex-col gap-12">
+            {/* Replay product tour */}
+            <div className="flex items-center justify-between rounded-lg border border-[var(--dash-divider)] p-4">
+              <div>
+                <p className="text-[13px] font-medium text-[var(--dash-text-primary)]">Product tour</p>
+                <p className="text-[12px] text-[var(--dash-text-secondary)]">Replay the walkthrough anytime.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent("sociq:replay-tour"))}
+                className="dash-btn dash-btn-secondary h-9"
+              >
+                Replay product tour
+              </button>
+            </div>
+
             {/* ─── 1. Creator persona & voice ──────────────────── */}
             <form onSubmit={handleSavePersona} className="flex flex-col gap-6">
               <SettingsHead

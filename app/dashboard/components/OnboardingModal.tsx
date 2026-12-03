@@ -330,18 +330,27 @@ export default function OnboardingModal({
   };
 
   // Step 6 Final Finish
-  const handleFinish = () => {
+  const markOnboardingComplete = () => {
     if (typeof window !== "undefined") {
       localStorage.setItem("sociq_onboarding_completed", "true");
     }
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { getBrowserSupabaseClient } = require("@/lib/supabase/client");
+      getBrowserSupabaseClient().auth.updateUser({ data: { sociq_onboarding_completed: true } });
+    } catch {
+      // best effort
+    }
+  };
+
+  const handleFinish = () => {
+    markOnboardingComplete();
     onComplete({ triggerScan: triggerInitialScan });
     onClose();
   };
 
   const handleSkipToDashboard = () => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("sociq_onboarding_completed", "true");
-    }
+    markOnboardingComplete();
     onClose();
   };
 

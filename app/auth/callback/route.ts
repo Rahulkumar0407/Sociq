@@ -41,5 +41,22 @@ export async function GET(request: NextRequest) {
     console.warn("[auth/callback] provisioning skipped:", (err as Error)?.message, (err as Error)?.stack);
   }
 
+  // Mark genuinely new accounts as tour-pending in durable user metadata.
+  try {
+    const supabase = await getServerSupabaseClient();
+    const { data } = await supabase.auth.getUser();
+    if (data.user?.created_at) {
+      const created = Date.parse(data.user.created_at);
+      if (!Number.isNaN(created) && Date.now() - created <= 30 * 60 * 1000) {
+        const existing = (data.user.user_metadata as any)?.sociq_tour_status;
+        if (!existing) {
+          await supabase.auth.updateUser({ data: { sociq_tour_status: "pending" } });
+        }
+      }
+    }
+  } catch (err) {
+    console.warn("[auth/callback] tour metadata skipped:", (err as Error)?.message);
+  }
+
   return NextResponse.redirect(`${origin}${next}`);
 }
