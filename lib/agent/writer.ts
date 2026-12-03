@@ -7,14 +7,35 @@ import {
 import { buildGenerationProvenance } from "@/lib/generation/provenance";
 import { buildPersonaSystemPrompt, buildWriterPrompt } from "@/lib/llm/prompts";
 import { truncate, wrapUntrusted } from "@/lib/agent/text";
+import {
+  resolveWritingPreferences,
+  type WritingPreferencesInput,
+} from "@/lib/writing-preferences";
+
+export interface GeneratePostOptions {
+  perPostOverride?: WritingPreferencesInput | null;
+  workspacePreferences?: WritingPreferencesInput | null;
+  writingPreferences?: WritingPreferencesInput | null;
+  personaPreferences?: WritingPreferencesInput | null;
+  storyContext?: string | null;
+  hasVerifiedStories?: boolean;
+}
 
 export async function generatePost(
   topic: ITopic,
   research: ResearchData,
   persona?: IPersona | null,
   credentials: UserLLMCredentials = {},
+  options: GeneratePostOptions = {},
 ): Promise<Partial<IPost>> {
   const personaName = persona?.name || "Creator";
+  const resolvedPrefs = resolveWritingPreferences({
+    perPostOverride: options.perPostOverride ?? options.writingPreferences,
+    workspacePreferences: options.workspacePreferences,
+    personaPreferences: options.personaPreferences,
+    persona,
+  });
+
   const researchBlob = [
     research.fullText ? `Research notes: ${research.fullText}` : "",
     research.keyTakeaways.length
@@ -27,11 +48,16 @@ export async function generatePost(
     .filter(Boolean)
     .join("\n");
 
-  const systemInstruction = buildPersonaSystemPrompt(persona);
+  const systemInstruction = buildPersonaSystemPrompt(persona, resolvedPrefs);
   const prompt = buildWriterPrompt(
     { title: topic.title, source: topic.source },
     wrapUntrusted(researchBlob),
     persona,
+    {
+      writingPreferences: resolvedPrefs,
+      storyContext: options.storyContext,
+      hasVerifiedStories: options.hasVerifiedStories,
+    },
   );
 
   const result = await generateWithUserCredentials(
@@ -78,8 +104,15 @@ export function generatePostDeterministic(
   topic: ITopic,
   research: ResearchData,
   persona?: IPersona | null,
+  options: GeneratePostOptions = {},
 ): Partial<IPost> {
   const personaName = persona?.name || "Creator";
+  const resolvedPrefs = resolveWritingPreferences({
+    perPostOverride: options.perPostOverride ?? options.writingPreferences,
+    workspacePreferences: options.workspacePreferences,
+    personaPreferences: options.personaPreferences,
+    persona,
+  });
   const takeaways = research.keyTakeaways.length
     ? research.keyTakeaways
     : [topic.snippet ?? topic.title];
@@ -90,18 +123,42 @@ export function generatePostDeterministic(
     .join(" ");
 
   const tone = persona?.tone ? ` [Tone: ${persona.tone}]` : "";
+  const emojiPrefix = resolvedPrefs.useEmojis ? "⚡ " : "";
+  const keyHighlight = (phrase: string) =>
+    resolvedPrefs.highlightImportantText ? `**${phrase}**` : phrase;
+
+  const introLine =
+    resolvedPrefs.writingMode === "advanced"
+      ? `${emojiPrefix}${topic.title} introduces a concrete architectural shift.${tone} ${first}`
+      : `${emojiPrefix}${topic.title} brings a practical change worth looking at.${tone} ${first}`;
+
+  const mechanismLine =
+    resolvedPrefs.writingMode === "advanced"
+      ? `${keyHighlight("How it works")}: Core optimizations and architectural refinements directly impact operational efficiency. The substantive change lives in implementation details, verifiable benchmarks, and real workflow utility rather than high-level positioning.`
+      : `${keyHighlight("Why this matters")}: The real improvement comes from how the implementation handles day-to-day workflows, keeping things predictable and easy to verify before you ship.`;
+
+  const detailLine = detail
+    ? `Key Takeaways: ${detail}`
+    : `Supporting detail: The published materials offer concrete mechanisms and API surfaces rather than abstract positioning.`;
+
+  const closingLine =
+    resolvedPrefs.writingMode === "advanced"
+      ? `Review the source implementation and validate against your own workload constraints before production deployment.`
+      : `Check the source details against your current setup before adopting it in production.`;
+
+  const hashtagLine = resolvedPrefs.includeHashtags
+    ? `\n\n#Engineering #Software`
+    : "";
 
   const content = [
-    `${topic.title} marks an actionable development worth examining.${tone} ${first}`,
+    introLine,
     ``,
-    `Mechanism: Core optimizations and architectural refinements directly impact operational efficiency. The substantive change lives in implementation details, verifiable benchmarks, and real workflow utility rather than high-level positioning.`,
+    mechanismLine,
     ``,
-    detail
-      ? `Key Takeaways: ${detail}`
-      : `Supporting detail: The published materials offer concrete mechanisms and API surfaces rather than abstract positioning.`,
+    detailLine,
     ``,
-    `Bottom line: Review the source implementation and validate against your own workflow before production deployment. Focus on repeatable metrics and verified utility.`,
-  ].join("\n");
+    closingLine,
+  ].join("\n") + hashtagLine;
 
   return {
     title: topic.title,

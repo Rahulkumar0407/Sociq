@@ -8,6 +8,11 @@ import type { RelevanceContext } from "@/lib/content/angles";
 import { resolveContentTargets } from "@/lib/content/validator";
 import { buildVoicePromptSection } from "@/lib/content/voiceProfile";
 import { formatSharedWritingPolicyBlock } from "@/lib/content/writingPolicy";
+import {
+  buildWritingPreferencesPromptSection,
+  resolveWritingPreferences,
+  type WritingPreferencesInput,
+} from "@/lib/writing-preferences";
 import type { IPersonaVoiceExample, IPersonaVoiceProfile } from "@/lib/types";
 
 export const CONTENT_GENERATOR_SYSTEM_PROMPT = `You are Sociq's LinkedIn content strategist and generation engine.
@@ -100,6 +105,7 @@ export function buildContentGenerationPrompt(params: {
   evidenceBlock?: string | null;
   voiceProfile?: IPersonaVoiceProfile | null;
   voiceExamples?: readonly IPersonaVoiceExample[];
+  writingPreferences?: WritingPreferencesInput | null;
 }): string {
   const {
     idea,
@@ -116,7 +122,14 @@ export function buildContentGenerationPrompt(params: {
     evidenceBlock,
     voiceProfile,
     voiceExamples,
+    writingPreferences,
   } = params;
+  const resolvedWritingPrefs = writingPreferences
+    ? resolveWritingPreferences({ workspacePreferences: writingPreferences })
+    : null;
+  const writingPrefsBlock = resolvedWritingPrefs
+    ? `\n${buildWritingPreferencesPromptSection(resolvedWritingPrefs)}\n`
+    : "";
 
   const tone = generationConfig?.tone ?? "clear, natural, and conversational";
   const audience = generationConfig?.audience ?? "professional practitioners and engineers";
@@ -250,7 +263,7 @@ STYLE DIRECTIVES:
 - Exact platform character target: ${platformTargets}. Emit exactly one LinkedIn variant within this target; do not add variants for other platforms.
 - LinkedIn formatting: 0–3 relevant emojis for visual clarity, 3–5 relevant hashtags at the end. Do NOT emit markdown **bold** or *italic* asterisks in plain text.
 ${formatSharedWritingPolicyBlock()}
-${detailedBlock}${deepDiveBlock}${interestsBlock ? `\nWORKSPACE INTERESTS (preferences only; do not force a connection):\n${interestsBlock}\n` : ""}
+${writingPrefsBlock}${detailedBlock}${deepDiveBlock}${interestsBlock ? `\nWORKSPACE INTERESTS (preferences only; do not force a connection):\n${interestsBlock}\n` : ""}
 ${angleBlock ? `\n${angleBlock}\n` : ""}
 ${relevanceBlock ? `\n${relevanceBlock}\n` : ""}
 ${evidenceSection ? `\n${evidenceSection}\n` : ""}

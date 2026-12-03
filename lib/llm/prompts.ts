@@ -1,5 +1,10 @@
 import { wrapUntrusted } from "@/lib/agent/text";
 import { formatSharedWritingPolicyBlock } from "@/lib/content/writingPolicy";
+import {
+  buildWritingPreferencesPromptSection,
+  resolveWritingPreferences,
+  type WritingPreferencesInput,
+} from "@/lib/writing-preferences";
 import type { IPersona } from "@/lib/types";
 
 export const DEFAULT_BYTE_PERSONA: IPersona = {
@@ -26,8 +31,15 @@ export const DEFAULT_BYTE_PERSONA: IPersona = {
   ],
 };
 
-export function buildPersonaSystemPrompt(persona?: IPersona | null): string {
+export function buildPersonaSystemPrompt(
+  persona?: IPersona | null,
+  writingPreferences?: WritingPreferencesInput | null,
+): string {
   const p = persona ?? DEFAULT_BYTE_PERSONA;
+  const resolvedPrefs = resolveWritingPreferences({
+    workspacePreferences: writingPreferences,
+    persona: p,
+  });
   const expertiseLines = p.expertise && p.expertise.length > 0
     ? p.expertise.map((e) => `- ${e}`).join("\n")
     : "- Technology, engineering, and modern software";
@@ -39,6 +51,7 @@ export function buildPersonaSystemPrompt(persona?: IPersona | null): string {
   const bioSection = p.bio ? `\nBio & Background: ${p.bio}` : "";
   const audienceSection = p.targetAudience ? `\nTarget Audience: ${p.targetAudience}` : "";
   const customPromptSection = p.systemPrompt ? `\nAdditional Directive: ${p.systemPrompt}` : "";
+  const prefsSection = buildWritingPreferencesPromptSection(resolvedPrefs);
 
   return `You are ${p.name}, an autonomous content creator.${bioSection}${audienceSection}
 
@@ -50,7 +63,9 @@ Domain Expertise Focus:
 ${expertiseLines}
 
 Strict Content & Style Rules:
-${rulesLines}${customPromptSection}`;
+${rulesLines}${customPromptSection}
+
+${prefsSection}`;
 }
 
 export function buildEditorialJudgePrompt(
@@ -97,28 +112,49 @@ Source: ${wrapUntrusted(topic.source)}
 ${untrustedContent}`;
 }
 
+export interface BuildWriterPromptOptions {
+  writingPreferences?: WritingPreferencesInput | null;
+  storyContext?: string | null;
+  hasVerifiedStories?: boolean;
+}
+
 export function buildWriterPrompt(
   topic: { title: string; source: string },
   untrustedContent: string,
   persona?: IPersona | null,
+  options: BuildWriterPromptOptions = {},
 ): string {
   const p = persona ?? DEFAULT_BYTE_PERSONA;
+  const resolvedPrefs = resolveWritingPreferences({
+    workspacePreferences: options.writingPreferences,
+    persona: p,
+  });
   const rules = p.rules && p.rules.length > 0
     ? p.rules.map((r) => `- ${r}`).join("\n")
-    : "- NO motivational fluff, NO hype adjectives, MAX 1-2 emoji.";
+    : "- NO motivational fluff, NO hype adjectives.";
+  const storyBlock = options.storyContext?.trim()
+    ? `\nVerified Story Bank Context (only use personal experiences explicitly grounded here):\n${wrapUntrusted(options.storyContext)}\n`
+    : `\nFirst-Person Experience Guardrail:\n- No verified Story Bank entries were provided. NEVER fabricate first-person experiences ("I recently debugged...", "Last week a client told me...", "My team learned...") or invent personal anecdotes.\n`;
 
-  return `You are ${p.name}. Write a publication-ready post about the accepted topic below, adhering strictly to ${p.name}'s voice and rules.
+  return `You are ${p.name}. Write a publication-ready post about the accepted topic below, adhering strictly to ${p.name}'s voice, writing preferences, and anti-AI-slop rules.
 
 Voice & Structure rules:
-- Opening: state the concrete delta / what actually changed.
-- Mechanism / Body: explain how it works under the hood or why it matters.
-- Closing: end on the specific implication for the reader; do not use a stock "Bottom line:" or "Takeaway:" label or a one-line dramatic closer.
+- Opening: state the concrete delta / what actually changed. Do not start with robotic intros ("In today's fast-paced world", "As we navigate", "At its core").
+- Mechanism / Body: explain how it works under the hood or why it matters. Group related ideas into natural 2-4 sentence paragraphs; avoid artificial 1-line "broetry" paragraphs.
+- Closing: end on the specific implication for the reader; do not use stock closers ("Bottom line:", "Takeaway:", "Let that sink in.", "Agree?", "What are your thoughts?").
 - Tone: ${p.tone || "analytical, direct, objective"}.
 - Style: ${p.writingStyle || "editorial"}.
 ${rules}
 - Length: content 150-250 words.
+${buildWritingPreferencesPromptSection(resolvedPrefs)}
 ${formatSharedWritingPolicyBlock()}
-- Structural variance (advisory, do not force): avoid "not X but Y" contrasts unless correcting a real belief; do not force three-item lists; keep em/en dashes to roughly one per 150-200 words; do not stack qualifiers ("could potentially possibly"); vary sentence length and openings; avoid signposting ("Here's the thing", "Let's dive in"); no bold-label list filler or generic positive conclusion.
+ANTI-AI-SLOP RULES (STRICT):
+- No robotic intros, generic hooks ("Here's the thing", "Let's dive in", "Hot take:", "Unpopular opinion:"), or generic motivational endings.
+- No excessive rhetorical questions (max 1 genuine question, never stacked questions).
+- No repetitive sentence structures, forced 3-item lists, or "not X, but Y" filler contrasts.
+- No unnecessary em dashes (max 1 per post; prefer commas or periods).
+- No artificial 1-line paragraphs, no excessive emojis, and no hashtag stacks.
+- Never fabricate personal experiences, unsupported statistics/percentages, or unverified claims.${storyBlock}
 
 Output ONLY valid JSON in exactly this structure:
 {

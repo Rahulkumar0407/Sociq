@@ -20,6 +20,29 @@ import {
   ProviderTimeoutError,
   fetchWithHardTimeout,
 } from "@/lib/publishing/http";
+import {
+  LINKEDIN_CHAR_LIMIT,
+  UNICODE_EMPHASIS_ACCESSIBILITY_NOTE,
+  applyAccessibleUnicodeEmphasis,
+  buildLinkedInPreview,
+  formatLinkedInLittleText,
+  type FormatLinkedInLittleTextOptions,
+  type LinkedInFormattedResult,
+} from "@/lib/publishing/linkedinLittleText";
+import {
+  resolveWritingPreferences,
+  type WritingPreferencesInput,
+} from "@/lib/writing-preferences";
+
+export {
+  LINKEDIN_CHAR_LIMIT,
+  UNICODE_EMPHASIS_ACCESSIBILITY_NOTE,
+  applyAccessibleUnicodeEmphasis,
+  buildLinkedInPreview,
+  formatLinkedInLittleText,
+  type FormatLinkedInLittleTextOptions,
+  type LinkedInFormattedResult,
+};
 
 export interface LinkedInPublisherOptions {
   apiBaseUrl?: string;
@@ -39,8 +62,6 @@ export interface LinkedInPublisherOptions {
     ) => Promise<unknown>;
   };
 }
-
-export const LINKEDIN_CHAR_LIMIT = 3000;
 
 function fail(
   code: string,
@@ -116,7 +137,7 @@ export class LinkedInPublisher implements SocialPublisher {
     const operationId =
       input.idempotencyKey || getOperationId({ _id: input.publicationId, metadata: input.metadata });
 
-    // 1. Text validation (deterministic — no LLM).
+    // 1. Text validation (deterministic — no LLM) & LinkedIn Little Text formatting.
     if (!content || !content.trim()) {
       return fail(
         "VALIDATION_FAILED",
@@ -129,6 +150,26 @@ export class LinkedInPublisher implements SocialPublisher {
       return fail(
         "CONTENT_TOO_LONG",
         `Content exceeds LinkedIn's 3,000 character limit (current: ${content.length}).`,
+        false,
+        operationId,
+      );
+    }
+
+    const rawPrefs =
+      input.metadata && typeof input.metadata.writingPreferences === "object"
+        ? (input.metadata.writingPreferences as WritingPreferencesInput)
+        : undefined;
+    const resolvedPrefs = rawPrefs
+      ? resolveWritingPreferences({ workspacePreferences: rawPrefs })
+      : null;
+    const formatted = formatLinkedInLittleText(content, {
+      highlightImportantText: resolvedPrefs?.highlightImportantText ?? false,
+      includeHashtags: resolvedPrefs?.includeHashtags ?? true,
+    });
+    if (formatted.exceedsLimit) {
+      return fail(
+        "CONTENT_TOO_LONG",
+        `Formatted LinkedIn post exceeds LinkedIn's 3,000 character limit (current: ${formatted.commentaryLength}).`,
         false,
         operationId,
       );
@@ -203,7 +244,7 @@ export class LinkedInPublisher implements SocialPublisher {
 
     const payload: Record<string, unknown> = {
       author: authorUrn,
-      commentary: content,
+      commentary: formatted.commentary,
       visibility: "PUBLIC",
       distribution: {
         feedDistribution: "MAIN_FEED",

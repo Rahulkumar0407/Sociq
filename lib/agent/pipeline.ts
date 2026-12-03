@@ -243,11 +243,15 @@ export async function publishTopic(
     topicTitle: topic.title,
   }, store);
 
+  const initialAgentState = await store.getAgentState(workspaceId).catch(() => null);
   const draft = await (dependencies.generate ?? generatePost)(
     topic,
     research,
     persona,
     writerCredentials,
+    {
+      workspacePreferences: initialAgentState?.writingPreferences,
+    },
   );
   await logActivity(workspaceId, {
     event: "post_generated",
@@ -268,7 +272,9 @@ export async function publishTopic(
   // Cheap structural guard first: 100–400 words, hype/emoji limits, rationale
   // and source presence. This rejects obvious junk before paying for the
   // full quality gate, but on its own it is NOT proof of publishability.
-  const validation = validatePost(draft);
+  const validation = validatePost(draft, {
+    writingPreferences: initialAgentState?.writingPreferences,
+  });
   if (!validation.isValid) {
     return rejectTopicForValidation(
       store,
