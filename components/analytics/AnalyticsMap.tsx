@@ -27,8 +27,8 @@ export default function AnalyticsMap({
 
   const reportable = React.useMemo(() => countries.filter((c) => c.country !== "Other (small counts)"), [countries]);
   const NAME_ALIASES: Record<string, string> = {
-    "united states": "United States of America",
-    "united states of america": "United States of America",
+    "united states": "USA",
+    "united states of america": "USA",
     "russia": "Russia",
     "russian federation": "Russia",
     "south korea": "South Korea",
@@ -68,6 +68,7 @@ export default function AnalyticsMap({
       m.set(resolveGeoName(c.country).toLowerCase(), c);
       m.set(c.country.toLowerCase(), c);
     }
+    if (typeof window !== "undefined") console.log("AnalyticsMap byName keys:", Array.from(m.keys()));
     return m;
   }, [reportable]);
   const maxViews = React.useMemo(() => Math.max(1, ...reportable.map((c) => c.pageViews)), [reportable]);
