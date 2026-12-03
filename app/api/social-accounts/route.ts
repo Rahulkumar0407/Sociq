@@ -6,6 +6,7 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
+import { canManagePublications } from "@/lib/publication/permissions";
 import type { SocialPlatform } from "@/lib/types";
 import { isLinkedInConfigured } from "@/lib/social/oauth/linkedin";
 import { assessLinkedInPublishingReadiness } from "@/lib/social/linkedin/readiness";
@@ -104,7 +105,10 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse("Only workspace owners, admins, or editors can connect social accounts.");
+    }
     const workspaceId = workspace._id!;
 
     let body: {

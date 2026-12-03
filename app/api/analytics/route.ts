@@ -1,19 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetchGa4Report, isGa4Configured } from "@/lib/analytics/ga4";
+import { fetchGa4Report, isGa4Configured, type Ga4Report } from "@/lib/analytics/ga4";
 
 export const dynamic = "force-dynamic";
 
-// Simple in-memory cache + dedup
-const cache = new Map<string, { data: unknown; expires: number }>();
-const inflight = new Map<string, Promise<unknown>>();
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes fresh
+const MAX_STALE_MS = 60 * 60 * 1000; // 1 hour bounded stale fallback
+const MAX_RATE_BUCKETS = 1000;
 
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-
-// Rate limit: per IP 30/min
+const cache = new Map<string, { data: Ga4Report; expires: number; cachedAt: number }>();
+const inflight = new Map<string, Promise<Ga4Report>>();
 const rateBuckets = new Map<string, { count: number; reset: number }>();
 
-function rateLimit(ip: string): boolean {
-  const now = Date.now();
+function rateLimit(ip: string, now = Date.now()): boolean {
+  if (rateBuckets.size > MAX_RATE_BUCKETS) {
+    for (const [key, b] of rateBuckets.entries()) {
+      if (now > b.reset) rateBuckets.delete(key);
+    }
+  }
   const bucket = rateBuckets.get(ip);
   if (!bucket || now > bucket.reset) {
     rateBuckets.set(ip, { count: 1, reset: now + 60_000 });
@@ -49,20 +52,23 @@ export async function GET(request: NextRequest) {
   const safeRange = allowed.includes(range) ? range : "30d";
 
   const cacheKey = `analytics:${safeRange}`;
-
+  const now = Date.now();
   const cached = cache.get(cacheKey);
-  if (cached && cached.expires > Date.now()) {
+  if (cached && cached.expires > now) {
     return NextResponse.json(cached.data, {
-      headers: { "X-Cache": "HIT" },
+      headers: { "X-Cache": "HIT", "Cache-Control": "public, max-age=60" },
     });
   }
 
-  // dedup
   let promise = inflight.get(cacheKey);
   if (!promise) {
     promise = fetchGa4Report(safeRange)
       .then((data) => {
-        cache.set(cacheKey, { data, expires: Date.now() + CACHE_TTL_MS });
+        cache.set(cacheKey, {
+          data,
+          expires: Date.now() + CACHE_TTL_MS,
+          cachedAt: Date.now(),
+        });
         return data;
       })
       .finally(() => {
@@ -73,17 +79,18 @@ export async function GET(request: NextRequest) {
 
   try {
     const data = await promise;
-    return NextResponse.json(data, { headers: { "X-Cache": "MISS" } });
-  } catch (err) {
-    // stale fallback
-    if (cached) {
-      return NextResponse.json(cached.data, {
-        headers: { "X-Cache": "STALE" },
-      });
+    return NextResponse.json(data, {
+      headers: { "X-Cache": "MISS", "Cache-Control": "public, max-age=60" },
+    });
+  } catch {
+    if (cached && now - cached.cachedAt <= MAX_STALE_MS) {
+      return NextResponse.json(
+        { ...cached.data, stale: true },
+        { headers: { "X-Cache": "STALE", "Cache-Control": "no-store" } },
+      );
     }
-    const message = err instanceof Error ? err.message : "Analytics fetch failed";
     return NextResponse.json(
-      { configured: true, error: message },
+      { configured: true, error: "Analytics temporarily unavailable" },
       { status: 502 },
     );
   }

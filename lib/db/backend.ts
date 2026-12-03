@@ -654,4 +654,19 @@ export interface StorageBackend {
     now: Date,
     limit?: number,
   ): Promise<EmailDeliveryRecord[]>;
+
+  recordOAuthStateNonce?(input: {
+    nonce: string;
+    userId: string;
+    workspaceId: string;
+    platform: string;
+    expiresAt: Date;
+  }): Promise<void>;
+
+  consumeOAuthStateNonce?(input: {
+    nonce: string;
+    userId: string;
+    workspaceId: string;
+    platform: string;
+  }): Promise<boolean>;
 }

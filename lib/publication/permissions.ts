@@ -50,6 +50,11 @@ export const SERVER_METADATA_KEYS = [
   "source",
   "automationAuthorized",
   "manualOverride",
+  "publishingJobId",
+  "publishingClaimToken",
+  "externalAttemptId",
+  "externalTransmissionStartedAt",
+  "origin",
 ] as const;
 
 export type ServerMetadataKey = (typeof SERVER_METADATA_KEYS)[number];

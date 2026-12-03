@@ -28,7 +28,7 @@ function logDevLoginFailure(stage: string): void {
 export async function POST() {
   // Hard production guard: development authentication is never available in production.
   if (process.env.NODE_ENV === "production") {
-    return json({ success: false, error: UNAVAILABLE }, 403);
+    return json({ success: false, error: "Not found" }, 404);
   }
   // Guard first: no cookies, privileged client, user lookup, password reset,
   // or session issuance can occur before this check passes.

@@ -7,6 +7,7 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
+import { canManagePublications } from "@/lib/publication/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,10 @@ export async function DELETE(
       );
     }
 
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse("Only workspace owners, admins, or editors can remove interests.");
+    }
     const workspaceId = workspace._id!;
 
     const store = await ensureStore();

@@ -136,6 +136,14 @@ function DashboardContent() {
         setUserName(name as string);
         if (data.user.email) setUserEmail(data.user.email);
         if (data.user.id) setUserId(data.user.id);
+        if (data.user.user_metadata?.sociq_onboarding_completed === true) {
+          try {
+            localStorage.setItem("sociq_onboarding_completed", "true");
+          } catch {}
+          if (typeof window !== "undefined" && !new URLSearchParams(window.location.search).get("onboard")) {
+            setIsOnboardingOpen(false);
+          }
+        }
       }
     });
     setMode(getWorkspaceMode());

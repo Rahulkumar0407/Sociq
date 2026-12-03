@@ -7,6 +7,7 @@ import {
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
 import { validateStoryInput } from "@/lib/content/stories";
+import { canManagePublications } from "@/lib/publication/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,10 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse("Only workspace owners, admins, or editors can update stories.");
+    }
     const workspaceId = workspace._id!;
     const { id } = await params;
     if (!id) {
@@ -74,7 +78,10 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse("Only workspace owners, admins, or editors can delete stories.");
+    }
     const workspaceId = workspace._id!;
     const { id } = await params;
     if (!id) {

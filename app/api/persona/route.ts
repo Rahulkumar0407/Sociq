@@ -6,6 +6,7 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
+import { canManagePublications } from "@/lib/publication/permissions";
 import type { IPersona } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -57,7 +58,10 @@ export async function GET() {
 
 export async function PUT(req: Request) {
   try {
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse("Only workspace owners, admins, or editors can update persona settings.");
+    }
     const workspaceId = workspace._id!;
 
     let body: Partial<IPersona>;

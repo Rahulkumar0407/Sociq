@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ensureStore } from "@/lib/db/connect";
 import { encryptSecret } from "@/lib/security/encryption";
 import { verifyAndConsumeOAuthState } from "@/lib/social/oauth/state";
+import { canManagePublications } from "@/lib/publication/permissions";
 import { authorUrnMetadata } from "@/lib/social/linkedin/identity";
 import { assessLinkedInPublishingReadiness } from "@/lib/social/linkedin/readiness";
 import {
@@ -76,7 +77,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  // Revalidate authenticated identity and workspace membership before privileged storage writes.
+  // Revalidate authenticated identity, workspace membership, and editor+ role before privileged storage writes.
   try {
     const { getAuthenticatedContext } = await import("@/lib/auth/context");
     const ctx = await getAuthenticatedContext(payload.workspaceId);
@@ -84,8 +85,8 @@ export async function GET(req: NextRequest) {
       throw new Error("OAuth callback user mismatch.");
     }
     const hasMembership = ctx.allMemberships?.some((m) => m.workspaceId === payload.workspaceId);
-    if (!hasMembership) {
-      throw new Error("Workspace membership required.");
+    if (!hasMembership || !canManagePublications(ctx.membership.role)) {
+      throw new Error("Editor workspace membership required.");
     }
   } catch {
     return NextResponse.redirect(
@@ -99,6 +100,24 @@ export async function GET(req: NextRequest) {
   try {
     const store = await ensureStore();
     await store.init();
+
+    // Durable, atomic anti-replay check across serverless instances.
+    if (typeof store.consumeOAuthStateNonce === "function") {
+      const consumed = await store.consumeOAuthStateNonce({
+        nonce: payload.nonce,
+        userId: payload.userId,
+        workspaceId: payload.workspaceId,
+        platform: payload.platform,
+      });
+      if (!consumed) {
+        return NextResponse.redirect(
+          new URL(
+            `/dashboard?tab=settings&oauth_error=${encodeURIComponent("The connection session expired or was already used. Please try connecting again.")}`,
+            baseUrl
+          )
+        );
+      }
+    }
 
     if (payload.platform === "linkedin") {
       console.log(`[OAuth Callback] Step A: Code received (${Boolean(code)}), State received (${Boolean(state)})`);

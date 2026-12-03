@@ -6,7 +6,9 @@ import {
   getAuthenticatedContext,
   unauthorizedResponse,
 } from "@/lib/auth/context";
-import { createOAuthState, generatePkce } from "@/lib/social/oauth/state";
+import { createOAuthState, generatePkce, verifyOAuthState } from "@/lib/social/oauth/state";
+import { ensureStore } from "@/lib/db/connect";
+import { canManagePublications } from "@/lib/publication/permissions";
 import {
   getLinkedInAuthUrl,
   getLinkedInRedirectUri,
@@ -28,13 +30,18 @@ export async function GET(req: NextRequest) {
   const isBrowserNavigation = acceptHeader.includes("text/html");
 
   try {
-    const { user, workspace } = await getAuthenticatedContext();
+    const { user, workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse("Editor access is required to connect social accounts.");
+    }
     const workspaceId = workspace._id!;
     const userId = user._id!;
 
     const searchParams = req.nextUrl.searchParams;
     const platform = searchParams.get("platform") || "linkedin";
-    const redirectTo = searchParams.get("redirectTo") || undefined;
+    const rawRedirectTo = searchParams.get("redirectTo") || undefined;
+    const redirectTo =
+      rawRedirectTo && /^\/(?!\/)/.test(rawRedirectTo) ? rawRedirectTo : undefined;
 
     if (platform !== "linkedin" && platform !== "instagram" && platform !== "x") {
       return NextResponse.json(
@@ -79,18 +86,34 @@ export async function GET(req: NextRequest) {
     }
 
     let authUrl: string;
+    let state: string;
 
     if (platform === "x") {
       const { codeVerifier, codeChallenge } = generatePkce();
-      const state = createOAuthState(workspaceId, userId, platform, redirectTo, codeVerifier);
+      state = createOAuthState(workspaceId, userId, platform, redirectTo, codeVerifier);
       authUrl = getXAuthUrl(state, codeChallenge);
     } else if (platform === "instagram") {
-      const state = createOAuthState(workspaceId, userId, platform, redirectTo);
+      state = createOAuthState(workspaceId, userId, platform, redirectTo);
       authUrl = getInstagramAuthUrl(state);
     } else {
       const redirectUri = getLinkedInRedirectUri();
-      const state = createOAuthState(workspaceId, userId, platform, redirectTo, undefined, redirectUri);
+      state = createOAuthState(workspaceId, userId, platform, redirectTo, undefined, redirectUri);
       authUrl = getLinkedInAuthUrl(state, redirectUri);
+    }
+
+    const decodedState = verifyOAuthState(state);
+    if (decodedState?.nonce) {
+      const store = await ensureStore();
+      await store.init();
+      if (typeof store.recordOAuthStateNonce === "function") {
+        await store.recordOAuthStateNonce({
+          nonce: decodedState.nonce,
+          userId,
+          workspaceId,
+          platform,
+          expiresAt: new Date(decodedState.timestamp + 10 * 60 * 1000),
+        });
+      }
     }
 
     // If request accepts HTML / browser navigation, redirect directly

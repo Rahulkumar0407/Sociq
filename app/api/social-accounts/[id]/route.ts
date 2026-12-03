@@ -6,6 +6,7 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
+import { canManagePublications } from "@/lib/publication/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,10 @@ interface RouteParams {
 
 export async function PATCH(req: Request, { params }: RouteParams) {
   try {
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse("Only workspace owners, admins, or editors can update social accounts.");
+    }
     const workspaceId = workspace._id!;
     const { id } = await params;
 
@@ -56,7 +60,10 @@ export async function PATCH(req: Request, { params }: RouteParams) {
 
 export async function DELETE(_req: Request, { params }: RouteParams) {
   try {
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse("Only workspace owners, admins, or editors can disconnect social accounts.");
+    }
     const workspaceId = workspace._id!;
     const { id } = await params;
 

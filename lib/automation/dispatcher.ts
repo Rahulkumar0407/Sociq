@@ -986,7 +986,30 @@ async function handlePublishJob(
   // the draft needs human correction and regeneration). This gate sits
   // before the reconciliation check and before any provider call, so no
   // retry path can carry blocked text to a publishable state.
-  const hasManualOverride = Boolean((pub.metadata as Record<string, unknown> | undefined)?.manualOverride);
+  // An editorial override only bypasses this gate if its contentHash matches
+  // the exact current publication text (customEditedText or variant text).
+  let hasManualOverride = false;
+  const overrideObj = (pub.metadata as Record<string, unknown> | undefined)?.manualOverride as
+    | { contentHash?: unknown; userId?: unknown; timestamp?: unknown; acknowledgement?: unknown }
+    | undefined;
+  if (
+    overrideObj &&
+    typeof overrideObj === "object" &&
+    typeof overrideObj.contentHash === "string" &&
+    typeof overrideObj.userId === "string" &&
+    typeof overrideObj.timestamp === "string" &&
+    typeof overrideObj.acknowledgement === "string"
+  ) {
+    let currentText = "";
+    const customEditedText = (pub.metadata as Record<string, unknown> | undefined)?.customEditedText;
+    if (typeof customEditedText === "string") {
+      currentText = customEditedText;
+    } else if (pub.contentVariantId && typeof store.getContentVariantById === "function") {
+      const v = await store.getContentVariantById(job.workspaceId, pub.contentVariantId);
+      if (v?.text) currentText = v.text;
+    }
+    hasManualOverride = overrideObj.contentHash === sha256Text(currentText);
+  }
   const blockedCheck = await isPublicationContentBlocked(store, pub);
   if (blockedCheck.blocked && !hasManualOverride) {
     try {

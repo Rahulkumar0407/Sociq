@@ -8,6 +8,7 @@ import {
 } from "@/lib/auth/context";
 import { ensureStore } from "@/lib/db/connect";
 import { generateTitleHash } from "@/lib/agent/deduplication";
+import { canManagePublications } from "@/lib/publication/permissions";
 import { getSafeErrorMessage } from "@/lib/utils/errors";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +21,10 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: NextRequest) {
   try {
-    const { workspace } = await getAuthenticatedContext();
+    const { workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse("Only workspace owners, admins, or editors can dismiss topics.");
+    }
     const workspaceId = workspace._id!;
 
     let body: { topicId?: string; title?: string };

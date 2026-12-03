@@ -2727,6 +2727,47 @@ export class MemoryBackend implements StorageBackend {
     const cap = Math.min(Math.max(Math.floor(limit) || 25, 1), 100);
     return due.slice(0, cap).map(cloneEmailDelivery);
   }
+
+  private oauthStateNonces = new Map<
+    string,
+    { userId: string; workspaceId: string; platform: string; expiresAt: Date; consumedAt?: Date }
+  >();
+
+  async recordOAuthStateNonce(input: {
+    nonce: string;
+    userId: string;
+    workspaceId: string;
+    platform: string;
+    expiresAt: Date;
+  }): Promise<void> {
+    this.oauthStateNonces.set(input.nonce, {
+      userId: input.userId,
+      workspaceId: input.workspaceId,
+      platform: input.platform,
+      expiresAt: input.expiresAt,
+    });
+  }
+
+  async consumeOAuthStateNonce(input: {
+    nonce: string;
+    userId: string;
+    workspaceId: string;
+    platform: string;
+  }): Promise<boolean> {
+    const rec = this.oauthStateNonces.get(input.nonce);
+    if (!rec) return false;
+    if (rec.consumedAt) return false;
+    if (rec.expiresAt.getTime() <= Date.now()) return false;
+    if (
+      rec.userId !== input.userId ||
+      rec.workspaceId !== input.workspaceId ||
+      rec.platform !== input.platform
+    ) {
+      return false;
+    }
+    rec.consumedAt = new Date();
+    return true;
+  }
 }
 
 function cloneEmailDelivery(record: EmailDeliveryRecord): EmailDeliveryRecord {

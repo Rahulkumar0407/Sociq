@@ -4535,6 +4535,39 @@ export class SupabaseBackend implements StorageBackend {
       .slice(0, limit)
       .map(cloneEmailDeliveryRecord);
   }
+
+  async recordOAuthStateNonce(input: {
+    nonce: string;
+    userId: string;
+    workspaceId: string;
+    platform: string;
+    expiresAt: Date;
+  }): Promise<void> {
+    const { error } = await this.client.from("oauth_state_nonces").insert({
+      nonce: input.nonce,
+      user_id: input.userId,
+      workspace_id: input.workspaceId,
+      platform: input.platform,
+      expires_at: input.expiresAt.toISOString(),
+    });
+    if (error) fail("recordOAuthStateNonce", error);
+  }
+
+  async consumeOAuthStateNonce(input: {
+    nonce: string;
+    userId: string;
+    workspaceId: string;
+    platform: string;
+  }): Promise<boolean> {
+    const { data, error } = await this.client.rpc("consume_oauth_state_nonce", {
+      p_nonce: input.nonce,
+      p_user_id: input.userId,
+      p_workspace_id: input.workspaceId,
+      p_platform: input.platform,
+    });
+    if (error) fail("consumeOAuthStateNonce", error);
+    return data === true;
+  }
 }
 
 const UUID_PATTERN =

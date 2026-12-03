@@ -36,6 +36,17 @@ function sanitizeUrl(pathname: string, searchParams: URLSearchParams | null): st
   return qs ? `${base}?${qs}` : base;
 }
 
+function sanitizePageTitle(pathname: string): string {
+  if (
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/create") ||
+    pathname.startsWith("/auth")
+  ) {
+    return "SOCIQ Workspace";
+  }
+  return document.title;
+}
+
 // Module-level dedup to survive remounts
 let lastTracked: string | null = null;
 
@@ -46,18 +57,19 @@ export default function GaTracker() {
   useEffect(() => {
     if (!MEASUREMENT_ID) return;
     if (process.env.NODE_ENV !== "production") return;
+    if (typeof navigator !== "undefined" && navigator.doNotTrack === "1") return;
     if (localStorage.getItem("sociq_analytics_consent") === "denied") return;
 
     const url = sanitizeUrl(pathname, searchParams);
     if (lastTracked === url) return;
     lastTracked = url;
 
-    const w = window as any;
+    const w = window as unknown as { gtag?: (...args: unknown[]) => void };
     if (typeof w.gtag === "function") {
       w.gtag("event", "page_view", {
         page_path: url,
         page_location: window.location.origin + url,
-        page_title: document.title,
+        page_title: sanitizePageTitle(pathname),
       });
     }
   }, [pathname, searchParams]);

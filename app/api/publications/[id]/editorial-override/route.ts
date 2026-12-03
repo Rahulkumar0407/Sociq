@@ -53,15 +53,43 @@ export async function POST(
       return Response.json({ success: false, error: "Publication not found in active workspace." }, { status: 404 });
     }
 
-    let text = "";
-    if (typeof (pub.metadata as any)?.customEditedText === "string") text = (pub.metadata as any).customEditedText;
-    else if (pub.contentVariantId) {
-      const v = await store.getContentVariantById(workspaceId, pub.contentVariantId);
-      if (v?.text) text = v.text;
+    if (["publishing", "reconciling", "api_published", "published"].includes(pub.status)) {
+      return Response.json(
+        { success: false, error: `Cannot apply editorial override to a publication in status '${pub.status}'.`, code: "INVALID_STATUS" },
+        { status: 409 },
+      );
     }
+
+    let text = "";
+    let contentId = pub.contentId;
+    if (pub.contentVariantId) {
+      const v = await store.getContentVariantById(workspaceId, pub.contentVariantId);
+      if (v) {
+        if (!contentId && v.contentId) contentId = v.contentId;
+        if (typeof (pub.metadata as any)?.customEditedText !== "string" && v.text) {
+          text = v.text;
+        }
+      }
+    }
+    if (typeof (pub.metadata as any)?.customEditedText === "string") {
+      text = (pub.metadata as any).customEditedText;
+    }
+
     const hash = sha256Text(text);
     if (body.contentHash !== hash) {
       return Response.json({ success: false, error: "Content changed since review; override invalidated.", code: "CONTENT_CHANGED" }, { status: 409 });
+    }
+
+    // Derive findings authoritatively on the server from content.metadata.finalValidation
+    let serverFindings: string[] = [];
+    if (contentId && typeof store.getContentById === "function") {
+      const content = await store.getContentById(workspaceId, contentId);
+      const fv = (content?.metadata as Record<string, unknown> | undefined)?.finalValidation as
+        | { blockingCodes?: unknown }
+        | undefined;
+      if (Array.isArray(fv?.blockingCodes)) {
+        serverFindings = fv.blockingCodes.filter((c): c is string => typeof c === "string");
+      }
     }
 
     const now = new Date();
@@ -72,9 +100,7 @@ export async function POST(
           userId: user._id,
           timestamp: now.toISOString(),
           contentHash: hash,
-          findings: Array.isArray(body.findings)
-            ? body.findings.filter((f) => typeof f === "string" && ["unsupported_claims", "manual_review", "editorial_judgment"].includes(f))
-            : [],
+          findings: serverFindings,
           acknowledgement: "I have reviewed the flagged claims and accept responsibility for publishing this content.",
         },
       },

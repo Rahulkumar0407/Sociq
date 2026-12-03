@@ -6,6 +6,7 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 import { connectToDatabase } from "@/lib/db/connect";
+import { canManagePublications } from "@/lib/publication/permissions";
 import { generateContentFromIdea } from "@/lib/content/generator";
 import { AIProviderRequiredError, LLMUnavailableError } from "@/lib/llm/client";
 import { requireUsableUserLLMCredentials } from "@/lib/security/userLlmCredentials";
@@ -21,7 +22,10 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   try {
-    const { user, workspace } = await getAuthenticatedContext();
+    const { user, workspace, membership } = await getAuthenticatedContext();
+    if (!canManagePublications(membership.role)) {
+      return forbiddenResponse("Only workspace owners, admins, or editors can generate content.");
+    }
     const backend = await connectToDatabase();
 
     let body: IGenerateContentRequest;
