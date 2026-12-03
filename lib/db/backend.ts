@@ -540,6 +540,15 @@ export interface StorageBackend {
     claim: EmailDeliveryClaim,
     now?: Date,
   ): Promise<EmailDeliveryClaimResult>;
+
+  reserveSlotOccurrence(input: {
+    workspaceId: string;
+    slotId: string;
+    localDate: string;
+    scheduledAt: Date;
+    expectedRevision: number;
+    origin?: string;
+  }): Promise<{ occurrenceId: string; scheduledAt: Date; created: boolean; conflict: boolean }>;
   updateEmailDelivery(
     idempotencyKey: string,
     update: EmailDeliveryUpdate,

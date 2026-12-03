@@ -3857,6 +3857,34 @@ export class SupabaseBackend implements StorageBackend {
     console.warn("[email] Durable email ledger unavailable; using in-process fallback.");
   }
 
+  async reserveSlotOccurrence(input: {
+    workspaceId: string;
+    slotId: string;
+    localDate: string;
+    scheduledAt: Date;
+    expectedRevision: number;
+    origin?: string;
+  }): Promise<{ occurrenceId: string; scheduledAt: Date; created: boolean; conflict: boolean }> {
+    const { data, error } = await this.client.rpc("reserve_scheduled_slot_occurrence", {
+      p_workspace_id: input.workspaceId,
+      p_slot_id: input.slotId,
+      p_local_date: input.localDate,
+      p_scheduled_at: input.scheduledAt.toISOString(),
+      p_expected_revision: input.expectedRevision,
+      p_origin: input.origin ?? "autonomous",
+    });
+    if (error) {
+      throw new Error(error.message || "Slot reservation failed");
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    return {
+      occurrenceId: row.occurrence_id,
+      scheduledAt: new Date(row.scheduled_at),
+      created: row.created === true,
+      conflict: row.conflict === true,
+    };
+  }
+
   async claimEmailDelivery(
     claim: EmailDeliveryClaim,
     now: Date = new Date(),

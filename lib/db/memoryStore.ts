@@ -2087,6 +2087,26 @@ export class MemoryBackend implements StorageBackend {
      notification (no await between the check and the insert).
      -------------------------------------------------------------------------- */
 
+  private slotOccurrences = new Map<string, { id: string; scheduledAt: Date }>();
+
+  async reserveSlotOccurrence(input: {
+    workspaceId: string;
+    slotId: string;
+    localDate: string;
+    scheduledAt: Date;
+    expectedRevision: number;
+    origin?: string;
+  }): Promise<{ occurrenceId: string; scheduledAt: Date; created: boolean; conflict: boolean }> {
+    const key = `${input.workspaceId}:${input.slotId}:${input.localDate}`;
+    const existing = this.slotOccurrences.get(key);
+    if (existing) {
+      return { occurrenceId: existing.id, scheduledAt: existing.scheduledAt, created: false, conflict: true };
+    }
+    const id = `occ_${this.slotOccurrences.size + 1}`;
+    this.slotOccurrences.set(key, { id, scheduledAt: input.scheduledAt });
+    return { occurrenceId: id, scheduledAt: input.scheduledAt, created: true, conflict: false };
+  }
+
   async claimEmailDelivery(
     claim: EmailDeliveryClaim,
     now: Date = new Date(),
