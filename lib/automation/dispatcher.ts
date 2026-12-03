@@ -32,12 +32,21 @@ import {
   PlatformUnavailableError,
 } from "@/lib/platformAvailability";
 
+import type { UserLLMCredentials } from "@/lib/security/userLlmCredentials";
+import type { performDeepResearch } from "@/lib/agent/research";
+import type { generatePost } from "@/lib/agent/writer";
+
 export interface DispatcherOptions {
   workerId?: string;
   batchSize?: number;
   workspaceId?: string;
   customStore?: any;
   jobTypes?: JobType[];
+  credentials?: UserLLMCredentials;
+  dependencies?: {
+    research?: typeof performDeepResearch;
+    generate?: typeof generatePost;
+  };
 }
 
 class TerminalJobError extends Error {
@@ -148,7 +157,18 @@ export async function processAutomationBatch(
             job.workspaceId,
             new Date(),
             store,
-            { force, userId, discoveryOnly, jobId: job._id, deadlineMs: remainingMs, scheduledAt: typeof payload?.scheduledAt === "string" ? new Date(payload.scheduledAt) : undefined, occurrenceBound: typeof payload?.occurrenceId === "string", occurrenceId: typeof payload?.occurrenceId === "string" ? payload.occurrenceId : undefined },
+            {
+              force,
+              userId,
+              credentials: opts?.credentials,
+              discoveryOnly,
+              jobId: job._id,
+              deadlineMs: remainingMs,
+              scheduledAt: typeof payload?.scheduledAt === "string" ? new Date(payload.scheduledAt) : undefined,
+              occurrenceBound: typeof payload?.occurrenceId === "string",
+              occurrenceId: typeof payload?.occurrenceId === "string" ? payload.occurrenceId : undefined,
+              dependencies: opts?.dependencies,
+            },
           );
           if (res.status === "failed") {
             if (

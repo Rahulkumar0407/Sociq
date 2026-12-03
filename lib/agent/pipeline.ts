@@ -222,8 +222,18 @@ export async function publishTopic(
     generate?: typeof generatePost;
   } = {},
   occurrenceScheduledAt?: Date,
+  occurrenceId?: string,
 ): Promise<string | undefined> {
   const store = customStore ?? (await ensureStore());
+  if (occurrenceId) {
+    const existingPubs = await store.listPublications(workspaceId);
+    const existingPub = existingPubs.find((p) => p.occurrenceId === occurrenceId);
+    if (existingPub) {
+      return existingPub.metadata && typeof (existingPub.metadata as Record<string, unknown>).postId === "string"
+        ? ((existingPub.metadata as Record<string, unknown>).postId as string)
+        : existingPub._id;
+    }
+  }
   const research = await (dependencies.research ?? performDeepResearch)(
     topic,
     writerCredentials,
@@ -552,6 +562,7 @@ export async function publishTopic(
           ideaId: ideaRecord._id!,
           canonicalText: finalContent,
           status: "ready",
+          occurrenceId,
           metadata: { generation },
         });
         const variantRecord = await store.createContentVariant(workspaceId, {
@@ -573,6 +584,7 @@ export async function publishTopic(
           socialAccountId: linkedInAccount._id,
           scheduledAt,
           timezone: tz,
+          occurrenceId,
           metadata: {
             operationId: randomUUID(),
             source: "autopilot",
@@ -641,11 +653,12 @@ export async function runAutonomousCycle(
   const store = customStore ?? (await ensureStore());
   await store.init();
 
+  let reservedIdeaId: string | null = null;
   if (options?.occurrenceId) {
     const occId = options.occurrenceId;
     try {
-      const ideaId = await store.reserveIdeaForOccurrence(workspaceId, occId);
-      if (!ideaId) {
+      reservedIdeaId = await store.reserveIdeaForOccurrence(workspaceId, occId);
+      if (!reservedIdeaId) {
         return { success: false, message: "Insufficient eligible ideas.", errorCode: "INSUFFICIENT_IDEAS" } as any;
       }
     } catch {
@@ -718,6 +731,77 @@ export async function runAutonomousCycle(
   let sharedBatchError: string | undefined;
 
   try {
+    if (options?.occurrenceId && reservedIdeaId && !options?.discoveryOnly) {
+      const existingContents = await store.listContents(workspaceId);
+      const existingPubs = await store.listPublications(workspaceId);
+      const alreadyPrepared =
+        existingContents.some((c) => c.occurrenceId === options.occurrenceId) ||
+        existingPubs.some((p) => p.occurrenceId === options.occurrenceId);
+      if (alreadyPrepared) {
+        return {
+          success: true,
+          cycleId,
+          durationMs: Date.now() - start,
+          discoveredCount: 0,
+          duplicatesCount: 0,
+          evaluatedCount: 0,
+          acceptedCount: 0,
+          status: "completed",
+          message: "Occurrence already prepared idempotently.",
+        };
+      }
+
+      const allTopics = await store.getTopics(workspaceId);
+      const reservedTopic = allTopics.find((t: ITopic) => t._id === reservedIdeaId);
+      if (!reservedTopic) {
+        return {
+          success: false,
+          cycleId,
+          durationMs: Date.now() - start,
+          discoveredCount: 0,
+          duplicatesCount: 0,
+          evaluatedCount: 0,
+          acceptedCount: 0,
+          status: "error",
+          errorCode: "RESERVED_IDEA_NOT_FOUND",
+          message: "Reserved idea could not be loaded.",
+        };
+      }
+
+      const qScore = reservedTopic.editorialScore ?? 0;
+      const qBreakdown = reservedTopic.scoreBreakdown ?? {
+        technicalSignificance: 0,
+        novelty: 0,
+        practicalImpact: 0,
+        personaAlignment: 0,
+        sourceQuality: 0,
+      };
+      const pid = await publishTopic(
+        workspaceId,
+        reservedTopic,
+        qScore,
+        qBreakdown,
+        persona,
+        store,
+        await getWriterCredentials(),
+        options?.dependencies ?? {},
+        options?.scheduledAt,
+        options.occurrenceId,
+      );
+      if (pid) summary.publishedPostId = pid;
+      return {
+        success: true,
+        cycleId,
+        durationMs: Date.now() - start,
+        discoveredCount: 0,
+        duplicatesCount: 0,
+        evaluatedCount: 1,
+        acceptedCount: 1,
+        status: "completed",
+        publishedPostId: summary.publishedPostId,
+      };
+    }
+
     // LAYER B BYOK GATE:
     // Resolve and validate the user's/owner's BYOK credentials BEFORE any
     // discovery or AI execution. Missing or unreadable credentials fail
