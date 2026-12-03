@@ -672,6 +672,10 @@ export async function runAutonomousCycle(
         const workspace = await store.getWorkspaceById(workspaceId);
         if (!workspace) throw new Error("Workspace not found for autonomous writing.");
         const targetUserId = options?.userId ?? workspace.ownerId;
+        const loader = (global as any).__sociqGetUserLLMCredentials;
+        if (typeof loader === "function") {
+          return loader(targetUserId, workspaceId);
+        }
         return requireUsableUserLLMCredentials(targetUserId, workspaceId);
       })();
     }

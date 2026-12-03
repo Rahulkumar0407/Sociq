@@ -8,6 +8,7 @@ import { processAutomationBatch } from "@/lib/automation/dispatcher";
 async function main() {
   const store = new MemoryBackend();
   await store.init();
+  (global as any).__sociqGetUserLLMCredentials = async () => ({ groqApiKey: "test-key" });
   const u = await store.createUser({ email: "u@example.com", name: "U" });
   const w = await store.createWorkspace({ name: "W", slug: "w", ownerId: u._id! });
   const ws = w._id!;
@@ -19,6 +20,9 @@ async function main() {
     postingTimes: ["09:00", "13:00", "18:50"],
   });
   await store.ensureScheduleSlots(ws, ["09:00", "13:00", "18:50"]);
+  for (let i = 0; i < 3; i++) {
+    await store.saveTopic(ws, { workspaceId: ws, title: `Topic ${i}`, url: `https://example.com/${i}`, urlHash: `h${i}`, titleHash: `th${i}`, source: "Manual", discoveredAt: new Date(), status: "EVALUATED", editorialScore: 80 - i });
+  }
   const credentialCheck = async () => {};
 
   const base = new Date(); base.setHours(0,0,0,0);
@@ -30,6 +34,7 @@ async function main() {
 
   const batch = await processAutomationBatch({ workspaceId: ws, customStore: store, batchSize: 10 });
   console.log("batch claimed:", batch.claimedCount, "completed:", batch.completedCount, "failed:", batch.failedCount);
+  for (const r of batch.jobResults) console.log("job", r.jobId, r.status, r.error);
 
   const jobs = await store.listAutomationJobs(ws, {});
   console.log("Total jobs:", jobs.length);
