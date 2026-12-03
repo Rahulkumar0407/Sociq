@@ -27,7 +27,7 @@ export async function executeAutonomousCycleForWorkspace(
   workspaceId: string,
   now: Date = new Date(),
   customStore?: any,
-  opts?: { force?: boolean; userId?: string; credentials?: UserLLMCredentials; discoveryOnly?: boolean; jobId?: string; deadlineMs?: number; scheduledAt?: Date },
+  opts?: { force?: boolean; userId?: string; credentials?: UserLLMCredentials; discoveryOnly?: boolean; jobId?: string; deadlineMs?: number; scheduledAt?: Date; occurrenceBound?: boolean },
 ): Promise<AutonomousCycleResult> {
   const store = customStore ?? (await ensureStore());
   await store.init();
@@ -74,6 +74,7 @@ export async function executeAutonomousCycleForWorkspace(
       discoveryOnly: opts?.discoveryOnly,
       deadlineMs: opts?.deadlineMs ?? 120_000,
       scheduledAt: opts?.scheduledAt,
+      occurrenceBound: opts?.occurrenceBound,
     });
     if (!cycleResult.success) {
       return {
@@ -313,7 +314,8 @@ export async function runPublicationPreparationSweep(
           origin: "autonomous",
         });
         occurrenceId = r.occurrenceId;
-        if (r.conflict) { skipped++; continue; }
+        const existingJob = (await store.listAutomationJobs(workspaceId, {})).some((j: any) => j.payload?.occurrenceId === occurrenceId);
+        if (r.conflict && existingJob) { skipped++; continue; }
       } catch {
         skipped++;
         continue;

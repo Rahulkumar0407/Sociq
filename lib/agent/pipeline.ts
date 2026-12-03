@@ -623,6 +623,8 @@ export async function runAutonomousCycle(
     deadlineMs?: number;
     /** Optional occurrence-bound scheduled timestamp. */
     scheduledAt?: Date;
+    /** Whether this run is bound to a persisted occurrence. */
+    occurrenceBound?: boolean;
   },
 ): Promise<CycleResult & { errorCode?: string; timedOut?: boolean }> {
   if (!workspaceId?.trim()) {
@@ -634,6 +636,10 @@ export async function runAutonomousCycle(
   const cycleId = `cycle_${Date.now()}`;
   const store = customStore ?? (await ensureStore());
   await store.init();
+
+  if (options?.occurrenceBound && !options?.scheduledAt) {
+    return { success: false, message: "Missing occurrence scheduling data.", errorCode: "OCCURRENCE_DATA_MISSING" } as any;
+  }
 
   // Load workspace-specific persona and interests
   const persona = await store.getPersona(workspaceId);
