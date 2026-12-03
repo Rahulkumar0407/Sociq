@@ -519,6 +519,32 @@ export class MemoryBackend implements StorageBackend {
     this.persist();
   }
 
+  private scheduleSlots = new Map<string, import("@/lib/types").IScheduleSlot[]>();
+
+  async listScheduleSlots(workspaceId: string): Promise<import("@/lib/types").IScheduleSlot[]> {
+    return this.scheduleSlots.get(workspaceId) ?? [];
+  }
+
+  async ensureScheduleSlots(workspaceId: string, times: string[]): Promise<import("@/lib/types").IScheduleSlot[]> {
+    const existing = this.scheduleSlots.get(workspaceId) ?? [];
+    const result = [...existing];
+    for (const t of times) {
+      if (!result.find((s) => s.localTime === t)) {
+        result.push({
+          _id: `slot_${workspaceId}_${t}`,
+          workspaceId,
+          localTime: t,
+          enabled: true,
+          frequency: "daily",
+          preparationLeadMinutes: 30,
+          revision: 1,
+        });
+      }
+    }
+    this.scheduleSlots.set(workspaceId, result);
+    return result;
+  }
+
   async getAgentState(workspaceId: string): Promise<IAgentState> {
     const scopedWorkspaceId = requireWorkspaceId(workspaceId);
     let state = this.agentStates.get(scopedWorkspaceId);
@@ -1541,11 +1567,13 @@ export class MemoryBackend implements StorageBackend {
         return { ...existingActive };
       }
     } else if (job.jobType === "autonomous_cycle") {
+      const occId = (job.payload as any)?.occurrenceId;
       const existingActive = this.automationJobs.find(
         (j) =>
           j.workspaceId === scoped &&
           j.jobType === "autonomous_cycle" &&
-          (j.status === "queued" || j.status === "processing"),
+          (j.status === "queued" || j.status === "processing") &&
+          (occId ? (j.payload as any)?.occurrenceId === occId : true),
       );
       if (existingActive) {
         return { ...existingActive };

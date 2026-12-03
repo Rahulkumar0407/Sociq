@@ -385,6 +385,16 @@ export type AutomationMode = "autonomous" | "manual";
 
 export type PostingFrequency = "daily" | "weekdays" | "three_per_week";
 
+export interface IScheduleSlot {
+  _id: string;
+  workspaceId: string;
+  localTime: string;
+  enabled: boolean;
+  frequency: string;
+  preparationLeadMinutes: number;
+  revision: number;
+}
+
 export interface IAgentState {
   _id?: string;
   // Agent state is workspace-owned: each workspace has its own autonomous

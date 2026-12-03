@@ -195,13 +195,13 @@ export function computeNextPostingSlot(
     const lp = getLocalParts(probe);
     if (!isAllowedDay(lp.weekday)) continue;
 
-    const utcGuess = new Date(
-      Date.UTC(lp.year, lp.month - 1, lp.day, targetHour, targetMin, 0, 0),
+    const probeUtc = Date.UTC(lp.year, lp.month - 1, lp.day, 12, 0, 0, 0);
+    const probeLocal = getLocalParts(new Date(probeUtc));
+    const offsetMs = probeUtc - Date.UTC(
+      probeLocal.year, probeLocal.month - 1, probeLocal.day,
+      probeLocal.hour, probeLocal.minute, 0, 0,
     );
-    const guessLocal = getLocalParts(utcGuess);
-    const diffMs =
-      ((targetHour - guessLocal.hour) * 60 + (targetMin - guessLocal.minute)) * 60 * 1000;
-    const candidate = new Date(utcGuess.getTime() + diffMs);
+    const candidate = new Date(Date.UTC(lp.year, lp.month - 1, lp.day, targetHour, targetMin, 0, 0) + offsetMs);
     if (candidate.getTime() > now.getTime() + 60_000) {
       return candidate;
     }

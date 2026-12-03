@@ -1344,6 +1344,35 @@ export class SupabaseBackend implements StorageBackend {
     return mapAgentState(created as AgentStateRow);
   }
 
+  async listScheduleSlots(workspaceId: string): Promise<import("@/lib/types").IScheduleSlot[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { data, error } = await this.client
+      .from("publishing_schedule_slots")
+      .select()
+      .eq("workspace_id", scoped);
+    if (error) fail("listScheduleSlots", error);
+    return (data ?? []).map((r: any) => ({
+      _id: r.id,
+      workspaceId: r.workspace_id,
+      localTime: r.local_time,
+      enabled: r.enabled ?? true,
+      frequency: r.frequency ?? "daily",
+      preparationLeadMinutes: r.preparation_lead_minutes ?? 30,
+      revision: r.revision ?? 1,
+    }));
+  }
+
+  async ensureScheduleSlots(workspaceId: string, times: string[]): Promise<import("@/lib/types").IScheduleSlot[]> {
+    const scoped = requireWorkspaceId(workspaceId);
+    for (const t of times) {
+      const { error } = await this.client
+        .from("publishing_schedule_slots")
+        .upsert({ workspace_id: scoped, local_time: t, enabled: true, preparation_lead_minutes: 30 }, { onConflict: "workspace_id,local_time" });
+      if (error) fail("ensureScheduleSlots", error);
+    }
+    return this.listScheduleSlots(scoped);
+  }
+
   async updateAgentState(
     workspaceId: string,
     update: Partial<IAgentState>,
@@ -2535,6 +2564,12 @@ export class SupabaseBackend implements StorageBackend {
 
         if (job.publicationId) {
           query = query.eq("publication_id", job.publicationId);
+        }
+        const occId = (job.payload as any)?.occurrenceId;
+        if (occId) {
+          query = query.eq("payload->>occurrenceId", occId);
+        } else if (job.jobType === "autonomous_cycle") {
+          // legacy: global dedup
         }
 
         const { data: existingJob, error: findErr } = await query

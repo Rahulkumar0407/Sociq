@@ -214,10 +214,13 @@ export async function runPublicationPreparationSweep(
         continue;
       }
       const tz = agentState.timezone || "Asia/Kolkata";
-      const slots = (agentState.postingTimes && agentState.postingTimes.length ? agentState.postingTimes : [agentState.postingTime || "09:00"]);
+      const slots = await store.ensureScheduleSlots(workspaceId, (agentState.postingTimes && agentState.postingTimes.length ? agentState.postingTimes : [agentState.postingTime || "09:00"]));
       const freq = agentState.postingFrequency || "daily";
 
-      for (const postingTime of slots) {
+      for (const slotRow of slots) {
+        if (!slotRow.enabled) { skipped++; continue; }
+
+        const postingTime = slotRow.localTime;
         const slot = computeNextPostingSlot(now, postingTime, tz, freq);
 
         const pubs = await store.listPublications(workspaceId, { platform: "linkedin" });
@@ -307,10 +310,10 @@ export async function runPublicationPreparationSweep(
       try {
         const r = await store.reserveSlotOccurrence({
           workspaceId,
-          slotId: slot.toISOString(), // placeholder identity
+          slotId: slotRow._id,
           localDate: slot.toISOString().slice(0, 10),
           scheduledAt: slot,
-          expectedRevision: 1,
+          expectedRevision: slotRow.revision,
           origin: "autonomous",
         });
         occurrenceId = r.occurrenceId;

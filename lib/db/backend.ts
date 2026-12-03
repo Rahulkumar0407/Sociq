@@ -146,6 +146,9 @@ export interface StorageBackend {
     update: Partial<IAgentState>,
   ): Promise<IAgentState>;
 
+  listScheduleSlots(workspaceId: string): Promise<import("@/lib/types").IScheduleSlot[]>;
+  ensureScheduleSlots(workspaceId: string, times: string[]): Promise<import("@/lib/types").IScheduleSlot[]>;
+
   /* --------------------------------------------------------------------------
      UNIFIED CONTENT ARCHITECTURE (P1-1)
      All methods strictly require an explicit workspaceId.
