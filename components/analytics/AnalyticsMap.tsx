@@ -25,16 +25,16 @@ export default function AnalyticsMap({
   const [tooltip, setTooltip] = useState<{ name: string; x: number; y: number; row?: CountryRow } | null>(null);
   const [position, setPosition] = useState({ coordinates: [0, 0], zoom: 1 });
 
-  const byName = new Map(countries.map((c) => [c.country.toLowerCase(), c]));
-  const maxViews = Math.max(1, ...countries.map((c) => c.pageViews));
+  const byName = React.useMemo(() => new Map(countries.map((c) => [c.country.toLowerCase(), c])), [countries]);
+  const maxViews = React.useMemo(() => Math.max(1, ...countries.map((c) => c.pageViews)), [countries]);
 
-  const colorFor = (name: string) => {
+  const colorFor = React.useCallback((name: string) => {
     const row = byName.get(name.toLowerCase());
     if (!row || row.pageViews <= 0) return "#2a2d35";
     const t = row.pageViews / maxViews;
     const v = Math.round(180 + 75 * t);
     return `rgb(${v}, ${Math.round(90 + 40 * t)}, ${Math.round(40 + 20 * t)})`;
-  };
+  }, [byName, maxViews]);
 
   const handleZoomIn = () => setPosition((p) => ({ ...p, zoom: Math.min(p.zoom * 1.5, 8) }));
   const handleZoomOut = () => setPosition((p) => ({ ...p, zoom: Math.max(p.zoom / 1.5, 1) }));
@@ -51,42 +51,44 @@ export default function AnalyticsMap({
         <button onClick={handleReset} className="rounded bg-white/10 px-2 py-1 text-xs text-white hover:bg-white/20">Reset</button>
       </div>
 
-      <ComposableMap projectionConfig={{ scale: 147 }} width={800} height={420} style={{ width: "100%", height: "auto" }}>
-        <ZoomableGroup zoom={position.zoom} center={position.coordinates as [number, number]} onMoveEnd={(pos: any) => setPosition({ coordinates: pos.coordinates ?? [0, 0], zoom: pos.zoom ?? 1 })}>
-          <Geographies geography="/world.geojson">
-            {({ geographies }: any) =>
-              geographies.map((geo: any) => {
-                const name = geo.properties?.name ?? "";
-                const row = byName.get(name.toLowerCase());
-                const isHighlighted = highlightName && name.toLowerCase().includes(highlightName);
-                const isSelected = selected?.country?.toLowerCase() === name.toLowerCase();
-                return (
-                  <Geography
-                    key={geo.rsmKey}
-                    geography={geo}
-                    fill={isSelected ? "#fbbf24" : isHighlighted ? "#f59e0b" : colorFor(name)}
-                    stroke="rgba(255,255,255,0.15)"
-                    strokeWidth={0.5}
-                    style={{
-                      default: { outline: "none" },
-                      hover: { outline: "none", fill: "#fbbf24" },
-                      pressed: { outline: "none" },
-                    } as any}
-                    onMouseEnter={(e: any) => {
-                      setTooltip({ name, x: e.clientX, y: e.clientY, row });
-                    }}
-                    onMouseMove={(e: any) => {
-                      setTooltip((t) => (t ? { ...t, x: e.clientX, y: e.clientY } : t));
-                    }}
-                    onMouseLeave={() => setTooltip(null)}
-                    onClick={() => onSelect(row ?? null)}
-                  />
-                );
-              })
-            }
-          </Geographies>
-        </ZoomableGroup>
-      </ComposableMap>
+      {React.useMemo(() => (
+        <ComposableMap projectionConfig={{ scale: 147 }} width={800} height={420} style={{ width: "100%", height: "auto" }}>
+          <ZoomableGroup zoom={position.zoom} center={position.coordinates as [number, number]} onMoveEnd={(pos: any) => setPosition({ coordinates: pos.coordinates ?? [0, 0], zoom: pos.zoom ?? 1 })}>
+            <Geographies geography="/world.geojson">
+              {({ geographies }: any) =>
+                geographies.map((geo: any) => {
+                  const name = geo.properties?.name ?? "";
+                  const row = byName.get(name.toLowerCase());
+                  const isHighlighted = highlightName && name.toLowerCase().includes(highlightName);
+                  const isSelected = selected?.country?.toLowerCase() === name.toLowerCase();
+                  return (
+                    <Geography
+                      key={geo.rsmKey}
+                      geography={geo}
+                      fill={isSelected ? "#fbbf24" : isHighlighted ? "#f59e0b" : colorFor(name)}
+                      stroke="rgba(255,255,255,0.15)"
+                      strokeWidth={0.5}
+                      style={{
+                        default: { outline: "none" },
+                        hover: { outline: "none", fill: "#fbbf24" },
+                        pressed: { outline: "none" },
+                      } as any}
+                      onMouseEnter={(e: any) => {
+                        setTooltip({ name, x: e.clientX, y: e.clientY, row });
+                      }}
+                      onMouseMove={(e: any) => {
+                        setTooltip((t) => (t ? { ...t, x: e.clientX, y: e.clientY } : t));
+                      }}
+                      onMouseLeave={() => setTooltip(null)}
+                      onClick={() => onSelect(row ?? null)}
+                    />
+                  );
+                })
+              }
+            </Geographies>
+          </ZoomableGroup>
+        </ComposableMap>
+      ), [position, byName, highlightName, selected, colorFor, onSelect])}
 
       {tooltip && (
         <div
