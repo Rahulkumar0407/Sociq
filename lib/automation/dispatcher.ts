@@ -42,6 +42,7 @@ export interface DispatcherOptions {
   workspaceId?: string;
   customStore?: any;
   jobTypes?: JobType[];
+  now?: Date;
   credentials?: UserLLMCredentials;
   dependencies?: {
     research?: typeof performDeepResearch;
@@ -49,14 +50,39 @@ export interface DispatcherOptions {
   };
 }
 
-class TerminalJobError extends Error {
+class LeaseLostError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LeaseLostError";
+  }
+}
+
+async function assertJobLeaseHeld(
+  store: StorageBackend,
+  job: IAutomationJob,
+): Promise<void> {
+  if (!job._id || !job.claimToken) return;
+  const freshJob = await store.getAutomationJob(job.workspaceId, job._id);
+  if (
+    !freshJob ||
+    freshJob.status !== "processing" ||
+    freshJob.lockedBy !== job.lockedBy ||
+    freshJob.claimToken !== job.claimToken
+  ) {
+    throw new LeaseLostError(
+      `[LEASE_LOST] Job ${job._id} lease is no longer held by ${job.lockedBy ?? "worker"} (expected claimToken ${job.claimToken}).`,
+    );
+  }
+}
+
+export class TerminalJobError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "TerminalJobError";
   }
 }
 
-class RetryableJobError extends Error {
+export class RetryableJobError extends Error {
   readonly retryAfterSec?: number;
   constructor(message: string, retryAfterSec?: number) {
     super(message);
@@ -114,6 +140,7 @@ export async function processAutomationBatch(
   opts?: DispatcherOptions,
 ): Promise<DispatcherResult> {
   const startTime = Date.now();
+  const now = opts?.now ?? new Date();
   const workerId = opts?.workerId || `worker_${randomUUID().slice(0, 8)}`;
   const batchSize = opts?.batchSize || 10;
   const store = opts?.customStore ?? (await ensureStore());
@@ -125,6 +152,7 @@ export async function processAutomationBatch(
     batchSize,
     opts?.workspaceId,
     opts?.jobTypes,
+    now,
   );
 
   const jobResults: DispatcherResult["jobResults"] = [];
@@ -151,11 +179,11 @@ export async function processAutomationBatch(
               ? payload.triggeredByUserId.trim()
               : undefined;
           const discoveryOnly = Boolean(payload?.discoveryOnly);
-          const enqueuedAt = job.createdAt ? new Date(job.createdAt).getTime() : Date.now();
-          const remainingMs = Math.max(1, enqueuedAt + 120_000 - Date.now());
+          const enqueuedAt = job.createdAt ? new Date(job.createdAt).getTime() : now.getTime();
+          const remainingMs = Math.max(1, enqueuedAt + 120_000 - now.getTime());
           const res = await executeAutonomousCycleForWorkspace(
             job.workspaceId,
-            new Date(),
+            now,
             store,
             {
               force,
@@ -197,8 +225,8 @@ export async function processAutomationBatch(
         }
       }
 
-      // 3. Mark job completed
-      await store.completeAutomationJob(job._id, workerId);
+      // 3. Mark job completed (fenced by workerId + claimToken)
+      await store.completeAutomationJob(job._id, workerId, job.claimToken, now);
       completedCount++;
 
       jobResults.push({
@@ -210,25 +238,51 @@ export async function processAutomationBatch(
       });
     } catch (err) {
       const errorMsg = (err as Error).message || "Unknown error";
-      const isTerminal = err instanceof TerminalJobError;
-      const retryAfterSec = err instanceof RetryableJobError ? err.retryAfterSec : undefined;
-      const retry = calculateNextRetry(job.attempts, job.maxAttempts, new Date());
-      const nextRunAt =
-        !isTerminal && typeof retryAfterSec === "number" && retryAfterSec > 0
-          ? new Date(Date.now() + retryAfterSec * 1000)
-          : retry.nextRunAt;
-
-      if (isTerminal || retry.isDeadLetter) {
-        deadLetterCount++;
-        await store.failAutomationJob(job._id, errorMsg, undefined, true, workerId);
+      if (err instanceof LeaseLostError) {
+        failedCount++;
         jobResults.push({
           jobId: job._id,
           jobType: job.jobType,
           workspaceId: job.workspaceId,
-          status: "dead_letter",
+          status: "failed",
           durationMs: Date.now() - jobStartTime,
           error: errorMsg,
         });
+        continue;
+      }
+
+      const isTerminal = err instanceof TerminalJobError;
+      const retryAfterSec = err instanceof RetryableJobError ? err.retryAfterSec : undefined;
+      const retry = calculateNextRetry(job.attempts, job.maxAttempts, now);
+      const nextRunAt =
+        !isTerminal && typeof retryAfterSec === "number" && retryAfterSec > 0
+          ? new Date(now.getTime() + retryAfterSec * 1000)
+          : retry.nextRunAt;
+
+      if (isTerminal || retry.isDeadLetter) {
+        try {
+          await store.failAutomationJob(job._id, errorMsg, undefined, true, workerId, job.claimToken, now);
+          deadLetterCount++;
+          jobResults.push({
+            jobId: job._id,
+            jobType: job.jobType,
+            workspaceId: job.workspaceId,
+            status: "dead_letter",
+            durationMs: Date.now() - jobStartTime,
+            error: errorMsg,
+          });
+        } catch (fenceErr) {
+          failedCount++;
+          jobResults.push({
+            jobId: job._id,
+            jobType: job.jobType,
+            workspaceId: job.workspaceId,
+            status: "failed",
+            durationMs: Date.now() - jobStartTime,
+            error: (fenceErr as Error).message || errorMsg,
+          });
+          continue;
+        }
 
         if (job.jobType === "publish" && job.publicationId) {
           emailService
@@ -246,8 +300,21 @@ export async function processAutomationBatch(
             .catch((emailErr) => console.warn("[email] Terminal failure notification error:", emailErr));
         }
       } else {
+        try {
+          await store.failAutomationJob(job._id, errorMsg, nextRunAt, false, workerId, job.claimToken, now);
+        } catch (fenceErr) {
+          failedCount++;
+          jobResults.push({
+            jobId: job._id,
+            jobType: job.jobType,
+            workspaceId: job.workspaceId,
+            status: "failed",
+            durationMs: Date.now() - jobStartTime,
+            error: (fenceErr as Error).message || errorMsg,
+          });
+          continue;
+        }
         failedCount++;
-        await store.failAutomationJob(job._id, errorMsg, nextRunAt, false, workerId);
         jobResults.push({
           jobId: job._id,
           jobType: job.jobType,
@@ -283,10 +350,9 @@ export async function processAutomationBatch(
   // the assisted blind spot above: a due publication with nothing to advance
   // it. Every write here is idempotent, so running it on a busy tick is safe.
   try {
-    const duePubs = await store.getPublicationsReadyForReminder(new Date(), opts?.workspaceId);
+    const duePubs = await store.getPublicationsReadyForReminder(now, opts?.workspaceId);
     for (const pub of duePubs) {
       if (!pub._id) continue;
-      const now = new Date();
       // Only adoptable states; never resurrect something terminal.
       if (pub.status !== "scheduled" && pub.status !== "missed") continue;
       // Platform policy: never create a new publish/reminder job for an
@@ -1133,7 +1199,7 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
         lastErrorCode: "PERMISSION_DENIED",
         lastErrorMessage: scopeMsg,
       },
-    }).catch(() => {});
+    }).catch(() => { });
     await store.updatePublication(
       job.workspaceId,
       publicationId,
@@ -1530,6 +1596,8 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
     }
   }
 
+  await assertJobLeaseHeld(store, job);
+
   const result = await publisher.publish({
     publicationId,
     workspaceId: job.workspaceId,
@@ -1564,21 +1632,43 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
 
   // 7. Handle publish result
   if (result.success) {
-    await store.updatePublication(job.workspaceId, publicationId, {
-      status: "api_published",
-      publishedAt: result.publishedAt || new Date(),
-      externalPostId: result.externalPostId,
-      externalUrl: result.externalUrl || result.permalink,
-      errorMessage: null,
-      metadata: {
-        ...((currentPub.metadata as Record<string, unknown>) || {}),
-        operationId,
-        externalPostUrn: result.externalPostUrn || result.externalPostId,
-        permalink: result.permalink || result.externalUrl,
-        publishLatencyMs: publishDurationMs,
-        verified: result.verified ?? undefined,
-      },
-    });
+    await assertJobLeaseHeld(store, job);
+    try {
+      await store.updatePublication(job.workspaceId, publicationId, {
+        status: "api_published",
+        publishedAt: result.publishedAt || new Date(),
+        externalPostId: result.externalPostId,
+        externalUrl: result.externalUrl || result.permalink,
+        errorMessage: null,
+        metadata: {
+          ...((currentPub.metadata as Record<string, unknown>) || {}),
+          operationId,
+          externalPostUrn: result.externalPostUrn || result.externalPostId,
+          permalink: result.permalink || result.externalUrl,
+          publishLatencyMs: publishDurationMs,
+          verified: result.verified ?? undefined,
+        },
+      });
+    } catch (persistErr) {
+      try {
+        await store.updatePublication(job.workspaceId, publicationId, {
+          status: "reconciling",
+          errorMessage: `[POST_PUBLISH_PERSIST_FAILED] ${(persistErr as Error).message}`,
+          metadata: {
+            ...((currentPub.metadata as Record<string, unknown>) || {}),
+            operationId,
+            needsReconciliation: true,
+            externalPostId: result.externalPostId,
+            externalUrl: result.externalUrl || result.permalink,
+          },
+        });
+      } catch {
+        // Best effort
+      }
+      throw new TerminalJobError(
+        `[POST_PUBLISH_PERSIST_FAILED] Published externally (${result.externalPostId || operationId}) but failed to persist api_published: ${(persistErr as Error).message}`,
+      );
+    }
 
     await store.saveActivity(job.workspaceId, {
       workspaceId: job.workspaceId,
@@ -1627,6 +1717,7 @@ async function handlePublishJob(job: IAutomationJob, store: StorageBackend): Pro
       );
     }
   } else {
+    await assertJobLeaseHeld(store, job);
     const errorDetails = result.error || {
       code: result.errorCode || "UNKNOWN_PUBLISH_ERROR",
       message: "Publication failed without specific error details.",

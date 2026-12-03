@@ -1611,8 +1611,8 @@ export class MemoryBackend implements StorageBackend {
     batchSize = 10,
     workspaceId?: string,
     jobTypes?: JobType[],
+    now = new Date(),
   ): Promise<IAutomationJob[]> {
-    const now = new Date();
     const staleBefore = new Date(now.getTime() - STALE_JOB_LOCK_MS);
     const eligible = this.automationJobs
       .filter((j) => {
@@ -1627,6 +1627,7 @@ export class MemoryBackend implements StorageBackend {
         const isStaleLock = j.status === "processing" && lockedAtTime > 0 && lockedAtTime < staleBefore.getTime();
         if (!isQueued && !isStaleLock) return false;
         if (!due && !isStaleLock) return false;
+        if ((j.attempts || 0) >= (j.maxAttempts || 5)) return false;
         if (workspaceId && j.workspaceId !== workspaceId) return false;
         if (jobTypes && jobTypes.length > 0 && !jobTypes.includes(j.jobType)) return false;
         return true;
@@ -1643,6 +1644,8 @@ export class MemoryBackend implements StorageBackend {
       job.status = "processing";
       job.lockedAt = now;
       job.lockedBy = workerId;
+      job.claimToken = randomUUID();
+      job.leaseVersion = (job.leaseVersion || 0) + 1;
       job.startedAt = now;
       job.attempts = (job.attempts || 0) + 1;
       job.updatedAt = now;
@@ -1653,14 +1656,45 @@ export class MemoryBackend implements StorageBackend {
     return claimed;
   }
 
-  async completeAutomationJob(jobId: string, workerId?: string): Promise<IAutomationJob> {
-    const now = new Date();
+  async heartbeatAutomationJob(
+    jobId: string,
+    workerId: string,
+    claimToken: string,
+    now = new Date(),
+  ): Promise<boolean> {
+    const job = this.automationJobs.find((j) => j._id === jobId);
+    if (!job) return false;
+    if (job.status !== "processing") return false;
+    if (job.lockedBy !== workerId) return false;
+    if (!claimToken || job.claimToken !== claimToken) return false;
+    job.lockedAt = now;
+    job.updatedAt = now;
+    this.persist();
+    return true;
+  }
+
+  async completeAutomationJob(
+    jobId: string,
+    workerId?: string,
+    claimToken?: string,
+    now = new Date(),
+  ): Promise<IAutomationJob> {
     const job = this.automationJobs.find((j) => j._id === jobId);
     if (!job) throw new Error(`Automation job ${jobId} not found.`);
-    // Lock guard: a worker may only finish a job it still holds.
-    if (workerId && job.lockedBy && job.lockedBy !== workerId) {
+    if (job.status !== "processing") {
+      throw new Error(
+        `Automation job ${jobId} is ${job.status}, not processing. Refusing to complete.`,
+      );
+    }
+    // Lock & lease fencing guard: a worker may only finish a job it still holds.
+    if (workerId && job.lockedBy !== workerId) {
       throw new Error(
         `Automation job ${jobId} is locked by ${job.lockedBy}, not ${workerId}. Refusing to complete.`,
+      );
+    }
+    if (claimToken && job.claimToken !== claimToken) {
+      throw new Error(
+        `Automation job ${jobId} claim token mismatch (lease fenced). Refusing to complete.`,
       );
     }
 
@@ -1668,6 +1702,7 @@ export class MemoryBackend implements StorageBackend {
     job.completedAt = now;
     job.lockedAt = undefined;
     job.lockedBy = undefined;
+    job.claimToken = undefined;
     job.updatedAt = now;
 
     this.persist();
@@ -1680,15 +1715,26 @@ export class MemoryBackend implements StorageBackend {
     nextRunAt?: Date,
     isDeadLetter = false,
     workerId?: string,
+    claimToken?: string,
+    now = new Date(),
   ): Promise<IAutomationJob> {
-    const now = new Date();
     const job = this.automationJobs.find((j) => j._id === jobId);
     if (!job) throw new Error(`Automation job ${jobId} not found.`);
-    // Lock guard: a worker may only fail a job it still holds, so a slow
+    if (job.status !== "processing") {
+      throw new Error(
+        `Automation job ${jobId} is ${job.status}, not processing. Refusing to fail.`,
+      );
+    }
+    // Lock & lease fencing guard: a worker may only fail a job it still holds, so a slow
     // worker cannot dead-letter work another worker has already redelivered.
-    if (workerId && job.lockedBy && job.lockedBy !== workerId) {
+    if (workerId && job.lockedBy !== workerId) {
       throw new Error(
         `Automation job ${jobId} is locked by ${job.lockedBy}, not ${workerId}. Refusing to fail.`,
+      );
+    }
+    if (claimToken && job.claimToken !== claimToken) {
+      throw new Error(
+        `Automation job ${jobId} claim token mismatch (lease fenced). Refusing to fail.`,
       );
     }
 
@@ -1698,6 +1744,7 @@ export class MemoryBackend implements StorageBackend {
     job.runAt = nextRunAt || now;
     job.lockedAt = undefined;
     job.lockedBy = undefined;
+    job.claimToken = undefined;
     job.updatedAt = now;
 
     this.persist();

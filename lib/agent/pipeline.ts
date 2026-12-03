@@ -525,11 +525,11 @@ export async function publishTopic(
         const scheduledAt = occurrenceScheduledAt
           ? occurrenceScheduledAt
           : computeNextPostingSlot(
-              new Date(),
-              (agentState.postingTimes && agentState.postingTimes.length ? agentState.postingTimes[0] : agentState.postingTime) || "09:00",
-              tz,
-              agentState.postingFrequency || "daily",
-            );
+            new Date(),
+            (agentState.postingTimes && agentState.postingTimes.length ? agentState.postingTimes[0] : agentState.postingTime) || "09:00",
+            tz,
+            agentState.postingFrequency || "daily",
+          );
 
         // Avoid duplicate automatic publications for the same posting slot:
         // if another autopilot publication is already scheduled within 5
@@ -551,63 +551,63 @@ export async function publishTopic(
           }, store);
           // skip publication creation
         } else {
-        const ideaRecord = await store.createContentIdea(workspaceId, {
-          workspaceId,
-          title: topic.title,
-          sourceType: "autopilot",
-          sourceTopicId: topic._id,
-        });
-        const contentRecord = await store.createContent(workspaceId, {
-          workspaceId,
-          ideaId: ideaRecord._id!,
-          canonicalText: finalContent,
-          status: "ready",
-          occurrenceId,
-          metadata: { generation },
-        });
-        const variantRecord = await store.createContentVariant(workspaceId, {
-          workspaceId,
-          contentId: contentRecord._id!,
-          platform: "linkedin",
-          format: "linkedin_post",
-          text: finalContent,
-          characterCount: finalContent.length,
-          metadata: { generation },
-        });
-        const pub = await store.createPublication(workspaceId, {
-          workspaceId,
-          contentId: contentRecord._id!,
-          contentVariantId: variantRecord._id!,
-          platform: "linkedin",
-          deliveryMode: "api",
-          status: "scheduled",
-          socialAccountId: linkedInAccount._id,
-          scheduledAt,
-          timezone: tz,
-          occurrenceId,
-          metadata: {
-            operationId: randomUUID(),
-            source: "autopilot",
-            automationAuthorized: true,
-            postId: post._id,
-            content: finalContent,
-            generation,
-          },
-        });
-        if (pub._id) {
-          await enqueuePublishJob(workspaceId, pub._id, scheduledAt, store);
-          await logActivity(workspaceId, {
-            event: "publication_scheduled",
-            topicTitle: topic.title,
-            postId: post._id,
+          const ideaRecord = await store.createContentIdea(workspaceId, {
+            workspaceId,
+            title: topic.title,
+            sourceType: "autopilot",
+            sourceTopicId: topic._id,
+          });
+          const contentRecord = await store.createContent(workspaceId, {
+            workspaceId,
+            ideaId: ideaRecord._id!,
+            canonicalText: finalContent,
+            status: "ready",
+            occurrenceId,
+            metadata: { generation },
+          });
+          const variantRecord = await store.createContentVariant(workspaceId, {
+            workspaceId,
+            contentId: contentRecord._id!,
+            platform: "linkedin",
+            format: "linkedin_post",
+            text: finalContent,
+            characterCount: finalContent.length,
+            metadata: { generation },
+          });
+          const pub = await store.createPublication(workspaceId, {
+            workspaceId,
+            contentId: contentRecord._id!,
+            contentVariantId: variantRecord._id!,
+            platform: "linkedin",
+            deliveryMode: "api",
+            status: "scheduled",
+            socialAccountId: linkedInAccount._id,
+            scheduledAt,
+            timezone: tz,
+            occurrenceId,
             metadata: {
+              operationId: randomUUID(),
               source: "autopilot",
-              publicationId: pub._id,
-              scheduledAt: scheduledAt.toISOString(),
-              timezone: tz,
+              automationAuthorized: true,
+              postId: post._id,
+              content: finalContent,
+              generation,
             },
-          }, store);
-        }
+          });
+          if (pub._id) {
+            await enqueuePublishJob(workspaceId, pub._id, scheduledAt, store);
+            await logActivity(workspaceId, {
+              event: "publication_scheduled",
+              topicTitle: topic.title,
+              postId: post._id,
+              metadata: {
+                source: "autopilot",
+                publicationId: pub._id,
+                scheduledAt: scheduledAt.toISOString(),
+                timezone: tz,
+              },
+            }, store);
+          }
         }  // close slotOccupied else
       }
     }
@@ -687,10 +687,6 @@ export async function runAutonomousCycle(
         const workspace = await store.getWorkspaceById(workspaceId);
         if (!workspace) throw new Error("Workspace not found for autonomous writing.");
         const targetUserId = options?.userId ?? workspace.ownerId;
-        const loader = (global as any).__sociqGetUserLLMCredentials;
-        if (typeof loader === "function") {
-          return loader(targetUserId, workspaceId);
-        }
         return requireUsableUserLLMCredentials(targetUserId, workspaceId);
       })();
     }
@@ -915,9 +911,9 @@ export async function runAutonomousCycle(
       const group =
         fromSharedBatch.length > 0
           ? {
-              ...baseGroup,
-              evidence: mergeEvidence([...baseGroup.evidence, ...fromSharedBatch]),
-            }
+            ...baseGroup,
+            evidence: mergeEvidence([...baseGroup.evidence, ...fromSharedBatch]),
+          }
           : baseGroup;
       const assessment = assessTrendCandidate(group, interestKeywords, new Date());
 
@@ -1103,42 +1099,42 @@ export async function runAutonomousCycle(
     // Drain accepted-but-deferred (QUEUED) topics as cadence allows.
     // Discovery-only mode skips publication entirely.
     if (!options?.discoveryOnly) {
-    const queued = (
-      await store.getTopics(workspaceId, { status: "QUEUED" })
-    ).sort(
-      (a: ITopic, b: ITopic) => +new Date(a.discoveredAt) - +new Date(b.discoveredAt),
-    );
-    for (const q of queued) {
-      const cadence = await checkPublishingCadence(workspaceId);
-      if (!cadence.canPublish) {
-        await logActivity(workspaceId, {
-          event: "cadence_deferred",
-          topicTitle: q.title,
-          reason: cadence.reason,
-        });
-        break;
-      }
-      const qScore = q.editorialScore ?? 0;
-      const qBreakdown = q.scoreBreakdown ?? {
-        technicalSignificance: 0,
-        novelty: 0,
-        practicalImpact: 0,
-        personaAlignment: 0,
-        sourceQuality: 0,
-      };
-      const pid = await publishTopic(
-        workspaceId,
-        q,
-        qScore,
-        qBreakdown,
-        persona,
-        store,
-        await getWriterCredentials(),
-        options?.dependencies ?? {},
-        options?.scheduledAt,
+      const queued = (
+        await store.getTopics(workspaceId, { status: "QUEUED" })
+      ).sort(
+        (a: ITopic, b: ITopic) => +new Date(a.discoveredAt) - +new Date(b.discoveredAt),
       );
-      if (pid) summary.publishedPostId = pid;
-    }
+      for (const q of queued) {
+        const cadence = await checkPublishingCadence(workspaceId);
+        if (!cadence.canPublish) {
+          await logActivity(workspaceId, {
+            event: "cadence_deferred",
+            topicTitle: q.title,
+            reason: cadence.reason,
+          });
+          break;
+        }
+        const qScore = q.editorialScore ?? 0;
+        const qBreakdown = q.scoreBreakdown ?? {
+          technicalSignificance: 0,
+          novelty: 0,
+          practicalImpact: 0,
+          personaAlignment: 0,
+          sourceQuality: 0,
+        };
+        const pid = await publishTopic(
+          workspaceId,
+          q,
+          qScore,
+          qBreakdown,
+          persona,
+          store,
+          await getWriterCredentials(),
+          options?.dependencies ?? {},
+          options?.scheduledAt,
+        );
+        if (pid) summary.publishedPostId = pid;
+      }
     }
 
     if (summary.acceptedCount === 0) {
@@ -1147,7 +1143,7 @@ export async function runAutonomousCycle(
         reason: sharedBatchUnavailable
           ? "No fresh or permitted stale shared discovery batch was available."
           : `No candidate group satisfied the trend acceptance gates ` +
-            `(${candidateGroups.length} group(s), ${trendRejectedCount} gate rejection(s)).`,
+          `(${candidateGroups.length} group(s), ${trendRejectedCount} gate rejection(s)).`,
         metadata: {
           cycleId,
           candidateGroups: candidateGroups.length,
@@ -1250,8 +1246,8 @@ export async function runAutonomousCycle(
         (sharedBatchUnavailable
           ? "Shared topic discovery is not ready. No per-workspace feed fallback was run."
           : summary.acceptedCount === 0
-          ? `No qualified trend: ${trendRejectedCount} candidate group(s) failed the acceptance gates.`
-          : undefined),
+            ? `No qualified trend: ${trendRejectedCount} candidate group(s) failed the acceptance gates.`
+            : undefined),
     };
   } catch (err) {
     const errorMsg = (err as Error).message;

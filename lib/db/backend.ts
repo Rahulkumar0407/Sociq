@@ -377,19 +377,32 @@ export interface StorageBackend {
     /** Restrict claiming to these job types. Used so a dispatcher that cannot
      *  handle a type never steals it. */
     jobTypes?: JobType[],
+    now?: Date,
   ): Promise<IAutomationJob[]>;
+  heartbeatAutomationJob(
+    jobId: string,
+    workerId: string,
+    claimToken: string,
+    now?: Date,
+  ): Promise<boolean>;
   /**
-   * `workerId` is REQUIRED. A worker must only be able to complete or fail a
-   * job it currently holds the lock on; otherwise a slow worker's job can be
-   * marked done (or dead-lettered) by a different worker mid-flight.
+   * `workerId` and `claimToken` fence job completion/failure to the active
+   * lease owner; stale or replaced workers cannot commit results.
    */
-  completeAutomationJob(jobId: string, workerId?: string): Promise<IAutomationJob>;
+  completeAutomationJob(
+    jobId: string,
+    workerId?: string,
+    claimToken?: string,
+    now?: Date,
+  ): Promise<IAutomationJob>;
   failAutomationJob(
     jobId: string,
     error: string,
     nextRunAt?: Date,
     isDeadLetter?: boolean,
     workerId?: string,
+    claimToken?: string,
+    now?: Date,
   ): Promise<IAutomationJob>;
   getAutomationJob(workspaceId: string, jobId: string): Promise<IAutomationJob | null>;
   listAutomationJobs(

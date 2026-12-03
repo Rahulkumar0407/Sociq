@@ -926,6 +926,8 @@ export interface IAutomationJob {
   maxAttempts?: number;
   lockedAt?: Date;
   lockedBy?: string;
+  claimToken?: string;
+  leaseVersion?: number;
   startedAt?: Date;
   completedAt?: Date;
   failedAt?: Date;

@@ -243,7 +243,7 @@ async function main() {
     };
 
     const syntheticCredentials = { groqApiKey: "gsk_mock_multi_slot_test_key" };
-    const credentialCheck = async () => {};
+    const credentialCheck = async () => { };
 
     // IST = UTC+05:30:
     // 08:45 IST -> 03:15 UTC (prepares 09:00 IST = 03:30 UTC)
@@ -258,11 +258,13 @@ async function main() {
       await runPublicationPreparationSweep(store, nowInstant, { workspaceId: ws, credentialCheck });
     }
 
+    const controlledNow = new Date("2026-12-03T13:05:00.000Z");
     const batch = await processAutomationBatch({
       workspaceId: ws,
       customStore: store,
       batchSize: 10,
       jobTypes: ["autonomous_cycle"],
+      now: controlledNow,
       credentials: syntheticCredentials,
       dependencies: {
         research: mockResearch,
@@ -330,6 +332,7 @@ async function main() {
       customStore: store,
       batchSize: 10,
       jobTypes: ["autonomous_cycle"],
+      now: controlledNow,
       credentials: syntheticCredentials,
       dependencies: {
         research: mockResearch,
