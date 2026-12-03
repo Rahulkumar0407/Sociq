@@ -28,6 +28,7 @@ import {
   buildShortOutputExpansionPrompt,
   CONTENT_GENERATOR_SYSTEM_PROMPT,
 } from "@/lib/content/prompts";
+import { resolveWritingPreferences } from "@/lib/writing-preferences";
 import {
   assessLengthCompliance,
   defaultFormatForPlatform,
@@ -718,6 +719,12 @@ export async function generateContentFromIdea(params: {
         );
       }
 
+      const agentState = await backend.getAgentState(workspaceId).catch(() => null);
+      const resolvedWritingPreferences = resolveWritingPreferences({
+        perPostOverride: request.writingPreferences,
+        workspacePreferences: agentState?.writingPreferences,
+      });
+
       const prompt = buildContentGenerationPrompt({
         idea: req.idea,
         title: req.title,
@@ -742,6 +749,7 @@ export async function generateContentFromIdea(params: {
         evidenceBlock,
         voiceProfile: voiceContext.profile,
         voiceExamples: relevantVoiceExamples,
+        writingPreferences: resolvedWritingPreferences,
       });
 
       const personaSystemInstruction = persona

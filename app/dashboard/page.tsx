@@ -698,6 +698,7 @@ function DashboardContent() {
                   engineError={lastEngineError}
                   engineRequiresAiProvider={engineRequiresAiProvider}
                   onNavigateToAiSettings={navigateToAiProviderSettings}
+                  onNavigateToCalendar={() => navigateToTab("calendar")}
                 />
               )}
 

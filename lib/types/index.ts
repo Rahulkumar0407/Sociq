@@ -794,6 +794,7 @@ export interface IGenerateContentRequest {
   sourceContext?: ISourceContext;
   platforms?: SocialPlatform[];
   generationConfig?: IGenerationConfig;
+  writingPreferences?: Partial<WritingPreferences>;
   /** Only expand a below-preferred draft when the user explicitly requests a fuller version. */
   expandShortDraft?: boolean;
 }

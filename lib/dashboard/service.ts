@@ -22,6 +22,7 @@ import type {
   SocialPlatform,
   ContentDepth,
   ISourceContext,
+  WritingPreferences,
 } from "@/lib/types";
 
 // ─────────────────────────────────────────────────────────────
@@ -481,6 +482,7 @@ export async function generateContent(
     targetMaxChars?: number;
     expandShortDraft?: boolean;
     sourceContext?: ISourceContext;
+    writingPreferences?: Partial<WritingPreferences>;
     /** Explicit platform requests are validated locally before any fetch. */
     platforms?: readonly SocialPlatform[];
   },
@@ -512,6 +514,7 @@ export async function generateContent(
         platforms,
         expandShortDraft: opts?.expandShortDraft,
         sourceContext: opts?.sourceContext,
+        writingPreferences: opts?.writingPreferences,
         generationConfig: opts
           ? {
               hookStyle: opts.hookStyle,

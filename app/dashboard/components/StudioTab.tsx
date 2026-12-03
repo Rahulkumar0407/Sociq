@@ -16,6 +16,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { generateContent } from "@/lib/dashboard/service";
+import { buildLinkedInPreview } from "@/lib/publishing/linkedinLittleText";
 import { getPlatformConfig, type PlatformConfig } from "@/lib/publication/platforms";
 import {
   type IPublication,
@@ -30,6 +31,7 @@ import {
   type GenerationProvenance,
   type LengthAdvisory,
   type ISourceContext,
+  type WritingPreferences,
   DEPTH_CONFIGS,
 } from "@/lib/types";
 import {
@@ -274,6 +276,10 @@ export default function StudioTab({
   const [sourceContext, setSourceContext] = useState<ISourceContext | undefined>(initialSourceContext);
   const [isGenerating, setIsGenerating] = useState(false);
   const [hookStyle, setHookStyle] = useState<string>("auto");
+  const [writingModeOverride, setWritingModeOverride] = useState<"workspace" | "simple" | "advanced">("workspace");
+  const [useEmojisOverride, setUseEmojisOverride] = useState<boolean>(false);
+  const [highlightOverride, setHighlightOverride] = useState<boolean>(false);
+  const [includeHashtagsOverride, setIncludeHashtagsOverride] = useState<boolean>(true);
   const [output, setOutput] = useState<{
     canonicalText?: string;
     title?: string;
@@ -433,6 +439,15 @@ export default function StudioTab({
       const effectivePrompt = optionalContext.trim()
         ? `${prompt.trim()}\n\nContext: ${optionalContext.trim()}`
         : prompt;
+      const perPostWritingPrefs: Partial<WritingPreferences> | undefined =
+        writingModeOverride === "workspace"
+          ? undefined
+          : {
+              writingMode: writingModeOverride,
+              useEmojis: useEmojisOverride,
+              highlightImportantText: highlightOverride,
+              includeHashtags: includeHashtagsOverride,
+            };
       const result = await generateContent(effectivePrompt, {
         hookStyle,
         contentDepth: selectedDepth,
@@ -440,6 +455,7 @@ export default function StudioTab({
         targetMaxChars: selectedDepth === "custom" ? customMaxChars : undefined,
         expandShortDraft: options?.expandShortDraft,
         sourceContext,
+        writingPreferences: perPostWritingPrefs,
       });
 
       if (result.success && result.data) {
@@ -1338,6 +1354,50 @@ export default function StudioTab({
                         )}
                       </div>
                     )}
+                    <div className="flex flex-wrap items-center gap-3 pt-1 text-[11.5px] text-[var(--dash-text-secondary)]">
+                      <label className="flex items-center gap-1.5">
+                        <span>Writing mode</span>
+                        <select
+                          value={writingModeOverride}
+                          onChange={(e) =>
+                            setWritingModeOverride(e.target.value as "workspace" | "simple" | "advanced")
+                          }
+                          className="dash-field h-7 px-2 text-[11px]"
+                        >
+                          <option value="workspace">Workspace default</option>
+                          <option value="simple">Simple &amp; Conversational</option>
+                          <option value="advanced">Advanced &amp; Professional</option>
+                        </select>
+                      </label>
+                      {writingModeOverride !== "workspace" && (
+                        <>
+                          <label className="flex items-center gap-1">
+                            <input
+                              type="checkbox"
+                              checked={useEmojisOverride}
+                              onChange={(e) => setUseEmojisOverride(e.target.checked)}
+                            />
+                            Emojis
+                          </label>
+                          <label className="flex items-center gap-1">
+                            <input
+                              type="checkbox"
+                              checked={highlightOverride}
+                              onChange={(e) => setHighlightOverride(e.target.checked)}
+                            />
+                            Highlight
+                          </label>
+                          <label className="flex items-center gap-1">
+                            <input
+                              type="checkbox"
+                              checked={includeHashtagsOverride}
+                              onChange={(e) => setIncludeHashtagsOverride(e.target.checked)}
+                            />
+                            Hashtags
+                          </label>
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   {/* Actions Bar */}
@@ -1393,9 +1453,18 @@ export default function StudioTab({
                   <p className="dash-eyebrow">Hook: {output.hookFormulaId}</p>
                 )}
                 {output.canonicalText ? (
-                  <p className="max-w-[62ch] text-[15px] leading-[1.6] text-[var(--dash-text-primary)]">
-                    {output.canonicalText}
-                  </p>
+                  <>
+                    <p className="max-w-[62ch] text-[15px] leading-[1.6] text-[var(--dash-text-primary)]">
+                      {output.canonicalText}
+                    </p>
+                    {output.variants?.linkedin?.text && (
+                      <p className="text-[11px] text-[var(--dash-text-tertiary)]">
+                        LinkedIn Little Text transport:{" "}
+                        {buildLinkedInPreview(output.variants.linkedin.text).hashtags.length} hashtag(s) formatted,{" "}
+                        {buildLinkedInPreview(output.variants.linkedin.text).commentaryLength}/3000 chars.
+                      </p>
+                    )}
+                  </>
                 ) : (
                   <p role="status" className="text-[13px] text-[var(--dash-text-tertiary)]">
                     Canonical thought unavailable.

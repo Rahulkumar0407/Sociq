@@ -168,11 +168,67 @@ function truncate(value: string, max: number): string {
   return `${clean.slice(0, max - 1).trimEnd()}…`;
 }
 
+interface CalendarApiItem {
+  id: string;
+  occurrenceId?: string;
+  slotId?: string;
+  localDate?: string;
+  scheduledAt: string;
+  preparationAt?: string;
+  timezone?: string;
+  platform: string;
+  status: string;
+  origin: "autonomous" | "user_selected" | "manual";
+  title?: string;
+  ideaId?: string;
+  topicTitle?: string;
+  topicUrl?: string;
+  contentId?: string;
+  contentVariantId?: string;
+  publicationId?: string;
+  externalPostId?: string;
+  externalUrl?: string;
+  errorMessage?: string;
+  blockedReason?: string;
+  blockingCodes?: string[];
+  validationErrors?: string[];
+}
+
+const ORIGIN_LABEL: Record<string, string> = {
+  autonomous: "SOCIQ Autonomous",
+  user_selected: "User-selected idea",
+  manual: "Manually created post",
+};
+
+const OCCURRENCE_STATUS_LABEL: Record<string, string> = {
+  planned: "Planned",
+  preparing: "Preparing",
+  awaiting_approval: "Awaiting approval",
+  scheduled: "Scheduled",
+  publishing: "Publishing",
+  published: "Published",
+  needs_reconciliation: "Needs reconciliation",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  skipped: "Skipped",
+  missed: "Missed",
+};
+
+function publicationOriginLabel(pub: IPublication): string {
+  const meta = pub.metadata as Record<string, unknown> | undefined;
+  if (meta?.origin === "user_selected") return ORIGIN_LABEL.user_selected;
+  if (meta?.source === "autopilot" || meta?.origin === "autonomous") return ORIGIN_LABEL.autonomous;
+  return ORIGIN_LABEL.manual;
+}
+
 export default function CalendarTab({
   onCreateClick,
   onInspectPublication,
 }: CalendarTabProps) {
   const [publications, setPublications] = useState<IPublication[]>([]);
+  const [calendarOccurrences, setCalendarOccurrences] = useState<CalendarApiItem[]>([]);
+  const [reschedulingOccurrence, setReschedulingOccurrence] = useState<CalendarApiItem | null>(null);
+  const [occScheduleTime, setOccScheduleTime] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -196,20 +252,93 @@ export default function CalendarTab({
     rescheduleModalRef,
   );
 
-  // ─── Fetch Publications ────────────────────────────────────
+  // ─── Fetch Publications & Occurrences ───────────────────────
   const loadPublications = async () => {
     try {
       setIsLoading(true);
       setError(null);
-      const res = await fetch("/api/publications");
-      const data = await res.json();
+      const [pubRes, calRes] = await Promise.all([
+        fetch("/api/publications"),
+        fetch("/api/calendar").catch(() => null),
+      ]);
+      const data = await pubRes.json();
       if (data.success && Array.isArray(data.publications)) {
         setPublications(data.publications);
+      }
+      if (calRes && calRes.ok) {
+        const calData = await calRes.json();
+        if (calData?.success && Array.isArray(calData.items)) {
+          setCalendarOccurrences(
+            calData.items.filter((item: CalendarApiItem) => item.occurrenceId && !item.publicationId),
+          );
+        }
       }
     } catch {
       setError("Failed to load publication calendar.");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleCancelOccurrence = async (occurrenceId: string) => {
+    if (cancelingId) return;
+    try {
+      setCancelingId(occurrenceId);
+      setError(null);
+      const res = await fetch(`/api/calendar/occurrences/${occurrenceId}/cancel`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        setError(data?.error || "Failed to cancel scheduled occurrence.");
+        return;
+      }
+      setCalendarOccurrences((prev) =>
+        prev.map((item) =>
+          item.occurrenceId === occurrenceId ? { ...item, status: "cancelled" } : item,
+        ),
+      );
+    } catch {
+      setError("Failed to cancel scheduled occurrence.");
+    } finally {
+      setCancelingId(null);
+    }
+  };
+
+  const handleConfirmRescheduleOccurrence = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reschedulingOccurrence?.occurrenceId || !occScheduleTime || isRescheduling) return;
+    try {
+      setIsRescheduling(true);
+      setError(null);
+      const targetDate = new Date(occScheduleTime);
+      if (targetDate.getTime() <= Date.now()) {
+        throw new Error("Rescheduled time must be in the future.");
+      }
+      const res = await fetch(
+        `/api/calendar/occurrences/${reschedulingOccurrence.occurrenceId}/reschedule`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ scheduledAt: targetDate.toISOString() }),
+        },
+      );
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || "Failed to reschedule occurrence.");
+      }
+      setCalendarOccurrences((prev) =>
+        prev.map((item) =>
+          item.occurrenceId === reschedulingOccurrence.occurrenceId
+            ? { ...item, scheduledAt: targetDate.toISOString(), status: data.occurrence?.status || item.status }
+            : item,
+        ),
+      );
+      setReschedulingOccurrence(null);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setIsRescheduling(false);
     }
   };
 
@@ -713,7 +842,7 @@ export default function CalendarTab({
                       )}
 
                       <p className="mt-3 font-[var(--font-geist-mono),monospace] text-[10px] uppercase tracking-[0.1em] text-[var(--dash-text-tertiary)]">
-                        {deliveryLabel}
+                        {publicationOriginLabel(pub)} · {deliveryLabel}
                         {pub.deliveryMode === "assisted" && pub.status === "ready_to_publish"
                           ? " · Ready for confirmation"
                           : ""}
@@ -817,6 +946,134 @@ export default function CalendarTab({
             />
           )}
         </section>
+
+        {/* ─── 1b. Reserved Occurrences & Preparing Ideas ──────── */}
+        {calendarOccurrences.length > 0 && (
+          <section aria-label="Reserved slot occurrences" className="flex flex-col gap-4">
+            <SectionHead
+              eyebrow="Occurrences"
+              title="Planned & preparing slots"
+              count={`${calendarOccurrences.length} tracked`}
+            />
+            <ol className="flex flex-col divide-y divide-[var(--dash-divider)] rounded-[var(--dash-radius-md)] border border-[var(--dash-divider)] bg-[var(--dash-surface-solid)]">
+              {calendarOccurrences.map((occ) => {
+                const isLocked =
+                  occ.status === "publishing" ||
+                  occ.status === "needs_reconciliation" ||
+                  occ.status === "published" ||
+                  occ.status === "cancelled";
+                return (
+                  <li
+                    key={occ.id}
+                    className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="dash-chip dash-chip-plain text-[10px] font-semibold">
+                          {OCCURRENCE_STATUS_LABEL[occ.status] ?? occ.status}
+                        </span>
+                        <span className="dash-chip dash-chip-plain text-[10px]">
+                          {ORIGIN_LABEL[occ.origin] ?? occ.origin}
+                        </span>
+                        <span className="dash-figure text-[11px] text-[var(--dash-text-secondary)]">
+                          {new Date(occ.scheduledAt).toLocaleString()}
+                          {occ.timezone ? ` (${occ.timezone})` : ""}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-[14px] font-medium text-[var(--dash-text-primary)]">
+                        {occ.topicTitle || occ.title || "Reserved slot occurrence"}
+                      </p>
+                      {(occ.errorMessage || occ.blockedReason) && (
+                        <p className="mt-1 text-[12px] text-[var(--dash-danger)]">
+                          {occ.errorMessage || occ.blockedReason}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {occ.topicUrl && (
+                        <a
+                          href={occ.topicUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="dash-btn dash-btn-quiet h-8 px-2.5 text-[11.5px]"
+                        >
+                          Source
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                      {!isLocked && occ.occurrenceId && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReschedulingOccurrence(occ);
+                              setOccScheduleTime(new Date(occ.scheduledAt).toISOString().slice(0, 16));
+                            }}
+                            className="dash-btn dash-btn-secondary h-8 px-3 text-[11.5px]"
+                          >
+                            Reschedule
+                          </button>
+                          <button
+                            type="button"
+                            disabled={cancelingId === occ.occurrenceId}
+                            onClick={() => void handleCancelOccurrence(occ.occurrenceId!)}
+                            className="dash-btn dash-btn-quiet h-8 px-2.5 text-[11.5px] text-[var(--dash-text-tertiary)] hover:text-[var(--dash-danger)]"
+                          >
+                            {cancelingId === occ.occurrenceId ? "Canceling…" : "Cancel"}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        )}
+
+        <Dialog
+          open={Boolean(reschedulingOccurrence)}
+          onOpenChange={(open) => {
+            if (!open) setReschedulingOccurrence(null);
+          }}
+        >
+          <DialogContent className="max-w-md w-full bg-[var(--dash-surface-solid)] border-[var(--dash-divider)] text-[var(--dash-text-primary)] shadow-[var(--dash-shadow-pop)] rounded-xl p-6">
+            <DialogHeader className="border-b border-[var(--dash-divider)] pb-3">
+              <p className="dash-eyebrow">Occurrence</p>
+              <DialogTitle className="dash-display text-[20px] text-[var(--dash-text-primary)]">
+                Reschedule Occurrence
+              </DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleConfirmRescheduleOccurrence} className="flex flex-col gap-4 pt-2">
+              <label className="flex flex-col gap-1.5 text-[12px] text-[var(--dash-text-secondary)]">
+                <span>New date &amp; time</span>
+                <input
+                  type="datetime-local"
+                  required
+                  value={occScheduleTime}
+                  onChange={(e) => setOccScheduleTime(e.target.value)}
+                  className="dash-field h-9 px-2.5 text-[12px]"
+                />
+              </label>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setReschedulingOccurrence(null)}
+                  className="dash-btn dash-btn-quiet h-9 px-3 text-[12px]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isRescheduling}
+                  className="dash-btn dash-btn-primary h-9 px-4 text-[12px]"
+                >
+                  {isRescheduling ? "Saving…" : "Save new time"}
+                </button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         {/* ─── 2. History + queue at a glance ──────────────────── */}
         <div className="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-12">

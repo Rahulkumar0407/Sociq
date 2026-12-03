@@ -1,8 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
-import { ArrowUpRight, ChevronDown, ExternalLink, Loader2, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ArrowUpRight, Calendar, ChevronDown, ExternalLink, Loader2, X } from "lucide-react";
 import type { TopicView } from "@/app/types";
+import type { IScheduleSlot, WritingPreferences } from "@/lib/types";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import FadeIn from "./FadeIn";
 import EmptyState from "./EmptyState";
 import DashboardPageIntro from "./DashboardPageIntro";
@@ -16,6 +23,7 @@ interface DiscoverTabProps {
   engineError?: string | null;
   engineRequiresAiProvider?: boolean;
   onNavigateToAiSettings?: () => void;
+  onNavigateToCalendar?: () => void;
 }
 
 function formatLastChecked(value?: string | Date | null): string {
@@ -40,9 +48,142 @@ export default function DiscoverTab({
   engineError,
   engineRequiresAiProvider,
   onNavigateToAiSettings,
+  onNavigateToCalendar,
 }: DiscoverTabProps) {
   const [dismissedTopicIds, setDismissedTopicIds] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<"approved" | "rejected">("approved");
+
+  // Manual idea scheduling modal state
+  const [schedulingTopic, setSchedulingTopic] = useState<TopicView | null>(null);
+  const [scheduleMode, setScheduleMode] = useState<"slot" | "custom">("slot");
+  const [scheduleSlots, setScheduleSlots] = useState<IScheduleSlot[]>([]);
+  const [workspaceTimezone, setWorkspaceTimezone] = useState<string>("Asia/Kolkata");
+  const [selectedSlotId, setSelectedSlotId] = useState<string>("");
+  const [localDate, setLocalDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [customDateTime, setCustomDateTime] = useState<string>("");
+  const [authorizeGeneration, setAuthorizeGeneration] = useState<boolean>(true);
+  const [authorizeAutoPublish, setAuthorizeAutoPublish] = useState<boolean>(true);
+  const [writingModeOverride, setWritingModeOverride] = useState<"workspace" | "simple" | "advanced">("workspace");
+  const [useEmojisOverride, setUseEmojisOverride] = useState<boolean>(false);
+  const [highlightOverride, setHighlightOverride] = useState<boolean>(false);
+  const [includeHashtagsOverride, setIncludeHashtagsOverride] = useState<boolean>(true);
+  const [isLoadingSlots, setIsLoadingSlots] = useState<boolean>(false);
+  const [isSubmittingSchedule, setIsSubmittingSchedule] = useState<boolean>(false);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
+  const [slotConflict, setSlotConflict] = useState<{ message: string; existing?: Record<string, unknown> } | null>(null);
+  const [scheduledSuccess, setScheduledSuccess] = useState<{ scheduledAt: string; timezone: string } | null>(null);
+
+  useEffect(() => {
+    if (!schedulingTopic) return;
+    let cancelled = false;
+    setIsLoadingSlots(true);
+    setScheduleError(null);
+    setSlotConflict(null);
+    setScheduledSuccess(null);
+    fetch("/api/automation/status")
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        const slots: IScheduleSlot[] = Array.isArray(data?.scheduleSlots)
+          ? data.scheduleSlots.filter((s: IScheduleSlot) => s.enabled !== false)
+          : [];
+        setScheduleSlots(slots);
+        if (slots.length > 0 && !selectedSlotId) {
+          setSelectedSlotId(slots[0]._id || "");
+        } else if (slots.length === 0) {
+          setScheduleMode("custom");
+        }
+        if (typeof data?.timezone === "string" && data.timezone) {
+          setWorkspaceTimezone(data.timezone);
+        }
+        if (data?.writingPreferences) {
+          setUseEmojisOverride(Boolean(data.writingPreferences.useEmojis));
+          setHighlightOverride(
+            Boolean(data.writingPreferences.highlightImportantText ?? data.writingPreferences.highlightImportant),
+          );
+          setIncludeHashtagsOverride(data.writingPreferences.includeHashtags !== false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setScheduleMode("custom");
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingSlots(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [schedulingTopic]);
+
+  const submitSchedule = async (replaceExisting = false) => {
+    if (!schedulingTopic?._id) return;
+    setIsSubmittingSchedule(true);
+    setScheduleError(null);
+    if (!replaceExisting) setSlotConflict(null);
+
+    try {
+      const writingPreferences: Partial<WritingPreferences> | undefined =
+        writingModeOverride === "workspace"
+          ? undefined
+          : {
+              writingMode: writingModeOverride,
+              useEmojis: useEmojisOverride,
+              highlightImportantText: highlightOverride,
+              includeHashtags: includeHashtagsOverride,
+            };
+
+      const payload: Record<string, unknown> = {
+        authorizeGeneration,
+        authorizeAutoPublish,
+        replaceExisting,
+        platform: "linkedin",
+        timezone: workspaceTimezone,
+        ...(writingPreferences ? { writingPreferences } : {}),
+      };
+
+      if (scheduleMode === "slot") {
+        payload.slotId = selectedSlotId;
+        payload.localDate = localDate;
+      } else {
+        if (!customDateTime) {
+          setScheduleError("Please choose a future date and time.");
+          setIsSubmittingSchedule(false);
+          return;
+        }
+        payload.scheduledAt = customDateTime;
+      }
+
+      const res = await fetch(`/api/topics/${schedulingTopic._id}/schedule`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (res.status === 409 && data?.code === "SLOT_OCCUPIED") {
+        setSlotConflict({
+          message: data.error || "This posting slot is already occupied.",
+          existing: data.existing,
+        });
+        return;
+      }
+
+      if (!res.ok || !data?.success) {
+        setScheduleError(data?.error || "Could not schedule this idea.");
+        return;
+      }
+
+      setSlotConflict(null);
+      setScheduledSuccess({
+        scheduledAt: data.occurrence?.scheduledAt || "",
+        timezone: data.occurrence?.timezone || workspaceTimezone,
+      });
+    } catch {
+      setScheduleError("Network error while scheduling this idea.");
+    } finally {
+      setIsSubmittingSchedule(false);
+    }
+  };
 
   const activeTopics = topics.filter(
     (topic) =>
@@ -213,7 +354,7 @@ export default function DiscoverTab({
                         )}
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-2 pl-9 sm:pl-0">
+                      <div className="flex shrink-0 flex-wrap items-center gap-2 pl-9 sm:pl-0">
                         <button
                           type="button"
                           onClick={() => handleDismiss(topicId, topic.title)}
@@ -223,6 +364,17 @@ export default function DiscoverTab({
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
+                        {topic._id && activeTab === "approved" && (
+                          <button
+                            type="button"
+                            onClick={() => setSchedulingTopic(topic)}
+                            className="dash-btn dash-btn-secondary h-10 px-3 text-[12.5px] sm:h-9"
+                            aria-label={`Schedule idea: ${topic.title}`}
+                          >
+                            <Calendar className="h-3.5 w-3.5" />
+                            Schedule
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => onSelectTopic(topic)}
@@ -263,6 +415,260 @@ export default function DiscoverTab({
             use any of them to create a post manually.
           </p>
         )}
+
+        <Dialog
+          open={Boolean(schedulingTopic)}
+          onOpenChange={(open) => {
+            if (!open) setSchedulingTopic(null);
+          }}
+        >
+          <DialogContent className="max-w-lg w-full bg-[var(--dash-surface-solid)] border-[var(--dash-divider)] text-[var(--dash-text-primary)] shadow-[var(--dash-shadow-pop)] rounded-xl p-6">
+            <DialogHeader className="border-b border-[var(--dash-divider)] pb-3">
+              <p className="dash-eyebrow">Manual Idea Scheduling</p>
+              <DialogTitle className="dash-display text-[20px] text-[var(--dash-text-primary)]">
+                Schedule Idea for Publication
+              </DialogTitle>
+            </DialogHeader>
+
+            {schedulingTopic && (
+              <div className="flex flex-col gap-4 pt-2">
+                <div className="rounded-[var(--dash-radius-sm)] border border-[var(--dash-divider)] bg-[var(--dash-surface-sunken)] p-3">
+                  <p className="text-[13px] font-medium text-[var(--dash-text-primary)]">
+                    {schedulingTopic.title}
+                  </p>
+                  <p className="mt-1 text-[11.5px] text-[var(--dash-text-secondary)]">
+                    Timezone: <span className="dash-figure font-medium text-[var(--dash-text-primary)]">{workspaceTimezone}</span>
+                  </p>
+                </div>
+
+                {isLoadingSlots ? (
+                  <div className="flex items-center gap-2 py-4 text-[12.5px] text-[var(--dash-text-secondary)]">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Loading configured posting slots…
+                  </div>
+                ) : scheduledSuccess ? (
+                  <div className="flex flex-col gap-3 rounded-[var(--dash-radius-sm)] border border-[var(--dash-success)]/30 bg-[var(--dash-success)]/10 p-4">
+                    <p className="text-[13px] font-medium text-[var(--dash-text-primary)]">
+                      Idea reserved and scheduled.
+                    </p>
+                    <p className="text-[12px] text-[var(--dash-text-secondary)]">
+                      Scheduled for{" "}
+                      <span className="dash-figure font-medium text-[var(--dash-text-primary)]">
+                        {scheduledSuccess.scheduledAt
+                          ? new Date(scheduledSuccess.scheduledAt).toLocaleString()
+                          : "the selected slot"}
+                      </span>{" "}
+                      ({scheduledSuccess.timezone}).
+                    </p>
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      {onNavigateToCalendar && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSchedulingTopic(null);
+                            onNavigateToCalendar();
+                          }}
+                          className="dash-btn dash-btn-primary h-9 px-3.5 text-[12px]"
+                        >
+                          View on Calendar
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSchedulingTopic(null)}
+                        className="dash-btn dash-btn-secondary h-9 px-3.5 text-[12px]"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setScheduleMode("slot")}
+                        disabled={scheduleSlots.length === 0}
+                        className={`dash-btn h-8 px-3 text-[12px] ${scheduleMode === "slot" ? "dash-btn-secondary" : "dash-btn-quiet"}`}
+                      >
+                        Configured slot
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setScheduleMode("custom")}
+                        className={`dash-btn h-8 px-3 text-[12px] ${scheduleMode === "custom" ? "dash-btn-secondary" : "dash-btn-quiet"}`}
+                      >
+                        Custom date &amp; time
+                      </button>
+                    </div>
+
+                    {scheduleMode === "slot" && scheduleSlots.length > 0 ? (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <label className="flex flex-col gap-1 text-[11.5px] text-[var(--dash-text-secondary)]">
+                          <span>Posting slot</span>
+                          <select
+                            value={selectedSlotId}
+                            onChange={(e) => setSelectedSlotId(e.target.value)}
+                            className="dash-field h-9 px-2.5 text-[12px]"
+                          >
+                            {scheduleSlots.map((slot) => (
+                              <option key={slot._id} value={slot._id}>
+                                {slot.localTime} ({slot.frequency})
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="flex flex-col gap-1 text-[11.5px] text-[var(--dash-text-secondary)]">
+                          <span>Date ({workspaceTimezone})</span>
+                          <input
+                            type="date"
+                            value={localDate}
+                            onChange={(e) => setLocalDate(e.target.value)}
+                            className="dash-field h-9 px-2.5 text-[12px]"
+                          />
+                        </label>
+                      </div>
+                    ) : (
+                      <label className="flex flex-col gap-1 text-[11.5px] text-[var(--dash-text-secondary)]">
+                        <span>Custom date &amp; time ({workspaceTimezone})</span>
+                        <input
+                          type="datetime-local"
+                          value={customDateTime}
+                          onChange={(e) => setCustomDateTime(e.target.value)}
+                          className="dash-field h-9 px-2.5 text-[12px]"
+                        />
+                      </label>
+                    )}
+
+                    <div className="flex flex-col gap-2 rounded-[var(--dash-radius-sm)] border border-[var(--dash-divider)] p-3 text-[12px]">
+                      <label className="flex items-start gap-2 text-[var(--dash-text-secondary)]">
+                        <input
+                          type="checkbox"
+                          checked={authorizeGeneration}
+                          onChange={(e) => setAuthorizeGeneration(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 accent-[var(--dash-accent)]"
+                        />
+                        <span>Authorize SOCIQ to generate and prepare a grounded post from this idea</span>
+                      </label>
+                      <label className="flex items-start gap-2 text-[var(--dash-text-secondary)]">
+                        <input
+                          type="checkbox"
+                          checked={authorizeAutoPublish}
+                          onChange={(e) => setAuthorizeAutoPublish(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 accent-[var(--dash-accent)]"
+                        />
+                        <span>Authorize automatic LinkedIn publication at the scheduled time</span>
+                      </label>
+                    </div>
+
+                    <div className="flex flex-col gap-2 rounded-[var(--dash-radius-sm)] border border-[var(--dash-divider)] p-3 text-[12px]">
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[var(--dash-text-secondary)]">Writing style</span>
+                        <select
+                          value={writingModeOverride}
+                          onChange={(e) =>
+                            setWritingModeOverride(e.target.value as "workspace" | "simple" | "advanced")
+                          }
+                          className="dash-field h-8 px-2 text-[11.5px]"
+                        >
+                          <option value="workspace">Use workspace default</option>
+                          <option value="simple">Simple &amp; Conversational</option>
+                          <option value="advanced">Advanced &amp; Professional</option>
+                        </select>
+                      </label>
+                      {writingModeOverride !== "workspace" && (
+                        <div className="flex flex-wrap gap-3 pt-1 text-[11.5px] text-[var(--dash-text-secondary)]">
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              checked={useEmojisOverride}
+                              onChange={(e) => setUseEmojisOverride(e.target.checked)}
+                            />
+                            Emojis
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              checked={highlightOverride}
+                              onChange={(e) => setHighlightOverride(e.target.checked)}
+                            />
+                            Highlight important text
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              checked={includeHashtagsOverride}
+                              onChange={(e) => setIncludeHashtagsOverride(e.target.checked)}
+                            />
+                            Hashtags
+                          </label>
+                        </div>
+                      )}
+                    </div>
+
+                    {slotConflict && (
+                      <div
+                        role="alert"
+                        className="flex flex-col gap-2 rounded-[var(--dash-radius-sm)] border border-[var(--dash-warning)]/40 bg-[var(--dash-warning)]/10 p-3 text-[12px]"
+                      >
+                        <p className="font-medium text-[var(--dash-text-primary)]">{slotConflict.message}</p>
+                        {slotConflict.existing && (
+                          <p className="text-[11.5px] text-[var(--dash-text-secondary)]">
+                            Existing: {String(slotConflict.existing.title || slotConflict.existing.status || "Scheduled item")}
+                          </p>
+                        )}
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            disabled={isSubmittingSchedule}
+                            onClick={() => void submitSchedule(true)}
+                            className="dash-btn dash-btn-primary h-8 px-3 text-[11.5px]"
+                          >
+                            {isSubmittingSchedule ? "Replacing…" : "Confirm & replace existing"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {scheduleError && (
+                      <div
+                        role="alert"
+                        className="rounded-[var(--dash-radius-sm)] border border-[var(--dash-danger)]/30 bg-[var(--dash-danger)]/10 px-3 py-2 text-[12px] text-[var(--dash-text-primary)]"
+                      >
+                        {scheduleError}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setSchedulingTopic(null)}
+                        className="dash-btn dash-btn-quiet h-9 px-3.5 text-[12px]"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSubmittingSchedule || !authorizeGeneration}
+                        onClick={() => void submitSchedule(false)}
+                        className="dash-btn dash-btn-primary h-9 px-4 text-[12px]"
+                      >
+                        {isSubmittingSchedule ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            Scheduling…
+                          </>
+                        ) : (
+                          "Confirm schedule"
+                        )}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </FadeIn>
   );

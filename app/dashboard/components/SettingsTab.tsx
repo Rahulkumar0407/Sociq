@@ -646,7 +646,14 @@ export default function SettingsTab({
     allowRejectedIdeas?: boolean;
     postingTime?: string;
     postingTimes?: string[];
-    writingPreferences?: { englishComplexity?: "simple" | "advanced"; useEmojis?: boolean; highlightImportant?: boolean; includeHashtags?: boolean };
+    writingPreferences?: {
+      writingMode?: "simple" | "advanced";
+      englishComplexity?: "simple" | "advanced";
+      useEmojis?: boolean;
+      highlightImportantText?: boolean;
+      highlightImportant?: boolean;
+      includeHashtags?: boolean;
+    };
     timezone?: string;
     postingFrequency?: "daily" | "weekdays" | "three_per_week";
   }) => {
@@ -1074,18 +1081,24 @@ export default function SettingsTab({
             <div className="flex flex-col gap-4 rounded-lg border border-[var(--dash-divider)] p-4">
               <p className="text-[13px] font-medium text-[var(--dash-text-primary)]">Writing preferences</p>
               <label className="flex items-center justify-between text-[12px]">
-                <span>English complexity</span>
+                <span>Writing mode</span>
                 <select
-                  value={automationStats?.writingPreferences?.englishComplexity ?? "simple"}
+                  value={
+                    (automationStats?.writingPreferences as any)?.writingMode ??
+                    automationStats?.writingPreferences?.englishComplexity ??
+                    "simple"
+                  }
                   disabled={isSwitchingMode}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const modeVal = e.target.value as "simple" | "advanced";
                     void handleAutomationPrefUpdate({
                       writingPreferences: {
                         ...(automationStats?.writingPreferences ?? {}),
-                        englishComplexity: e.target.value as "simple" | "advanced",
+                        writingMode: modeVal,
+                        englishComplexity: modeVal,
                       },
-                    })
-                  }
+                    });
+                  }}
                   className="dash-field h-9 px-2.5 text-[12px]"
                 >
                   <option value="simple">Simple & Conversational</option>
@@ -1094,26 +1107,33 @@ export default function SettingsTab({
               </label>
               {[
                 { key: "useEmojis", label: "Use emojis" },
-                { key: "highlightImportant", label: "Highlight important text" },
+                { key: "highlightImportantText", legacyKey: "highlightImportant", label: "Highlight important text" },
                 { key: "includeHashtags", label: "Include hashtags" },
-              ].map((opt) => (
-                <label key={opt.key} className="flex items-center justify-between text-[12px]">
-                  <span>{opt.label}</span>
-                  <input
-                    type="checkbox"
-                    checked={Boolean((automationStats?.writingPreferences as any)?.[opt.key] ?? (opt.key === "includeHashtags"))}
-                    disabled={isSwitchingMode}
-                    onChange={(e) =>
-                      void handleAutomationPrefUpdate({
-                        writingPreferences: {
-                          ...(automationStats?.writingPreferences ?? {}),
-                          [opt.key]: e.target.checked,
-                        },
-                      })
-                    }
-                  />
-                </label>
-              ))}
+              ].map((opt) => {
+                const wp = automationStats?.writingPreferences as Record<string, unknown> | undefined;
+                const checked = Boolean(
+                  wp?.[opt.key] ?? (opt.legacyKey ? wp?.[opt.legacyKey] : undefined) ?? opt.key === "includeHashtags",
+                );
+                return (
+                  <label key={opt.key} className="flex items-center justify-between text-[12px]">
+                    <span>{opt.label}</span>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={isSwitchingMode}
+                      onChange={(e) =>
+                        void handleAutomationPrefUpdate({
+                          writingPreferences: {
+                            ...(automationStats?.writingPreferences ?? {}),
+                            [opt.key]: e.target.checked,
+                            ...(opt.legacyKey ? { [opt.legacyKey]: e.target.checked } : {}),
+                          },
+                        })
+                      }
+                    />
+                  </label>
+                );
+              })}
             </div>
 
             {/* Replay product tour */}
@@ -2179,8 +2199,11 @@ export default function SettingsTab({
                             type="button"
                             disabled={isSwitchingMode || (automationStats?.postingTimes ?? [postingTime]).length >= 5}
                             onClick={() => {
-                              const next = [...(automationStats?.postingTimes ?? [postingTime]), "09:00"];
-                              void handleAutomationPrefUpdate({ postingTimes: next });
+                              const current = automationStats?.postingTimes ?? [postingTime];
+                              const candidates = ["09:00", "13:00", "18:00", "20:00", "07:00", "11:00", "15:00"];
+                              const nextTime = candidates.find((c) => !current.includes(c)) || "12:00";
+                              const next = [...current, nextTime];
+                              void handleAutomationPrefUpdate({ postingTimes: next, postingTime: next[0] });
                             }}
                             className="dash-btn dash-btn-secondary h-9 px-3 text-[11px] self-start"
                           >
@@ -2269,9 +2292,9 @@ export default function SettingsTab({
                     </div>
                     <div className="flex items-baseline justify-between gap-3">
                       <dt className="text-[var(--dash-text-secondary)]">Publishing</dt>
-                      <dd className="dash-figure font-medium text-[var(--dash-text-primary)]">
+                      <dd className="dash-figure font-medium text-[var(--dash-text-primary)] text-right">
                         {autoPublishEnabled
-                          ? `${formatFrequencyLabel(postingFrequency)} at ${formatTimeHHmm(postingTime, "09:00")}`
+                          ? `${formatFrequencyLabel(postingFrequency)} at ${(automationStats?.postingTimes ?? [postingTime]).map((t) => formatTimeHHmm(t, "09:00")).join(", ")}`
                           : "Drafts only"}
                       </dd>
                     </div>
@@ -2282,6 +2305,28 @@ export default function SettingsTab({
                       </dd>
                     </div>
                   </dl>
+                  {Array.isArray((automationStats as any)?.nextScheduledOccurrences) &&
+                    (automationStats as any).nextScheduledOccurrences.length > 0 && (
+                      <div className="mt-2 border-t border-[var(--dash-divider)] pt-2.5">
+                        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--dash-text-tertiary)]">
+                          Next scheduled occurrences
+                        </p>
+                        <ul className="mt-1.5 flex flex-col gap-1 text-[11.5px] text-[var(--dash-text-secondary)]">
+                          {(automationStats as any).nextScheduledOccurrences.slice(0, 5).map(
+                            (occ: { localTime: string; scheduledAt: string; preparationAt: string }, i: number) => (
+                              <li key={`${occ.localTime}-${i}`} className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="dash-figure font-medium text-[var(--dash-text-primary)]">
+                                  {new Date(occ.scheduledAt).toLocaleString()}
+                                </span>
+                                <span className="text-[11px] text-[var(--dash-text-tertiary)]">
+                                  Prepares {new Date(occ.preparationAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                </span>
+                              </li>
+                            ),
+                          )}
+                        </ul>
+                      </div>
+                    )}
                 </div>
 
                 {/* Automation health */}
