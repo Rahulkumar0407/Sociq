@@ -44,7 +44,7 @@ async function main() {
   const result = await runAutonomousCycle(ws, store, {
     credentials: { groqApiKey: "test" },
     dependencies: {
-      research: async () => ({ fullText: "research", keyTakeaways: ["takeaway"], codeSnippets: [] }),
+      research: async () => ({ fullText: "research", keyTakeaways: ["takeaway"], codeSnippets: [], origin: "deterministic" }),
       generate: mockGenerate as any,
     },
   });
