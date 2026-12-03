@@ -12,6 +12,8 @@ import { buildGenerationProvenance, sha256Text } from "../lib/generation/provena
 import { processAutomationBatch } from "../lib/automation/dispatcher";
 import { createOAuthState, verifyOAuthState } from "../lib/social/oauth/state";
 import { encryptSecret } from "../lib/security/encryption";
+import { sanitizeSafeRelativeRedirect } from "../lib/security/redirect";
+import { resolveControlledCronWorkspaceScope } from "../lib/security/cronScope";
 
 async function runTests() {
   let passed = 0;
@@ -263,6 +265,45 @@ async function runTests() {
     const afterPub = await store.getPublicationById(wsId, pub._id!);
     assert.equal(afterPub?.status, "failed");
     assert.match(afterPub?.errorMessage || "", /BLOCKED_CONTENT/);
+  });
+
+  await test("7. Redirect sanitizer blocks protocol-relative, backslash, and encoded open-redirect bypasses", () => {
+    assert.equal(sanitizeSafeRelativeRedirect("/dashboard?tab=settings#slots"), "/dashboard?tab=settings#slots");
+    assert.equal(sanitizeSafeRelativeRedirect("//evil.com"), "/dashboard");
+    assert.equal(sanitizeSafeRelativeRedirect("/\\evil.com"), "/dashboard");
+    assert.equal(sanitizeSafeRelativeRedirect("/%2fevil.com"), "/dashboard");
+    assert.equal(sanitizeSafeRelativeRedirect("/%5cevil.com"), "/dashboard");
+    assert.equal(sanitizeSafeRelativeRedirect("https://evil.com/phish"), "/dashboard");
+    assert.equal(sanitizeSafeRelativeRedirect("/dashboard\nLocation: https://evil.com"), "/dashboard");
+  });
+
+  await test("8. Controlled cron workspace scope fails closed when CONTROLLED_ACCEPTANCE_WORKSPACE_ID is set", () => {
+    const targetWs = "11111111-1111-4111-8111-111111111111";
+    const otherWs = "22222222-2222-4222-8222-222222222222";
+    const env = { CONTROLLED_ACCEPTANCE_WORKSPACE_ID: targetWs };
+
+    const missing = resolveControlledCronWorkspaceScope(undefined, env);
+    assert.equal(missing.ok, false);
+    if (!missing.ok) assert.equal(missing.status, 403);
+
+    const mismatch = resolveControlledCronWorkspaceScope(otherWs, env);
+    assert.equal(mismatch.ok, false);
+    if (!mismatch.ok) assert.equal(mismatch.status, 403);
+
+    const badUuid = resolveControlledCronWorkspaceScope("not-a-uuid", env);
+    assert.equal(badUuid.ok, false);
+    if (!badUuid.ok) assert.equal(badUuid.status, 400);
+
+    const badEnv = resolveControlledCronWorkspaceScope(targetWs, { CONTROLLED_ACCEPTANCE_WORKSPACE_ID: "bad" });
+    assert.equal(badEnv.ok, false);
+    if (!badEnv.ok) assert.equal(badEnv.status, 403);
+
+    const exact = resolveControlledCronWorkspaceScope(targetWs, env);
+    assert.equal(exact.ok, true);
+    if (exact.ok) {
+      assert.equal(exact.controlledMode, true);
+      assert.equal(exact.workspaceId, targetWs);
+    }
   });
 
   console.log(`\n${passed} tests passed.`);

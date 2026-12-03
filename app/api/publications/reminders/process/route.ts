@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { processScheduledReminders } from "@/lib/publication/reminder";
+import { resolveControlledCronWorkspaceScope } from "@/lib/security/cronScope";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,11 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    const url = new URL(req.url);
+    const scope = resolveControlledCronWorkspaceScope(url.searchParams.get("workspaceId"));
+    if (!scope.ok) {
+      return Response.json({ success: false, error: scope.error }, { status: scope.status });
+    }
     const result = await processScheduledReminders(new Date());
     return Response.json({ success: true, ...result });
   } catch (error) {

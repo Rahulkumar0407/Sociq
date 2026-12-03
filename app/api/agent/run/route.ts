@@ -5,6 +5,7 @@ import {
 } from "@/lib/agent/pipeline";
 import { sweepDueMidnightWorkspaces } from "@/lib/trending/service";
 import { ensureStore } from "@/lib/db/connect";
+import { resolveControlledCronWorkspaceScope } from "@/lib/security/cronScope";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -63,7 +64,12 @@ async function handleRun(req: NextRequest) {
   await store.init();
 
   const url = new URL(req.url);
-  const workspaceId = await resolveWorkspaceId(req);
+  const requestedWorkspaceId = await resolveWorkspaceId(req);
+  const scope = resolveControlledCronWorkspaceScope(requestedWorkspaceId);
+  if (!scope.ok) {
+    return Response.json({ success: false, error: scope.error }, { status: scope.status });
+  }
+  const workspaceId = scope.workspaceId;
   if (url.searchParams.get("mode") === "midnight") {
     const sweep = await sweepDueMidnightWorkspaces({
       store,

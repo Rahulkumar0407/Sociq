@@ -62,17 +62,19 @@ export async function POST(
 
     let text = "";
     let contentId = pub.contentId;
+    const pubMeta = (pub.metadata ?? {}) as Record<string, unknown>;
+    const customEditedText = typeof pubMeta.customEditedText === "string" ? pubMeta.customEditedText : undefined;
     if (pub.contentVariantId) {
       const v = await store.getContentVariantById(workspaceId, pub.contentVariantId);
       if (v) {
         if (!contentId && v.contentId) contentId = v.contentId;
-        if (typeof (pub.metadata as any)?.customEditedText !== "string" && v.text) {
+        if (customEditedText === undefined && v.text) {
           text = v.text;
         }
       }
     }
-    if (typeof (pub.metadata as any)?.customEditedText === "string") {
-      text = (pub.metadata as any).customEditedText;
+    if (customEditedText !== undefined) {
+      text = customEditedText;
     }
 
     const hash = sha256Text(text);

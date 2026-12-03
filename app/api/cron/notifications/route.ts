@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { ensureStore } from "@/lib/db/connect";
 import { processAutomationBatch } from "@/lib/automation/dispatcher";
 import { emailService } from "@/lib/email";
+import { resolveControlledCronWorkspaceScope } from "@/lib/security/cronScope";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -37,7 +38,11 @@ async function handle(req: NextRequest) {
   }
 
   const url = new URL(req.url);
-  const workspaceId = url.searchParams.get("workspaceId") || undefined;
+  const scope = resolveControlledCronWorkspaceScope(url.searchParams.get("workspaceId"));
+  if (!scope.ok) {
+    return Response.json({ success: false, error: scope.error }, { status: scope.status });
+  }
+  const workspaceId = scope.workspaceId;
   const batchSize = Number(url.searchParams.get("batchSize") || "25") || 25;
 
   const store = await ensureStore();

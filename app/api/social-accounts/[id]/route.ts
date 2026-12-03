@@ -46,7 +46,9 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     }
 
     const updated = await store.updateSocialAccount(workspaceId, id, body);
-    const { encryptedAccessToken, encryptedRefreshToken, ...sanitizedUpdated } = (updated || {}) as any;
+    const sanitizedUpdated = { ...((updated ?? {}) as unknown as Record<string, unknown>) };
+    delete sanitizedUpdated.encryptedAccessToken;
+    delete sanitizedUpdated.encryptedRefreshToken;
     return Response.json({ success: true, account: sanitizedUpdated });
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();

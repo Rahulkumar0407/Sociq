@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { ensureStore } from "@/lib/db/connect";
 import { runPublicationPreparationSweep } from "@/lib/automation/runAutonomousCycle";
+import { resolveControlledCronWorkspaceScope } from "@/lib/security/cronScope";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -22,7 +23,11 @@ async function handle(req: NextRequest) {
     );
   }
   const url = new URL(req.url);
-  const workspaceId = url.searchParams.get("workspaceId") || undefined;
+  const scope = resolveControlledCronWorkspaceScope(url.searchParams.get("workspaceId"));
+  if (!scope.ok) {
+    return Response.json({ success: false, error: scope.error }, { status: scope.status });
+  }
+  const workspaceId = scope.workspaceId;
   const store = await ensureStore();
   await store.init();
   const result = await runPublicationPreparationSweep(store, new Date(), { workspaceId });

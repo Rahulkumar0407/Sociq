@@ -9,6 +9,7 @@ import {
 import { createOAuthState, generatePkce, verifyOAuthState } from "@/lib/social/oauth/state";
 import { ensureStore } from "@/lib/db/connect";
 import { canManagePublications } from "@/lib/publication/permissions";
+import { sanitizeSafeRelativeRedirect } from "@/lib/security/redirect";
 import {
   getLinkedInAuthUrl,
   getLinkedInRedirectUri,
@@ -40,8 +41,9 @@ export async function GET(req: NextRequest) {
     const searchParams = req.nextUrl.searchParams;
     const platform = searchParams.get("platform") || "linkedin";
     const rawRedirectTo = searchParams.get("redirectTo") || undefined;
-    const redirectTo =
-      rawRedirectTo && /^\/(?!\/)/.test(rawRedirectTo) ? rawRedirectTo : undefined;
+    const redirectTo = rawRedirectTo
+      ? sanitizeSafeRelativeRedirect(rawRedirectTo, "/dashboard?tab=settings")
+      : undefined;
 
     if (platform !== "linkedin" && platform !== "instagram" && platform !== "x") {
       return NextResponse.json(

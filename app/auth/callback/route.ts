@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedContext } from "@/lib/auth/context";
+import { sanitizeSafeRelativeRedirect } from "@/lib/security/redirect";
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +15,8 @@ export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const rawNext = searchParams.get("next") ?? "/dashboard";
-  // Prevent open redirects (e.g. //evil.com or @evil.com)
-  const next = /^\/(?!\/)/.test(rawNext) ? rawNext : "/dashboard";
+  // Prevent open redirects (e.g. //evil.com, /\evil.com, /%2fevil.com)
+  const next = sanitizeSafeRelativeRedirect(rawNext, "/dashboard");
   const errorDescription = searchParams.get("error_description");
 
   if (errorDescription) {
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
     if (data.user?.created_at) {
       const created = Date.parse(data.user.created_at);
       if (!Number.isNaN(created) && Date.now() - created <= 30 * 60 * 1000) {
-        const existing = (data.user.user_metadata as any)?.sociq_tour_status;
+        const existing = (data.user.user_metadata as Record<string, unknown> | undefined)?.sociq_tour_status;
         if (!existing) {
           await supabase.auth.updateUser({ data: { sociq_tour_status: "pending" } });
         }

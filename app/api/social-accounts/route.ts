@@ -175,7 +175,9 @@ export async function POST(req: Request) {
       publishingSupported: false,
     });
 
-    const { encryptedAccessToken, encryptedRefreshToken, ...sanitizedCreated } = created as any;
+    const sanitizedCreated = { ...(created as unknown as Record<string, unknown>) };
+    delete sanitizedCreated.encryptedAccessToken;
+    delete sanitizedCreated.encryptedRefreshToken;
     return Response.json({
       success: true,
       account: {

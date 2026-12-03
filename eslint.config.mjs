@@ -20,6 +20,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Separate third-party agent skills, generated/scratch artifacts, and legacy scripts:
+    ".agents/**",
+    "scratch/**",
+    "eval/**",
+    "scripts/**",
   ]),
 ]);
 

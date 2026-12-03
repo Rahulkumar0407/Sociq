@@ -6,11 +6,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 const MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
-const PRIVATE_ROUTE_NAMES: Record<string, string> = {
-  "/dashboard": "/dashboard",
-  "/create": "/create",
-};
-
 const SENSITIVE_PARAMS = ["token", "code", "access_token", "refresh_token", "secret", "key", "password", "id", "workspace", "user", "post"];
 
 function sanitizePrivatePath(pathname: string): string {
