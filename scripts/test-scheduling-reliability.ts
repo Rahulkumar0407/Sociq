@@ -1,3 +1,6 @@
+import "./loadEnv";
+process.env.SOCIQ_STORAGE = "memory";
+process.env.SOCIQ_ENCRYPTION_KEY = process.env.SOCIQ_ENCRYPTION_KEY || "0123456789abcdef0123456789abcdef";
 /**
  * SCHEDULING RELIABILITY MATRIX (P0 §20).
  *
