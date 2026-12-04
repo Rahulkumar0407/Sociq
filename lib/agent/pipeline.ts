@@ -23,6 +23,7 @@ import {
   assessTrendCandidate,
   describeFailedGates,
   groupCandidateItems,
+  isTrendAssessment,
   summarizeTrendAssessment,
 } from "@/lib/trending/evidence";
 import { buildGenerationProvenance, sha256Text } from "@/lib/generation/provenance";
@@ -513,12 +514,19 @@ export async function publishTopic(
     : null;
   const isUserSelectedOccurrence = occurrence?.origin === "user_selected";
 
+  // Trend evidence must be present and qualified for topic-sourced content to
+  // be auto-published. Missing evidence disables auto-publish (assisted only).
+  const autopilotTrendOk =
+    isTrendAssessment(topic?.trendEvidence) &&
+    topic?.trendEvidence?.qualified === true;
+
   const autoPublishAllowed = isUserSelectedOccurrence
     ? occurrence.authorizeAutoPublish === true && generation.validated === true
     : agentState.automationMode === "autonomous" &&
       agentState.autoPublishEnabled === true &&
       agentState.publishingConsent === true &&
-      generation.validated === true;
+      generation.validated === true &&
+      autopilotTrendOk;
 
   const shouldPersistDraftForApproval =
     isUserSelectedOccurrence && !autoPublishAllowed && Boolean(post._id);
