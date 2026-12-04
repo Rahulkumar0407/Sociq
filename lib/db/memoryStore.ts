@@ -1934,6 +1934,23 @@ export class MemoryBackend implements StorageBackend {
         (j.status === "failed" || j.status === "dead_letter"),
     );
     if (!job) return null;
+
+    // Concurrency-safe: if an active job of the same kind already exists,
+    // skip requeuing this historical job instead of creating a duplicate.
+    const isActiveCycle =
+      job.jobType === "autonomous_cycle" &&
+      this.automationJobs.some(
+        (j) =>
+          j.workspaceId === scoped &&
+          j._id !== jobId &&
+          j.jobType === "autonomous_cycle" &&
+          (j.status === "queued" || j.status === "processing") &&
+          (job.payload?.occurrenceId
+            ? j.payload?.occurrenceId === job.payload.occurrenceId
+            : !j.payload?.occurrenceId),
+      );
+    if (isActiveCycle) return null;
+
     const now = new Date();
     job.status = "queued";
     job.runAt = runAt;

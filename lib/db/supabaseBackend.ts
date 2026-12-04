@@ -2918,7 +2918,13 @@ export class SupabaseBackend implements StorageBackend {
       .select()
       .maybeSingle();
 
-    if (error) fail("requeueAutomationJob", error);
+    // Concurrency-safe: a unique-index conflict (23505) means an active job of
+    // the same kind already exists; skip this historical job instead of failing.
+    if (error) {
+      const code = (error as { code?: string }).code;
+      if (code === "23505") return null;
+      fail("requeueAutomationJob", error);
+    }
     return data ? mapAutomationJob(data as AutomationJobRow) : null;
   }
 

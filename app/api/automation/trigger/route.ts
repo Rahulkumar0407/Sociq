@@ -159,6 +159,11 @@ async function run(
         (!targetIdSet || targetIdSet.has(j._id)),
     );
 
+    // Safety: never process thousands of historical failures in one request.
+    // Cap the retry candidate set and require explicit jobIds for bulk recovery.
+    const RETRY_CAP = targetIdSet ? 100 : 25;
+    const cappedFailedJobs = failedJobs.slice(0, RETRY_CAP);
+
     if (action === "acknowledge_historical") {
       const toAckIds: string[] = [];
       for (const job of failedJobs) {
@@ -210,7 +215,7 @@ async function run(
     let skippedCount = 0;
     const now = new Date();
 
-    for (const job of failedJobs) {
+    for (const job of cappedFailedJobs) {
       const jobTs = new Date(
         job.failedAt ?? job.updatedAt ?? job.createdAt ?? 0,
       ).getTime();
@@ -226,15 +231,20 @@ async function run(
         newerCompletedSameType,
       );
 
+      // Never retry exhausted or superseded jobs; only transient retryable ones.
       if (summary.category === "retryable" && !summary.resolved) {
-        const requeued = await store.requeueAutomationJob(
-          workspaceId,
-          job._id!,
-          now,
-        );
-        if (requeued) {
-          requeuedJobIds.push(job._id!);
-        } else {
+        try {
+          const requeued = await store.requeueAutomationJob(
+            workspaceId,
+            job._id!,
+            now,
+          );
+          if (requeued) {
+            requeuedJobIds.push(job._id!);
+          } else {
+            skippedCount++;
+          }
+        } catch {
           skippedCount++;
         }
       } else {
@@ -242,14 +252,34 @@ async function run(
       }
     }
 
-    const batchResult = await processAutomationBatch({ workspaceId, batchSize });
+    let batchResult: { claimedCount: number; completedCount: number; failedCount: number; deadLetterCount: number } = {
+      claimedCount: 0,
+      completedCount: 0,
+      failedCount: 0,
+      deadLetterCount: 0,
+    };
+    let batchError: string | null = null;
+    try {
+      const br = await processAutomationBatch({ workspaceId, batchSize });
+      batchResult = {
+        claimedCount: br.claimedCount,
+        completedCount: br.completedCount,
+        failedCount: br.failedCount,
+        deadLetterCount: br.deadLetterCount,
+      };
+    } catch (err) {
+      batchError = err instanceof Error ? err.message : "Batch processing failed.";
+    }
+
     return Response.json({
       success: true,
       action,
       requeuedCount: requeuedJobIds.length,
       skippedCount,
+      skippedDueToCap: failedJobs.length - cappedFailedJobs.length,
       requeuedJobIds,
       ...batchResult,
+      ...(batchError ? { batchError } : {}),
     });
   } catch (error) {
     return Response.json(
