@@ -2,8 +2,11 @@
 -- SOCIQ — 0033 claim automation jobs by publication
 -- Adds optional p_publication_id filter to claim_automation_jobs so a
 -- publication-specific dispatch (publish-now) can claim only the requested job.
+-- Drops the obsolete 4-arg overload to avoid ambiguous signatures.
 -- MANUAL APPLY ONLY.
 -- ============================================================================
+
+drop function if exists public.claim_automation_jobs(text, integer, uuid, text[]);
 
 create or replace function public.claim_automation_jobs(
   p_worker_id text,
@@ -43,7 +46,7 @@ begin
     select id
     from public.automation_jobs
     where (
-      (status = 'queued' and run_at <= v_now)
+      (status = 'queued' and (run_at <= v_now or p_publication_id is not null))
       or (status = 'processing' and (locked_at is null or locked_at < v_stale_before)
           and coalesce(last_error, '') not ilike '%AMBIGUOUS%')
     )

@@ -410,13 +410,36 @@ export async function POST(
       customStore: store,
     });
 
-    await processAutomationBatch({
+    const batchResult = await processAutomationBatch({
       workspaceId,
       publicationId: id,
       batchSize: 5,
       jobTypes: ["publish"],
       customStore: store,
     });
+
+    // If no job was claimed, the publication must not remain stuck in
+    // "publishing". Revert to "scheduled" so the user can retry.
+    if ((batchResult?.claimedCount ?? 0) === 0) {
+      try {
+        await store.updatePublication(
+          workspaceId,
+          id,
+          { status: "scheduled", errorMessage: "Publish Now could not dispatch; please retry." },
+          { expectedStatus: ["publishing"] },
+        );
+      } catch {
+        // Best-effort revert; leave as-is if it transitioned concurrently.
+      }
+      return Response.json(
+        {
+          success: false,
+          error: "Publication could not be dispatched. Please retry.",
+          code: "DISPATCH_FAILED",
+        },
+        { status: 503 },
+      );
+    }
 
     const fresh = await store.getPublicationById(workspaceId, id);
     if (!fresh) {

@@ -1744,11 +1744,8 @@ export class MemoryBackend implements StorageBackend {
       .filter((j) => {
         // Due: run_at has arrived. Uses an absolute comparison against `now`
         const runAtTime = j.runAt instanceof Date ? j.runAt.getTime() : new Date(j.runAt).getTime();
-        const due = runAtTime <= now.getTime();
+        const due = publicationId ? true : runAtTime <= now.getTime();
         const isQueued = j.status === "queued";
-        // Stale-lock recovery, matching the SQL RPC: a job stuck in
-        // `processing` past the lease is re-claimable so a crashed worker
-        // cannot strand it forever.
         const lockedAtTime = j.lockedAt instanceof Date ? j.lockedAt.getTime() : j.lockedAt ? new Date(j.lockedAt).getTime() : 0;
         const isStaleLock = j.status === "processing" && lockedAtTime > 0 && lockedAtTime < staleBefore.getTime();
         if (!isQueued && !isStaleLock) return false;
