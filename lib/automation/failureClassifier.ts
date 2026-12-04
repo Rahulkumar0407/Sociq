@@ -64,12 +64,22 @@ export function classifyAutomationJobFailure(
   const rawError = job.lastError || "";
   const safeReason = sanitizeFailureReason(rawError);
 
+  // Exhausted or dead-letter jobs must never be retried automatically.
+  const isExhausted =
+    job.status === "dead_letter" || (job.attempts ?? 0) >= (job.maxAttempts ?? 3);
+
   let category: AutomationFailureCategory = "retryable";
   let errorCode: string | undefined;
   let retryable = true;
   let recommendedAction = "Transient failure; eligible for safe retry.";
 
-  if (
+  if (isExhausted) {
+    category = "terminal";
+    errorCode = "EXHAUSTED";
+    retryable = false;
+    recommendedAction =
+      "Exhausted historical job; acknowledge to clear without replaying.";
+  } else if (
     AMBIGUOUS_PATTERNS.some((p) => p.test(rawError)) ||
     linkedPublication?.status === "reconciling"
   ) {

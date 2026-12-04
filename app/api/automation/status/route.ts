@@ -277,10 +277,8 @@ export async function POST(req: NextRequest) {
         const { runPublicationPreparationSweep } = await import("@/lib/automation/runAutonomousCycle");
         const sweepResult = await runPublicationPreparationSweep(store, new Date(), { workspaceId });
         preparationTriggered = sweepResult.prepared;
-        // Process any enqueued preparation jobs promptly, strictly scoped to
-        // this authenticated workspace. Never runs for other workspaces.
-        const { processAutomationBatch } = await import("@/lib/automation/dispatcher");
-        await processAutomationBatch({ workspaceId, customStore: store, batchSize: 25 });
+        // Settings persistence must not trigger unrelated queued content execution.
+        // Preparation jobs are left for the scheduler/worker to process.
       } catch (err) {
         console.warn("[settings] preparation sweep failed:", (err as Error)?.message);
       }
