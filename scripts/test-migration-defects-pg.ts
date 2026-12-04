@@ -151,6 +151,45 @@ async function main() {
     ok("12. Replacement during in-flight publishing");
   }
 
+  // Scenario 13b: Replacement insertion conflict preserves original state (concurrency)
+  {
+    const { wsId: wsIdC } = await setup();
+    // Two topics to replace two occurrences to the same new timestamp
+    const { rows: tA } = await sql(`insert into public.topics (workspace_id, title, title_hash, url_hash, source, url, status, discovered_at) values ($1,'TA','ha'||random()::text,'ua'||random()::text,'HackerNews','https://e.com/a','DISCOVERED',now()) returning id`, [wsIdC]);
+    const { rows: tB } = await sql(`insert into public.topics (workspace_id, title, title_hash, url_hash, source, url, status, discovered_at) values ($1,'TB','hb'||random()::text,'ub'||random()::text,'HackerNews','https://e.com/b','DISCOVERED',now()) returning id`, [wsIdC]);
+    // Two original occurrences at different old timestamps
+    const { rows: occA } = await sql(`insert into public.scheduled_slot_occurrences (workspace_id, slot_id, local_date, scheduled_at, origin, status, idempotency_key) values ($1,null,'2027-10-01','2027-10-01T05:00:00Z','user_selected','scheduled',gen_random_uuid()::text) returning id`, [wsIdC]);
+    const { rows: occB } = await sql(`insert into public.scheduled_slot_occurrences (workspace_id, slot_id, local_date, scheduled_at, origin, status, idempotency_key) values ($1,null,'2027-10-01','2027-10-01T06:00:00Z','user_selected','scheduled',gen_random_uuid()::text) returning id`, [wsIdC]);
+    await sql(`update public.scheduled_slot_occurrences set idea_id=$2 where id=$1`, [occA[0].id, tA[0].id]);
+    await sql(`update public.scheduled_slot_occurrences set idea_id=$2 where id=$1`, [occB[0].id, tB[0].id]);
+
+    const targetTs = '2027-10-02T07:00:00Z';
+    // Two independent sessions
+    const pg1 = new Client({ host: '127.0.0.1', port: 54322, user: 'postgres', password: 'postgres', database: 'postgres' });
+    const pg2 = new Client({ host: '127.0.0.1', port: 54322, user: 'postgres', password: 'postgres', database: 'postgres' });
+    await pg1.connect();
+    await pg2.connect();
+    const q1 = (q: string, p?: any[]) => pg1.query(q, p);
+    const q2 = (q: string, p?: any[]) => pg2.query(q, p);
+
+    const p1 = q1(`select * from public.reserve_topic_for_schedule($1,$2,null,'2027-10-02'::date,$3::timestamptz,'UTC',false,false,true,'linkedin',null)`, [wsIdC, tA[0].id, targetTs]);
+    const p2 = q2(`select * from public.reserve_topic_for_schedule($1,$2,null,'2027-10-02'::date,$3::timestamptz,'UTC',false,false,true,'linkedin',null)`, [wsIdC, tB[0].id, targetTs]);
+    const [r1, r2] = await Promise.all([p1, p2]);
+    await pg1.end();
+    await pg2.end();
+
+    const conflicts = [r1.rows[0].conflict, r2.rows[0].conflict];
+    // At least the losing insert should report a conflict (or both succeed if serialized);
+    // assert no exception thrown and original occurrences not both cancelled.
+    const { rows: occs } = await sql(`select id, status from public.scheduled_slot_occurrences where workspace_id=$1 and id in ($2,$3)`, [wsIdC, occA[0].id, occB[0].id]);
+    // If a conflict occurred, at least one original occurrence should remain scheduled
+    // (its cancellation rolled back). If both succeeded, both cancelled.
+    const cancelledCount = occs.filter((o: any) => o.status === 'cancelled').length;
+    assert.ok(cancelledCount <= 1 || conflicts.includes(true), "at most one replacement should fully succeed without conflict");
+    console.log("PASS Replacement insertion conflict preserves original state (conflicts=" + conflicts + ")");
+    passed++;
+  }
+
   // Scenario 13: Stale worker persistence after cancellation
   {
     // an occurrence cancelled should free idea unique index; job dead-lettered

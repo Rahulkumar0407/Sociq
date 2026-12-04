@@ -396,48 +396,52 @@ begin
         null::uuid, null::uuid;
       return;
     end if;
+  end if;
 
-    -- Cancel replaced occurrence and its queued jobs/publication.
-    update public.scheduled_slot_occurrences
-    set status = 'cancelled',
-        cancelled_at = v_now,
-        updated_at = v_now
-    where id = v_occ_id
-      and workspace_id = p_workspace_id;
-
-    v_replaced_occ_id := v_occ_id;
-    v_replaced_pub_id := v_occ_pub_id;
-
-    update public.automation_jobs j
-    set status = 'dead_letter',
-        last_error = 'Replaced by user manual schedule.',
-        locked_at = null,
-        locked_by = null,
-        claim_token = null,
-        failed_at = v_now,
-        updated_at = v_now
-    where j.workspace_id = p_workspace_id
-      and j.status in ('queued', 'processing')
-      and (
-        (j.payload->>'occurrenceId') = v_occ_id::text
-        or (v_occ_pub_id is not null and j.publication_id = v_occ_pub_id)
-      );
-
-    if v_occ_pub_id is not null then
-      update public.publications p
+  -- 5. Replacement mutations + new occurrence insert in one subtransaction so an
+  --    unsuccessful insert rolls back all cancellation effects.
+  begin
+    if v_occ_id is not null and p_replace_existing then
+      -- Cancel replaced occurrence and its queued jobs/publication.
+      update public.scheduled_slot_occurrences
       set status = 'cancelled',
           cancelled_at = v_now,
           updated_at = v_now
-      where p.id = v_occ_pub_id
-        and p.workspace_id = p_workspace_id
-        and p.status not in ('publishing', 'reconciling', 'published', 'api_published', 'user_published', 'cancelled');
+      where id = v_occ_id
+        and workspace_id = p_workspace_id;
+
+      v_replaced_occ_id := v_occ_id;
+      v_replaced_pub_id := v_occ_pub_id;
+
+      update public.automation_jobs j
+      set status = 'dead_letter',
+          last_error = 'Replaced by user manual schedule.',
+          locked_at = null,
+          locked_by = null,
+          claim_token = null,
+          failed_at = v_now,
+          updated_at = v_now
+      where j.workspace_id = p_workspace_id
+        and j.status in ('queued', 'processing')
+        and (
+          (j.payload->>'occurrenceId') = v_occ_id::text
+          or (v_occ_pub_id is not null and j.publication_id = v_occ_pub_id)
+        );
+
+      if v_occ_pub_id is not null then
+        update public.publications p
+        set status = 'cancelled',
+            cancelled_at = v_now,
+            updated_at = v_now
+        where p.id = v_occ_pub_id
+          and p.workspace_id = p_workspace_id
+          and p.status not in ('publishing', 'reconciling', 'published', 'api_published', 'user_published', 'cancelled');
+      end if;
     end if;
-  end if;
 
-  -- 5. Insert the new occurrence.
-  v_new_status := case when p_authorize_generation then 'preparing' else 'planned' end;
+    -- Insert the new occurrence.
+    v_new_status := case when p_authorize_generation then 'preparing' else 'planned' end;
 
-  begin
     insert into public.scheduled_slot_occurrences (
     workspace_id,
     slot_id,
