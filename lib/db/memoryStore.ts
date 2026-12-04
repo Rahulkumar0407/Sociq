@@ -1717,6 +1717,7 @@ export class MemoryBackend implements StorageBackend {
     workspaceId?: string,
     jobTypes?: JobType[],
     now = new Date(),
+    publicationId?: string,
   ): Promise<IAutomationJob[]> {
     const staleBefore = new Date(now.getTime() - STALE_JOB_LOCK_MS);
     let recoveredExhausted = false;
@@ -1728,6 +1729,7 @@ export class MemoryBackend implements StorageBackend {
       if ((j.attempts || 0) < (j.maxAttempts || 5)) continue;
       if (workspaceId && j.workspaceId !== workspaceId) continue;
       if (jobTypes && jobTypes.length > 0 && !jobTypes.includes(j.jobType)) continue;
+      if (publicationId && j.publicationId !== publicationId) continue;
       j.status = "dead_letter";
       j.failedAt = now;
       j.lockedAt = undefined;
@@ -1754,6 +1756,7 @@ export class MemoryBackend implements StorageBackend {
         if ((j.attempts || 0) >= (j.maxAttempts || 5)) return false;
         if (workspaceId && j.workspaceId !== workspaceId) return false;
         if (jobTypes && jobTypes.length > 0 && !jobTypes.includes(j.jobType)) return false;
+        if (publicationId && j.publicationId !== publicationId) return false;
         return true;
       })
       .sort((a, b) => {

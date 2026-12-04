@@ -40,6 +40,7 @@ export interface DispatcherOptions {
   workerId?: string;
   batchSize?: number;
   workspaceId?: string;
+  publicationId?: string;
   customStore?: any;
   jobTypes?: JobType[];
   now?: Date;
@@ -153,6 +154,7 @@ export async function processAutomationBatch(
     opts?.workspaceId,
     opts?.jobTypes,
     now,
+    opts?.publicationId,
   );
 
   const jobResults: DispatcherResult["jobResults"] = [];

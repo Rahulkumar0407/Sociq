@@ -412,6 +412,7 @@ export async function POST(
 
     await processAutomationBatch({
       workspaceId,
+      publicationId: id,
       batchSize: 5,
       jobTypes: ["publish"],
       customStore: store,

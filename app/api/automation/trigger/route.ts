@@ -252,25 +252,7 @@ async function run(
       }
     }
 
-    let batchResult: { claimedCount: number; completedCount: number; failedCount: number; deadLetterCount: number } = {
-      claimedCount: 0,
-      completedCount: 0,
-      failedCount: 0,
-      deadLetterCount: 0,
-    };
-    let batchError: string | null = null;
-    try {
-      const br = await processAutomationBatch({ workspaceId, batchSize });
-      batchResult = {
-        claimedCount: br.claimedCount,
-        completedCount: br.completedCount,
-        failedCount: br.failedCount,
-        deadLetterCount: br.deadLetterCount,
-      };
-    } catch (err) {
-      batchError = err instanceof Error ? err.message : "Batch processing failed.";
-    }
-
+    // Enqueue-only: do not dispatch unrelated queued publications.
     return Response.json({
       success: true,
       action,
@@ -278,8 +260,7 @@ async function run(
       skippedCount,
       skippedDueToCap: failedJobs.length - cappedFailedJobs.length,
       requeuedJobIds,
-      ...batchResult,
-      ...(batchError ? { batchError } : {}),
+      enqueueOnly: true,
     });
   } catch (error) {
     return Response.json(
