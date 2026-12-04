@@ -2683,6 +2683,32 @@ export class SupabaseBackend implements StorageBackend {
           .maybeSingle();
 
         if (!findErr && existingJob) {
+          // Publish Now: an older scheduled job already exists for this
+          // publication. Reuse it but make it immediately eligible and carry
+          // the new publishNowClaimToken so the handler does not abort.
+          const existingPayload = (existingJob as any).payload || {};
+          const newPayload = { ...existingPayload, ...(job.payload || {}) };
+          if (job.jobType === "publish" && job.payload?.publishNowClaimToken) {
+            const { data: updated, error: updErr } = await this.client
+              .from("automation_jobs")
+              .update({
+                status: "queued",
+                run_at: (job.runAt ? job.runAt : new Date()).toISOString(),
+                attempts: 0,
+                locked_at: null,
+                locked_by: null,
+                failed_at: null,
+                payload: newPayload,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", (existingJob as any).id)
+              .eq("workspace_id", scoped)
+              .select()
+              .maybeSingle();
+            if (!updErr && updated) {
+              return mapAutomationJob(updated as AutomationJobRow);
+            }
+          }
           return mapAutomationJob(existingJob as AutomationJobRow);
         }
       }
