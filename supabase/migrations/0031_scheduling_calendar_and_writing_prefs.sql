@@ -47,6 +47,12 @@ create unique index if not exists scheduled_slot_occurrences_active_slot_date_un
   on public.scheduled_slot_occurrences (workspace_id, slot_id, local_date)
   where slot_id is not null and status not in ('cancelled', 'skipped');
 
+-- Database-enforced timestamp uniqueness: no two active occurrences in the same
+-- workspace may share the same scheduled_at, regardless of slot binding.
+create unique index if not exists scheduled_slot_occurrences_active_time_unique
+  on public.scheduled_slot_occurrences (workspace_id, scheduled_at)
+  where status not in ('cancelled', 'skipped');
+
 -- Free ideas when their occurrence is cancelled or skipped.
 drop index if exists public.scheduled_slot_occurrences_workspace_idea_unique;
 
@@ -99,16 +105,21 @@ begin
     raise exception 'stale schedule revision';
   end if;
 
-  insert into public.scheduled_slot_occurrences as o (
-    workspace_id, slot_id, local_date, scheduled_at, origin, status, idempotency_key, schedule_revision
-  ) values (
-    p_workspace_id, p_slot_id, p_local_date, p_scheduled_at, p_origin, 'planned',
-    gen_random_uuid()::text, p_expected_revision
-  )
-  on conflict (workspace_id, slot_id, local_date)
-    where slot_id is not null and status not in ('cancelled', 'skipped')
-    do nothing
-  returning o.id, o.scheduled_at into v_new_id, v_existing_scheduled;
+  begin
+    insert into public.scheduled_slot_occurrences as o (
+      workspace_id, slot_id, local_date, scheduled_at, origin, status, idempotency_key, schedule_revision
+    ) values (
+      p_workspace_id, p_slot_id, p_local_date, p_scheduled_at, p_origin, 'planned',
+      gen_random_uuid()::text, p_expected_revision
+    )
+    on conflict (workspace_id, slot_id, local_date)
+      where slot_id is not null and status not in ('cancelled', 'skipped')
+      do nothing
+    returning o.id, o.scheduled_at into v_new_id, v_existing_scheduled;
+  exception when unique_violation then
+    v_new_id := null;
+    v_existing_scheduled := null;
+  end;
 
   if v_new_id is not null then
     return query select v_new_id, v_existing_scheduled, true, false;
@@ -118,9 +129,13 @@ begin
   select o.id, o.scheduled_at into v_existing_id, v_existing_scheduled
   from public.scheduled_slot_occurrences o
   where o.workspace_id = p_workspace_id
-    and o.slot_id = p_slot_id
-    and o.local_date = p_local_date
-    and o.status not in ('cancelled', 'skipped');
+    and o.status not in ('cancelled', 'skipped')
+    and (
+      (o.slot_id = p_slot_id and o.local_date = p_local_date)
+      or o.scheduled_at = p_scheduled_at
+    )
+  for update
+  limit 1;
 
   return query select v_existing_id, v_existing_scheduled, false, true;
 end;
@@ -359,7 +374,8 @@ begin
     if v_occ_pub_id is not null then
       select p.status into v_pub_status
       from public.publications p
-      where p.id = v_occ_pub_id and p.workspace_id = p_workspace_id;
+      where p.id = v_occ_pub_id and p.workspace_id = p_workspace_id
+      for update;
     end if;
 
     if v_occ_status in ('publishing', 'needs_reconciliation', 'published')
@@ -415,28 +431,14 @@ begin
       where p.id = v_occ_pub_id
         and p.workspace_id = p_workspace_id
         and p.status not in ('publishing', 'reconciling', 'published', 'api_published', 'user_published', 'cancelled');
-
-      -- Re-check for a race with an external publishing attempt that started
-      -- between the initial check and the cancel above.
-      select p.status into v_pub_status
-      from public.publications p
-      where p.id = v_occ_pub_id and p.workspace_id = p_workspace_id;
-
-      if v_pub_status in ('publishing', 'reconciling', 'published', 'api_published', 'user_published') then
-        return query select
-          null::uuid, null::timestamptz, null::text,
-          true, 'PUBLISH_IN_PROGRESS'::text,
-          v_occ_id, v_occ_status, v_occ_origin, v_occ_idea_id, v_occ_pub_id, v_occ_scheduled,
-          null::uuid, null::uuid;
-        return;
-      end if;
     end if;
   end if;
 
   -- 5. Insert the new occurrence.
   v_new_status := case when p_authorize_generation then 'preparing' else 'planned' end;
 
-  insert into public.scheduled_slot_occurrences (
+  begin
+    insert into public.scheduled_slot_occurrences (
     workspace_id,
     slot_id,
     local_date,
@@ -472,6 +474,41 @@ begin
     v_slot_revision
   )
   returning id into v_new_id;
+  exception when unique_violation then
+    v_new_id := null;
+  end;
+
+  if v_new_id is null then
+    -- Timestamp collision (unique index) — resolve as conflict.
+    select o.id, o.status, o.origin, o.idea_id, o.publication_id, o.scheduled_at
+      into v_occ_id, v_occ_status, v_occ_origin, v_occ_idea_id, v_occ_pub_id, v_occ_scheduled
+    from public.scheduled_slot_occurrences o
+    where o.workspace_id = p_workspace_id
+      and o.scheduled_at = p_scheduled_at
+      and o.status not in ('cancelled', 'skipped')
+    limit 1;
+
+    if v_occ_pub_id is not null then
+      select p.status into v_pub_status from public.publications p where p.id = v_occ_pub_id and p.workspace_id = p_workspace_id;
+    end if;
+
+    if v_occ_status in ('publishing', 'needs_reconciliation', 'published')
+       or v_pub_status in ('publishing', 'reconciling', 'published', 'api_published', 'user_published') then
+      return query select
+        null::uuid, null::timestamptz, null::text,
+        true, 'PUBLISH_IN_PROGRESS'::text,
+        v_occ_id, v_occ_status, v_occ_origin, v_occ_idea_id, v_occ_pub_id, v_occ_scheduled,
+        null::uuid, null::uuid;
+      return;
+    end if;
+
+    return query select
+      null::uuid, null::timestamptz, null::text,
+      true, 'SLOT_OCCUPIED'::text,
+      v_occ_id, v_occ_status, v_occ_origin, v_occ_idea_id, v_occ_pub_id, v_occ_scheduled,
+      null::uuid, null::uuid;
+    return;
+  end if;
 
   -- 6. Mark topic as QUEUED when transitioning from discovery/evaluation.
   if v_topic_status in ('DISCOVERED', 'EVALUATED', 'ACCEPTED') then

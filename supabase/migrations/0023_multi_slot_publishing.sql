@@ -155,7 +155,7 @@ begin
       add constraint occurrence_topic_workspace_match
       foreign key (workspace_id, idea_id)
       references public.topics (workspace_id, id)
-      on delete set null
+      on delete set null (idea_id)
       deferrable initially deferred;
   end if;
 
@@ -168,7 +168,7 @@ begin
       add constraint occurrence_publication_workspace_match
       foreign key (workspace_id, publication_id)
       references public.publications (workspace_id, id)
-      on delete set null
+      on delete set null (publication_id)
       deferrable initially deferred;
   end if;
 end $$;
