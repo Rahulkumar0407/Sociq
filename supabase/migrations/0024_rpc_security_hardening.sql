@@ -55,3 +55,13 @@ grant select on public.contents to authenticated;
 grant select on public.content_variants to authenticated;
 grant select on public.content_ideas to authenticated;
 grant select on public.activities to authenticated;
+
+-- Explicitly revoke browser SELECT on credential and email-delivery tables.
+-- (INSERT/UPDATE/DELETE already revoked above; SELECT must also be denied so
+--  anon/authenticated/public effective privileges are zero.)
+revoke all on public.user_llm_credentials from public, anon, authenticated;
+revoke all on public.email_deliveries from public, anon, authenticated;
+
+-- Preserve authorized server-side credential management via service_role.
+grant all on public.user_llm_credentials to service_role;
+grant all on public.email_deliveries to service_role;

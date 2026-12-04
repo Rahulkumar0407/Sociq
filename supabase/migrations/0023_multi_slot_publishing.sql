@@ -103,11 +103,72 @@ create unique index if not exists publications_autopilot_slot_unique
   on public.publications (workspace_id, scheduled_at)
   where (metadata->>'source' = 'autopilot' and status in ('scheduled','queued','ready_to_publish'));
 
+-- Report malformed legacy posting_time values explicitly instead of silently dropping them.
+do $$
+declare
+  v_malformed_count integer;
+  v_malformed_list text;
+begin
+  select count(*), coalesce(string_agg(a.workspace_id::text || '=' || coalesce(a.posting_time, '<null>'), ', ' order by a.workspace_id), '')
+    into v_malformed_count, v_malformed_list
+  from public.agent_state a
+  where a.posting_time is not null
+    and a.posting_time !~ '^(?:[01]\d|2[0-3]):[0-5]\d$';
+
+  if v_malformed_count > 0 then
+    raise notice 'Migration 0023: % workspace(s) had malformed posting_time and were skipped: %',
+      v_malformed_count, v_malformed_list;
+  end if;
+end $$;
+
 -- Backward-compatible seed: convert existing valid single posting_time into one slot.
--- Skips malformed legacy posting_time strings rather than failing the HH:MM CHECK constraint.
-insert into public.publishing_schedule_slots (workspace_id, local_time, enabled, preparation_lead_minutes)
-select a.workspace_id, a.posting_time, (a.automation_mode = 'autonomous'), 30
+-- Fail closed (enabled=false) when automation_mode is absent/NULL.
+-- Preserve valid historical posting_frequency instead of defaulting to daily.
+insert into public.publishing_schedule_slots (workspace_id, local_time, enabled, frequency, preparation_lead_minutes)
+select a.workspace_id,
+       a.posting_time,
+       coalesce(a.automation_mode = 'autonomous', false),
+       case when a.posting_frequency in ('daily','weekdays','three_per_week')
+            then a.posting_frequency else 'daily' end,
+       30
 from public.agent_state a
 where a.posting_time is not null
   and a.posting_time ~ '^(?:[01]\d|2[0-3]):[0-5]\d$'
 on conflict (workspace_id, local_time) do nothing;
+
+-- Tenant-safe ownership verification: occurrence topic and publication must belong
+-- to the same workspace as the occurrence.
+create unique index if not exists topics_workspace_id_id_unique
+  on public.topics (workspace_id, id);
+
+create unique index if not exists publications_workspace_id_id_unique
+  on public.publications (workspace_id, id);
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'occurrence_topic_workspace_match'
+      and conrelid = 'public.scheduled_slot_occurrences'::regclass
+  ) then
+    alter table public.scheduled_slot_occurrences
+      add constraint occurrence_topic_workspace_match
+      foreign key (workspace_id, idea_id)
+      references public.topics (workspace_id, id)
+      on delete set null
+      deferrable initially deferred;
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'occurrence_publication_workspace_match'
+      and conrelid = 'public.scheduled_slot_occurrences'::regclass
+  ) then
+    alter table public.scheduled_slot_occurrences
+      add constraint occurrence_publication_workspace_match
+      foreign key (workspace_id, publication_id)
+      references public.publications (workspace_id, id)
+      on delete set null
+      deferrable initially deferred;
+  end if;
+end $$;

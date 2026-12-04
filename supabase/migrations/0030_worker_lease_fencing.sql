@@ -42,9 +42,9 @@ begin
     last_error = coalesce(last_error, 'Exhausted max_attempts after lease expiry'),
     updated_at = v_now
   where status = 'processing'
-    and locked_at is not null
-    and locked_at < v_stale_before
+    and (locked_at is null or locked_at < v_stale_before)
     and attempts >= coalesce(max_attempts, 5)
+    and coalesce(last_error, '') not ilike '%AMBIGUOUS%'
     and (p_workspace_id is null or workspace_id = p_workspace_id)
     and (p_job_types is null or job_type = any(p_job_types));
 
@@ -54,7 +54,9 @@ begin
     from public.automation_jobs
     where (
       (status = 'queued' and run_at <= v_now)
-      or (status = 'processing' and locked_at is not null and locked_at < v_stale_before)
+      or (status = 'processing'
+          and (locked_at is null or locked_at < v_stale_before)
+          and coalesce(last_error, '') not ilike '%AMBIGUOUS%')
     )
       and attempts < coalesce(max_attempts, 5)
       and (p_workspace_id is null or workspace_id = p_workspace_id)
@@ -99,7 +101,9 @@ begin
   where id = p_job_id
     and status = 'processing'
     and locked_by = p_worker_id
-    and claim_token = p_claim_token;
+    and claim_token = p_claim_token
+    and locked_at is not null
+    and locked_at > now() - interval '15 minutes';
 
   get diagnostics v_updated = row_count;
   return v_updated > 0;

@@ -337,26 +337,22 @@ begin
     if not v_slot_enabled then
       raise exception 'SLOT_DISABLED';
     end if;
-
-    select o.id, o.status, o.origin, o.idea_id, o.publication_id, o.scheduled_at
-      into v_occ_id, v_occ_status, v_occ_origin, v_occ_idea_id, v_occ_pub_id, v_occ_scheduled
-    from public.scheduled_slot_occurrences o
-    where o.workspace_id = p_workspace_id
-      and o.slot_id = p_slot_id
-      and o.local_date = p_local_date
-      and o.status not in ('cancelled', 'skipped')
-    for update
-    limit 1;
-  else
-    select o.id, o.status, o.origin, o.idea_id, o.publication_id, o.scheduled_at
-      into v_occ_id, v_occ_status, v_occ_origin, v_occ_idea_id, v_occ_pub_id, v_occ_scheduled
-    from public.scheduled_slot_occurrences o
-    where o.workspace_id = p_workspace_id
-      and o.scheduled_at = p_scheduled_at
-      and o.status not in ('cancelled', 'skipped')
-    for update
-    limit 1;
   end if;
+
+  -- Occupied-time policy: any active occurrence at the same timestamp (whether
+  -- bound to a configured slot or a custom time) collides. Prevent collisions
+  -- between custom and configured-slot occurrences at the same scheduled_at.
+  select o.id, o.status, o.origin, o.idea_id, o.publication_id, o.scheduled_at
+    into v_occ_id, v_occ_status, v_occ_origin, v_occ_idea_id, v_occ_pub_id, v_occ_scheduled
+  from public.scheduled_slot_occurrences o
+  where o.workspace_id = p_workspace_id
+    and o.status not in ('cancelled', 'skipped')
+    and (
+      (p_slot_id is not null and o.slot_id = p_slot_id and o.local_date = p_local_date)
+      or o.scheduled_at = p_scheduled_at
+    )
+  for update
+  limit 1;
 
   -- 4. Handle slot occupation & replaceExisting.
   if v_occ_id is not null then
@@ -419,6 +415,21 @@ begin
       where p.id = v_occ_pub_id
         and p.workspace_id = p_workspace_id
         and p.status not in ('publishing', 'reconciling', 'published', 'api_published', 'user_published', 'cancelled');
+
+      -- Re-check for a race with an external publishing attempt that started
+      -- between the initial check and the cancel above.
+      select p.status into v_pub_status
+      from public.publications p
+      where p.id = v_occ_pub_id and p.workspace_id = p_workspace_id;
+
+      if v_pub_status in ('publishing', 'reconciling', 'published', 'api_published', 'user_published') then
+        return query select
+          null::uuid, null::timestamptz, null::text,
+          true, 'PUBLISH_IN_PROGRESS'::text,
+          v_occ_id, v_occ_status, v_occ_origin, v_occ_idea_id, v_occ_pub_id, v_occ_scheduled,
+          null::uuid, null::uuid;
+        return;
+      end if;
     end if;
   end if;
 
@@ -520,17 +531,31 @@ begin
       set enabled = excluded.enabled,
           frequency = excluded.frequency,
           preparation_lead_minutes = excluded.preparation_lead_minutes,
-          revision = s.revision + 1,
-          updated_at = v_now;
+          revision = case
+            when s.enabled is distinct from excluded.enabled
+              or s.frequency is distinct from excluded.frequency
+              or s.preparation_lead_minutes is distinct from excluded.preparation_lead_minutes
+            then s.revision + 1
+            else s.revision
+          end,
+          updated_at = case
+            when s.enabled is distinct from excluded.enabled
+              or s.frequency is distinct from excluded.frequency
+              or s.preparation_lead_minutes is distinct from excluded.preparation_lead_minutes
+            then v_now
+            else s.updated_at
+          end;
   end loop;
 
-  -- Disable removed slots (preserving historical occurrences) and bump revision.
+  -- Disable removed slots (preserving historical occurrences) and bump revision
+  -- only when the slot is actually being disabled now.
   update public.publishing_schedule_slots
   set enabled = false,
       revision = revision + 1,
       updated_at = v_now
   where workspace_id = p_workspace_id
-    and not (local_time = any(p_local_times));
+    and not (local_time = any(p_local_times))
+    and enabled = true;
 
   -- Invalidate stale queued autonomous_cycle jobs whose occurrence belongs to
   -- a disabled slot or an older slot revision, without deleting user content.
@@ -554,6 +579,22 @@ begin
         and o.workspace_id = p_workspace_id
         and o.origin = 'autonomous'
         and o.status in ('planned', 'preparing')
+        and (s.enabled = false or o.schedule_revision < s.revision)
+    );
+
+  -- Cancel invalidated preparation occurrences so they do not leave unusable
+  -- active occurrences blocking slots, while preserving history.
+  update public.scheduled_slot_occurrences o
+  set status = 'cancelled',
+      cancelled_at = v_now,
+      updated_at = v_now
+  where o.workspace_id = p_workspace_id
+    and o.origin = 'autonomous'
+    and o.status in ('planned', 'preparing')
+    and exists (
+      select 1 from public.publishing_schedule_slots s
+      where s.id = o.slot_id
+        and s.workspace_id = p_workspace_id
         and (s.enabled = false or o.schedule_revision < s.revision)
     );
 
