@@ -2700,6 +2700,7 @@ export class SupabaseBackend implements StorageBackend {
     jobTypes?: JobType[],
     _now = new Date(),
     publicationId?: string,
+    immediate?: boolean,
   ): Promise<IAutomationJob[]> {
     // Authoritative atomic claim via PostgreSQL FOR UPDATE SKIP LOCKED RPC.
     // Fail closed if the RPC or migration 0030 is unavailable — never fall
@@ -2710,6 +2711,7 @@ export class SupabaseBackend implements StorageBackend {
       p_workspace_id: workspaceId || null,
       p_job_types: jobTypes && jobTypes.length > 0 ? jobTypes : null,
       p_publication_id: publicationId || null,
+      p_immediate: immediate === true,
     });
 
     if (error) {

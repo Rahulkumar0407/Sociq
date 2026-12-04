@@ -413,6 +413,7 @@ export async function POST(
     const batchResult = await processAutomationBatch({
       workspaceId,
       publicationId: id,
+      immediate: true,
       batchSize: 5,
       jobTypes: ["publish"],
       customStore: store,
@@ -421,15 +422,23 @@ export async function POST(
     // If no job was claimed, the publication must not remain stuck in
     // "publishing". Revert to "scheduled" so the user can retry.
     if ((batchResult?.claimedCount ?? 0) === 0) {
-      try {
-        await store.updatePublication(
-          workspaceId,
-          id,
-          { status: "scheduled", errorMessage: "Publish Now could not dispatch; please retry." },
-          { expectedStatus: ["publishing"] },
-        );
-      } catch {
-        // Best-effort revert; leave as-is if it transitioned concurrently.
+      // Only revert if this request still owns the publishing claim.
+      const current = await store.getPublicationById(workspaceId, id).catch(() => null);
+      const ownsClaim =
+        current?.status === "publishing" &&
+        (current?.metadata as Record<string, unknown> | undefined)?.publishNowClaimToken ===
+          publishNowClaimToken;
+      if (ownsClaim) {
+        try {
+          await store.updatePublication(
+            workspaceId,
+            id,
+            { status: "scheduled", errorMessage: "Publish Now could not dispatch; please retry." },
+            { expectedStatus: ["publishing"] },
+          );
+        } catch {
+          // Best-effort revert.
+        }
       }
       return Response.json(
         {

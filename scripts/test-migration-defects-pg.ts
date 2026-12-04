@@ -68,7 +68,7 @@ async function main() {
     const r = await sql(`select public.heartbeat_automation_job($1,$2,$3) as ok`, [job.id, 'w2', job.claim_token]);
     assert.equal(r.rows[0].ok, false, "null-locked heartbeat should be rejected");
     // claim should recover it (null treated as stale) if attempts < max
-    const { rows: claimed } = await sql(`select * from public.claim_automation_jobs('recovery-worker', 10, $1::uuid, array['autonomous_cycle'])`, [wsId7]);
+    const { rows: claimed } = await sql(`select * from public.claim_automation_jobs('recovery-worker', 10, $1::uuid, array['autonomous_cycle'], null)`, [wsId7]);
     // should claim the null-locked job
     assert.ok(claimed.length >= 1, "null-locked processing job should be reclaimable");
     ok("7. Processing job with null lock timestamp");

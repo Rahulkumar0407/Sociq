@@ -1718,6 +1718,7 @@ export class MemoryBackend implements StorageBackend {
     jobTypes?: JobType[],
     now = new Date(),
     publicationId?: string,
+    immediate?: boolean,
   ): Promise<IAutomationJob[]> {
     const staleBefore = new Date(now.getTime() - STALE_JOB_LOCK_MS);
     let recoveredExhausted = false;
@@ -1744,7 +1745,7 @@ export class MemoryBackend implements StorageBackend {
       .filter((j) => {
         // Due: run_at has arrived. Uses an absolute comparison against `now`
         const runAtTime = j.runAt instanceof Date ? j.runAt.getTime() : new Date(j.runAt).getTime();
-        const due = publicationId ? true : runAtTime <= now.getTime();
+        const due = (publicationId && immediate) ? true : runAtTime <= now.getTime();
         const isQueued = j.status === "queued";
         const lockedAtTime = j.lockedAt instanceof Date ? j.lockedAt.getTime() : j.lockedAt ? new Date(j.lockedAt).getTime() : 0;
         const isStaleLock = j.status === "processing" && lockedAtTime > 0 && lockedAtTime < staleBefore.getTime();
