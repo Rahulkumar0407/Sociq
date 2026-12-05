@@ -2703,6 +2703,7 @@ export class SupabaseBackend implements StorageBackend {
               })
               .eq("id", (existingJob as any).id)
               .eq("workspace_id", scoped)
+              .in("status", ["queued", "failed"])
               .select()
               .maybeSingle();
             if (!updErr && updated) {

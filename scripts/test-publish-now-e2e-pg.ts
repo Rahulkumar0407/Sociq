@@ -36,6 +36,8 @@ async function main() {
   const wsId = ws._id!;
   await store.createMembership({ workspaceId: wsId, userId, role: "owner" });
   await store.setWorkspaceAutomationPreferences(wsId, { mode: "autonomous", autoPublishEnabled: true, publishingConsent: true, postingTime: "09:00", timezone: "UTC", postingFrequency: "daily" });
+  const as = await store.getAgentState(wsId);
+  console.log("agentState:", as.automationMode, as.autoPublishEnabled, as.publishingConsent);
 
   const account = await store.createSocialAccount(wsId, {
     workspaceId: wsId, platform: "linkedin", accountId: "li_e2e", accountName: "E2E User",
@@ -60,9 +62,10 @@ async function main() {
 
   const idea = await store.createContentIdea(wsId, { workspaceId: wsId, title: "Hermes Agent", sourceType: "autopilot", sourceTopicId: topic._id });
   const content = await store.createContent(wsId, { workspaceId: wsId, ideaId: idea._id!, title: "Hermes Agent", canonicalText: "Hermes Agent content", status: "ready", metadata: { trendEvidence } });
-  const variant = await store.createContentVariant(wsId, { workspaceId: wsId, contentId: content._id!, platform: "linkedin", format: "linkedin_post", title: "Hermes", text: "Hermes Agent published text", characterCount: 24, metadata: {} });
+  const bodyText = "Hermes Agent published text " + Date.now();
+  const variant = await store.createContentVariant(wsId, { workspaceId: wsId, contentId: content._id!, platform: "linkedin", format: "linkedin_post", title: "Hermes", text: bodyText, characterCount: bodyText.length, metadata: {} });
 
-  const provenance = buildGenerationProvenance({ origin: "model", provider: "groq", model: "openai/gpt-oss-120b", validated: true, validatedAt: new Date().toISOString(), textSha256: sha256Text("Hermes Agent published text"), researchSources: ["https://github.com/NousResearch/hermes-agent"] });
+  const provenance = buildGenerationProvenance({ origin: "model", provider: "groq", model: "openai/gpt-oss-120b", validated: true, validatedAt: new Date().toISOString(), textSha256: sha256Text(bodyText), researchSources: ["https://github.com/NousResearch/hermes-agent"] });
   await store.updateContent(wsId, content._id!, { metadata: { generation: provenance, trendEvidence } });
 
   // Future-scheduled publication
@@ -70,7 +73,7 @@ async function main() {
   const pub = await store.createPublication(wsId, {
     workspaceId: wsId, contentId: content._id!, contentVariantId: variant._id!, platform: "linkedin",
     deliveryMode: "api", status: "scheduled", socialAccountId: account._id, scheduledAt: futureDate,
-    timezone: "UTC", metadata: { source: "autopilot", automationAuthorized: true, content: "Hermes Agent published text", generation: provenance },
+    timezone: "UTC", metadata: { source: "autopilot", automationAuthorized: true, content: bodyText, generation: provenance },
   });
   const pubId = pub._id!;
 
@@ -90,6 +93,7 @@ async function main() {
   const req = new NextRequest(`http://localhost/api/publications/${pubId}/publish-now`, { method: "POST" });
   const res = await publishNowHandler(req, { params: Promise.resolve({ id: pubId }) }, { testWorkspaceId: wsId, testStore: store });
   const data = await res.json();
+  console.log("FULL_RESPONSE:", JSON.stringify(data));
   console.log("Response:", res.status, JSON.stringify(data).slice(0, 300));
 
   // Assertions
