@@ -1,0 +1,222 @@
+/**
+ * PART D regression tests — one per defect that Parts A-C confirmed.
+ * Every test calls REAL production code against the disposable local PostgreSQL
+ * (migrations 0001-0034); only the LLM HTTP endpoint is mocked.
+ *
+ *   R1  shared-batch Hacker News story with >=100 points must qualify as a single-source trend
+ *   R2  workspace without AI credentials must not generate a new dead-lettered job every sweep
+ *   R3  slot occurrences are keyed by the workspace-LOCAL date (DST day, offset near UTC midnight)
+ *   R4  the daily-discovery sweep must not consume an occurrence-bound preparation job
+ *
+ *   scripts/audit-db.sh up && eval "$(scripts/audit-db.sh env)"
+ *   npx tsx scripts/test-autonomous-reliability-regressions-pg.ts
+ */
+import assert from "node:assert/strict";
+import { blockRawNetwork, blockedRawRequests, check, cleanupTenants, closePg, connectPg, createTenant, purgeAuditTenants, saveLLMCredential, sql, store, summary, type Tenant } from "./lib/auditPg";
+import { clearSimNow, installSimClock, restoreRealClock, setSimNow } from "./lib/simClock";
+import { runAutonomousCycle } from "@/lib/agent/pipeline";
+import { runPublicationPreparationSweep } from "@/lib/automation/runAutonomousCycle";
+import { sweepDueMidnightWorkspaces } from "@/lib/trending/service";
+import { fingerprintForKeywords, istDateKey, TRENDING_DISCOVERY_DIMS } from "@/lib/trending/canonical";
+import { generateTitleHash, generateUrlHash } from "@/lib/agent/deduplication";
+
+const RealFetch = globalThis.fetch;
+let groqCalls = 0;
+function mockJudge() {
+  const AUDIT = process.env.AUDIT_REST_URL!;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : (input as Request).url;
+    if (url.startsWith(AUDIT)) return RealFetch(input as never, init);
+    if (url.startsWith("https://api.groq.com/openai/v1/chat/completions")) {
+      groqCalls++;
+      const content = JSON.stringify({ technicalSignificance: 18, novelty: 16, practicalImpact: 16, personaAlignment: 17, sourceQuality: 16, totalScore: 83, decision: "ACCEPT", rationale: "ok" });
+      return new Response(JSON.stringify({ id: "m", model: "openai/gpt-oss-120b", choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content } }], usage: {} }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    throw new Error(`BLOCKED external fetch: ${url}`);
+  }) as typeof fetch;
+}
+
+async function seedHnBatch(interest: string, points: number, tag: string): Promise<{ url: string; title: string }> {
+  const fp = fingerprintForKeywords([interest]);
+  const title = `${interest} inference agent runtime ${tag}`;
+  const url = `https://example.org/${tag}`;
+  const nowIso = new Date().toISOString();
+  await store.createTrendingBatch({
+    batchDate: istDateKey(),
+    interestFingerprint: fp.fingerprint,
+    ...TRENDING_DISCOVERY_DIMS,
+    canonicalInterestIds: fp.interestIds,
+    status: "ready",
+    candidates: [{
+      title, url, urlHash: generateUrlHash(url), titleHash: generateTitleHash(title), source: "HackerNews",
+      snippet: title, publishedAt: new Date(Date.now() - 3600_000).toISOString(), fetchedAt: nowIso,
+      editorialScore: 80,
+      scoreBreakdown: { technicalSignificance: 16, novelty: 15, practicalImpact: 15, personaAlignment: 16, sourceQuality: 12 },
+      interestMatches: fp.interestIds, rationale: "Single-source match from HackerNews.", sources: ["HackerNews"],
+      // exactly the shape lib/sources/hackernews.ts mapHackerNewsItem + buildSourceEvidence persist
+      evidence: [{
+        source: "HackerNews", sourceKey: "HackerNews", providerId: `hn:${tag}`, url, canonicalUrl: url,
+        sourcePublishedAt: new Date(Date.now() - 3600_000).toISOString(), retrievedAt: nowIso,
+        activity: { kind: "points", value: points, label: "Hacker News points at discovery", qualifiesAsTrendSignal: true },
+      }],
+    }],
+    sourceEvidence: { fetchedAt: nowIso, sources: [{ source: "HackerNews", ok: true, itemCount: 1 }], rawItemCount: 1, dedupedItemCount: 1, expiresAt: new Date(Date.now() + 6 * 3600_000).toISOString() },
+    llmRankingCalls: 0, maxAttempts: 3, completedAt: new Date(),
+  } as never);
+  return { url, title };
+}
+
+async function newWs(label: string, interest: string, opts: { creds: boolean; tz?: string; slots?: string[]; consent?: boolean } = { creds: true }): Promise<Tenant> {
+  const t = await createTenant(label);
+  await store.savePersona(t.workspaceId, { workspaceId: t.workspaceId, name: label, bio: "Engineer", tone: "Direct", expertise: [interest], writingStyle: "Clear", rules: [] } as never);
+  await store.addInterest(t.workspaceId, interest);
+  const slots = opts.slots ?? ["09:00"];
+  await store.setWorkspaceAutomationPreferences(t.workspaceId, {
+    mode: "autonomous", autoPublishEnabled: true, publishingConsent: opts.consent ?? true,
+    postingTime: slots[0], postingTimes: slots, timezone: opts.tz ?? "UTC", postingFrequency: "daily",
+    dailyDiscoveryEnabled: true, dailyDiscoveryTime: "00:00",
+  });
+  await store.syncScheduleSlots(t.workspaceId, { times: slots, frequency: "daily", enabled: true });
+  if (opts.creds) await saveLLMCredential(t, "groq", `gsk_reg_${label}_${t.workspaceId.slice(0, 6)}`);
+  return t;
+}
+
+async function main() {
+  await connectPg();
+  await purgeAuditTenants();
+  blockRawNetwork();
+  installSimClock();
+  mockJudge();
+  const tenants: Tenant[] = [];
+  const RUN = Math.random().toString(36).slice(2, 7);
+  const I1 = `kubernetes${RUN}`, I2 = `terraform${RUN}`, I3 = `graphql${RUN}`;
+  console.log("PART D regressions (disposable local PostgreSQL, migrations 0001-0034)");
+
+  /* ------------------------------------------------------------------ R1 */
+  await check("R1 shared-batch HN story with 180 points qualifies as single-source trend (and 40 points does not)", async () => {
+    const T = new Date("2027-03-12T10:00:00Z");
+    await setSimNow(T);
+    const t = await newWs("r1-hn", I1, { creds: true });
+    tenants.push(t);
+    // two independent items so both thresholds are exercised through the real pipeline
+    await seedHnBatch(I1, 180, "hot");
+    const res = await runAutonomousCycle(t.workspaceId, store, { discoveryOnly: true });
+    assert.equal(res.success, true, `cycle failed: ${res.message}`);
+    const rows = await sql<{ title: string; q: boolean | null; reason: string | null }>(
+      `select title, (trend_evidence->>'qualified')::boolean q, rejection_reason reason from public.topics where workspace_id=$1`, [t.workspaceId]);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].q, true, `HN story with 180 points was NOT qualified: ${rows[0].reason}`);
+
+    const t2 = await newWs("r1-hn-low", I2, { creds: true });
+    tenants.push(t2);
+    await seedHnBatch(I2, 40, "cold");
+    await runAutonomousCycle(t2.workspaceId, store, { discoveryOnly: true });
+    const low = await sql<{ q: boolean | null }>(`select (trend_evidence->>'qualified')::boolean q from public.topics where workspace_id=$1`, [t2.workspaceId]);
+    assert.equal(low[0]?.q, false, "a 40-point HN story must remain unqualified (threshold preserved)");
+  });
+
+  /* ------------------------------------------------------------------ R2 */
+  await check("R2 no-AI-credentials workspace: <=1 discovery job in an hour of 1-minute sweeps; recovers after credentials are saved", async () => {
+    const T = new Date("2027-03-12T10:00:00Z");
+    const t = await newWs("r2-noai", I3, { creds: false });
+    tenants.push(t);
+    const llmBefore = groqCalls;
+    const run = (now: Date) => sweepDueMidnightWorkspaces({ store, now, maxWorkspaces: 3, runWorkspaceCycle: (id) => runAutonomousCycle(id, store) });
+    for (let m = 0; m < 60; m++) {
+      const now = new Date(T.getTime() + m * 60_000);
+      await setSimNow(now);
+      await run(now);
+    }
+    const jobs = await sql<{ status: string }>(`select status from public.automation_jobs where workspace_id=$1 and job_type='autonomous_cycle'`, [t.workspaceId]);
+    assert.ok(jobs.length <= 1, `${jobs.length} autonomous_cycle jobs created in 60 minutes (all ${[...new Set(jobs.map((j) => j.status))].join("/")}) — one new dead-lettered job per sweep`);
+    const st = await sql<{ blocked: boolean; reason: string | null }>(`select ai_provider_blocked blocked, ai_provider_block_reason reason from public.agent_state where workspace_id=$1`, [t.workspaceId]);
+    assert.equal(st[0].blocked, true, "workspace must be flagged ai_provider_blocked so the user sees why automation is paused");
+    assert.equal(groqCalls - llmBefore, 0, "no LLM call may be made without credentials");
+
+    // recovery: identical to PUT /api/settings/llm-credentials (save key, clear the durable blocker)
+    await saveLLMCredential(t, "groq", `gsk_reg_r2_${t.workspaceId.slice(0, 6)}`);
+    await store.setWorkspaceAutomationPreferences(t.workspaceId, { aiProviderBlocked: false, aiProviderBlockReason: undefined, aiProviderBlockUntil: null });
+    await seedHnBatch(I3, 150, "r2-recover");
+    const later = new Date(T.getTime() + 61 * 60_000);
+    await setSimNow(later);
+    await run(later);
+    const after = await sql<{ status: string; last_discovery_at: string | null }>(
+      `select (select status from public.automation_jobs where workspace_id=$1 and job_type='autonomous_cycle' order by created_at desc limit 1) status,
+              (select last_discovery_at from public.agent_state where workspace_id=$1) last_discovery_at`, [t.workspaceId]);
+    assert.ok(after[0].last_discovery_at, "discovery must resume right after credentials are saved (lastDiscoveryAt advanced)");
+    assert.equal(after[0].status, "completed");
+  });
+
+  /* ------------------------------------------------------------------ R3 */
+  await check("R3 DST day: 19:30 America/New_York slots on 2027-03-13 (EST) and 2027-03-14 (EDT) get two distinct occurrences with local dates", async () => {
+    const t = await newWs("r3-dst", "kubernetes", { creds: true, tz: "America/New_York", slots: ["19:30"] });
+    tenants.push(t);
+    const sweep = (now: Date) => runPublicationPreparationSweep(store, now, { workspaceId: t.workspaceId, credentialCheck: async () => undefined });
+    await sweep(new Date("2027-03-14T00:05:00Z")); // prepares 2027-03-14T00:30Z  (= 03-13 19:30 EST)
+    await sweep(new Date("2027-03-14T23:05:00Z")); // prepares 2027-03-14T23:30Z  (= 03-14 19:30 EDT)
+    const occ = await sql<{ scheduled_at: Date; local_date: string }>(
+      `select scheduled_at, to_char(local_date,'YYYY-MM-DD') local_date from public.scheduled_slot_occurrences where workspace_id=$1 order by scheduled_at`, [t.workspaceId]);
+    assert.deepEqual(occ.map((o) => o.scheduled_at.toISOString()), ["2027-03-14T00:30:00.000Z", "2027-03-14T23:30:00.000Z"], "both local days must have an occurrence");
+    assert.deepEqual(occ.map((o) => o.local_date), ["2027-03-13", "2027-03-14"], "local_date must be the workspace-local calendar date");
+    const jobs = await sql<{ n: string }>(`select count(*) n from public.automation_jobs where workspace_id=$1 and job_type='autonomous_cycle' and payload->>'occurrenceId' is not null`, [t.workspaceId]);
+    assert.equal(Number(jobs[0].n), 2, "one preparation job per occurrence");
+  });
+
+  /* ------------------------------------------------------------------ R4 */
+  await check("R4 discovery sweep leaves a due occurrence-bound preparation job untouched", async () => {
+    const T = new Date("2027-03-12T08:40:00Z");
+    await setSimNow(T);
+    const t = await newWs("r4-claim", "kubernetes", { creds: true, tz: "UTC", slots: ["09:00"] });
+    tenants.push(t);
+    await runPublicationPreparationSweep(store, T, { workspaceId: t.workspaceId, credentialCheck: async () => undefined });
+    const before = await sql<{ id: string; status: string; attempts: number }>(`select id, status, attempts from public.automation_jobs where workspace_id=$1 and payload->>'occurrenceId' is not null`, [t.workspaceId]);
+    assert.equal(before.length, 1, "setup: expected exactly one preparation job");
+    assert.equal(before[0].status, "queued");
+    let cycles = 0;
+    await sweepDueMidnightWorkspaces({
+      store, now: T, maxWorkspaces: 3, workspaceId: t.workspaceId,
+      runWorkspaceCycle: async () => { cycles++; return { success: true, status: "completed" }; },
+    });
+    const prep = await sql<{ status: string; attempts: number }>(`select status, attempts from public.automation_jobs where id=$1`, [before[0].id]);
+    assert.equal(prep[0].status, "queued", `the preparation job was ${prep[0].status} by the discovery sweep (discovery cycles run: ${cycles}); its occurrence will never be prepared`);
+    assert.equal(prep[0].attempts, 0, "a discovery sweep must not burn preparation attempts");
+  });
+
+  /* ------------------------------------------------------------------ R5 */
+  // Requires migration 0035 (topics_workspace_url_hash_uidx). audit-db.sh
+  // applies every file in supabase/migrations/, so it is present in the
+  // disposable DB. Without it, saveTopic has no 23505 to catch and this
+  // check would (correctly) fail with duplicate rows.
+  await check("R5 concurrent saveTopic for same url_hash collapses to one row / one id (migration 0035)", async () => {
+    const t = await newWs("r5-topic", "rust", { creds: true, tz: "UTC", slots: ["09:00"] });
+    tenants.push(t);
+    const mk = () => store.saveTopic(t.workspaceId, {
+      workspaceId: t.workspaceId, title: "Same Story", titleHash: "th-r5", urlHash: "uh-r5-same",
+      source: "HackerNews", url: "https://example.org/r5-same", status: "DISCOVERED", discoveredAt: new Date(),
+    } as never);
+    const res = await Promise.allSettled(Array.from({ length: 8 }, mk));
+    const ids = new Set(res.filter((r) => r.status === "fulfilled").map((r: any) => r.value._id));
+    assert.equal(res.filter((r) => r.status === "rejected").length, 0, "no concurrent save may reject");
+    assert.equal(ids.size, 1, "every caller receives the winning topic id");
+    const rows = await sql<{ n: string }>(`select count(*) n from public.topics where workspace_id=$1 and url_hash='uh-r5-same'`, [t.workspaceId]);
+    assert.equal(Number(rows[0].n), 1, "exactly one topic row");
+  });
+
+  console.log(`  (raw http(s) requests blocked as mock provider outage: ${blockedRawRequests.length})`);
+  await cleanupTenants(tenants);
+  await clearSimNow();
+  restoreRealClock();
+  globalThis.fetch = RealFetch;
+  const { passed, failed } = summary();
+  console.log(`\nREGRESSIONS RESULT: ${passed} passed, ${failed} failed`);
+  await closePg();
+  process.exit(failed === 0 ? 0 : 1);
+}
+
+main().catch(async (e) => {
+  console.error("FATAL:", e);
+  try { await clearSimNow(); } catch { /* */ }
+  restoreRealClock();
+  await closePg().catch(() => undefined);
+  process.exit(1);
+});

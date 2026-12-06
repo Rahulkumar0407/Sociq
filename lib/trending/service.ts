@@ -854,8 +854,38 @@ export async function sweepDueMidnightWorkspaces(options: {
         continue;
       }
 
-      const existingActive = await options.store.getActiveAutonomousJob(ws._id);
-      if (!existingActive) {
+      // Missing AI credentials can only be fixed by the user (saving a key clears
+      // this flag in PUT /api/settings/llm-credentials). Without this guard every
+      // sweep creates, claims and dead-letters one more job per workspace.
+      if (
+        agentState.aiProviderBlocked === true &&
+        agentState.aiProviderBlockReason === "AI_PROVIDER_REQUIRED"
+      ) {
+        disabled++;
+        continue;
+      }
+
+      // `autonomous_cycle` is shared by this discovery job and by occurrence-bound
+      // slot-preparation jobs, which belong to the dispatcher. Only a job without an
+      // occurrenceId is a discovery job.
+      const isPreparationJob = (j: { payload?: unknown }) =>
+        typeof (j.payload as { occurrenceId?: unknown } | null | undefined)?.occurrenceId === "string";
+      const activeCycleJobs = (
+        await options.store.listAutomationJobs(ws._id, { status: ["queued", "processing"] })
+      ).filter((j) => j.jobType === "autonomous_cycle");
+      if (
+        activeCycleJobs.some(
+          (j) =>
+            isPreparationJob(j) &&
+            j.status === "queued" &&
+            new Date(j.runAt).getTime() <= now.getTime(),
+        )
+      ) {
+        // A due preparation job would be claimed below instead of the discovery job.
+        skippedContended++;
+        continue;
+      }
+      if (!activeCycleJobs.some((j) => !isPreparationJob(j))) {
         try {
           await options.store.createAutomationJob({
             workspaceId: ws._id,
@@ -882,17 +912,72 @@ export async function sweepDueMidnightWorkspaces(options: {
       }
 
       const job = claimedJobs[0];
+      if (isPreparationJob(job)) {
+        // Lost a race with a preparation job created after the check above: hand it
+        // straight back to the dispatcher instead of completing it with a discovery run.
+        await options.store.failAutomationJob(
+          job._id!,
+          "Released: occurrence-bound preparation job is owned by the dispatcher.",
+          now,
+          false,
+          workerId,
+          job.claimToken!,
+          now,
+        );
+        skippedContended++;
+        continue;
+      }
       claimed++;
       try {
         const cycleOut = (await options.runWorkspaceCycle(ws._id)) as
-          | { success?: boolean; status?: string; error?: string; message?: string; errorCode?: string }
+          | { success?: boolean; status?: string; error?: string; message?: string; errorCode?: string; reason?: string }
           | undefined;
-        if (cycleOut && (cycleOut.status === "error" || cycleOut.success === false)) {
+        // The wrapper (executeAutonomousCycleForWorkspace) reports
+        // {status:"failed"} / {status:"skipped", reason} with no `success`
+        // field, and the pipeline reports {success:false, status:"error"}.
+        // A skipped cycle (not due / no longer active) is NOT a completed
+        // discovery: failing the job with a retry (instead of completing it
+        // and stamping lastDiscoveryAt) lets a later sweep retry the same
+        // local date instead of burning it.
+        const isSkipped = cycleOut?.status === "skipped";
+        const isFailed =
+          !!cycleOut &&
+          !isSkipped &&
+          (cycleOut.status === "error" || cycleOut.status === "failed" || cycleOut.success === false);
+        if (isSkipped || isFailed) {
           const msg =
-            cycleOut.error || cycleOut.message || "Midnight discovery cycle returned error status.";
-          const isTerminal = cycleOut.errorCode === "AI_PROVIDER_REQUIRED";
-          const nextRetry = isTerminal ? undefined : new Date(now.getTime() + 5 * 60 * 1000);
-          await options.store.failAutomationJob(job._id!, msg, nextRetry, isTerminal, workerId, job.claimToken!, now);
+            cycleOut.error ||
+            cycleOut.message ||
+            cycleOut.reason ||
+            (isSkipped
+              ? "Midnight discovery cycle skipped; will retry on a later sweep."
+              : "Midnight discovery cycle returned error status.");
+          const isAiTerminal =
+            !isSkipped &&
+            (cycleOut.errorCode === "AI_PROVIDER_REQUIRED" ||
+              /AI_PROVIDER_REQUIRED|Add a Groq or Gemini/.test(msg));
+          const retry = calculateNextRetry(job.attempts, job.maxAttempts ?? 3, now);
+          const isTerminal = isAiTerminal || retry.isDeadLetter;
+          await options.store.failAutomationJob(
+            job._id!,
+            msg,
+            isTerminal ? undefined : retry.nextRunAt,
+            isTerminal,
+            workerId,
+            job.claimToken!,
+            now,
+          );
+          if (isAiTerminal) {
+            try {
+              await options.store.updateAgentState(ws._id, {
+                aiProviderBlocked: true,
+                aiProviderBlockReason: "AI_PROVIDER_REQUIRED",
+              });
+            } catch {
+              // Best-effort: the job is already failed terminally; a flag
+              // update failure must not re-fault (double-fail) the job.
+            }
+          }
           failed++;
         } else {
           await options.store.updateAgentState(ws._id, { lastDiscoveryAt: now });
@@ -901,8 +986,31 @@ export async function sweepDueMidnightWorkspaces(options: {
         }
       } catch (err) {
         const msg = (err as Error)?.message || "Midnight discovery cycle failed.";
-        const nextRetry = new Date(now.getTime() + 5 * 60 * 1000);
-        await options.store.failAutomationJob(job._id!, msg, nextRetry, false, workerId, job.claimToken!, now);
+        const isAiTerminal =
+          (err as { errorCode?: string })?.errorCode === "AI_PROVIDER_REQUIRED" ||
+          /AI_PROVIDER_REQUIRED|Add a Groq or Gemini/.test(msg);
+        const retry = calculateNextRetry(job.attempts, job.maxAttempts ?? 3, now);
+        const isTerminal = isAiTerminal || retry.isDeadLetter;
+        await options.store.failAutomationJob(
+          job._id!,
+          msg,
+          isTerminal ? undefined : retry.nextRunAt,
+          isTerminal,
+          workerId,
+          job.claimToken!,
+          now,
+        );
+        if (isAiTerminal) {
+          try {
+            await options.store.updateAgentState(ws._id, {
+              aiProviderBlocked: true,
+              aiProviderBlockReason: "AI_PROVIDER_REQUIRED",
+            });
+          } catch {
+            // Best-effort: the job is already failed terminally; a flag
+            // update failure must not re-fault (double-count) the failure.
+          }
+        }
         failed++;
       }
     } catch {

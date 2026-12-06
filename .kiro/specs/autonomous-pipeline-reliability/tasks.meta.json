@@ -1,0 +1,553 @@
+{
+  "pbtResults": {
+    "1.4 Write test: Publishing without explicit automation consent": {
+      "status": "passed",
+      "failingExample": "Found 7 counterexamples where publishing occurred without proper consent:\n1. mode=autonomous, autoPub=false, consent=false - Published without any consent\n2. mode=autonomous, autoPub=false, consent=true - Published without autoPublishEnabled\n3. mode=autonomous, autoPub=true, consent=false - Published despite explicit false consent\n4. mode=autonomous, autoPub=undefined, consent=undefined - Published with no consent fields\n5. mode=autonomous, autoPub=null, consent=null - Published with null consent fields\n6. mode=autonomous, autoPub=true, consent=undefined - Published without publishingConsent\n7. mode=autonomous, autoPub=undefined, consent=true - Published without autoPublishEnabled\n\nThe only case that correctly did NOT publish: mode=autonomous, autoPub=true, consent=true (all three required conditions met)",
+      "lastRunTimestamp": 1796526321179
+    }
+  },
+  "executionHistory": {
+    "1.1 Write test: AI credentials missing with automation enabled": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661715
+      },
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523686572
+      },
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796524278278
+      },
+      {
+        "executionId": "243bb1fd-7ce8-4d5e-9691-0213e25361cd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796528403374
+      },
+      {
+        "executionId": "243bb1fd-7ce8-4d5e-9691-0213e25361cd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796528427063
+      },
+      {
+        "executionId": "68c198fc-ce92-4048-9c38-7ed3851c0066",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796530893743
+      }
+    ],
+    "1.2 Write test: Stuck jobs after credential failure": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661732
+      },
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796524311436
+      },
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796524787607
+      },
+      {
+        "executionId": "243bb1fd-7ce8-4d5e-9691-0213e25361cd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796528403442
+      }
+    ],
+    "1.3 Write test: Publishing without valid OAuth token": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661741
+      },
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796524811597
+      },
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796525880922
+      },
+      {
+        "executionId": "243bb1fd-7ce8-4d5e-9691-0213e25361cd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796528404384
+      }
+    ],
+    "1.4 Write test: Publishing without explicit automation consent": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661749
+      },
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796525902134
+      },
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796526371687
+      },
+      {
+        "executionId": "243bb1fd-7ce8-4d5e-9691-0213e25361cd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796528405391
+      }
+    ],
+    "2.1 Write test: Valid credentials produce normal autonomous flow": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661757
+      },
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796526382171
+      },
+      {
+        "executionId": "243bb1fd-7ce8-4d5e-9691-0213e25361cd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796528405720
+      }
+    ],
+    "2.2 Write test: Manual mode requires explicit approval": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661768
+      }
+    ],
+    "3.1 Add AI credential pre-check in executeAutonomousCycleForWorkspace": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661775
+      }
+    ],
+    "3.2 Add automation consent field and gate": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661783
+      }
+    ],
+    "3.3 Add OAuth token validation before publishing": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661790
+      }
+    ],
+    "3.4 Add stuck job recovery trigger on credential update": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661802
+      }
+    ],
+    "3.5 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661809
+      }
+    ],
+    "3.6 Verify preservation tests still pass": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661817
+      }
+    ],
+    "4.1 Create migration file for automation consent": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661825
+      }
+    ],
+    "5.1 Write test: Cross-workspace publication access": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661837
+      }
+    ],
+    "5.2 Write test: Wrong user preferences applied": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661847
+      }
+    ],
+    "6.1 Write test: Same-workspace data access works correctly": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661856
+      }
+    ],
+    "7.1 Enforce workspace_id filter on all queries": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661864
+      }
+    ],
+    "7.2 Add workspace context verification in LLM generation": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661874
+      }
+    ],
+    "7.3 Add RLS verification test utility": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661884
+      }
+    ],
+    "7.4 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661890
+      }
+    ],
+    "7.5 Verify preservation tests still pass": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661897
+      }
+    ],
+    "8.1 Create RLS enforcement migration": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661907
+      }
+    ],
+    "9.1 Write test: Concurrent scheduler creates duplicate jobs": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661916
+      }
+    ],
+    "9.2 Write test: Duplicate topic creation race": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661923
+      }
+    ],
+    "10.1 Write test: Single scheduler creates correct jobs": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661930
+      }
+    ],
+    "11.1 Strengthen publish job deduplication": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661942
+      }
+    ],
+    "11.2 Add topic deduplication with UPSERT": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661950
+      }
+    ],
+    "11.3 Add scheduler advisory lock": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661958
+      }
+    ],
+    "11.4 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661967
+      }
+    ],
+    "11.5 Verify preservation tests still pass": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661976
+      }
+    ],
+    "12.1 Create publish job deduplication index migration": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661984
+      }
+    ],
+    "12.2 Create scheduler advisory lock migration": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523661993
+      }
+    ],
+    "13.1 Write test: Missing evidence allows generation": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662004
+      }
+    ],
+    "13.2 Write test: Job retry exhaustion creates stuck state": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662014
+      }
+    ],
+    "13.3 Write test: Provider failure without backoff": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662023
+      }
+    ],
+    "13.4 Write test: Mode switch leaves orphaned jobs": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662032
+      }
+    ],
+    "14.1 Write test: Transient failure retries correctly": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662040
+      }
+    ],
+    "15.1 Add evidence quality gate before generation": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662053
+      }
+    ],
+    "15.2 Add dead letter handling with user notification": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662063
+      }
+    ],
+    "15.3 Implement circuit breaker for provider failures": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662072
+      }
+    ],
+    "15.4 Add circuit breaker integration to dispatcher": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662080
+      }
+    ],
+    "15.5 Add mode transition job cleanup": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662090
+      }
+    ],
+    "15.6 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662098
+      }
+    ],
+    "15.7 Verify preservation tests still pass": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662106
+      }
+    ],
+    "16.1 Write test: Timezone offset miscalculation": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662117
+      }
+    ],
+    "16.2 Write test: Orphaned jobs after schedule change": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662128
+      }
+    ],
+    "16.3 Write test: Missed slot during downtime": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662137
+      }
+    ],
+    "17.1 Write test: UTC schedule calculates correctly": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662145
+      }
+    ],
+    "18.1 Apply timezone normalization to API endpoints": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662151
+      }
+    ],
+    "18.2 Create schedule reconciliation service": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662159
+      }
+    ],
+    "18.3 Create startup recovery for missed slots": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662167
+      }
+    ],
+    "18.4 Integrate schedule reconciliation with mode transitions": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662173
+      }
+    ],
+    "18.5 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662181
+      }
+    ],
+    "18.6 Verify preservation tests still pass": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662189
+      }
+    ],
+    "19.1 Create integration test script": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662197
+      }
+    ],
+    "19.2 Add assertions for exactly-once publishing": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662205
+      }
+    ],
+    "19.3 Add assertions for no unauthorized publishing": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662212
+      }
+    ],
+    "19.4 Add assertions for no cross-workspace leakage": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662223
+      }
+    ],
+    "19.5 Add assertions for no stuck states": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662229
+      }
+    ],
+    "19.6 Add assertions for calendar consistency": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662236
+      }
+    ],
+    "20.1 Run TypeScript type check": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662243
+      }
+    ],
+    "20.2 Run unit tests": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662253
+      }
+    ],
+    "20.3 Run property-based tests": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662263
+      }
+    ],
+    "20.4 Run integration test": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662271
+      }
+    ],
+    "20.5 Run production build": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662287
+      }
+    ],
+    "20.6 Run linting": [
+      {
+        "executionId": "1481c191-4893-4067-80e6-b20a1a82c6fd",
+        "chatSessionId": "sess_818aa061-9de9-4d0a-b400-8570c67e34cc",
+        "timestamp": 1796523662299
+      }
+    ]
+  }
+}

@@ -1146,8 +1146,24 @@ export class SupabaseBackend implements StorageBackend {
       .insert(insertRow)
       .select()
       .single();
-    if (error || !data) fail("saveTopic(insert)", error);
-    return mapTopic(data as TopicRow);
+    if (data) return mapTopic(data as TopicRow);
+    // Migration 0035 makes (workspace_id, url_hash) unique. A 23505 here
+    // means a concurrent cycle won the insert race for the same canonical
+    // URL: reuse the winning row idempotently instead of failing, so both
+    // callers observe the same topic. (Pre-0035 databases never raise
+    // 23505 on this path, so this is a no-op there.)
+    if (error?.code === "23505" && topic.urlHash) {
+      const { data: existing } = await this.client
+        .from("topics")
+        .select()
+        .eq("workspace_id", scoped)
+        .eq("url_hash", topic.urlHash)
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (existing) return mapTopic(existing as TopicRow);
+    }
+    fail("saveTopic(insert)", error);
   }
 
   async getTopicById(workspaceId: string, topicId: string): Promise<ITopic | null> {

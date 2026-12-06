@@ -5,7 +5,6 @@ import {
   getAuthenticatedContext,
   unauthorizedResponse,
 } from "@/lib/auth/context";
-import { getServerSupabaseClient } from "@/lib/supabase/server";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import {
   isUserLLMProvider,
@@ -133,14 +132,21 @@ export async function GET(request: Request) {
     const context = await getAuthenticatedContext(requestedWorkspaceId);
     const userId = context.user._id!;
     const workspaceId = context.workspace._id!;
-    const supabase = await getServerSupabaseClient();
+    // Migration 0024 deliberately revokes ALL browser/authenticated privileges
+    // on user_llm_credentials (service-role only). Authorization is enforced
+    // above via getAuthenticatedContext; the read itself must use the service
+    // client or PostgREST returns 403 permission denied.
+    const supabase = getServiceSupabaseClient();
     const { data, error } = await supabase
       .from("user_llm_credentials")
       .select("provider, encrypted_api_key, updated_at")
       .eq("user_id", userId)
       .eq("workspace_id", workspaceId);
 
-    if (error) return responseError("Unable to load credential status.", 500);
+    if (error) {
+      console.error("[llm-credentials GET] load failed:", error.message ?? error);
+      return responseError("Unable to load credential status.", 500);
+    }
 
     const rowsByProvider = new Map<
       UserLLMProvider,
@@ -264,7 +270,10 @@ export async function PUT(request: Request) {
       { onConflict: "user_id,workspace_id,provider" },
     );
 
-    if (error) return responseError("Unable to save this credential.", 500);
+    if (error) {
+      console.error("[llm-credentials PUT] upsert failed:", error.message ?? error);
+      return responseError("Unable to save this credential.", 500);
+    }
 
     verificationCache.delete(cacheKey(userId, workspaceId, body.provider));
     // Clear durable AI provider blocker on successful credential save.
@@ -284,6 +293,7 @@ export async function PUT(request: Request) {
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
     if (error instanceof WorkspaceAccessDeniedError) return forbiddenResponse();
+    console.error("[llm-credentials PUT] failed:", error);
     return responseError("Unable to save this credential.", 500);
   }
 }
@@ -317,6 +327,28 @@ export async function DELETE(request: Request) {
     if (error) return responseError("Unable to remove this credential.", 500);
 
     verificationCache.delete(cacheKey(userId, workspaceId, body.provider));
+
+    // If that was the workspace's last usable credential, raise the durable
+    // AI blocker immediately (PUT clears it on save) so sweeps/UI reflect
+    // reality without waiting for the next failed cycle.
+    try {
+      const { data: remaining } = await supabase
+        .from("user_llm_credentials")
+        .select("provider")
+        .eq("user_id", userId)
+        .eq("workspace_id", workspaceId);
+      if (!remaining || remaining.length === 0) {
+        const { ensureStore } = await import("@/lib/db/connect");
+        const store = await ensureStore();
+        await store.init();
+        await store.updateAgentState(workspaceId, {
+          aiProviderBlocked: true,
+          aiProviderBlockReason: "AI_PROVIDER_REQUIRED",
+        });
+      }
+    } catch {
+      // best-effort
+    }
     return Response.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) return unauthorizedResponse();
@@ -347,7 +379,9 @@ export async function POST(request: Request) {
     const userId = context.user._id!;
     const workspaceId = context.workspace._id!;
 
-    const supabase = await getServerSupabaseClient();
+    // Service client for the same reason as GET (0024: table is service-role
+    // only; authorization already enforced above).
+    const supabase = getServiceSupabaseClient();
     const { data: row } = await supabase
       .from("user_llm_credentials")
       .select("updated_at")

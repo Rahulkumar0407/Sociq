@@ -56,13 +56,26 @@ const MAX_EVALUATED_PER_CYCLE = 20;
 function mergeEvidence(
   records: readonly TrendSourceEvidence[],
 ): TrendSourceEvidence[] {
-  const seen = new Set<string>();
+  // One record per (source, canonical page). The shared-batch candidate is rebuilt
+  // as a DiscoveredItem WITHOUT providerId/activity, so its evidence record and the
+  // batch's own record (which carries the provider's activity, e.g. Hacker News
+  // points) describe the same page. Keying on providerId kept both and the trend
+  // gate read the first, activity-less one, so no single-source HN story could
+  // qualify. Merge them and keep the richer fields.
+  const indexByKey = new Map<string, number>();
   const out: TrendSourceEvidence[] = [];
   for (const record of records) {
-    const key = `${record.sourceKey}|${record.providerId ?? record.canonicalUrl}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(record);
+    const key = `${record.sourceKey}|${record.canonicalUrl}`;
+    const at = indexByKey.get(key);
+    if (at === undefined) {
+      indexByKey.set(key, out.length);
+      out.push(record);
+      continue;
+    }
+    out[at] = {
+      ...out[at],
+      ...Object.fromEntries(Object.entries(record).filter(([, v]) => v !== undefined)),
+    } as TrendSourceEvidence;
   }
   return out;
 }

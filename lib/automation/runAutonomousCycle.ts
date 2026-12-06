@@ -2,6 +2,7 @@ import { ensureStore } from "@/lib/db/connect";
 import { runAutonomousCycle } from "@/lib/agent/pipeline";
 import { computeNextPostingSlot } from "@/lib/agent/pipeline";
 import { enqueueReminderJob } from "@/lib/automation/queue";
+import { formatLocalDateInZone } from "@/lib/publication/scheduleSlots";
 import type { CycleResult, IAgentState } from "@/lib/types";
 import {
   enforcePlatformAvailable,
@@ -79,6 +80,17 @@ export async function executeAutonomousCycleForWorkspace(
       dependencies: (opts as any)?.dependencies,
     });
     if (!cycleResult.success) {
+      if (cycleResult.errorCode === "AI_PROVIDER_REQUIRED") {
+        try {
+          await store.updateAgentState(workspaceId, {
+            aiProviderBlocked: true,
+            aiProviderBlockReason: "AI_PROVIDER_REQUIRED",
+          });
+        } catch {
+          // Best-effort (mirrors the catch path below): preserve the
+          // returned-failure shape even if the flag update fails.
+        }
+      }
       return {
         workspaceId,
         status: "failed",
@@ -313,7 +325,9 @@ export async function runPublicationPreparationSweep(
         const r = await store.reserveSlotOccurrence({
           workspaceId,
           slotId: slotRow._id,
-          localDate: slot.toISOString().slice(0, 10),
+          // workspace-LOCAL calendar date (matches /api/automation/status and reschedule); the UTC
+          // date collides across a DST change when the slot is within an hour of 00:00Z.
+          localDate: formatLocalDateInZone(slot, tz),
           scheduledAt: slot,
           expectedRevision: slotRow.revision,
           origin: "autonomous",

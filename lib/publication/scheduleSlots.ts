@@ -5,7 +5,7 @@ import type {
   PostingFrequency,
 } from "@/lib/types";
 
-function formatLocalDateInZone(instant: Date, timeZone: string): string {
+export function formatLocalDateInZone(instant: Date, timeZone: string): string {
   try {
     return new Intl.DateTimeFormat("en-CA", {
       timeZone,
