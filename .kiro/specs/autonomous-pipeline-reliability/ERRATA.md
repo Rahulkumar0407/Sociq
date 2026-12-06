@@ -51,3 +51,37 @@ Confirmed-open defects actually fixed in Phase 2 (not hypothethical):
 One product-policy contradiction remains open (not changed): late
 publication recovery ("publish as soon as worker returns") vs the
 15-minute missed-past-slot guard in the dispatcher.
+
+## Addendum — Hermes occurrence-stranding defect (post-9749889)
+
+Production controlled acceptance: occurrence `ea0597f0…` stayed `planned`
+with no publication while its preparation job `completed`. Root cause chain,
+reproduced exactly in the lifecycle E2E (Part C2):
+
+1. `reserve_idea_for_occurrence` (0028) selected by status/score only, so the
+   top-scored candidate was an old ACCEPTED topic with `trend_evidence=null`.
+   (`scheduled_slot_occurrences.idea_id` FK references **topics** by design
+   per 0023 — the column name is legacy; consumers resolve it as a topic.)
+2. `publishTopic` generated a post but the autopilot bridge declined to
+   publish (evidence not qualified) and still returned the post id.
+3. The occurrence-bound branch returned unconditional success → dispatcher
+   completed the job → occurrence permanently `planned`.
+4. The preparation sweep also treated ANY historical job for the occurrence
+   as blocking re-enqueue, so recovery was impossible.
+
+Fixes: migration **0036** (autonomous reservations require
+`trend_evidence.qualified = true`; manual/user-selected unchanged) +
+MemoryStore parity; reserved branch now releases ineligible reservations
+(topic untouched) and verifies a publication actually exists for the
+occurrence (or is linked from the slot-occupying publication) before
+reporting success — otherwise `INSUFFICIENT_EVIDENCE` /
+`OCCURRENCE_PREPARATION_INCOMPLETE` retry→dead-letter; prep sweep only
+active jobs block re-enqueue; bridge links occurrence→occupying
+publication on `slot_already_occupied`.
+
+Production operator note for the stranded occurrence: after deploying this
+fix + applying 0036, the next preparation sweep for a future slot will
+reserve the next qualified topic automatically. The historical planned
+occurrence itself needs no manual repair unless its slot is still future —
+if past, leave it; it will be superseded by the next slot's occurrence.
+Do not hand-edit `idea_id` in production.

@@ -333,7 +333,8 @@ export async function runPublicationPreparationSweep(
           origin: "autonomous",
         });
         occurrenceId = r.occurrenceId;
-        const existingJob = (await store.listAutomationJobs(workspaceId, {})).some((j: any) => j.payload?.occurrenceId === occurrenceId);
+        // Active jobs only: completed/dead jobs must not permanently block legitimate recovery.
+        const existingJob = (await store.listAutomationJobs(workspaceId, { status: ["queued", "processing"] })).some((j: any) => j.payload?.occurrenceId === occurrenceId);
         if (r.conflict && existingJob) { skipped++; continue; }
       } catch {
         skipped++;

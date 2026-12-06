@@ -580,22 +580,37 @@ export async function publishTopic(
         // Avoid duplicate automatic publications for the same posting slot:
         // if another autopilot publication is already scheduled within 5
         // minutes of this slot, skip creating a second one.
-        const slotOccupied =
-          !isUserSelectedOccurrence &&
-          (await store.listPublications(workspaceId, { platform: "linkedin" })).some((p) => {
-            const meta = p.metadata as Record<string, unknown> | undefined;
-            return (
-              meta?.source === "autopilot" &&
-              p.scheduledAt &&
-              Math.abs(new Date(p.scheduledAt).getTime() - scheduledAt.getTime()) <= 5 * 60 * 1000
-            );
-          });
+        const linkedInPubs = await store.listPublications(workspaceId, { platform: "linkedin" });
+        const occupyingPub =
+          !isUserSelectedOccurrence
+            ? linkedInPubs.find((p) => {
+                const meta = p.metadata as Record<string, unknown> | undefined;
+                return (
+                  meta?.source === "autopilot" &&
+                  p.scheduledAt &&
+                  Math.abs(new Date(p.scheduledAt).getTime() - scheduledAt.getTime()) <= 5 * 60 * 1000
+                );
+              })
+            : undefined;
+        const slotOccupied = Boolean(occupyingPub);
         if (slotOccupied) {
           await logActivity(workspaceId, {
             event: "publication_not_scheduled",
             topicTitle: topic.title,
             metadata: { reason: "slot_already_occupied", scheduledAt: scheduledAt.toISOString() },
           }, store);
+          // The slot is already served (e.g. by a concurrent discovery cycle
+          // that created the publication without an occurrence link). Link
+          // this occurrence to the occupying publication instead of leaving
+          // it `planned` forever with no publication pointer.
+          if (occurrenceId && occupyingPub?._id) {
+            await store
+              .updateSlotOccurrence(workspaceId, occurrenceId, {
+                publicationId: occupyingPub._id,
+                status: occupyingPub.status === "draft" ? "awaiting_approval" : "scheduled",
+              })
+              .catch(() => {});
+          }
           // skip publication creation
         } else {
           const writingPrefsMeta = occurrence?.writingPreferencesOverride
@@ -826,6 +841,30 @@ export async function runAutonomousCycle(
         };
       }
 
+      const occ = await store.getSlotOccurrenceById(workspaceId, options.occurrenceId).catch(() => null);
+      const hasQualifiedEvidence =
+        isTrendAssessment(reservedTopic?.trendEvidence) &&
+        reservedTopic.trendEvidence?.qualified === true;
+      if (occ?.origin !== "user_selected" && !hasQualifiedEvidence) {
+        try {
+          await store.updateSlotOccurrence(workspaceId, options.occurrenceId, { ideaId: null });
+        } catch {
+          // Release failed: still surface failure (never fabricate success) so the job retries / dead-letters.
+        }
+        return {
+          success: false,
+          cycleId,
+          durationMs: Date.now() - start,
+          discoveredCount: 0,
+          duplicatesCount: 0,
+          evaluatedCount: 1,
+          acceptedCount: 0,
+          status: "error",
+          errorCode: "INSUFFICIENT_EVIDENCE",
+          message: "Reserved topic has no qualified trend evidence; reservation released for next eligible candidate.",
+        };
+      }
+
       const qScore = reservedTopic.editorialScore ?? 0;
       const qBreakdown = reservedTopic.scoreBreakdown ?? {
         technicalSignificance: 0,
@@ -847,6 +886,34 @@ export async function runAutonomousCycle(
         options.occurrenceId,
       );
       if (pid) summary.publishedPostId = pid;
+      const pubsAfter = await store.listPublications(workspaceId);
+      // Prepared = a publication bound to this occurrence, or this occurrence
+      // linked to the publication that already occupies its slot (created by
+      // a concurrent discovery cycle — see bridge slot_already_occupied).
+      const occAfter = await store
+        .getSlotOccurrenceById(workspaceId, options.occurrenceId)
+        .catch(() => null);
+      const preparedPub =
+        pubsAfter.find((p) => p.occurrenceId === options.occurrenceId) ??
+        (occAfter?.publicationId
+          ? pubsAfter.find((p) => p._id === occAfter.publicationId)
+          : undefined);
+      if (!pid || !preparedPub) {
+        return {
+          success: false,
+          cycleId,
+          durationMs: Date.now() - start,
+          discoveredCount: 0,
+          duplicatesCount: 0,
+          evaluatedCount: 1,
+          acceptedCount: 0,
+          status: "error",
+          errorCode: "OCCURRENCE_PREPARATION_INCOMPLETE",
+          message: !pid
+            ? "Occurrence preparation incomplete: publishTopic returned no post id (validation reject); no publication was created for this occurrence."
+            : "Occurrence preparation incomplete: publishTopic returned a post id but no publication was created for this occurrence (autopilot bridge declined).",
+        };
+      }
       return {
         success: true,
         cycleId,

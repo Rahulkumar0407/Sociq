@@ -46,6 +46,8 @@ import { processAutomationBatch } from "@/lib/automation/dispatcher";
 import { runPublicationPreparationSweep } from "@/lib/automation/runAutonomousCycle";
 import { runAutonomousCycle } from "@/lib/agent/pipeline";
 import { sweepDueMidnightWorkspaces } from "@/lib/trending/service";
+import { NextRequest } from "next/server";
+import { GET as prepareRouteHandler } from "@/app/api/cron/prepare/route";
 import { resolveWritingPreferences } from "@/lib/writing-preferences";
 import type { ITopic, IPersona, WritingPreferences } from "@/lib/types";
 import type { ResearchData } from "@/lib/agent/research";
@@ -253,10 +255,23 @@ function installFetchMock() {
     if (url.startsWith("https://api.groq.com/openai/v1/chat/completions")) {
       const auth = String((init?.headers as Record<string, string> | undefined)?.Authorization ?? (init?.headers as Record<string, string> | undefined)?.authorization ?? "");
       groqCalls.push({ key: auth.replace(/^Bearer\s+/i, ""), at: Date.now() });
-      const content = JSON.stringify({
-        technicalSignificance: 18, novelty: 16, practicalImpact: 16, personaAlignment: 17, sourceQuality: 16,
-        totalScore: 83, decision: "ACCEPT", rationale: "Concrete mechanism with direct operational impact.",
-      });
+      const reqBody = typeof init?.body === "string" ? init.body : "";
+      // Writer/research-synthesis calls (real generatePost via the prepare
+      // endpoint's own batch) get writer-shaped JSON; judge calls keep the
+      // verdict shape. Discriminator: judge prompts name technicalSignificance.
+      const content = reqBody.includes("technicalSignificance")
+        ? JSON.stringify({
+            technicalSignificance: 18, novelty: 16, practicalImpact: 16, personaAlignment: 17, sourceQuality: 16,
+            totalScore: 83, decision: "ACCEPT", rationale: "Concrete mechanism with direct operational impact.",
+          })
+        : JSON.stringify({
+            content: `${PARAGRAPHS.join("\n\n")}\n\n${PARAGRAPHS[0]}\n\n${PARAGRAPHS[1]}`,
+            hook: "Lease fencing prevents duplicate publishing",
+            keyTakeaways: ["Lease fencing makes concurrent workers safe"],
+            whySelected: "Matches the workspace focus with concrete mechanisms.",
+            whyNow: "Relevant to production reliability decisions.",
+            sources: ["https://example.org/lease"],
+          });
       return new Response(JSON.stringify({ id: "mock", model: "openai/gpt-oss-120b", choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content } }], usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 } }), { status: 200, headers: { "content-type": "application/json" } });
     }
     fetchLog[fetchLog.length - 1].allowed = false;
@@ -621,6 +636,120 @@ async function main() {
       }
     }
   });
+
+  /* ================= Part C2: exact production Hermes regression =================
+   * Production fixture (2026 controlled acceptance): an old ACCEPTED topic
+   * with trend_evidence=null (highest editorial score, 2 linked content
+   * ideas, 1 cancelled historical publication) was reserved again for a
+   * fresh autonomous occurrence; its preparation job completed without
+   * creating a publication and the occurrence stayed `planned` forever.
+   * Contract: autonomous reservation requires qualified trend evidence;
+   * ineligible reservations are released; a preparation job must never
+   * complete while leaving its occurrence unpublished without an explicit
+   * retry/terminal outcome; completed jobs must not block recovery.
+   */
+  {
+    const QUALIFIED: any = {
+      version: 1, qualified: true, confidence: "high",
+      canonicalUrl: "https://example.org/kubernetes/lease-fencing",
+      primarySource: "HackerNews", independentSourceCount: 1, corroboratingSources: ["HackerNews"],
+      evidence: [], freshness: { status: "fresh" }, relevance: { qualified: true },
+      trendSignal: { detail: "trend" }, gates: [],
+      evidenceExpiresAt: "2027-03-21T00:00:00.000Z", assessedAt: "2027-03-19T00:00:00.000Z",
+    };
+    const longSnippet = PARAGRAPHS.join("\n\n");
+    async function hermesWorkspace(key: string, withQualified: boolean) {
+      const t = await createTenant(key);
+      tenants.push(t);
+      await store.savePersona(t.workspaceId, {
+        workspaceId: t.workspaceId, name: `Persona ${key}`, bio: "Engineer writing about kubernetes.",
+        tone: "Direct, practical", expertise: ["kubernetes", "reliability"], writingStyle: "Clear technical breakdown", rules: [],
+      } as never);
+      await store.setWorkspaceAutomationPreferences(t.workspaceId, {
+        mode: "autonomous", autoPublishEnabled: true, publishingConsent: true,
+        postingTime: "09:00", postingTimes: ["09:00"], timezone: "UTC", postingFrequency: "daily",
+        dailyDiscoveryEnabled: true, dailyDiscoveryTime: "00:00",
+      });
+      await store.syncScheduleSlots(t.workspaceId, { times: ["09:00"], frequency: "daily", enabled: true });
+      await connectLinkedIn(t, key);
+      await saveLLMCredential(t, "groq", `gsk_mock_${key}`);
+      await store.updateAgentState(t.workspaceId, { aiProviderBlocked: false, aiProviderBlockReason: undefined, aiProviderBlockUntil: undefined });
+      const oldTopic = await store.saveTopic(t.workspaceId, {
+        workspaceId: t.workspaceId, title: "Hermes Agent (legacy)", titleHash: `th-old-${key}`, urlHash: `uh-old-${key}`,
+        source: "HackerNews", url: "https://example.org/hermes-agent", snippet: longSnippet,
+        status: "ACCEPTED" as never, discoveredAt: new Date("2027-02-17T00:00:00Z"), editorialScore: 999,
+        // trendEvidence deliberately absent (null) — the production condition
+      } as never);
+      const li1 = await store.createContentIdea(t.workspaceId, { workspaceId: t.workspaceId, title: "Hermes Agent (legacy)", sourceType: "autopilot", sourceTopicId: oldTopic._id } as never);
+      await store.createContentIdea(t.workspaceId, { workspaceId: t.workspaceId, title: "Hermes Agent (legacy) v2", sourceType: "autopilot", sourceTopicId: oldTopic._id } as never);
+      const cOld = await store.createContent(t.workspaceId, { workspaceId: t.workspaceId, ideaId: li1._id!, title: "Hermes Agent (legacy)", canonicalText: longSnippet, status: "ready", metadata: {} } as never);
+      const vOld = await store.createContentVariant(t.workspaceId, { workspaceId: t.workspaceId, contentId: cOld._id!, platform: "linkedin", format: "linkedin_post", title: "Hermes", text: longSnippet, characterCount: longSnippet.length, metadata: {} } as never);
+      await store.createPublication(t.workspaceId, {
+        workspaceId: t.workspaceId, contentId: cOld._id!, contentVariantId: vOld._id!, platform: "linkedin",
+        deliveryMode: "api", status: "cancelled" as never, scheduledAt: new Date("2027-03-19T09:00:00Z"),
+        timezone: "UTC", metadata: { source: "autopilot" },
+      } as never);
+      const freshTopic = withQualified
+        ? await store.saveTopic(t.workspaceId, {
+            workspaceId: t.workspaceId, title: "Kubernetes lease fencing", titleHash: `th-fresh-${key}`, urlHash: `uh-fresh-${key}`,
+            source: "HackerNews", url: "https://example.org/kubernetes/lease-fencing", snippet: longSnippet,
+            status: "ACCEPTED" as never, discoveredAt: new Date("2027-03-19T12:00:00Z"), editorialScore: 10,
+            trendEvidence: QUALIFIED,
+          } as never)
+        : null;
+      return { t, oldTopic, freshTopic };
+    }
+    async function drainTicks(wsId: string, fromMs: number, ticks: number) {
+      for (let i = 0; i < ticks; i++) {
+        const at = new Date(fromMs + i * 2 * 60000);
+        await setSimNow(at);
+        hnState.block = Math.floor((at.getTime() - T0.getTime()) / (3 * 3600_000));
+        await processAutomationBatch({ customStore: store, workspaceId: wsId, batchSize: 10, now: at, dependencies: DEPS });
+      }
+    }
+    process.env.CRON_SECRET = "e2e-cron-secret";
+
+    await check("Hermes regression: qualified topic reserved, exactly one publication, published once via mocked LinkedIn (actual prepare endpoint)", async () => {
+      const { t, oldTopic, freshTopic } = await hermesWorkspace("hermesfx", true);
+      const slotMs = new Date("2027-03-20T09:00:00Z").getTime();
+      await setSimNow(new Date(slotMs - 15 * 60000));
+      const req = new NextRequest(`http://localhost/api/cron/prepare?workspaceId=${t.workspaceId}`, { headers: { "x-cron-secret": "e2e-cron-secret" } });
+      const res = await prepareRouteHandler(req);
+      assert.equal(res.status, 200, `prepare endpoint status ${res.status}`);
+      await drainTicks(t.workspaceId, slotMs - 15 * 60000, 3);
+      const occ = await sql<any>(`select id,status,idea_id,publication_id from public.scheduled_slot_occurrences where workspace_id=$1`, [t.workspaceId]);
+      assert.equal(occ.length, 1, "exactly one occurrence");
+      assert.equal(occ[0].idea_id, freshTopic!._id, `reserved idea must be the qualified topic, got ${occ[0].idea_id} (old=${oldTopic._id})`);
+      const pubs = await sql<any>(`select status,external_post_id,attempt_count from public.publications where workspace_id=$1 and status<>'cancelled'`, [t.workspaceId]);
+      assert.equal(pubs.length, 1, `exactly one live publication, got ${pubs.length}`);
+      await setSimNow(new Date(slotMs + 60000));
+      await cronPublish(new Date(slotMs + 60000));
+      const after = await sql<any>(`select status,external_post_id,attempt_count from public.publications where id=$1`, [occ[0].publication_id ?? pubs[0]?.id]);
+      assert.equal(pubs[0] && after[0]?.status, "api_published", "publication published at slot");
+      assert.ok(after[0]?.external_post_id, "external post id persisted");
+      assert.equal(publishCalls.filter((c) => c.ws === t.workspaceId).length, 1, "exactly one external publish call for workspace");
+    });
+
+    await check("Hermes regression (negative): only ineligible topics => no silent completion, no publication, explicit retry/terminal job outcome", async () => {
+      const { t, oldTopic } = await hermesWorkspace("hermesneg", false);
+      const slotMs = new Date("2027-03-21T09:00:00Z").getTime();
+      await setSimNow(new Date(slotMs - 15 * 60000));
+      const req = new NextRequest(`http://localhost/api/cron/prepare?workspaceId=${t.workspaceId}`, { headers: { "x-cron-secret": "e2e-cron-secret" } });
+      const res = await prepareRouteHandler(req);
+      assert.equal(res.status, 200, `prepare endpoint status ${res.status}`);
+      await drainTicks(t.workspaceId, slotMs - 15 * 60000, 4);
+      const occ = await sql<any>(`select id,status,idea_id,publication_id from public.scheduled_slot_occurrences where workspace_id=$1`, [t.workspaceId]);
+      assert.equal(occ.length, 1, "exactly one occurrence");
+      assert.equal(occ[0].publication_id, null, "no publication may be created from ineligible topic");
+      assert.notEqual(occ[0].idea_id, oldTopic._id, "ineligible topic must not remain reserved");
+      const live = await sql<any>(`select count(*)::int n from public.publications where workspace_id=$1 and status<>'cancelled'`, [t.workspaceId]);
+      assert.equal(live[0].n, 0, "zero live publications");
+      const jobs = await sql<any>(`select status from public.automation_jobs where workspace_id=$1 and payload->>'occurrenceId'=$2`, [t.workspaceId, occ[0].id]);
+      assert.ok(jobs.length >= 1, "preparation job exists");
+      assert.ok(jobs.every((j: any) => j.status !== "completed"), `no preparation job may complete silently (got ${JSON.stringify(jobs)})`);
+      assert.equal(publishCalls.filter((c) => c.ws === t.workspaceId).length, 0, "zero external publishes");
+    });
+  }
 
   if (!process.env.E2E_KEEP) await cleanupTenants(tenants);
   await clearSimNow();
