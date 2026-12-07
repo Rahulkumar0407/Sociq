@@ -69,9 +69,10 @@ reproduced exactly in the lifecycle E2E (Part C2):
 4. The preparation sweep also treated ANY historical job for the occurrence
    as blocking re-enqueue, so recovery was impossible.
 
-Fixes: migration **0036** (autonomous reservations require
-`trend_evidence.qualified = true`; manual/user-selected unchanged) +
-MemoryStore parity; reserved branch now releases ineligible reservations
+Fixes: migration **0036** (autonomous reservations require qualified
+evidence — restored byte-exact; expiry-at-slot half moved to **0037**,
+which fails closed on missing/malformed evidenceExpiresAt via a
+guarded-cast helper; user_selected/manual unchanged) + MemoryStore parity; reserved branch now releases ineligible reservations
 (topic untouched) and verifies a publication actually exists for the
 occurrence (or is linked from the slot-occupying publication) before
 reporting success — otherwise `INSUFFICIENT_EVIDENCE` /
@@ -113,7 +114,8 @@ Designated workspace: 103 topics, 0 qualified. Confirmed defects fixed:
 5. **Prep churn:** dead-lettered occurrences re-enqueued fresh jobs every
    sweep/day. Prep sweep now skips enqueue when no qualified, unreserved,
    evidence-valid-at-slot topic exists (recovery automatic when discovery
-   replenishes). Reservation (RPC 0036 + memory parity) also requires
+   replenishes). Reservation (RPC 0036 qualified-evidence + 0037 fail-closed
+   evidenceExpiresAt > scheduled_at, with memory parity) also requires
    `evidenceExpiresAt > scheduled_at`, preventing TREND_EVIDENCE_STALE
    terminal failures from FIFO-oldest picks expiring before late slots.
 

@@ -87,7 +87,7 @@ async function seedQualifiedTopic(t: Tenant, label: string): Promise<void> {
     workspaceId: t.workspaceId, title: `Qualified ${label}`, titleHash: `th-q-${label}`,
     urlHash: `uh-q-${label}`, source: "HackerNews", url: `https://example.org/q-${label}`,
     status: "EVALUATED", discoveredAt: new Date(), editorialScore: 50,
-    trendEvidence: { version: 1, qualified: true } as never,
+    trendEvidence: { version: 1, qualified: true, evidenceExpiresAt: "2027-12-31T00:00:00.000Z" } as never,
   } as never);
 }
 
@@ -290,6 +290,43 @@ async function main() {
     const result = await runPublicationPreparationSweep(store, T, { workspaceId: t.workspaceId });
     const jobs = await sql<{ n: string }>(`select count(*) n from public.automation_jobs where workspace_id=$1`, [t.workspaceId]);
     assert.equal(Number(jobs[0].n), 0, `no automation jobs may be created (sweep=${JSON.stringify(result)}, jobs=${jobs[0].n})`);
+  });
+
+  /* ------------------------------------------------------------------ R10 */
+  // Migration 0037: autonomous reservation requires qualified evidence that
+  // is still fresh at the slot; missing/malformed expiry fails closed
+  // without crashing; user_selected remains exempt.
+  await check("R10 0037 reservation: malformed/expired/missing expiry skipped fail-closed, valid reserved, user_selected exempt", async () => {
+    const t = await newWs("r10-expiry", `expiry${RUN}`, { creds: false, tz: "UTC", slots: ["09:00"] });
+    tenants.push(t);
+    const slot = (await store.listScheduleSlots(t.workspaceId))[0];
+    const mk = (label: string, score: number, trendEvidence: any) =>
+      store.saveTopic(t.workspaceId, {
+        workspaceId: t.workspaceId, title: `Topic ${label}`, titleHash: `th-r10-${label}`, urlHash: `uh-r10-${label}`,
+        source: "HackerNews", url: `https://example.org/r10-${label}`, status: "EVALUATED",
+        discoveredAt: new Date("2027-03-19T00:00:00Z"), editorialScore: score, trendEvidence,
+      } as never);
+    await mk("malformed", 100, { version: 1, qualified: true, evidenceExpiresAt: "not-a-date" });
+    await mk("oor", 95, { version: 1, qualified: true, evidenceExpiresAt: "2027-13-45T99:99:99Z" });
+    await mk("expired", 90, { version: 1, qualified: true, evidenceExpiresAt: "2027-03-19T00:00:00.000Z" });
+    await mk("missing", 80, { version: 1, qualified: true });
+    const valid = await mk("valid", 10, { version: 1, qualified: true, evidenceExpiresAt: "2027-03-21T00:00:00.000Z" });
+    const r = await store.reserveSlotOccurrence({
+      workspaceId: t.workspaceId, slotId: slot._id, localDate: "2027-03-20",
+      scheduledAt: new Date("2027-03-20T09:00:00Z"), expectedRevision: slot.revision, origin: "autonomous",
+    } as never);
+    assert.equal(await store.reserveIdeaForOccurrence(t.workspaceId, r.occurrenceId), valid._id, "autonomous must skip malformed/expired/missing and reserve valid");
+    const helper = await sql<any>(`select public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"garbage"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) bad,
+      public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"2027-13-45T99:99:99Z"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) oor,
+      public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":123}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) wrongtype,
+      public.sociq_autonomous_evidence_fresh(null,'2027-03-20T09:00:00Z'::timestamptz) nul`);
+    assert.deepEqual([helper[0].bad, helper[0].oor, helper[0].wrongtype, helper[0].nul], [false, false, false, false], "helper fails closed, never raises");
+    const r2 = await store.reserveSlotOccurrence({
+      workspaceId: t.workspaceId, slotId: slot._id, localDate: "2027-03-21",
+      scheduledAt: new Date("2027-03-21T09:00:00Z"), expectedRevision: slot.revision, origin: "user_selected",
+    } as never);
+    const picked = await store.reserveIdeaForOccurrence(t.workspaceId, r2.occurrenceId);
+    assert.ok(picked && picked !== valid._id, "user_selected exempt from expiry eligibility");
   });
 
   console.log(`  (raw http(s) requests blocked as mock provider outage: ${blockedRawRequests.length})`);

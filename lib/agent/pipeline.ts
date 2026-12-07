@@ -846,12 +846,15 @@ export async function runAutonomousCycle(
       const evidenceExpiresAt = reservedTopic?.trendEvidence?.evidenceExpiresAt
         ? new Date(reservedTopic.trendEvidence.evidenceExpiresAt).getTime()
         : undefined;
+      // Fail closed (autonomous): missing/malformed expiry, or expiry not
+      // strictly after the slot, makes the reservation ineligible — mirrors
+      // migration 0037 helper. Malformed dates parse to NaN, never bypass.
       const expiresBeforeSlot =
         occ?.origin !== "user_selected" &&
-        evidenceExpiresAt !== undefined &&
-        Number.isFinite(evidenceExpiresAt) &&
-        occ?.scheduledAt !== undefined &&
-        evidenceExpiresAt <= new Date(occ.scheduledAt).getTime();
+        (evidenceExpiresAt === undefined ||
+          !Number.isFinite(evidenceExpiresAt) ||
+          (occ?.scheduledAt !== undefined &&
+            evidenceExpiresAt <= new Date(occ.scheduledAt).getTime()));
       const hasQualifiedEvidence =
         isTrendAssessment(reservedTopic?.trendEvidence) &&
         reservedTopic.trendEvidence?.qualified === true &&

@@ -336,7 +336,9 @@ export async function runPublicationPreparationSweep(
         const topics = await store.getTopics(workspaceId, { limit: 500 });
         const eligibleTopics = topics.filter((t: any) =>
           ["EVALUATED", "QUEUED", "ACCEPTED"].includes(t.status) && t.trendEvidence?.qualified === true &&
-          (!t.trendEvidence?.evidenceExpiresAt || new Date(t.trendEvidence.evidenceExpiresAt).getTime() > slot.getTime()),
+          t.trendEvidence?.evidenceExpiresAt != null &&
+          Number.isFinite(new Date(t.trendEvidence.evidenceExpiresAt).getTime()) &&
+          new Date(t.trendEvidence.evidenceExpiresAt).getTime() > slot.getTime(),
         );
         const reservedIds = new Set(
           (await store.listSlotOccurrences(workspaceId, { limit: 500 })).map((o: any) => o.ideaId).filter(Boolean),

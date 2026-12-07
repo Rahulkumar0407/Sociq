@@ -35,11 +35,10 @@ declare
   v_slot_revision integer;
   v_slot_enabled boolean;
   v_origin text;
-  v_scheduled_at timestamptz;
 begin
   -- 1. Lock the occurrence row transactionally and validate ownership/lifecycle.
-  select o.idea_id, o.status, o.slot_id, o.schedule_revision, o.origin, o.scheduled_at
-    into v_existing, v_status, v_slot_id, v_occ_revision, v_origin, v_scheduled_at
+  select o.idea_id, o.status, o.slot_id, o.schedule_revision, o.origin
+    into v_existing, v_status, v_slot_id, v_occ_revision, v_origin
   from public.scheduled_slot_occurrences o
   where o.id = p_occurrence_id
     and o.workspace_id = p_workspace_id
@@ -79,13 +78,6 @@ begin
   where t.workspace_id = p_workspace_id
     and t.status in ('EVALUATED', 'QUEUED', 'ACCEPTED')
     and (v_origin <> 'autonomous' or (t.trend_evidence->>'qualified') = 'true')
-    -- Evidence must still be fresh at the occurrence's scheduled time, or
-    -- publish-time eligibility terminally fails TREND_EVIDENCE_STALE after
-    -- generation spend. FIFO (discovered_at asc) otherwise reserves the
-    -- oldest qualified topic even when it expires before the slot.
-    and (v_origin <> 'autonomous'
-         or (t.trend_evidence->>'evidenceExpiresAt') is null
-         or (t.trend_evidence->>'evidenceExpiresAt')::timestamptz > v_scheduled_at)
     and not exists (
       select 1
       from public.scheduled_slot_occurrences o
