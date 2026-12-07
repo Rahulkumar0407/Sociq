@@ -48,6 +48,7 @@ import { runAutonomousCycle } from "@/lib/agent/pipeline";
 import { sweepDueMidnightWorkspaces } from "@/lib/trending/service";
 import { NextRequest } from "next/server";
 import { GET as prepareRouteHandler } from "@/app/api/cron/prepare/route";
+import { GET as agentRunHandler } from "@/app/api/agent/run/route";
 import { resolveWritingPreferences } from "@/lib/writing-preferences";
 import type { ITopic, IPersona, WritingPreferences } from "@/lib/types";
 import type { ResearchData } from "@/lib/agent/research";
@@ -249,6 +250,11 @@ function installFetchMock() {
       const it = hnStories().items[Number(m[1])];
       return new Response(JSON.stringify(it ?? null), { status: 200, headers: { "content-type": "application/json" } });
     }
+    if (url.startsWith("https://example.org/")) {
+      // Real-research path (direct agent/run cycles without DEPS injection):
+      // serve paragraph text so extraction yields grounded evidence.
+      return new Response(`<html><body>${PARAGRAPHS.join("\n\n")}</body></html>`, { status: 200, headers: { "content-type": "text/html" } });
+    }
     if (url.startsWith("https://api.github.com/") || url.startsWith("http://export.arxiv.org/") || /^https:\/\/(huggingface|pytorch|research\.google|blog\.vllm|bair|openai|www\.deepmind|machinelearningmastery)/.test(url)) {
       return new Response("provider outage (mock)", { status: 503, headers: { "content-type": "text/plain" } });
     }
@@ -265,7 +271,7 @@ function installFetchMock() {
             totalScore: 83, decision: "ACCEPT", rationale: "Concrete mechanism with direct operational impact.",
           })
         : JSON.stringify({
-            content: `${PARAGRAPHS.join("\n\n")}\n\n${PARAGRAPHS[0]}\n\n${PARAGRAPHS[1]}`,
+            content: `${PARAGRAPHS.slice(0, 5).join("\n\n")}`,
             hook: "Lease fencing prevents duplicate publishing",
             keyTakeaways: ["Lease fencing makes concurrent workers safe"],
             whySelected: "Matches the workspace focus with concrete mechanisms.",
@@ -745,9 +751,91 @@ async function main() {
       const live = await sql<any>(`select count(*)::int n from public.publications where workspace_id=$1 and status<>'cancelled'`, [t.workspaceId]);
       assert.equal(live[0].n, 0, "zero live publications");
       const jobs = await sql<any>(`select status from public.automation_jobs where workspace_id=$1 and payload->>'occurrenceId'=$2`, [t.workspaceId, occ[0].id]);
-      assert.ok(jobs.length >= 1, "preparation job exists");
+      // Post-churn-guard contract: with no qualified topic the prep sweep may
+      // enqueue nothing at all; if a job was enqueued it must not complete.
       assert.ok(jobs.every((j: any) => j.status !== "completed"), `no preparation job may complete silently (got ${JSON.stringify(jobs)})`);
       assert.equal(publishCalls.filter((c) => c.ws === t.workspaceId).length, 0, "zero external publishes");
+    });
+  }
+
+  /* ================= Part C3: empty qualified inventory replenished by discovery =================
+   * Production fixture #2 (zero qualified candidates): the workspace holds
+   * only REJECTED topics. A fresh discovery cycle (actual /api/agent/run
+   * handler) must REASSESS the previously rejected HN story with refreshed
+   * evidence (496+ points), revive it through the judge, and the following
+   * preparation must schedule and publish exactly one publication.
+   */
+  {
+    await check("Replenishment: rejected topic reassessed with fresh evidence via discovery, then scheduled + published once", async () => {
+      const t = await createTenant("replenishfx");
+      tenants.push(t);
+      await store.savePersona(t.workspaceId, {
+        workspaceId: t.workspaceId, name: "Persona replenishfx", bio: "Engineer writing about kubernetes.",
+        tone: "Direct, practical", expertise: ["kubernetes", "reliability"], writingStyle: "Clear technical breakdown", rules: [],
+      } as never);
+      await store.addInterest(t.workspaceId, "kubernetes");
+      await store.setWorkspaceAutomationPreferences(t.workspaceId, {
+        mode: "autonomous", autoPublishEnabled: true, publishingConsent: true,
+        postingTime: "09:00", postingTimes: ["09:00"], timezone: "UTC", postingFrequency: "daily",
+        dailyDiscoveryEnabled: true, dailyDiscoveryTime: "00:00",
+      });
+      await store.syncScheduleSlots(t.workspaceId, { times: ["09:00"], frequency: "daily", enabled: true });
+      await connectLinkedIn(t, "replenishfx");
+      await saveLLMCredential(t, "groq", "gsk_mock_replenishfx");
+      await store.updateAgentState(t.workspaceId, { aiProviderBlocked: false, aiProviderBlockReason: undefined, aiProviderBlockUntil: undefined });
+
+      const discAt = new Date("2027-03-22T08:30:00Z");
+      const slotMs = new Date("2027-03-22T09:00:00Z").getTime();
+      await setSimNow(discAt);
+      hnState.block = Math.floor((discAt.getTime() - T0.getTime()) / (3 * 3600_000));
+      const B = hnState.block;
+      const storyUrl = `https://example.org/kubernetes/${B}/0`;
+      const storyTitle = `kubernetes ${AIW[0]} ${ADJ[B % 13]} ${NOUN[B % 11]} ${CTX[B % 7]}`;
+      const seeded = await store.saveTopic(t.workspaceId, {
+        workspaceId: t.workspaceId, title: storyTitle,
+        titleHash: `th-rej-${B}`, urlHash: createHash("sha256").update(storyUrl).digest("hex"),
+        source: "HackerNews", url: storyUrl, snippet: "old rejected copy",
+        status: "REJECTED" as never, discoveredAt: new Date("2027-03-01T00:00:00Z"), editorialScore: 5,
+        trendEvidence: { version: 1, qualified: false, confidence: "none", canonicalUrl: storyUrl, primarySource: "HackerNews", independentSourceCount: 1, corroboratingSources: ["HackerNews"], evidence: [], freshness: { status: "stale" }, relevance: { matchedInterests: [], matchedTerms: [], interestsConfigured: true, explanation: "old" }, trendSignal: { kind: "none", detail: "old" }, gates: [], assessedAt: "2027-03-01T00:00:00.000Z" } as never,
+      } as never);
+      assert.equal(seeded.status, "REJECTED");
+
+      // 1) Actual discovery entry point (direct cycle, cron-secret auth).
+      process.env.CRON_SECRET = "e2e-cron-secret";
+      const req = new NextRequest(`http://localhost/api/agent/run?workspaceId=${t.workspaceId}`, { headers: { "x-cron-secret": "e2e-cron-secret" } });
+      const runRes = await agentRunHandler(req);
+      assert.equal(runRes.status, 200, `agent/run status ${runRes.status}`);
+      const topicsAfter = await sql<any>(`select status, trend_evidence->>'qualified' q from public.topics where id=$1`, [seeded._id]);
+      assert.notEqual(topicsAfter[0].status, "REJECTED", `rejected topic must be reassessed (status=${topicsAfter[0].status}, q=${topicsAfter[0].q})`);
+      assert.equal(topicsAfter[0].q, "true", "revived topic carries refreshed qualified evidence");
+
+      // 2) Actual preparation endpoint inside the slot window.
+      await setSimNow(new Date(slotMs - 15 * 60000));
+      const prepReq = new NextRequest(`http://localhost/api/cron/prepare?workspaceId=${t.workspaceId}`, { headers: { "x-cron-secret": "e2e-cron-secret" } });
+      const prepRes = await prepareRouteHandler(prepReq);
+      assert.equal(prepRes.status, 200, `prepare endpoint status ${prepRes.status}`);
+      for (let i = 0; i < 3; i++) {
+        const at = new Date(slotMs - 15 * 60000 + i * 2 * 60000);
+        await setSimNow(at);
+        hnState.block = Math.floor((at.getTime() - T0.getTime()) / (3 * 3600_000));
+        await processAutomationBatch({ customStore: store, workspaceId: t.workspaceId, batchSize: 10, now: at, dependencies: DEPS });
+      }
+      const occ = await sql<any>(`select id,status,idea_id,publication_id from public.scheduled_slot_occurrences where workspace_id=$1`, [t.workspaceId]);
+      // The direct discovery cycle may already have scheduled the slot's
+      // publication inline (no occurrence), in which case the prep sweep
+      // correctly skips; otherwise the occurrence must point at the revived topic.
+      assert.ok(occ.length <= 1, "at most one occurrence");
+      if (occ.length === 1) assert.equal(occ[0].idea_id, seeded._id, "occurrence reserved the reassessed topic");
+      const pubs = await sql<any>(`select id,status,external_post_id from public.publications where workspace_id=$1`, [t.workspaceId]);
+      assert.equal(pubs.length, 1, `exactly one publication, got ${pubs.length}`);
+
+      // 3) Publish at slot via dispatcher tick (mocked LinkedIn).
+      await setSimNow(new Date(slotMs + 60000));
+      await cronPublish(new Date(slotMs + 60000));
+      const after = await sql<any>(`select status,external_post_id,attempt_count from public.publications where id=$1`, [occ[0]?.publication_id ?? pubs[0].id]);
+      assert.equal(after[0].status, "api_published", "replenished topic publication published at slot");
+      assert.ok(after[0].external_post_id, "external post id persisted");
+      assert.equal(publishCalls.filter((c) => c.ws === t.workspaceId).length, 1, "exactly one external publish call");
     });
   }
 

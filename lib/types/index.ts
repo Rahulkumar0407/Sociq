@@ -711,6 +711,7 @@ export interface CycleSummary {
 
 export interface CycleResult extends CycleSummary {
   success: boolean;
+  batchState?: "fresh" | "stale" | "building" | "unavailable" | "direct";
 }
 
 /* ==========================================================================

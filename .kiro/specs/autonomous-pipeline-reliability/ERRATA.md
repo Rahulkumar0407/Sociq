@@ -85,3 +85,53 @@ reserve the next qualified topic automatically. The historical planned
 occurrence itself needs no manual repair unless its slot is still future —
 if past, leave it; it will be superseded by the next slot's occurrence.
 Do not hand-edit `idea_id` in production.
+
+## Addendum 2 — Empty qualified discovery inventory (post-e585796)
+
+Designated workspace: 103 topics, 0 qualified. Confirmed defects fixed:
+
+1. **Stamp lockout:** unavailable/stale/building batch cycles returned
+   `success:true` and both orchestrators stamped `lastDiscoveryAt`,
+   burning that local date with zero candidates considered. Pipeline now
+   returns `batchState`; pipeline + both orchestrators stamp only on
+   fresh/direct batches; previous-date batch reuse is labelled `stale`.
+2. **HN popularity ordering:** `assessTrendCandidate` read only
+   `freshEvidence[0].activity`; now searches all fresh evidence for a
+   qualifying HN points record. Batch primary selection now ranks by
+   evidence signal first (HN no longer always loses to RSS/arXiv).
+3. **RSS double-count:** pipeline rebuild invented bare `RSS` key distinct
+   from shared `RSS:<publisher>` — same item counted as corroboration.
+   Independence keys now normalize RSS publisher keys case-insensitively.
+   Freshness map keyed by `sourceKey|url` (was raw URL, cross-source
+   overwrite). Relevance now searches all group members' text (matcher
+   semantics/thresholds unchanged — plural forms like `LLMs` vs `LLM`
+   remain strict by design; prefer singular interest keywords).
+4. **No reassessment:** REJECTED topics were hash-duplicate-blocked
+   forever. A REJECTED topic whose fresh assessment is qualified is now
+   revived (evidence + snippet refreshed, status DISCOVERED) and falls
+   through to the judge in the same cycle. DISMISSED never revives.
+5. **Prep churn:** dead-lettered occurrences re-enqueued fresh jobs every
+   sweep/day. Prep sweep now skips enqueue when no qualified, unreserved,
+   evidence-valid-at-slot topic exists (recovery automatic when discovery
+   replenishes). Reservation (RPC 0036 + memory parity) also requires
+   `evidenceExpiresAt > scheduled_at`, preventing TREND_EVIDENCE_STALE
+   terminal failures from FIFO-oldest picks expiring before late slots.
+
+### Operator procedure — force discovery refresh for ONE workspace
+
+Preconditions: workspace autonomous + publishing consent + valid AI
+credential saved (Settings). Then exactly one call (bypasses due-date and
+daily-discovery gates, creates no job):
+
+```
+POST https://www.sociq.live/api/agent/run?workspaceId=<uuid>
+Authorization: Bearer <CRON_SECRET>   (or header x-cron-secret)
+```
+
+Observe the response `batchState`: `fresh` = discovery consumed today's
+batch (rejected topics with refreshed qualified evidence are revived
+automatically in the same cycle); `stale`/`unavailable`/`building` = no
+stamp taken, simply re-run the same call after the shared batch builds
+(usually minutes) — do not touch other workspaces/endpoints. Do NOT use
+`/api/cron/trending` as a scoped refresh: it has no workspace parameter
+and cycles all due workspaces by default (`?workspaces=0` = batch-only).

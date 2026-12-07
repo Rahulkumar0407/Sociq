@@ -2402,6 +2402,9 @@ export class MemoryBackend implements StorageBackend {
         t.workspaceId === workspaceId &&
         ["EVALUATED", "QUEUED", "ACCEPTED"].includes(t.status) &&
         (occ?.origin !== "autonomous" || t.trendEvidence?.qualified === true) &&
+        (occ?.origin !== "autonomous" ||
+          !t.trendEvidence?.evidenceExpiresAt ||
+          new Date(t.trendEvidence.evidenceExpiresAt).getTime() > new Date(occ.scheduledAt).getTime()) &&
         !this.reservedIdeas.has(t._id ?? "") &&
         !activeReservedIds.has(t._id ?? ""),
     );

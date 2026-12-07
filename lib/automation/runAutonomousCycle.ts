@@ -333,6 +333,15 @@ export async function runPublicationPreparationSweep(
           origin: "autonomous",
         });
         occurrenceId = r.occurrenceId;
+        const topics = await store.getTopics(workspaceId, { limit: 500 });
+        const eligibleTopics = topics.filter((t: any) =>
+          ["EVALUATED", "QUEUED", "ACCEPTED"].includes(t.status) && t.trendEvidence?.qualified === true &&
+          (!t.trendEvidence?.evidenceExpiresAt || new Date(t.trendEvidence.evidenceExpiresAt).getTime() > slot.getTime()),
+        );
+        const reservedIds = new Set(
+          (await store.listSlotOccurrences(workspaceId, { limit: 500 })).map((o: any) => o.ideaId).filter(Boolean),
+        );
+        if (!eligibleTopics.some((t: any) => t._id && !reservedIds.has(t._id))) { skipped++; continue; }
         // Active jobs only: completed/dead jobs must not permanently block legitimate recovery.
         const existingJob = (await store.listAutomationJobs(workspaceId, { status: ["queued", "processing"] })).some((j: any) => j.payload?.occurrenceId === occurrenceId);
         if (r.conflict && existingJob) { skipped++; continue; }

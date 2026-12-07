@@ -253,7 +253,7 @@ export interface CandidateGroup {
   evidence: TrendSourceEvidence[];
 }
 
-function evidenceSignalRank(activity: SourceActivitySignal | undefined): number {
+export function evidenceSignalRank(activity: SourceActivitySignal | undefined): number {
   if (!activity) return 0;
   // Current popularity first; cumulative counters only break ties, never
   // promote an item to "trend".
@@ -383,12 +383,14 @@ export function assessTrendCandidate(
 
   // ---- gate 2: freshness ---------------------------------------------------
   const freshnessByUrl = new Map<string, TrendFreshness>();
-  for (const record of evidence) freshnessByUrl.set(record.url, freshnessOf(record, now));
+  for (const record of evidence)
+    freshnessByUrl.set(`${record.sourceKey}|${record.url}`, freshnessOf(record, now));
   const freshEvidence = evidence.filter(
-    (record) => freshnessByUrl.get(record.url)?.status === "fresh",
+    (record) => freshnessByUrl.get(`${record.sourceKey}|${record.url}`)?.status === "fresh",
   );
   const primaryFreshness =
-    (primaryEvidence && freshnessByUrl.get(primaryEvidence.url)) ?? {
+    (primaryEvidence &&
+      freshnessByUrl.get(`${primaryEvidence.sourceKey}|${primaryEvidence.url}`)) ?? {
       status: "unknown" as const,
       windowHours: FRESHNESS_WINDOW_HOURS[group.primary.source] ?? 72,
       basis: "none" as const,
@@ -396,7 +398,7 @@ export function assessTrendCandidate(
 
   if (freshEvidence.length === 0) {
     const unknownCount = evidence.filter(
-      (e) => freshnessByUrl.get(e.url)?.status === "unknown",
+      (e) => freshnessByUrl.get(`${e.sourceKey}|${e.url}`)?.status === "unknown",
     ).length;
     gates.push(
       gate(
@@ -410,7 +412,10 @@ export function assessTrendCandidate(
     );
   } else {
     const freshest = freshEvidence
-      .map((record) => ({ record, f: freshnessByUrl.get(record.url)! }))
+      .map((record) => ({
+        record,
+        f: freshnessByUrl.get(`${record.sourceKey}|${record.url}`)!,
+      }))
       .sort((a, b) => ageOf(a.f) - ageOf(b.f))[0];
     gates.push(
       gate(
@@ -424,7 +429,7 @@ export function assessTrendCandidate(
 
   // ---- gate 3: relevance ---------------------------------------------------
   const relevance = matchInterests(
-    `${group.primary.title} ${group.primary.snippet ?? ""}`,
+    group.members.map((m) => `${m.title} ${m.snippet ?? ""}`).join(" "),
     interests,
   );
   const relevancePassed =
@@ -444,7 +449,17 @@ export function assessTrendCandidate(
 
   // ---- gate 4: trend signal ------------------------------------------------
   const independentKeys = [
-    ...new Set(freshEvidence.map((record) => record.sourceKey)),
+    ...new Set(
+      freshEvidence.map((record) => {
+        if (record.sourceKey === "RSS" && record.publisher) {
+          return `rss:${record.publisher.trim().toLowerCase()}`;
+        }
+        if (record.sourceKey.startsWith("RSS:")) {
+          return `rss:${record.sourceKey.slice("RSS:".length).trim().toLowerCase()}`;
+        }
+        return record.sourceKey;
+      }),
+    ),
   ];
 
   let trendSignal: TrendAssessment["trendSignal"] = {
@@ -481,7 +496,25 @@ export function assessTrendCandidate(
         ? activity.value
         : undefined;
 
-    if (hnPoints !== undefined && hnPoints >= HN_SINGLE_SOURCE_MIN_POINTS) {
+    const qualifyingHn = freshEvidence.find(
+      (record) =>
+        record.source === "HackerNews" &&
+        record.activity?.kind === "points" &&
+        record.activity.qualifiesAsTrendSignal === true &&
+        record.activity.value >= HN_SINGLE_SOURCE_MIN_POINTS,
+    );
+    const qualifyingHnPoints = qualifyingHn?.activity?.value;
+
+    if (qualifyingHn && qualifyingHnPoints !== undefined) {
+      confidence = "medium";
+      trendSignal = {
+        kind: "source_popularity",
+        detail: `Single-source acceptance: Hacker News score ${qualifyingHnPoints} ≥ ${HN_SINGLE_SOURCE_MIN_POINTS} points within the ${FRESHNESS_WINDOW_HOURS.HackerNews}h window.`,
+      };
+      gates.push(
+        gate("trend_signal", true, "SINGLE_SOURCE_POPULARITY", trendSignal.detail),
+      );
+    } else if (hnPoints !== undefined && hnPoints >= HN_SINGLE_SOURCE_MIN_POINTS) {
       confidence = "medium";
       trendSignal = {
         kind: "source_popularity",
@@ -538,7 +571,7 @@ export function assessTrendCandidate(
     ? new Date(
         Math.min(
           ...freshEvidence.map((record) => {
-            const f = freshnessByUrl.get(record.url)!;
+            const f = freshnessByUrl.get(`${record.sourceKey}|${record.url}`)!;
             return f.expiresAt ? Date.parse(f.expiresAt) : 0;
           }),
         ),

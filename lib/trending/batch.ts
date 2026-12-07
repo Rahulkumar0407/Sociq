@@ -4,7 +4,10 @@ import type {
   TopicSource,
 } from "@/lib/types";
 import { scoreTopicDeterministically } from "@/lib/agent/judge";
-import { buildSourceEvidence } from "@/lib/trending/evidence";
+import {
+  buildSourceEvidence,
+  evidenceSignalRank,
+} from "@/lib/trending/evidence";
 import {
   canonicalizeUrl,
   calculateTitleSimilarity,
@@ -77,12 +80,17 @@ interface GroupedItem {
  * every term is `a - b`; subtracting in the other direction inverts the merge
  * and keeps the least informative copy.
  *
- * Richer snippets beat emptier ones; then source quality (arXiv > GitHub >
- * RSS > HN, matching the editorial scorer); then title length as a proxy for
- * specificity. Exact ties on all three keep the incumbent, i.e. the copy that
- * arrived first — arrival order is the final tie-break.
+ * Higher evidence signal rank wins first (current popularity via
+ * `evidenceSignalRank`); then richer snippets beat emptier ones; then source
+ * quality (arXiv > GitHub > RSS > HN, matching the editorial scorer); then
+ * title length as a proxy for specificity. Exact ties on all terms keep the
+ * incumbent, i.e. the copy that arrived first — arrival order is the final
+ * tie-break.
  */
 function compareSignal(a: DiscoveredItem, b: DiscoveredItem): number {
+  const bySignalRank = evidenceSignalRank(a.activity) - evidenceSignalRank(b.activity);
+  if (bySignalRank !== 0) return bySignalRank;
+
   const snippetLen = (a.snippet?.length ?? 0) - (b.snippet?.length ?? 0);
   if (snippetLen !== 0) return snippetLen;
 

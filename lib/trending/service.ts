@@ -317,7 +317,7 @@ export async function ensureTrendingBatch(
     retentionCutoffDate(batchDate),
   );
   if (recent && isFreshReadyBatch(recent)) {
-    return { batch: recent, freshness: "fresh" };
+    return { batch: recent, freshness: recent.batchDate === batchDate ? "fresh" : "stale" };
   }
 
   if (!buildInline) {
@@ -763,9 +763,14 @@ export async function runDailyMidnightDiscovery(options: {
         }
         workspacesTriggered++;
         const cycleOut = (await options.runWorkspaceCycle(ws._id)) as
-          | { success?: boolean; status?: string; error?: string }
+          | { success?: boolean; status?: string; error?: string; batchState?: string; cycleSummary?: { batchState?: string } }
           | undefined;
         if (cycleOut && (cycleOut.status === "error" || cycleOut.success === false)) {
+          workspacesFailed++;
+          continue;
+        }
+        const batchState = cycleOut?.batchState ?? cycleOut?.cycleSummary?.batchState;
+        if (batchState === "unavailable" || batchState === "stale" || batchState === "building") {
           workspacesFailed++;
           continue;
         }
@@ -930,7 +935,7 @@ export async function sweepDueMidnightWorkspaces(options: {
       claimed++;
       try {
         const cycleOut = (await options.runWorkspaceCycle(ws._id)) as
-          | { success?: boolean; status?: string; error?: string; message?: string; errorCode?: string; reason?: string }
+          | { success?: boolean; status?: string; error?: string; message?: string; errorCode?: string; reason?: string; batchState?: string; cycleSummary?: { batchState?: string } }
           | undefined;
         // The wrapper (executeAutonomousCycleForWorkspace) reports
         // {status:"failed"} / {status:"skipped", reason} with no `success`
@@ -939,22 +944,27 @@ export async function sweepDueMidnightWorkspaces(options: {
         // discovery: failing the job with a retry (instead of completing it
         // and stamping lastDiscoveryAt) lets a later sweep retry the same
         // local date instead of burning it.
-        const isSkipped = cycleOut?.status === "skipped";
+        const batchState = cycleOut?.batchState ?? cycleOut?.cycleSummary?.batchState;
+        const isSkipped =
+          cycleOut?.status === "skipped" ||
+          batchState === "unavailable" ||
+          batchState === "stale" ||
+          batchState === "building";
         const isFailed =
           !!cycleOut &&
           !isSkipped &&
           (cycleOut.status === "error" || cycleOut.status === "failed" || cycleOut.success === false);
         if (isSkipped || isFailed) {
           const msg =
-            cycleOut.error ||
-            cycleOut.message ||
-            cycleOut.reason ||
+            cycleOut?.error ||
+            cycleOut?.message ||
+            cycleOut?.reason ||
             (isSkipped
               ? "Midnight discovery cycle skipped; will retry on a later sweep."
               : "Midnight discovery cycle returned error status.");
           const isAiTerminal =
             !isSkipped &&
-            (cycleOut.errorCode === "AI_PROVIDER_REQUIRED" ||
+            (cycleOut?.errorCode === "AI_PROVIDER_REQUIRED" ||
               /AI_PROVIDER_REQUIRED|Add a Groq or Gemini/.test(msg));
           const retry = calculateNextRetry(job.attempts, job.maxAttempts ?? 3, now);
           const isTerminal = isAiTerminal || retry.isDeadLetter;

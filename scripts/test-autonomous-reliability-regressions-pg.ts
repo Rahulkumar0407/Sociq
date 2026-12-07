@@ -17,6 +17,7 @@ import { clearSimNow, installSimClock, restoreRealClock, setSimNow } from "./lib
 import { runAutonomousCycle } from "@/lib/agent/pipeline";
 import { runPublicationPreparationSweep } from "@/lib/automation/runAutonomousCycle";
 import { sweepDueMidnightWorkspaces } from "@/lib/trending/service";
+import { assessTrendCandidate, groupCandidateItems } from "@/lib/trending/evidence";
 import { fingerprintForKeywords, istDateKey, TRENDING_DISCOVERY_DIMS } from "@/lib/trending/canonical";
 import { generateTitleHash, generateUrlHash } from "@/lib/agent/deduplication";
 
@@ -79,6 +80,15 @@ async function newWs(label: string, interest: string, opts: { creds: boolean; tz
   await store.syncScheduleSlots(t.workspaceId, { times: slots, frequency: "daily", enabled: true });
   if (opts.creds) await saveLLMCredential(t, "groq", `gsk_reg_${label}_${t.workspaceId.slice(0, 6)}`);
   return t;
+}
+
+async function seedQualifiedTopic(t: Tenant, label: string): Promise<void> {
+  await store.saveTopic(t.workspaceId, {
+    workspaceId: t.workspaceId, title: `Qualified ${label}`, titleHash: `th-q-${label}`,
+    urlHash: `uh-q-${label}`, source: "HackerNews", url: `https://example.org/q-${label}`,
+    status: "EVALUATED", discoveredAt: new Date(), editorialScore: 50,
+    trendEvidence: { version: 1, qualified: true } as never,
+  } as never);
 }
 
 async function main() {
@@ -151,6 +161,7 @@ async function main() {
   await check("R3 DST day: 19:30 America/New_York slots on 2027-03-13 (EST) and 2027-03-14 (EDT) get two distinct occurrences with local dates", async () => {
     const t = await newWs("r3-dst", "kubernetes", { creds: true, tz: "America/New_York", slots: ["19:30"] });
     tenants.push(t);
+    await seedQualifiedTopic(t, "r3");
     const sweep = (now: Date) => runPublicationPreparationSweep(store, now, { workspaceId: t.workspaceId, credentialCheck: async () => undefined });
     await sweep(new Date("2027-03-14T00:05:00Z")); // prepares 2027-03-14T00:30Z  (= 03-13 19:30 EST)
     await sweep(new Date("2027-03-14T23:05:00Z")); // prepares 2027-03-14T23:30Z  (= 03-14 19:30 EDT)
@@ -168,6 +179,7 @@ async function main() {
     await setSimNow(T);
     const t = await newWs("r4-claim", "kubernetes", { creds: true, tz: "UTC", slots: ["09:00"] });
     tenants.push(t);
+    await seedQualifiedTopic(t, "r4");
     await runPublicationPreparationSweep(store, T, { workspaceId: t.workspaceId, credentialCheck: async () => undefined });
     const before = await sql<{ id: string; status: string; attempts: number }>(`select id, status, attempts from public.automation_jobs where workspace_id=$1 and payload->>'occurrenceId' is not null`, [t.workspaceId]);
     assert.equal(before.length, 1, "setup: expected exactly one preparation job");
@@ -200,6 +212,84 @@ async function main() {
     assert.equal(ids.size, 1, "every caller receives the winning topic id");
     const rows = await sql<{ n: string }>(`select count(*) n from public.topics where workspace_id=$1 and url_hash='uh-r5-same'`, [t.workspaceId]);
     assert.equal(Number(rows[0].n), 1, "exactly one topic row");
+  });
+
+  /* ------------------------------------------------------------------ R6 */
+  // Evidence fixes (empty-inventory investigation):
+  //  a) HN popularity must be found anywhere in the fresh set, not only on
+  //     freshEvidence[0] (activity-less record first hid a 496-point record).
+  //  b) Generic "RSS" key + "RSS:<publisher>" for the SAME item must count
+  //     as ONE independent source, not corroboration.
+  await check("R6a HN popularity found beyond freshEvidence[0]; R6b generic+named RSS same item counts once", async () => {
+    const now = new Date("2027-03-22T08:30:00Z");
+    const hn = (activity: any, providerId: string) => ({
+      title: "kubernetes inference agentruntime", url: "https://example.org/k8s-runtime",
+      source: "HackerNews", snippet: "kubernetes inference agentruntime news",
+      publishedAt: new Date(now.getTime() - 3600_000), providerId, sourceKey: "HackerNews",
+      retrievedAt: now, activity,
+    });
+    const g1 = groupCandidateItems([
+      hn(undefined, "hn:1"),
+      hn({ kind: "points", value: 496, label: "points", qualifiesAsTrendSignal: true }, "hn:2"),
+    ] as never, now)[0];
+    const a1 = assessTrendCandidate(g1, ["kubernetes"], now);
+    assert.equal(a1.qualified, true, `496-pt HN record must qualify despite activity-less first record (gates=${JSON.stringify(a1.gates)})`);
+    assert.equal(a1.trendSignal.kind, "source_popularity");
+
+    const rss = (sourceKey: string, publisher: string) => ({
+      title: "kubernetes inference agentruntime", url: "https://example.org/k8s-runtime",
+      source: "RSS", snippet: "kubernetes inference agentruntime news", publisher,
+      publishedAt: new Date(now.getTime() - 3600_000), sourceKey, retrievedAt: now,
+    });
+    const g2 = groupCandidateItems([
+      rss("RSS", "PyTorch Blog"),
+      rss("RSS:PyTorch Blog", "PyTorch Blog"),
+    ] as never, now)[0];
+    const a2 = assessTrendCandidate(g2, ["kubernetes"], now);
+    assert.equal(a2.independentSourceCount, 1, `same RSS item must count once (got ${a2.independentSourceCount}: ${a2.corroboratingSources})`);
+    assert.equal(a2.qualified, false, "single RSS item without popularity must not qualify via phantom corroboration");
+  });
+
+  /* ------------------------------------------------------------------ R8 */
+  // Unavailable (building) batch must not stamp lastDiscoveryAt via the
+  // midnight sweep, and must not complete the discovery job.
+  await check("R8 unavailable batch: sweep does not stamp lastDiscoveryAt and does not complete the job", async () => {
+    const T = new Date("2027-03-23T00:05:00Z");
+    await setSimNow(T);
+    const interest = `stamp${RUN}`;
+    const t = await newWs("r8-stamp", interest, { creds: true, tz: "UTC", slots: ["09:00"] });
+    tenants.push(t);
+    const prior = new Date("2027-03-21T00:05:00Z");
+    await store.updateAgentState(t.workspaceId, { lastDiscoveryAt: prior });
+    const fp = fingerprintForKeywords([interest]);
+    await store.createTrendingBatch({
+      batchDate: istDateKey(T), interestFingerprint: fp.fingerprint, ...TRENDING_DISCOVERY_DIMS,
+      canonicalInterestIds: fp.interestIds, status: "running", lockedBy: "other-worker",
+      lockedAt: T, leaseExpiresAt: new Date(T.getTime() + 300_000), candidates: [],
+      sourceEvidence: { fetchedAt: T.toISOString(), sources: [], rawItemCount: 0, dedupedItemCount: 0 },
+      llmRankingCalls: 0, maxAttempts: 3,
+    } as never);
+    await sweepDueMidnightWorkspaces({
+      store, now: T, maxWorkspaces: 3, workspaceId: t.workspaceId,
+      runWorkspaceCycle: (wsId: string) => runAutonomousCycle(wsId, store),
+    });
+    const st = await store.getAgentState(t.workspaceId);
+    assert.equal(st.lastDiscoveryAt?.toISOString(), prior.toISOString(), "lastDiscoveryAt must not advance on unavailable batch");
+    const jobs = await sql<{ status: string }>(`select status from public.automation_jobs where workspace_id=$1 and job_type='autonomous_cycle'`, [t.workspaceId]);
+    assert.ok(jobs.every((j: any) => j.status !== "completed"), `discovery job must not complete on unavailable batch (got ${JSON.stringify(jobs)})`);
+  });
+
+  /* ------------------------------------------------------------------ R9 */
+  // Prep-sweep churn guard: with zero qualified eligible topics, the sweep
+  // must not enqueue a doomed preparation job for the occurrence.
+  await check("R9 prep sweep creates no job when no qualified eligible topic exists", async () => {
+    const T = new Date("2027-03-24T08:45:00Z"); // 09:00 UTC slot - 15m
+    await setSimNow(T);
+    const t = await newWs("r9-churn", `churn${RUN}`, { creds: true, tz: "UTC", slots: ["09:00"] });
+    tenants.push(t);
+    const result = await runPublicationPreparationSweep(store, T, { workspaceId: t.workspaceId });
+    const jobs = await sql<{ n: string }>(`select count(*) n from public.automation_jobs where workspace_id=$1`, [t.workspaceId]);
+    assert.equal(Number(jobs[0].n), 0, `no automation jobs may be created (sweep=${JSON.stringify(result)}, jobs=${jobs[0].n})`);
   });
 
   console.log(`  (raw http(s) requests blocked as mock provider outage: ${blockedRawRequests.length})`);

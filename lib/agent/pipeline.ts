@@ -12,6 +12,7 @@ import type { StorageBackend } from "@/lib/db/backend";
 import { ensureStore } from "@/lib/db/connect";
 import { discoverTopics, discoverTopicsWithReport } from "@/lib/agent/discovery";
 import { isDuplicateTopic, saveDiscoveredTopic } from "@/lib/agent/memory";
+import { generateTitleHash, generateUrlHash } from "@/lib/agent/deduplication";
 import { evaluateTopic } from "@/lib/agent/judge";
 import { checkPublishingCadence } from "@/lib/agent/cadence";
 import { performDeepResearch } from "@/lib/agent/research";
@@ -842,9 +843,19 @@ export async function runAutonomousCycle(
       }
 
       const occ = await store.getSlotOccurrenceById(workspaceId, options.occurrenceId).catch(() => null);
+      const evidenceExpiresAt = reservedTopic?.trendEvidence?.evidenceExpiresAt
+        ? new Date(reservedTopic.trendEvidence.evidenceExpiresAt).getTime()
+        : undefined;
+      const expiresBeforeSlot =
+        occ?.origin !== "user_selected" &&
+        evidenceExpiresAt !== undefined &&
+        Number.isFinite(evidenceExpiresAt) &&
+        occ?.scheduledAt !== undefined &&
+        evidenceExpiresAt <= new Date(occ.scheduledAt).getTime();
       const hasQualifiedEvidence =
         isTrendAssessment(reservedTopic?.trendEvidence) &&
-        reservedTopic.trendEvidence?.qualified === true;
+        reservedTopic.trendEvidence?.qualified === true &&
+        !expiresBeforeSlot;
       if (occ?.origin !== "user_selected" && !hasQualifiedEvidence) {
         try {
           await store.updateSlotOccurrence(workspaceId, options.occurrenceId, { ideaId: null });
@@ -1047,22 +1058,59 @@ export async function runAutonomousCycle(
       const assessment = assessTrendCandidate(group, interestKeywords, new Date());
 
       const dup = await isDuplicateTopic(workspaceId, item);
+      let revivedTopic: ITopic | null = null;
       if (dup.isDuplicate) {
-        summary.duplicatesCount++;
-        await store.updateAgentState(workspaceId, {
-          duplicatesAvoided:
-            (await store.getAgentState(workspaceId)).duplicatesAvoided + 1,
-        });
-        await logActivity(workspaceId, {
-          event: "duplicate_detected",
-          topicTitle: item.title,
-          topicUrl: item.url,
-          reason: dup.reason,
-        });
-        continue;
+        const existing = await store.getTopicByHash(
+          workspaceId,
+          generateUrlHash(item.url),
+          generateTitleHash(item.title),
+        );
+        if (existing?.status === "REJECTED" && assessment.qualified === true && existing._id) {
+          const reassessedAt = new Date();
+          await store.updateTopic(workspaceId, existing._id, {
+            trendEvidence: assessment,
+            status: "DISCOVERED",
+            rejectionReason: null as never,
+            discoveredAt: reassessedAt,
+            snippet: item.snippet,
+          });
+          revivedTopic = {
+            ...existing,
+            trendEvidence: assessment,
+            status: "DISCOVERED",
+            rejectionReason: undefined,
+            discoveredAt: reassessedAt,
+            snippet: item.snippet,
+          };
+          await logActivity(workspaceId, {
+            event: "topic_reassessed" as IActivity["event"],
+            topicTitle: item.title,
+            topicUrl: item.url,
+            metadata: {
+              cycleId,
+              trendQualified: assessment.qualified,
+              trendConfidence: assessment.confidence,
+              independentSourceCount: assessment.independentSourceCount,
+              corroboratingSources: assessment.corroboratingSources,
+            },
+          });
+        } else {
+          summary.duplicatesCount++;
+          await store.updateAgentState(workspaceId, {
+            duplicatesAvoided:
+              (await store.getAgentState(workspaceId)).duplicatesAvoided + 1,
+          });
+          await logActivity(workspaceId, {
+            event: "duplicate_detected",
+            topicTitle: item.title,
+            topicUrl: item.url,
+            reason: dup.reason,
+          });
+          continue;
+        }
       }
 
-      const topic = await saveDiscoveredTopic(
+      const topic = revivedTopic ?? await saveDiscoveredTopic(
         workspaceId,
         item,
         "DISCOVERED",
@@ -1303,7 +1351,7 @@ export async function runAutonomousCycle(
       };
     }
 
-    if (!sharedBatchUnavailable) {
+    if (!sharedBatchUnavailable && (cacheSource === "direct-discovery" || cacheFreshness === "fresh" || cacheFreshness === "n/a")) {
       await store.updateAgentState(workspaceId, {
         lastDiscoveryAt: new Date(),
       });
@@ -1366,6 +1414,7 @@ export async function runAutonomousCycle(
       acceptedCount: summary.acceptedCount,
       status: timedOut && summary.acceptedCount === 0 ? "error" : "completed",
       timedOut,
+      batchState: sharedBatchUnavailable ? "unavailable" : cacheSource === "direct-discovery" ? "direct" : cacheFreshness === "fresh" ? "fresh" : cacheFreshness === "stale" ? "stale" : "building",
       publishedPostId: summary.publishedPostId,
       ...(timedOut && summary.acceptedCount === 0
         ? { errorCode: "DISCOVERY_TIMEOUT" }
