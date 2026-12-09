@@ -186,6 +186,7 @@ interface CalendarApiItem {
   contentId?: string;
   contentVariantId?: string;
   publicationId?: string;
+  deliveryMode?: string;
   externalPostId?: string;
   externalUrl?: string;
   errorMessage?: string;
@@ -484,6 +485,21 @@ export default function CalendarTab({
     year: "numeric",
   });
 
+  // Direct idea schedules exist first as occurrences (publication is created
+  // later by the preparation job). Clicking a publication-less occurrence in
+  // the grid/agenda opens its reschedule flow instead of the inspector.
+  const handleDisplayItemClick = (pub: IPublication) => {
+    if (pub._id?.startsWith("occ:")) {
+      const occ = calendarOccurrences.find((o) => `occ:${o.occurrenceId}` === pub._id);
+      if (occ) {
+        setReschedulingOccurrence(occ);
+        setOccScheduleTime(new Date(occ.scheduledAt).toISOString().slice(0, 16));
+      }
+      return;
+    }
+    if (pub._id) onInspectPublication(pub._id);
+  };
+
   const { calendarCells, monthAgendaGroups } = useMemo(() => {
     const firstDayOfWeek = new Date(year, monthIdx, 1).getDay();
     const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
@@ -498,6 +514,30 @@ export default function CalendarTab({
       const key = `${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       const list = byDateKey.get(key) ?? [];
       list.push(pub);
+      byDateKey.set(key, list);
+    }
+
+    // Publication-less occurrences (direct idea schedules awaiting
+    // generation) appear in the grid/agenda immediately as planned items.
+    for (const occ of calendarOccurrences) {
+      const d = new Date(occ.scheduledAt);
+      if (Number.isNaN(d.getTime())) continue;
+      if (d.getFullYear() !== year || d.getMonth() !== monthIdx) continue;
+      const key = `${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const list = byDateKey.get(key) ?? [];
+      list.push({
+        _id: `occ:${occ.occurrenceId}`,
+        workspaceId: "",
+        platform: occ.platform,
+        status: occ.status,
+        scheduledAt: occ.scheduledAt,
+        timezone: occ.timezone,
+        occurrenceId: occ.occurrenceId,
+        deliveryMode: occ.deliveryMode ?? undefined,
+        metadata: { title: occ.title, origin: occ.origin },
+        createdAt: occ.scheduledAt,
+        updatedAt: occ.scheduledAt,
+      } as unknown as IPublication);
       byDateKey.set(key, list);
     }
 
@@ -523,7 +563,7 @@ export default function CalendarTab({
       });
 
     return { calendarCells: cells, monthAgendaGroups: groups };
-  }, [publications, year, monthIdx]);
+  }, [publications, calendarOccurrences, year, monthIdx]);
 
   const todayKey = (() => {
     const now = new Date();
@@ -664,7 +704,7 @@ export default function CalendarTab({
                           <button
                             key={pub._id || pIdx}
                             type="button"
-                            onClick={() => pub._id && onInspectPublication(pub._id)}
+                            onClick={() => handleDisplayItemClick(pub)}
                             className="w-full truncate rounded px-1.5 py-0.5 text-left text-[10.5px] font-medium bg-[var(--dash-surface-muted)] text-[var(--dash-text-primary)] hover:text-[var(--dash-accent)] transition-colors"
                             title={`${pConfig.displayName}: ${headline}`}
                           >
@@ -701,7 +741,7 @@ export default function CalendarTab({
                           <li key={pub._id || pIdx}>
                             <button
                               type="button"
-                              onClick={() => pub._id && onInspectPublication(pub._id)}
+                              onClick={() => handleDisplayItemClick(pub)}
                               className="flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--dash-divider)] bg-[var(--dash-surface-solid)] px-3 py-2 text-left"
                             >
                               <div className="min-w-0 flex-1">
@@ -1122,7 +1162,7 @@ export default function CalendarTab({
                         )}
                         <button
                           type="button"
-                          onClick={() => pub._id && onInspectPublication(pub._id)}
+                          onClick={() => handleDisplayItemClick(pub)}
                           className="min-w-0 truncate text-left text-[13px] text-[var(--dash-text-secondary)] transition-colors hover:text-[var(--dash-accent)]"
                         >
                           {title}
