@@ -31,6 +31,22 @@
  *    (R7/R8) the amended 0041 terminal-status guard also rejects a
  *    'missed' occurrence before any slot/existing-idea handling, and
  *    accepts it again once an explicit reschedule resets it to 'planned'.
+ *  - FOURTH scenario (S4): evidence-less user_selected custom-time schedule
+ *    (topic saved WITHOUT trendEvidence) must NOT become an api scheduled
+ *    publication: post-fix the bridge persists exactly one assisted `draft`
+ *    (occurrence `awaiting_approval`, zero publish jobs). RED pre-fix: the
+ *    bridge exempts user_selected from trend checks for auto-publish, so it
+ *    creates an api scheduled pub + publish job whose eligibility gate then
+ *    fails TREND_EVIDENCE_MISSING at dispatch.
+ *  - FIFTH scenario (S5): qualified-evidence custom-time prep that only
+ *    starts >15min after the occurrence slot must create ZERO publications
+ *    and ZERO publish jobs, marking the occurrence `missed` with
+ *    [MISSED_DEADLINE]. RED pre-fix: the bridge creates a scheduled api pub
+ *    for the already-past slot.
+ *  - SIXTH scenario (S6, verification — passes pre- and post-fix): the full
+ *    qualified custom-time lifecycle — prep at 18:19 creates the scheduled
+ *    pub, advancing the clock to exactly the 18:29 slot and ticking publishes
+ *    it exactly once (occurrence `published`, one publish job total).
  */
 import { check, cleanupTenants, closePg, connectLinkedIn, connectPg, createTenant, purgeAuditTenants, saveLLMCredential, sql, store, summary } from "./lib/auditPg";
 import { clearSimNow, installSimClock, restoreRealClock, setSimNow } from "./lib/simClock";
@@ -52,15 +68,23 @@ const DEPS = {
 } as never;
 class CountingLinkedIn {
   calls = 0;
+  byPublication = new Map<string, number>();
   readonly platform = "linkedin" as const; readonly deliveryMode = "api" as const;
-  async publish(input: any) { this.calls++; return { success: true, platform: "linkedin", publishedAt: new Date(), externalPostId: `urn:li:share:direct_${this.calls}`, externalUrl: "https://www.linkedin.com/x", operationId: input.idempotencyKey }; }
+  async publish(input: any) {
+    this.calls++;
+    const id = String(input.publicationId ?? "");
+    this.byPublication.set(id, (this.byPublication.get(id) ?? 0) + 1);
+    return { success: true, platform: "linkedin", publishedAt: new Date(), externalPostId: `urn:li:share:direct_${this.calls}`, externalUrl: "https://www.linkedin.com/x", operationId: input.idempotencyKey };
+  }
+  callsFor(publicationId: string): number { return this.byPublication.get(publicationId) ?? 0; }
   async verifyCredentials() { return { valid: true }; }
 }
 
 async function main() {
   await connectPg(); await purgeAuditTenants();
   installSimClock();
-  registerPublisher("api:linkedin", new CountingLinkedIn() as never);
+  const directLinkedInPublisher = new CountingLinkedIn();
+  registerPublisher("api:linkedin", directLinkedInPublisher as never);
   const t = await createTenant("direct-sched-probe");
   const rpcTenants: Awaited<ReturnType<typeof createTenant>>[] = [];
   try {
@@ -366,6 +390,144 @@ async function main() {
       assert.equal(rows.length, 1);
       assert.equal(rows[0].idea_id, r7Topic._id, `expected assigned idea ${r7Topic._id}, got ${rows[0].idea_id}`);
     });
+
+    // ---- FOURTH-SIXTH scenarios (S4-S6): evidence / deadline / lifecycle ----
+    // Each scenario uses a FRESH tenant (pushed onto rpcTenants so the
+    // existing finally cleanup removes it) and the exact Scenario-2 custom-
+    // time route calls: reserveTopicForSchedule(slotId=null) +
+    // enqueueAutonomousCycleJob(origin=user_selected, occurrence-bound) +
+    // processAutomationBatch with the existing success DEPS.
+    let postSeq = 0;
+    const makeDirectTenant = async (label: string) => {
+      const tt = await createTenant(label);
+      rpcTenants.push(tt);
+      await store.savePersona(tt.workspaceId, { workspaceId: tt.workspaceId, name: label, bio: "Engineer", tone: "Direct", expertise: ["kubernetes"], writingStyle: "Clear", rules: [] } as never);
+      await store.setWorkspaceAutomationPreferences(tt.workspaceId, {
+        mode: "manual", autoPublishEnabled: false, publishingConsent: false,
+        postingTimes: ["09:00", "11:00"], timezone: "UTC", postingFrequency: "daily",
+      });
+      await store.syncScheduleSlots(tt.workspaceId, { times: ["09:00", "11:00"], frequency: "daily", enabled: true });
+      await connectLinkedIn(tt, label);
+      await saveLLMCredential(tt, "groq", `gsk_${label}`);
+      return tt;
+    };
+    const makeDirectTopic = async (tenant: Awaited<ReturnType<typeof createTenant>>, label: string, withEvidence: boolean) => {
+      postSeq++;
+      const n = postSeq;
+      const topicUrl = `https://example.org/${label}-${n}`;
+      return store.saveTopic(tenant.workspaceId, {
+        workspaceId: tenant.workspaceId, title: `Direct schedule ${label} idea`, titleHash: `th-direct-${label}-${n}-${Date.now()}`, urlHash: `uh-direct-${label}-${n}-${Date.now()}`,
+        source: "HackerNews", url: topicUrl, snippet: longText, status: "EVALUATED",
+        discoveredAt: new Date(), editorialScore: 80,
+        ...(withEvidence
+          ? { trendEvidence: { version: 1, qualified: true, confidence: "high", canonicalUrl: topicUrl, primarySource: "HackerNews", independentSourceCount: 1, corroboratingSources: ["HackerNews"], evidence: [], freshness: { status: "fresh" }, relevance: { qualified: true }, trendSignal: { detail: "t" }, gates: [], evidenceExpiresAt: "2028-03-25T00:00:00.000Z", assessedAt: "2027-03-22T00:00:00.000Z" } }
+          : {}),
+      } as never);
+    };
+    const reserveAndEnqueuePrep = async (tenant: Awaited<ReturnType<typeof createTenant>>, topicId: string, scheduledAt: Date) => {
+      const reservation = await store.reserveTopicForSchedule({
+        workspaceId: tenant.workspaceId, topicId, slotId: null, localDate: scheduledAt.toISOString().slice(0, 10),
+        scheduledAt, timezone: "UTC",
+        authorizeGeneration: true, authorizeAutoPublish: true, replaceExisting: false, platform: "linkedin",
+        writingPreferencesOverride: null,
+      } as never);
+      assert.equal(reservation.conflict, false, `custom reservation must not conflict, got ${JSON.stringify(reservation)}`);
+      assert.ok(reservation.occurrenceId, "custom reservation must return an occurrenceId");
+      const prepJob = await enqueueAutonomousCycleJob(tenant.workspaceId, new Date(), {
+        force: true, customStore: store,
+        payload: { triggeredBy: "manual_topic_schedule", triggeredByUserId: tenant.userId, origin: "user_selected", occurrenceId: reservation.occurrenceId, topicId, scheduledAt: scheduledAt.toISOString(), timezone: "UTC", authorizeGeneration: true, authorizeAutoPublish: true },
+      });
+      return { reservation, prepJobId: prepJob._id };
+    };
+
+    /* ---------------------------------------------------------- S4 evidence-less */
+    {
+      const s4Tenant = await makeDirectTenant("direct-s4-evidenceless");
+      // trendEvidence deliberately UNDEFINED: saveTopic without trendEvidence.
+      const s4Topic = await makeDirectTopic(s4Tenant, "s4evidenceless", false);
+      const s4ScheduledAt = new Date("2027-03-22T18:29:00Z");
+      await setSimNow(new Date("2027-03-22T18:19:00Z")); // 10 min before the slot
+      const s4 = await reserveAndEnqueuePrep(s4Tenant, s4Topic._id!, s4ScheduledAt);
+      console.log(`  S4 reservation=${JSON.stringify(s4.reservation)} prepJob=${s4.prepJobId} topic=${s4Topic._id}`);
+      const s4Batch = await processAutomationBatch({ customStore: store, workspaceId: s4Tenant.workspaceId, batchSize: 5, now: new Date(), dependencies: DEPS });
+      console.log("  S4 batch:", JSON.stringify(s4Batch).slice(0, 400));
+      const s4Pubs = await sql<any>(`select id,status,occurrence_id,scheduled_at,delivery_mode from public.publications where workspace_id=$1 and occurrence_id=$2`, [s4Tenant.workspaceId, s4.reservation.occurrenceId]);
+      const s4Occ = await sql<any>(`select status,publication_id,left(error_message,200) err from public.scheduled_slot_occurrences where id=$1`, [s4.reservation.occurrenceId]);
+      const s4PublishJobs = await sql<any>(`select count(*)::int n from public.automation_jobs where workspace_id=$1 and job_type='publish'`, [s4Tenant.workspaceId]);
+      console.log(`  S4 AFTER prep: pubs=${JSON.stringify(s4Pubs)} occ=${JSON.stringify(s4Occ)} publishJobs=${s4PublishJobs[0].n}`);
+      await check("S4 evidence-less user_selected: exactly 1 assisted draft pub, occurrence awaiting_approval, zero publish jobs", async () => {
+        assert.equal(s4Pubs.length, 1, `expected exactly 1 publication for the S4 occurrence, got ${s4Pubs.length}: ${JSON.stringify(s4Pubs)}`);
+        assert.equal(s4Pubs[0].delivery_mode, "assisted", `evidence-less user_selected pub must be deliveryMode=assisted (awaiting approval path), got delivery_mode=${s4Pubs[0].delivery_mode} status=${s4Pubs[0].status}`);
+        assert.equal(s4Pubs[0].status, "draft", `evidence-less user_selected pub must be status=draft, got status=${s4Pubs[0].status} delivery_mode=${s4Pubs[0].delivery_mode}`);
+        assert.equal(s4Occ.length, 1);
+        assert.equal(s4Occ[0].status, "awaiting_approval", `occurrence must be awaiting_approval, got ${s4Occ[0].status} (err=${s4Occ[0].err})`);
+        assert.equal(s4Occ[0].publication_id, s4Pubs[0].id, "occurrence must link to the assisted draft publication");
+        assert.equal(Number(s4PublishJobs[0].n), 0, `expected ZERO publish jobs for the evidence-less pub, got ${s4PublishJobs[0].n}`);
+      });
+    }
+
+    /* ------------------------------------------------------- S5 post-deadline prep */
+    {
+      const s5Tenant = await makeDirectTenant("direct-s5-postdeadline");
+      const s5Topic = await makeDirectTopic(s5Tenant, "s5postdeadline", true);
+      const s5ScheduledAt = new Date("2027-03-22T18:29:00Z"); // T
+      await setSimNow(new Date("2027-03-22T18:19:00Z"));
+      const s5 = await reserveAndEnqueuePrep(s5Tenant, s5Topic._id!, s5ScheduledAt);
+      console.log(`  S5 reservation=${JSON.stringify(s5.reservation)} prepJob=${s5.prepJobId} topic=${s5Topic._id} T=${s5ScheduledAt.toISOString()}`);
+      // Prep batch only starts T+30min (>15min late): move the clock BEFORE it runs.
+      await setSimNow(new Date("2027-03-22T18:59:00Z"));
+      const s5Batch = await processAutomationBatch({ customStore: store, workspaceId: s5Tenant.workspaceId, batchSize: 5, now: new Date(), dependencies: DEPS });
+      console.log("  S5 batch (prep starts T+30m):", JSON.stringify(s5Batch).slice(0, 400));
+      const s5Pubs = await sql<any>(`select id,status,occurrence_id,scheduled_at,delivery_mode from public.publications where workspace_id=$1 and occurrence_id=$2`, [s5Tenant.workspaceId, s5.reservation.occurrenceId]);
+      const s5Occ = await sql<any>(`select status,publication_id,left(error_message,300) err from public.scheduled_slot_occurrences where id=$1`, [s5.reservation.occurrenceId]);
+      const s5PublishJobs = await sql<any>(`select count(*)::int n from public.automation_jobs where workspace_id=$1 and job_type='publish'`, [s5Tenant.workspaceId]);
+      console.log(`  S5 AFTER late prep: pubs=${JSON.stringify(s5Pubs)} occ=${JSON.stringify(s5Occ)} publishJobs=${s5PublishJobs[0].n}`);
+      await check("S5 post-deadline prep (>15m late): zero publications, zero publish jobs, occurrence missed [MISSED_DEADLINE]", async () => {
+        assert.equal(s5Pubs.length, 0, `expected ZERO publications for the post-deadline occurrence, got ${s5Pubs.length}: ${JSON.stringify(s5Pubs)}`);
+        assert.equal(Number(s5PublishJobs[0].n), 0, `expected ZERO publish jobs, got ${s5PublishJobs[0].n}`);
+        assert.equal(s5Occ.length, 1);
+        assert.equal(s5Occ[0].status, "missed", `occurrence must be missed, got ${s5Occ[0].status} (err=${s5Occ[0].err})`);
+        assert.match(String(s5Occ[0].err ?? ""), /\[MISSED_DEADLINE\]/, `occurrence error must contain [MISSED_DEADLINE], got ${s5Occ[0].err}`);
+      });
+    }
+
+    /* ------------------------------------------------- S6 full custom-time lifecycle */
+    {
+      const s6Tenant = await makeDirectTenant("direct-s6-lifecycle");
+      const s6Topic = await makeDirectTopic(s6Tenant, "s6lifecycle", true);
+      const s6ScheduledAt = new Date("2027-03-22T18:29:00Z"); // T (Scenario-2 pattern)
+      await setSimNow(new Date("2027-03-22T18:19:00Z")); // prep 10 min before T
+      const s6 = await reserveAndEnqueuePrep(s6Tenant, s6Topic._id!, s6ScheduledAt);
+      console.log(`  S6 reservation=${JSON.stringify(s6.reservation)} prepJob=${s6.prepJobId} topic=${s6Topic._id} T=${s6ScheduledAt.toISOString()}`);
+      const s6PrepBatch = await processAutomationBatch({ customStore: store, workspaceId: s6Tenant.workspaceId, batchSize: 5, now: new Date(), dependencies: DEPS });
+      console.log("  S6 prep batch (18:19):", JSON.stringify(s6PrepBatch).slice(0, 400));
+      const s6PubsAfterPrep = await sql<any>(`select id,status,occurrence_id,scheduled_at,delivery_mode,external_post_id from public.publications where workspace_id=$1 and occurrence_id=$2`, [s6Tenant.workspaceId, s6.reservation.occurrenceId]);
+      const s6PubId: string | null = s6PubsAfterPrep[0]?.id ?? null;
+      console.log(`  S6 AFTER prep: pubs=${JSON.stringify(s6PubsAfterPrep)} publisherCalls=${s6PubId ? directLinkedInPublisher.callsFor(s6PubId) : "n/a"}`);
+      // Advance to exactly T and tick: the publish job must fire exactly once.
+      await setSimNow(new Date("2027-03-22T18:29:00Z"));
+      const s6PublishBatch = await processAutomationBatch({ customStore: store, workspaceId: s6Tenant.workspaceId, batchSize: 5, now: new Date(), dependencies: DEPS });
+      console.log("  S6 publish batch (exactly T):", JSON.stringify(s6PublishBatch).slice(0, 400));
+      const s6Pubs = await sql<any>(`select id,status,occurrence_id,scheduled_at,delivery_mode,external_post_id,left(error_message,200) err from public.publications where workspace_id=$1 and occurrence_id=$2`, [s6Tenant.workspaceId, s6.reservation.occurrenceId]);
+      const s6Occ = await sql<any>(`select status,publication_id,left(error_message,200) err from public.scheduled_slot_occurrences where id=$1`, [s6.reservation.occurrenceId]);
+      const s6PublishJobs = s6PubId
+        ? await sql<any>(`select count(*)::int n from public.automation_jobs where workspace_id=$1 and job_type='publish' and publication_id=$2`, [s6Tenant.workspaceId, s6PubId])
+        : [{ n: -1 }];
+      const s6Calls = s6PubId ? directLinkedInPublisher.callsFor(s6PubId) : 0;
+      console.log(`  S6 AFTER publish tick: pubs=${JSON.stringify(s6Pubs)} occ=${JSON.stringify(s6Occ)} publishJobs=${s6PublishJobs[0].n} publisherCallsForPub=${s6Calls}`);
+      await check("S6 full custom-time lifecycle: prep at 18:19 -> publish at exactly 18:29 exactly once, occurrence published", async () => {
+        assert.equal(s6PubsAfterPrep.length, 1, `precondition: prep must create exactly 1 publication, got ${s6PubsAfterPrep.length}: ${JSON.stringify(s6PubsAfterPrep)}`);
+        assert.ok(s6PubId, "precondition: prepared publication id must exist");
+        assert.equal(s6Pubs.length, 1, `expected exactly 1 publication for the S6 occurrence, got ${s6Pubs.length}`);
+        assert.equal(s6Calls, 1, `CountingLinkedIn calls for this pub must == 1, got ${s6Calls}`);
+        assert.ok(["published", "api_published"].includes(s6Pubs[0].status), `pub status must be published/api_published, got ${s6Pubs[0].status} (err=${s6Pubs[0].err})`);
+        assert.ok(s6Pubs[0].external_post_id, `pub must have externalPostId set, got ${s6Pubs[0].external_post_id}`);
+        assert.equal(s6Occ.length, 1);
+        assert.equal(s6Occ[0].status, "published", `occurrence must be published, got ${s6Occ[0].status} (err=${s6Occ[0].err})`);
+        assert.equal(s6Occ[0].publication_id, s6PubId, "occurrence must link to the published publication");
+        assert.equal(Number(s6PublishJobs[0].n), 1, `expected exactly 1 publish job total, got ${s6PublishJobs[0].n}`);
+      });
+    }
   } finally {
     await cleanupTenants([t, ...rpcTenants]);
     await clearSimNow().catch(() => undefined);

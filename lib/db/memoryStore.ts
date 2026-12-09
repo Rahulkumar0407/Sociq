@@ -2820,6 +2820,48 @@ export class MemoryBackend implements StorageBackend {
     return true;
   }
 
+  async terminalizeLinkedSlotOccurrence(
+    workspaceId: string,
+    occurrenceId: string,
+    update: {
+      status: "failed" | "missed";
+      errorMessage: string;
+      publicationId: string;
+      expectedScheduledAt?: Date;
+    },
+  ): Promise<boolean> {
+    const scoped = requireWorkspaceId(workspaceId);
+    // Synchronous check-and-set: no await between the guard checks and the
+    // assignment below, so there is no read-guard-then-write window (the
+    // single-threaded event loop cannot interleave another mutation here).
+    const found = this.slotOccurrencesV2.find(
+      (o) => o.workspaceId === scoped && o._id === occurrenceId,
+    );
+    if (!found) return false;
+    if (
+      found.status !== "planned" &&
+      found.status !== "preparing" &&
+      found.status !== "awaiting_approval" &&
+      found.status !== "scheduled" &&
+      found.status !== "publishing" &&
+      found.status !== "needs_reconciliation" &&
+      found.status !== "needs_attention"
+    ) {
+      return false;
+    }
+    if (found.publicationId && found.publicationId !== update.publicationId) return false;
+    if (update.expectedScheduledAt) {
+      const expectedMs = new Date(update.expectedScheduledAt).getTime();
+      const actualMs = found.scheduledAt ? new Date(found.scheduledAt).getTime() : Number.NaN;
+      if (!Number.isFinite(actualMs) || actualMs !== expectedMs) return false;
+    }
+    found.status = update.status;
+    found.errorMessage = update.errorMessage;
+    found.publicationId = update.publicationId;
+    found.updatedAt = new Date();
+    return true;
+  }
+
   async cancelAutomationJobsForOccurrence(
     workspaceId: string,
     occurrenceId: string,

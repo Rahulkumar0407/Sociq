@@ -4369,6 +4369,52 @@ export class SupabaseBackend implements StorageBackend {
     return (data?.length ?? 0) > 0;
   }
 
+  async terminalizeLinkedSlotOccurrence(
+    workspaceId: string,
+    occurrenceId: string,
+    update: {
+      status: "failed" | "missed";
+      errorMessage: string;
+      publicationId: string;
+      expectedScheduledAt?: Date;
+    },
+  ): Promise<boolean> {
+    const scoped = requireWorkspaceId(workspaceId);
+    // ONE conditional PostgREST update: workspace/status/publication
+    // predicates (and, when provided, scheduled_at equality) are part of
+    // the same statement as the write, so there is no read-guard-then-write
+    // window. The publication predicate admits an unlinked occurrence or
+    // one already linked to THIS publication — never one linked elsewhere.
+    // publicationId is a uuid (comma-safe) in the .or() filter. Zero rows
+    // updated means the conditions no longer hold — not an error.
+    let query = this.client
+      .from("scheduled_slot_occurrences")
+      .update({
+        status: update.status,
+        error_message: update.errorMessage,
+        publication_id: update.publicationId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("workspace_id", scoped)
+      .eq("id", occurrenceId)
+      .in("status", [
+        "planned",
+        "preparing",
+        "awaiting_approval",
+        "scheduled",
+        "publishing",
+        "needs_reconciliation",
+        "needs_attention",
+      ])
+      .or(`publication_id.is.null,publication_id.eq.${update.publicationId}`);
+    if (update.expectedScheduledAt) {
+      query = query.eq("scheduled_at", new Date(update.expectedScheduledAt).toISOString());
+    }
+    const { data, error } = await query.select("id");
+    if (error) fail("terminalizeLinkedSlotOccurrence", error);
+    return (data?.length ?? 0) > 0;
+  }
+
   async cancelAutomationJobsForOccurrence(
     workspaceId: string,
     occurrenceId: string,

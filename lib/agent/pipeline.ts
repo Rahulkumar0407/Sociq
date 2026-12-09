@@ -53,6 +53,9 @@ import { enforcePlatformAvailable } from "@/lib/platformAvailability";
 
 const STALE_LOCK_MS = 15 * 60 * 1000;
 const MAX_EVALUATED_PER_CYCLE = 20;
+// Mirrors the dispatcher missed-deadline policy (dispatcher.ts
+// handlePublishJob guard); strictly-greater comparison.
+const PUBLISH_DEADLINE_GRACE_MS = 15 * 60 * 1000;
 
 /** Deduplicate evidence records by source identity, keeping the first. */
 function mergeEvidence(
@@ -578,8 +581,15 @@ export async function publishTopic(
     isTrendAssessment(topic?.trendEvidence) &&
     topic?.trendEvidence?.qualified === true;
 
+  // user_selected api decision requires the same qualified, unexpired
+  // trend evidence (expiry strictly after the slot) as autonomous api;
+  // otherwise the occurrence falls through to the assisted draft path.
+  const userSelectedSlotMs = occurrenceScheduledAt ? occurrenceScheduledAt.getTime() : occurrence?.scheduledAt ? new Date(occurrence.scheduledAt).getTime() : Number.NaN;
+  const userSelectedTrendExpiryMs = parseFiniteIsoEvidenceExpiryMs(topic?.trendEvidence?.evidenceExpiresAt);
+  const userSelectedTrendApiOk = isTrendAssessment(topic?.trendEvidence) && topic?.trendEvidence?.qualified === true && Number.isFinite(userSelectedSlotMs) && userSelectedTrendExpiryMs !== null && userSelectedTrendExpiryMs > userSelectedSlotMs;
+
   const autoPublishAllowed = isUserSelectedOccurrence
-    ? occurrence.authorizeAutoPublish === true && generation.validated === true
+    ? occurrence.authorizeAutoPublish === true && generation.validated === true && userSelectedTrendApiOk
     : agentState.automationMode === "autonomous" &&
       agentState.autoPublishEnabled === true &&
       agentState.publishingConsent === true &&
@@ -669,6 +679,21 @@ export async function publishTopic(
           }
           // skip publication creation
         } else {
+          // Bridge deadline (D1): refuse publication creation for a slot
+          // already expired beyond the shared grace window. No idea,
+          // content, or publication rows and no publish job are created.
+          if (occurrence && scheduledAt && Date.now() - scheduledAt.getTime() > PUBLISH_DEADLINE_GRACE_MS) {
+            try {
+              if (typeof store.terminalizeSlotOccurrenceIfActive === "function") {
+                await store.terminalizeSlotOccurrenceIfActive(workspaceId, occurrenceId!, {
+                  status: "missed",
+                  errorMessage: "[MISSED_DEADLINE] Publication slot expired before dispatch.",
+                  expectedScheduledAt: scheduledAt,
+                });
+              }
+            } catch { /* best-effort */ }
+            return undefined;
+          }
           const writingPrefsMeta = occurrence?.writingPreferencesOverride
             ? { writingPreferences: occurrence.writingPreferencesOverride }
             : {};
@@ -685,7 +710,7 @@ export async function publishTopic(
             canonicalText: finalContent,
             status: generation.validated === true ? "ready" : "needs-review",
             occurrenceId,
-            metadata: { generation, ...writingPrefsMeta },
+            metadata: { generation, ...(isTrendAssessment(topic?.trendEvidence) ? { trendEvidence: topic.trendEvidence } : {}), ...writingPrefsMeta },
           });
           const variantRecord = await store.createContentVariant(workspaceId, {
             workspaceId,
@@ -904,6 +929,33 @@ export async function runAutonomousCycle(
       }
 
       const occ = await store.getSlotOccurrenceById(workspaceId, options.occurrenceId).catch(() => null);
+      // Prep-start deadline (D2): refuse preparation for a slot already
+      // expired beyond the shared grace window, before any generation.
+      // Do NOT release ideaId: explicit reschedule resets missed->planned
+      // and reuses the reserved idea.
+      if (occ?.scheduledAt && Date.now() - new Date(occ.scheduledAt).getTime() > PUBLISH_DEADLINE_GRACE_MS) {
+        try {
+          if (typeof store.terminalizeSlotOccurrenceIfActive === "function") {
+            await store.terminalizeSlotOccurrenceIfActive(workspaceId, options.occurrenceId, {
+              status: "missed",
+              errorMessage: "[MISSED_DEADLINE] Publication slot expired before dispatch.",
+              expectedScheduledAt: new Date(occ.scheduledAt),
+            });
+          }
+        } catch { /* occurrence state best-effort; failure outcome below is the contract */ }
+        return {
+          success: false,
+          cycleId,
+          durationMs: Date.now() - start,
+          discoveredCount: 0,
+          duplicatesCount: 0,
+          evaluatedCount: 1,
+          acceptedCount: 0,
+          status: "error",
+          errorCode: "MISSED_DEADLINE",
+          message: "[MISSED_DEADLINE] Publication slot expired before dispatch.",
+        };
+      }
       const evidenceExpiresAt = parseFiniteIsoEvidenceExpiryMs(
         reservedTopic?.trendEvidence?.evidenceExpiresAt,
       );

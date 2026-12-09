@@ -260,6 +260,36 @@ export async function runPublicationPreparationSweep(
               metadata: { ...((lp.metadata as any) || {}), lastErrorCode: "MISSED_DEADLINE" },
             }, { expectedStatus: ["scheduled", "queued", "ready_to_publish"] });
           } catch { /* best-effort */ }
+          // Best-effort: sync the linked occurrence to `missed` with the
+          // publication. A cheap getSlotOccurrenceById read supplies
+          // expectedScheduledAt (and the workspace/foreign-link guards);
+          // if that read is unavailable the terminalize still runs without
+          // the scheduled_at predicate. Never throws into the sweep.
+          try {
+            const occurrenceId = (lp as any).occurrenceId;
+            if (occurrenceId && lp._id && typeof store.terminalizeLinkedSlotOccurrence === "function") {
+              let expectedScheduledAt: Date | undefined;
+              let skip = false;
+              if (typeof store.getSlotOccurrenceById === "function") {
+                const occ = await store.getSlotOccurrenceById(workspaceId, occurrenceId);
+                if (!occ || occ.workspaceId !== workspaceId) {
+                  skip = true;
+                } else if (occ.publicationId && occ.publicationId !== lp._id) {
+                  skip = true;
+                } else {
+                  expectedScheduledAt = occ.scheduledAt ? new Date(occ.scheduledAt) : undefined;
+                }
+              }
+              if (!skip) {
+                await store.terminalizeLinkedSlotOccurrence(workspaceId, occurrenceId, {
+                  status: "missed",
+                  errorMessage: "[MISSED_DEADLINE] Publication slot expired before dispatch.",
+                  publicationId: lp._id,
+                  expectedScheduledAt,
+                });
+              }
+            }
+          } catch { /* best-effort */ }
           await store.saveActivity(workspaceId, {
             workspaceId, timestamp: now, event: "publication_missed",
             postId: lp._id, metadata: { publicationId: lp._id, via: "preparation_sweep" },

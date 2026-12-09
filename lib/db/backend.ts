@@ -655,6 +655,28 @@ export interface StorageBackend {
     },
   ): Promise<boolean>;
 
+  /**
+   * Atomically terminalize an occurrence that is LINKED to (or linkable to)
+   * a publication which has just been terminally `failed`/`missed`. ONE
+   * conditional update setting {status, error_message,
+   * publication_id = update.publicationId, updated_at} ONLY IF workspace
+   * matches AND status IN ('planned','preparing','awaiting_approval',
+   * 'scheduled','publishing','needs_reconciliation','needs_attention') AND
+   * (publication_id IS NULL OR publication_id = update.publicationId) AND
+   * — when `expectedScheduledAt` is provided — scheduled_at equality.
+   * Returns true iff a row was updated; zero rows = false, not an error.
+   */
+  terminalizeLinkedSlotOccurrence(
+    workspaceId: string,
+    occurrenceId: string,
+    update: {
+      status: "failed" | "missed";
+      errorMessage: string;
+      publicationId: string;
+      expectedScheduledAt?: Date;
+    },
+  ): Promise<boolean>;
+
   cancelAutomationJobsForOccurrence(
     workspaceId: string,
     occurrenceId: string,

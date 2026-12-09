@@ -273,6 +273,51 @@ async function terminalizeOccurrenceOnDeadLetter(
 }
 
 /**
+ * Synchronize a terminally `failed`/`missed` publication to its linked slot
+ * occurrence, atomically and best-effort. The publication row is the source
+ * of truth; the occurrence is resolved from `pub.occurrenceId` inside the
+ * publication's workspace scope. A foreign-linked occurrence (already bound
+ * to a DIFFERENT publication) is never stolen. The atomic conditional
+ * update in `terminalizeLinkedSlotOccurrence` re-checks workspace, active
+ * status, publication link, and (when read) `scheduled_at` in the same
+ * operation as the write. Fully try/caught: a sync failure is warned about
+ * and swallowed — it must never throw into the publish/reminder handler,
+ * mask the publication's terminal outcome, or fail the batch. Stores
+ * (e.g. test mocks) lacking either method are a no-op.
+ */
+async function syncTerminalPublicationOccurrence(
+  store: StorageBackend,
+  pub: { _id?: string; workspaceId: string; occurrenceId?: string; scheduledAt?: Date | string | null },
+  status: "failed" | "missed",
+  errorMessage: string,
+): Promise<void> {
+  try {
+    if (!pub._id || !pub.occurrenceId) return;
+    if (
+      typeof store.terminalizeLinkedSlotOccurrence !== "function" ||
+      typeof store.getSlotOccurrenceById !== "function"
+    ) {
+      return;
+    }
+    const occ = await store.getSlotOccurrenceById(pub.workspaceId, pub.occurrenceId);
+    if (!occ) return;
+    if (occ.workspaceId !== pub.workspaceId) return;
+    if (occ.publicationId && occ.publicationId !== pub._id) return;
+    await store.terminalizeLinkedSlotOccurrence(pub.workspaceId, pub.occurrenceId, {
+      status,
+      errorMessage,
+      publicationId: pub._id,
+      expectedScheduledAt: occ.scheduledAt ? new Date(occ.scheduledAt) : undefined,
+    });
+  } catch (err) {
+    console.warn(
+      `[dispatcher] failed to sync terminal publication occurrence for publication ${pub?._id ?? "(none)"} in workspace ${pub?.workspaceId ?? "(none)"}:`,
+      (err as Error)?.message ?? err,
+    );
+  }
+}
+
+/**
  * Central automation dispatcher.
  * Atomically claims pending jobs from the queue, executes handlers with idempotency guards,
  * manages exponential retries & dead-lettering, and logs structured observability metrics.
@@ -526,6 +571,17 @@ export async function processAutomationBatch(
       // any path — including this sweep. Skip silently; the creation guard
       // prevents such rows from existing, so reaching here is already stale.
       if ((await isPublicationContentBlocked(store, pub)).blocked) continue;
+      // Terminal/missed-deadline publications are never re-adopted here:
+      // the helper bounds `publish` lateness to the handler grace (strict
+      // >15min) while assisted reminders keep unbounded lateness. A
+      // job-less expired `scheduled` publish row is terminalized in place
+      // (it can never reach the handler guard); already-missed and
+      // assisted rows are left untouched by that helper.
+      const ownedType = ownedJobTypeFor(pub);
+      if (!isPublicationRecoveryEligible(pub, ownedType, now)) {
+        await terminalizeExpiredScheduledPublication(store, pub, now, "reminder_sweep_expired");
+        continue;
+      }
 
       if (pub.deliveryMode === "api") {
         // If delivery mode is API, enqueue a publish job if none is queued
@@ -655,6 +711,110 @@ function ownedJobTypeFor(pub: Pick<IPublication, "deliveryMode">): "reminder" | 
 }
 
 /**
+ * Whether a due publication may be (re-)adopted by a recovery sweep.
+ * A publication parked `missed` with `[MISSED_DEADLINE]` is terminal: the
+ * publish handler's >15min lateness guard already expired its slot, so
+ * re-enqueueing it would loop job -> missed -> re-enqueue forever. The
+ * publish lateness bound mirrors that guard exactly (strict `>`); assisted
+ * (`reminder`) publications keep unbounded lateness — only the explicit
+ * MISSED_DEADLINE markers exclude them. A legitimate ENQUEUE_FAILED missed
+ * publication inside the grace window is unaffected and still recovers.
+ */
+function isPublicationRecoveryEligible(
+  pub: Pick<IPublication, "metadata" | "errorMessage" | "scheduledAt">,
+  jobType: "publish" | "reminder",
+  now: Date,
+): boolean {
+  const meta = (pub.metadata ?? {}) as Record<string, unknown>;
+  if (meta.lastErrorCode === "MISSED_DEADLINE") return false;
+  if (typeof pub.errorMessage === "string" && pub.errorMessage.startsWith("[MISSED_DEADLINE]")) return false;
+  if (jobType === "publish" && pub.scheduledAt && now.getTime() - new Date(pub.scheduledAt).getTime() > 15 * 60 * 1000) return false; // strict >, mirrors handler grace
+  return true;
+}
+
+/**
+ * Terminalize a job-less `scheduled` PUBLISH publication whose slot has
+ * expired, in place, from a recovery sweep. The eligibility predicate keeps
+ * such rows from being adopted (no job is ever created for them), so without
+ * this they would never reach the publish handler's missed-deadline guard
+ * and would sit `scheduled` forever — publication and linked occurrence
+ * alike. This mirrors that guard's write, but CAS-gated on `scheduled`-only
+ * so double-invocation across the two sweeps / concurrent ticks is a safe
+ * no-op: on CAS success the occurrence is synced to `missed` and a
+ * `publication_missed` activity is recorded; on CAS throw (another
+ * tick/sweep already terminalized it) this returns false WITHOUT syncing —
+ * single-writer semantics, the winner syncs. (The handler guard syncs
+ * unconditionally because its job is the executing owner; a sweep is not.)
+ *
+ * Preconditions (anything else returns false with no writes): status
+ * `scheduled`, owned job type `publish` (assisted/reminder rows keep
+ * unbounded lateness), and expired-by-time (strict >15min lateness, the
+ * handler grace) OR an explicit MISSED_DEADLINE marker. Already-`missed`
+ * rows are untouched, so the anti-loop exclusion for them is unchanged.
+ * Fully best-effort: never throws.
+ */
+async function terminalizeExpiredScheduledPublication(
+  store: StorageBackend,
+  pub: IPublication,
+  now: Date,
+  via: string,
+): Promise<boolean> {
+  try {
+    if (!pub._id) return false;
+    if (pub.status !== "scheduled") return false;
+    if (ownedJobTypeFor(pub) !== "publish") return false;
+    const meta = (pub.metadata ?? {}) as Record<string, unknown>;
+    const latenessMs = pub.scheduledAt ? now.getTime() - new Date(pub.scheduledAt).getTime() : null;
+    const expiredByTime = latenessMs !== null && latenessMs > 15 * 60 * 1000;
+    const markedMissed =
+      meta.lastErrorCode === "MISSED_DEADLINE" ||
+      (typeof pub.errorMessage === "string" && pub.errorMessage.startsWith("[MISSED_DEADLINE]"));
+    if (!expiredByTime && !markedMissed) return false;
+
+    try {
+      await store.updatePublication(
+        pub.workspaceId,
+        pub._id,
+        {
+          status: "missed",
+          errorMessage: "[MISSED_DEADLINE] Publication slot expired before dispatch.",
+          metadata: {
+            ...((pub.metadata as Record<string, unknown>) || {}),
+            lastErrorCode: "MISSED_DEADLINE",
+            lastErrorMessage: "Publication slot expired before dispatch.",
+          },
+        },
+        { expectedStatus: ["scheduled"] },
+      );
+    } catch {
+      // Lost the CAS race — another tick/sweep already terminalized this
+      // publication and the winner owns the occurrence sync + activity.
+      return false;
+    }
+    await syncTerminalPublicationOccurrence(
+      store,
+      pub,
+      "missed",
+      "[MISSED_DEADLINE] Publication slot expired before dispatch.",
+    );
+    await store.saveActivity(pub.workspaceId, {
+      workspaceId: pub.workspaceId,
+      timestamp: now,
+      event: "publication_missed",
+      postId: pub._id,
+      metadata: { publicationId: pub._id, scheduledAt: pub.scheduledAt, latenessMs, via },
+    });
+    return true;
+  } catch (err) {
+    console.warn(
+      `[dispatcher] expired scheduled publication terminalization failed for publication ${pub?._id ?? "(none)"} in workspace ${pub?.workspaceId ?? "(none)"}:`,
+      (err as Error)?.message ?? err,
+    );
+    return false;
+  }
+}
+
+/**
  * P0 release safety: resolve the parent content for a publication and report
  * whether it is a blocked generation. Best-effort lookups only — a lookup
  * failure returns "not proven blocked" and the caller proceeds; the
@@ -724,6 +884,15 @@ export async function recoverDuePublications(
     // Lookup failures fail open here — the job handler re-checks and refuses.
     if ((await isPublicationContentBlocked(store, pub)).blocked) continue;
     const jobType = ownedJobTypeFor(pub);
+    // Terminal missed-deadline / expired publications are never re-adopted:
+    // enqueueing them would loop job -> MISSED_DEADLINE -> re-enqueue. This
+    // runs BEFORE the hasActiveJob check/enqueue below. A job-less expired
+    // `scheduled` publish row is terminalized in place instead (pub +
+    // linked occurrence -> missed); already-missed rows are untouched.
+    if (!isPublicationRecoveryEligible(pub, jobType, now)) {
+      await terminalizeExpiredScheduledPublication(store, pub, now, "recovery_sweep_expired");
+      continue;
+    }
     // Second guard, immediately before the write: a concurrent tick may have
     // adopted this one already.
     try {
@@ -830,6 +999,7 @@ async function handleReminderJob(job: IAutomationJob, store: any): Promise<void>
         },
         { expectedStatus: ["scheduled", "missed"] },
       );
+      await syncTerminalPublicationOccurrence(store, pub, "failed", `[${code}] ${message}`);
     } catch {
       // Lost a concurrent race — the CAS refusal is itself the safe outcome.
     }
@@ -872,6 +1042,12 @@ async function handleReminderJob(job: IAutomationJob, store: any): Promise<void>
           },
         },
         { expectedStatus: ["scheduled", "missed"] },
+      );
+      await syncTerminalPublicationOccurrence(
+        store,
+        pub,
+        "failed",
+        `[BLOCKED_CONTENT] Blocked generation cannot advance to publish (${blockedCheck.codes}).`,
       );
     } catch {
       // Lost a concurrent race (e.g. user cancelled first) — the CAS refusal
@@ -1190,6 +1366,15 @@ async function handlePublishJob(
       } catch {
         // Best-effort; the refusal to send holds regardless.
       }
+      // Even if the CAS above threw, the sync is idempotent and each tick's
+      // guard re-parks the publication missed — sync unconditionally here so
+      // the linked occurrence terminalizes with its publication.
+      await syncTerminalPublicationOccurrence(
+        store,
+        pub,
+        "missed",
+        "[MISSED_DEADLINE] Publication slot expired before dispatch.",
+      );
       await store.saveActivity(job.workspaceId, {
         workspaceId: job.workspaceId,
         timestamp: now,
@@ -1249,6 +1434,7 @@ async function handlePublishJob(
           },
         },
       );
+      await syncTerminalPublicationOccurrence(store, pub, "failed", `[${code}] ${message}`);
     } catch {
       // Best-effort terminal marking; the refusal to send still holds.
     }
@@ -1315,6 +1501,12 @@ async function handlePublishJob(
           },
         },
       );
+      await syncTerminalPublicationOccurrence(
+        store,
+        pub,
+        "failed",
+        `[BLOCKED_CONTENT] Blocked generation cannot be published (${blockedCheck.codes}).`,
+      );
     } catch {
       // Best-effort terminal marking; the refusal to send below holds
       // regardless of whether this write landed.
@@ -1367,6 +1559,12 @@ async function handlePublishJob(
           lastErrorMessage: outcome.reason,
         },
       });
+      await syncTerminalPublicationOccurrence(
+        store,
+        pub,
+        "failed",
+        `[RECONCILIATION_EXPIRED] ${outcome.reason}`,
+      );
       return;
     }
     await store.updatePublication(job.workspaceId, publicationId, {
@@ -1486,6 +1684,12 @@ async function handlePublishJob(
       status: "failed",
       errorMessage: "[NO_ACCOUNT] No active social account found. Please connect your account in Settings.",
     });
+    await syncTerminalPublicationOccurrence(
+      store,
+      pub,
+      "failed",
+      "[NO_ACCOUNT] No active social account found. Please connect your account in Settings.",
+    );
     await store.saveActivity(job.workspaceId, {
       workspaceId: job.workspaceId,
       timestamp: new Date(),
@@ -1526,6 +1730,7 @@ async function handlePublishJob(
       },
       { expectedStatus: ["publishing"] },
     );
+    await syncTerminalPublicationOccurrence(store, pub, "failed", `[PERMISSION_DENIED] ${scopeMsg}`);
     throw new TerminalJobError(`[PERMISSION_DENIED] ${scopeMsg}`);
   }
 
@@ -1615,6 +1820,7 @@ async function handlePublishJob(
       },
       { expectedStatus: ["publishing"] },
     );
+    await syncTerminalPublicationOccurrence(store, pub, "failed", `[NO_CONTENT] ${msg}`);
     throw new Error(msg);
   }
 
@@ -1637,6 +1843,12 @@ async function handlePublishJob(
         },
       },
       { expectedStatus: ["publishing"] },
+    );
+    await syncTerminalPublicationOccurrence(
+      store,
+      pub,
+      "failed",
+      "[PUBLISH_NOW_BODY_CHANGED] The publishable body changed after it was claimed.",
     );
     await store.saveActivity(job.workspaceId, {
       workspaceId: job.workspaceId,
@@ -1716,6 +1928,7 @@ async function handlePublishJob(
         },
         { expectedStatus: ["publishing"] },
       );
+      await syncTerminalPublicationOccurrence(store, pub, "failed", `[${code}] ${message}`);
       await store.saveActivity(job.workspaceId, {
         workspaceId: job.workspaceId,
         timestamp: new Date(),
@@ -1813,6 +2026,7 @@ async function handlePublishJob(
       },
       { expectedStatus: ["publishing"] },
     );
+    await syncTerminalPublicationOccurrence(store, pub, "failed", `[NO_PLATFORM] ${msg}`);
     throw new Error(msg);
   }
   const basePublisher = getPublisher(platform, pub.deliveryMode);
@@ -1841,6 +2055,7 @@ async function handlePublishJob(
       },
       { expectedStatus: ["publishing"] },
     );
+    await syncTerminalPublicationOccurrence(store, pub, "failed", `[ASSISTED_PUBLISHER_MISMATCH] ${msg}`);
     throw new Error(msg);
   }
   // Counterpart to the guard above: an API publication must resolve to a real
@@ -1868,6 +2083,7 @@ async function handlePublishJob(
       },
       { expectedStatus: ["publishing"] },
     );
+    await syncTerminalPublicationOccurrence(store, pub, "failed", `[API_PUBLISHER_MISMATCH] ${msg}`);
     throw new Error(msg);
   }
   const publishStartTime = Date.now();
@@ -2226,6 +2442,12 @@ async function handlePublishJob(
           expectedStatus: ["publishing"],
           expectedPublishingClaimToken: job.claimToken,
         },
+      );
+      await syncTerminalPublicationOccurrence(
+        store,
+        pub,
+        "failed",
+        `[${errorDetails.code}] ${errorDetails.message}`,
       );
       throw new TerminalJobError(`[${errorDetails.code}] ${errorDetails.message}`);
     }
