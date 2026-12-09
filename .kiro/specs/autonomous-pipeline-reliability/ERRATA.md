@@ -258,3 +258,44 @@ barrier race → exactly 1 generate + 1 live publication; provider failure
 releases claim and retry succeeds once; expired claim recoverable, stale
 holder fenced, cross-workspace claim rejected; user_selected reuse of an
 already-published topic still generates.
+
+## Addendum 6 — Final release hardening (post-13d8017)
+
+A. Claim integrity: ordinary topic saves/updates can no longer overwrite
+generation-claim fields (Supabase row builders and MemoryStore save/update
+strip them; only claim RPCs write them — also removes the pre-0039
+missing-column save hazard). Claim ownership is now enforced ATOMICALLY
+at publication persistence: autonomous bridge creations carry
+`metadata.generationClaimToken`, and migration **0040** adds a BEFORE
+INSERT trigger on `publications` that resolves the topic
+(workspace-scoped contents→content_ideas join) and raises unless the
+stored claim token matches — closing the verify-then-insert window.
+Publications without the token (manual/assisted) are untouched.
+
+B. Timeout alignment (Worker just under app `maxDuration`):
+publish 55s<60 unchanged, notifications 15s<30 unchanged,
+prepare 25s→**55s** (<60 app), discovery 12s→**270s** (<300 app; overlaps
+safe via atomic job claim + due gate + generation claim), trending
+55s→**270s** with app route `/api/cron/trending` raised 60→**300s**
+(daily cron; batch claim idempotent). QA discovery-only uses the same
+270s discovery budget.
+
+C. Operational reliability: discovery sweep no longer mints replacement
+job chains — a non-credential discovery job dead-lettered today blocks
+new discovery jobs for the rest of that local date (credential-terminal
+AI_PROVIDER_REQUIRED dead-letters exempt so saving a valid key resumes
+same-day; R2 regression guards this). `completeAutomationJob` (both
+backends) clears `last_error`/`failed_at` so completed jobs never
+resurface stale errors. Reserved REJECTED topics (validation failures)
+release their reservation with `TOPIC_REJECTED` instead of regenerating
+on every retry. Provider quota/required failures remain bounded
+(terminal flag for AI_PROVIDER_REQUIRED; backoff→dead-letter otherwise).
+
+Remaining migrations for production, in order: 0038 (topic exclusivity),
+0039 (generation claim), 0040 (publication claim fence). Apply all three
+to production (after backup) BEFORE deploying this app code; deploy
+Cloudflare Worker (`wrangler deploy` in infra/cloudflare-scheduler)
+after the app is live. Kill switch: remove cron triggers in Cloudflare
+dashboard (or set QA_DISCOVERY_ONLY=true and deploy) — publishing stops
+within one minute tick; app-side controlled-workspace env remains a
+second gate if set.

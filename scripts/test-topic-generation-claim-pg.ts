@@ -241,6 +241,53 @@ async function main() {
       (t as any)._manualTopicId = topic3._id;
     });
 
+    await check("Ordinary topic saves cannot overwrite claim; publication INSERT fenced atomically by trigger", async () => {
+      const topic4 = await seedTopic("saveguard", 40);
+      const TOK = "claim-saveguard-token";
+      assert.equal(await store.claimTopicForAutonomousGeneration(t.workspaceId, topic4._id!, TOK, 300), true, "acquire claim");
+      // Re-save a mapped topic carrying explicit null claim fields (ordinary save path)
+      const mapped = await store.getTopicById(t.workspaceId, topic4._id!);
+      await store.saveTopic(t.workspaceId, { ...mapped!, status: "QUEUED" as never, generationClaimToken: null, generationClaimedAt: null, generationClaimExpiresAt: null } as never);
+      assert.equal(await store.verifyTopicGenerationClaim(t.workspaceId, topic4._id!, TOK, 300), true, "claim survives ordinary saveTopic");
+      await store.updateTopic(t.workspaceId, topic4._id!, { status: "ACCEPTED" as never, generationClaimToken: null } as never);
+      assert.equal(await store.verifyTopicGenerationClaim(t.workspaceId, topic4._id!, TOK, 300), true, "claim survives ordinary updateTopic");
+      // Atomic fence at persistence (migration 0040 trigger)
+      const idea4 = await store.createContentIdea(t.workspaceId, { workspaceId: t.workspaceId, title: topic4.title, sourceType: "autopilot", sourceTopicId: topic4._id } as never);
+      const content4 = await store.createContent(t.workspaceId, { workspaceId: t.workspaceId, ideaId: idea4._id!, title: topic4.title, canonicalText: longText, status: "ready", metadata: {} } as never);
+      const variant4 = await store.createContentVariant(t.workspaceId, { workspaceId: t.workspaceId, contentId: content4._id!, platform: "linkedin", format: "linkedin_post", title: topic4.title, text: longText, characterCount: longText.length, metadata: {} } as never);
+      let fenced = false;
+      try {
+        await store.createPublication(t.workspaceId, {
+          workspaceId: t.workspaceId, contentId: content4._id!, contentVariantId: variant4._id!, platform: "linkedin",
+          deliveryMode: "api", status: "scheduled" as never, scheduledAt: new Date(), timezone: "UTC",
+          metadata: { source: "autopilot", generationClaimToken: "wrong-token" },
+        } as never);
+      } catch { fenced = true; }
+      assert.equal(fenced, true, "publication INSERT with stale/wrong claim token must be fenced by trigger");
+      const okPub = await store.createPublication(t.workspaceId, {
+        workspaceId: t.workspaceId, contentId: content4._id!, contentVariantId: variant4._id!, platform: "linkedin",
+        deliveryMode: "api", status: "scheduled" as never, scheduledAt: new Date(), timezone: "UTC",
+        metadata: { source: "autopilot", generationClaimToken: TOK },
+      } as never);
+      assert.ok(okPub._id, "publication INSERT with current claim token succeeds");
+      assert.equal(await store.releaseTopicGenerationClaim(t.workspaceId, topic4._id!, TOK), true, "release after fence checks");
+    });
+
+    await check("Successful job completion clears stale error text", async () => {
+      const job = await store.createAutomationJob({
+        workspaceId: t.workspaceId, jobType: "notification", status: "queued", runAt: new Date(), maxAttempts: 5, payload: {},
+      } as never);
+      const now = new Date();
+      const [c1] = await store.claimAutomationJobs("w-stale", 1, t.workspaceId, ["notification"], now);
+      await store.failAutomationJob(c1._id!, "transient boom", now, false, "w-stale", c1.claimToken!, now);
+      const [c2] = await store.claimAutomationJobs("w-stale2", 1, t.workspaceId, ["notification"], now);
+      await store.completeAutomationJob(c2._id!, "w-stale2", c2.claimToken!, now);
+      const rows = await sql<any>(`select status,last_error,failed_at from public.automation_jobs where id=$1`, [job._id]);
+      assert.equal(rows[0].status, "completed");
+      assert.equal(rows[0].last_error, null, `stale last_error must clear on completion, got ${rows[0].last_error}`);
+      assert.equal(rows[0].failed_at, null, "failed_at must clear on completion");
+    });
+
     await check("User-authorized manual (user_selected) reuse still generates for already-published topic", async () => {
       const topic3Id = (t as any)._manualTopicId as string;
       // Seed a live publication for topic3 (as if manually published earlier).

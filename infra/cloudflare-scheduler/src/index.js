@@ -32,12 +32,24 @@
  * about publishing, not discovery.
  */
 
-// Kept under the route's `maxDuration = 60` so a slow-but-successful tick is
-// not misread as a failure and needlessly triggers the fallback.
+// Kept just under each app route's `maxDuration` so a slow-but-successful
+// tick is not misread as a failure and needlessly triggers the fallback.
+// Budgets by endpoint (app route -> worker timeout):
+//   publish        60s  -> 55s   (unchanged; bounded batch per tick)
+//   notifications  30s  -> 15s   (unchanged)
+//   prepare        60s  -> 55s   (was 25s; sweep + bounded batch of 2)
+//   discovery      300s -> 270s  (was 12s; a full cycle legitimately runs
+//                                 1-4 minutes — overlaps next minute safely:
+//                                 atomic job claim + due-gate + generation
+//                                 claim prevent duplicate work)
+//   trending       300s -> 270s  (was 55s; daily cron, batch-claim idempotent)
+// Worker-side abort does not cancel server work mid-flight beyond the app
+// ceiling; every endpoint's own claiming/dedupe makes overlap harmless.
 const PRIMARY_TIMEOUT_MS = 55_000;
 const FALLBACK_TIMEOUT_MS = 30_000;
-// The trending route allows up to 300s (many combinations, bounded per combo).
-const TRENDING_TIMEOUT_MS = 55_000;
+const DISCOVERY_TIMEOUT_MS = 270_000;
+const PREPARE_TIMEOUT_MS = 55_000;
+const TRENDING_TIMEOUT_MS = 270_000;
 
 const TRENDING_CRON = "30 18 * * *";
 
@@ -121,7 +133,7 @@ export default {
         return;
       }
 
-      const sweep = await invoke(targetUrl, env.CRON_SECRET, 15_000);
+      const sweep = await invoke(targetUrl, env.CRON_SECRET, DISCOVERY_TIMEOUT_MS);
       console.log(
         JSON.stringify({
           cron,
@@ -185,12 +197,12 @@ export default {
     }
     let discoverySweepStatus = null;
     if (env.DISCOVERY_SWEEP_URL) {
-      const sweepRes = await invoke(env.DISCOVERY_SWEEP_URL, env.CRON_SECRET, 12_000);
+      const sweepRes = await invoke(env.DISCOVERY_SWEEP_URL, env.CRON_SECRET, DISCOVERY_TIMEOUT_MS);
       discoverySweepStatus = sweepRes.status;
     }
     let prepareStatus = null;
     if (env.PREPARE_URL) {
-      const prepRes = await invoke(env.PREPARE_URL, env.CRON_SECRET, 25_000);
+      const prepRes = await invoke(env.PREPARE_URL, env.CRON_SECRET, PREPARE_TIMEOUT_MS);
       prepareStatus = prepRes.status;
     }
 

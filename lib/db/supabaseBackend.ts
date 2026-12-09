@@ -1123,21 +1123,10 @@ export class SupabaseBackend implements StorageBackend {
     if (includeTrendEvidence && topic.trendEvidence !== undefined) {
       row.trend_evidence = topic.trendEvidence;
     }
-    // Migration 0039 claim fields: written only when !== undefined (null
-    // clears). Omitting preserves any claim held by another writer.
-    if (topic.generationClaimToken !== undefined) {
-      row.generation_claim_token = topic.generationClaimToken;
-    }
-    if (topic.generationClaimedAt !== undefined) {
-      row.generation_claimed_at = topic.generationClaimedAt
-        ? new Date(topic.generationClaimedAt).toISOString()
-        : null;
-    }
-    if (topic.generationClaimExpiresAt !== undefined) {
-      row.generation_claim_expires_at = topic.generationClaimExpiresAt
-        ? new Date(topic.generationClaimExpiresAt).toISOString()
-        : null;
-    }
+    // Generation claim fields (0039) are NEVER written by ordinary topic
+    // saves: only the claim/release/verify RPCs may modify them. Omitting
+    // preserves any claim held by another writer (a re-saved mapped topic
+    // carries explicit nulls and must not clear a live claim).
     return row;
   }
 
@@ -1238,16 +1227,8 @@ export class SupabaseBackend implements StorageBackend {
     ) {
       row.trend_evidence = update.trendEvidence;
     }
-    if (update.generationClaimToken !== undefined)
-      row.generation_claim_token = update.generationClaimToken;
-    if (update.generationClaimedAt !== undefined)
-      row.generation_claimed_at = update.generationClaimedAt
-        ? new Date(update.generationClaimedAt).toISOString()
-        : null;
-    if (update.generationClaimExpiresAt !== undefined)
-      row.generation_claim_expires_at = update.generationClaimExpiresAt
-        ? new Date(update.generationClaimExpiresAt).toISOString()
-        : null;
+    // generationClaim* keys are deliberately ignored here: ordinary topic
+    // updates must never overwrite claim ownership (RPCs only).
     if (Object.keys(row).length === 0) return;
 
     const { error } = await this.client
@@ -2900,6 +2881,9 @@ export class SupabaseBackend implements StorageBackend {
         locked_at: null,
         locked_by: null,
         claim_token: null,
+        // Clear stale failure text so a completed job never resurfaces old errors.
+        last_error: null,
+        failed_at: null,
         updated_at: nowIso,
       })
       .eq("id", jobId)

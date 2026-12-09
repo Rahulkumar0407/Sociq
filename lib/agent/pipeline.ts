@@ -711,6 +711,11 @@ export async function publishTopic(
             occurrenceId,
             metadata: {
               operationId: randomUUID(),
+              // Atomic fence token (migration 0040 trigger): the publications
+              // INSERT re-validates this token against topics.generation_claim_token
+              // in the same transaction, so a stale owner cannot commit even if
+              // it was taken over between the bridge verify and this insert.
+              ...(generationClaimToken ? { generationClaimToken } : {}),
               source: isUserSelectedOccurrence ? "user_selected" : "autopilot",
               automationAuthorized: willAutoPublish,
               postId: post._id,
@@ -930,6 +935,31 @@ export async function runAutonomousCycle(
           status: "error",
           errorCode: "INSUFFICIENT_EVIDENCE",
           message: "Reserved topic has no qualified trend evidence; reservation released for next eligible candidate.",
+        };
+      }
+
+      // A topic rejected by content validation must not be regenerated on
+      // every retry of this occurrence: release the reservation and fail
+      // (bounded job retry -> dead-letter; next occurrence reserves a
+      // different eligible topic). user_selected occurrences are exempt
+      // (explicit user choice to reuse a rejected topic stays possible).
+      if (occ?.origin !== "user_selected" && reservedTopic.status === "REJECTED") {
+        try {
+          await store.updateSlotOccurrence(workspaceId, options.occurrenceId, { ideaId: null });
+        } catch {
+          // Release failed: still surface failure so the bounded job retry applies.
+        }
+        return {
+          success: false,
+          cycleId,
+          durationMs: Date.now() - start,
+          discoveredCount: 0,
+          duplicatesCount: 0,
+          evaluatedCount: 1,
+          acceptedCount: 0,
+          status: "error",
+          errorCode: "TOPIC_REJECTED",
+          message: "Reserved topic was rejected by content validation; reservation released.",
         };
       }
 

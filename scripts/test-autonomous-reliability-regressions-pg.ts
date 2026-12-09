@@ -355,6 +355,31 @@ async function main() {
     assert.ok(picked && picked !== valid._id, "user_selected exempt from expiry eligibility");
   });
 
+  /* ------------------------------------------------------------------ R12 */
+  // Bounded exhaustion: a discovery job dead-lettered today must not spawn
+  // replacement chains on every subsequent sweep the same local date.
+  await check("R12 discovery dead-letter today blocks replacement jobs for the rest of the local date", async () => {
+    const T = new Date("2027-03-25T00:05:00Z");
+    await setSimNow(T);
+    const t = await newWs("r12-chain", `chain${RUN}`, { creds: true, tz: "UTC", slots: ["09:00"] });
+    tenants.push(t);
+    await store.updateAgentState(t.workspaceId, { lastDiscoveryAt: new Date("2027-03-24T00:05:00Z"), aiProviderBlocked: false, aiProviderBlockReason: undefined });
+    const dead = await store.createAutomationJob({
+      workspaceId: t.workspaceId, jobType: "autonomous_cycle", status: "queued", runAt: T, maxAttempts: 3, payload: {},
+    } as never);
+    await sql(`update public.automation_jobs set status='dead_letter', completed_at=$1, failed_at=$1, attempts=3 where id=$2`, [T.toISOString(), dead._id]);
+    let cycles = 0;
+    for (let i = 0; i < 3; i++) {
+      await sweepDueMidnightWorkspaces({
+        store, now: new Date(T.getTime() + i * 60000), maxWorkspaces: 3, workspaceId: t.workspaceId,
+        runWorkspaceCycle: async () => { cycles++; return { success: true, status: "completed" }; },
+      });
+    }
+    assert.equal(cycles, 0, "no cycle may run after today's discovery job dead-lettered");
+    const jobs = await sql<{ n: string }>(`select count(*) n from public.automation_jobs where workspace_id=$1`, [t.workspaceId]);
+    assert.equal(Number(jobs[0].n), 1, `no replacement jobs may be created, got ${jobs[0].n}`);
+  });
+
   /* ------------------------------------------------------------------ R11 */
   // Migration 0038: a topic already published via the discovery
   // (non-occurrence) cycle must never be reserved again autonomously;

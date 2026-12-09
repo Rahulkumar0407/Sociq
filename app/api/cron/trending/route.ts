@@ -41,7 +41,7 @@ export const dynamic = "force-dynamic";
  * returned from cache without re-running discovery, so a retried trigger, a
  * duplicate delivery, or a restart mid-run never regenerates a finished batch.
  */
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 function authOk(req: NextRequest): boolean {
   const secret = process.env.CRON_SECRET;

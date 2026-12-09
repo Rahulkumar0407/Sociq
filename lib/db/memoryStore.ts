@@ -445,12 +445,20 @@ export class MemoryBackend implements StorageBackend {
   async saveTopic(workspaceId: string, topic: ITopic): Promise<ITopic> {
     const scopedWorkspaceId = requireWorkspaceId(workspaceId);
     assertWorkspaceMatch(scopedWorkspaceId, topic.workspaceId);
+    // Ordinary saves must never overwrite generation-claim ownership
+    // (claim RPC equivalents are the only writers, mirroring Supabase).
+    const {
+      generationClaimToken: _ignoredToken,
+      generationClaimedAt: _ignoredClaimedAt,
+      generationClaimExpiresAt: _ignoredExpiresAt,
+      ...rest
+    } = topic;
     const existing = this.topics.find(
       (t) => t._id === topic._id && t.workspaceId === scopedWorkspaceId,
     );
     if (existing) {
       Object.assign(existing, {
-        ...topic,
+        ...rest,
         workspaceId: scopedWorkspaceId,
       });
       this.persist();
@@ -458,7 +466,10 @@ export class MemoryBackend implements StorageBackend {
     }
     const created: ITopic = {
       _id: topic._id ?? randomUUID(),
-      ...topic,
+      ...rest,
+      generationClaimToken: null,
+      generationClaimedAt: null,
+      generationClaimExpiresAt: null,
       workspaceId: scopedWorkspaceId,
     };
     this.topics.push(created);
@@ -479,7 +490,15 @@ export class MemoryBackend implements StorageBackend {
       (x) => x._id === id && x.workspaceId === scopedWorkspaceId,
     );
     if (t) {
-      Object.assign(t, update);
+      // Claim fields are RPC-only state; ordinary updates must not touch them.
+      const {
+        generationClaimToken: _ignoredToken,
+        generationClaimedAt: _ignoredClaimedAt,
+        generationClaimExpiresAt: _ignoredExpiresAt,
+        ...restUpdate
+      } = update;
+      void _ignoredToken; void _ignoredClaimedAt; void _ignoredExpiresAt;
+      Object.assign(t, restUpdate);
       this.persist();
     }
   }
@@ -1925,6 +1944,9 @@ export class MemoryBackend implements StorageBackend {
     job.lockedAt = undefined;
     job.lockedBy = undefined;
     job.claimToken = undefined;
+    // Clear stale failure text so a completed job never resurfaces old errors.
+    job.lastError = undefined;
+    job.failedAt = undefined;
     job.updatedAt = now;
 
     this.persist();

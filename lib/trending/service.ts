@@ -875,6 +875,26 @@ export async function sweepDueMidnightWorkspaces(options: {
       // occurrenceId is a discovery job.
       const isPreparationJob = (j: { payload?: unknown }) =>
         typeof (j.payload as { occurrenceId?: unknown } | null | undefined)?.occurrenceId === "string";
+      // Bounded exhaustion: a discovery job that dead-lettered on THIS local
+      // date is terminal for the date — never mint a replacement chain of
+      // fresh jobs every sweep while a provider is down. Next local date
+      // retries naturally via the due gate. (Failed/skipped cycles that did
+      // not exhaust still retry within the same job's attempts.)
+      const deadLetteredToday = (
+        await options.store.listAutomationJobs(ws._id, { status: ["dead_letter"] })
+      ).filter((j) => {
+        if (j.jobType !== "autonomous_cycle" || isPreparationJob(j)) return false;
+        // Credential-terminal exhaustion does not count: saving a valid key
+        // clears aiProviderBlocked (checked above) and must resume discovery
+        // the same local date. Generic provider/validation exhaustion does.
+        if (/AI_PROVIDER_REQUIRED|Add a Groq or Gemini/.test(j.lastError ?? "")) return false;
+        const terminalAt = j.completedAt ?? j.failedAt ?? j.updatedAt;
+        return terminalAt ? dateKeyForTimezone(new Date(terminalAt), tz) === check.localDateKey : false;
+      });
+      if (deadLetteredToday.length > 0) {
+        skippedContended++;
+        continue;
+      }
       const activeCycleJobs = (
         await options.store.listAutomationJobs(ws._id, { status: ["queued", "processing"] })
       ).filter((j) => j.jobType === "autonomous_cycle");
