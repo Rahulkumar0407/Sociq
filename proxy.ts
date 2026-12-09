@@ -15,6 +15,6 @@ export const config = {
    * agent endpoint (which authenticates via CRON_SECRET, not a user session).
    */
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api/agent/run|robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt|.well-known/.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/agent/run|robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt|\\.well-known/.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };
