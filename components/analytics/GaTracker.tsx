@@ -59,13 +59,21 @@ export default function GaTracker() {
     if (lastTracked === url) return;
     lastTracked = url;
 
-    const w = window as unknown as { gtag?: (...args: unknown[]) => void };
-    if (typeof w.gtag === "function") {
+    const sendPageView = () => {
+      const w = window as unknown as { gtag?: (...args: unknown[]) => void };
+      if (typeof w.gtag !== "function") return false;
       w.gtag("event", "page_view", {
         page_path: url,
         page_location: window.location.origin + url,
         page_title: sanitizePageTitle(pathname),
       });
+      return true;
+    };
+    // gtag loads lazily (lazyOnload): retry once shortly after mount so the
+    // initial page_view is queued into the dataLayer stub once it exists.
+    if (!sendPageView()) {
+      const t = setTimeout(sendPageView, 1500);
+      return () => clearTimeout(t);
     }
   }, [pathname, searchParams]);
 
@@ -73,8 +81,8 @@ export default function GaTracker() {
 
   return (
     <>
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`} strategy="afterInteractive" />
-      <Script id="ga-init" strategy="afterInteractive">
+      <Script src={`https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`} strategy="lazyOnload" />
+      <Script id="ga-init" strategy="lazyOnload">
         {`
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}

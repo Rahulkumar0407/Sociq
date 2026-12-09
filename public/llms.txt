@@ -1,0 +1,22 @@
+# SOCIQ
+
+> SOCIQ is an autonomous AI digital presence engine. It discovers trends with qualified source evidence, generates LinkedIn content in each workspace's own voice and preferences, schedules it across timezone-aware posting slots, and publishes automatically with the workspace owner's consent — or prepares drafts for one-click assisted publishing when automation is off. Every autonomous publication is evidence-gated, scheduled through explicit consent, and protected against duplicates.
+
+## Public pages
+
+- [SOCIQ home](https://www.sociq.live/): product overview, how autonomous discovery, writing, scheduling, and publishing work, features, pricing, and FAQ.
+- [Public analytics](https://www.sociq.live/analytics): interactive public visualization of autonomous publishing activity.
+- [Sign in](https://www.sociq.live/login): account sign-in (Google OAuth via Supabase Auth) to access a private workspace.
+
+## Product capabilities
+
+- Trend discovery from multiple public sources, qualified by freshness, relevance to workspace interests, popularity, and cross-source corroboration before any content is generated.
+- AI content generation that respects each workspace's audience, tone, and writing preferences, with source attribution and platform character limits.
+- Timezone-aware posting schedules with multiple daily slots, optional autonomous publishing with explicit consent, and a calendar for reviewing, rescheduling, and cancelling posts.
+- Assisted publishing mode: SOCIQ prepares the post and the user publishes it themselves in one click.
+- Per-workspace isolation: credentials, social accounts, schedules, and content are scoped to each workspace.
+
+## Optional
+
+- [SOCIQ llms.txt](https://www.sociq.live/llms.txt): this file, a plain Markdown guide for AI systems describing SOCIQ's public resources.
+- [SOCIQ agent resource discovery manifest](https://www.sociq.live/.well-known/ard.json): ARD manifest describing this public agent guide.

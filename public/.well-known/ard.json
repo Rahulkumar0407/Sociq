@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:sociq.live:llms-guide",
+      "displayName": "SOCIQ agent guide (llms.txt)",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "url": "https://www.sociq.live/llms.txt",
+      "description": "Public Markdown guide describing SOCIQ, an autonomous AI digital presence engine for LinkedIn: trend discovery with qualified evidence, voice-aware content generation, timezone-aware scheduling, consent-gated autonomous publishing, and assisted publishing.",
+      "representativeQueries": [
+        "What is SOCIQ?",
+        "How does SOCIQ autonomous LinkedIn publishing work?",
+        "What public pages and resources does SOCIQ offer?"
+      ],
+      "tags": ["ai", "linkedin", "content-automation", "scheduling", "publishing"]
+    }
+  ]
+}

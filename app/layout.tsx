@@ -13,6 +13,7 @@ import { landingMeta } from "@/content/landing";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.sociq.live"),
   title: landingMeta.title,
   description: landingMeta.description,
   openGraph: {

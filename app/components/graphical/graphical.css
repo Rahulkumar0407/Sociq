@@ -53,7 +53,9 @@
   font-family: var(--font-instrument-serif), Georgia, serif;
   font-style: italic;
   font-size: 22px;
-  color: #8C8C87;
+  /* Unlayered CSS beats Tailwind utilities in cascade layers, so the cursive
+     ink color lives here (was #8C8C87, ~3.4:1 on white — failed AA). */
+  color: #77224D;
   letter-spacing: -0.01em;
 }
 

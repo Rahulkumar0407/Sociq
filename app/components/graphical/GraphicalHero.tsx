@@ -69,7 +69,7 @@ const TOKEN_1_OPTIONS: TokenOption[] = [
     renderIcon: () => (
       <div className="relative w-8 h-8 flex items-center justify-center">
         <div className="w-6 h-6 rounded-md bg-[#FFF6DE] border border-[#FFC24B]/40 flex items-center justify-center">
-          <svg className="w-4 h-4 text-[#8A2E5E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+          <svg className="w-4 h-4 text-[#77224D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
             <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
             <polyline points="17 6 23 6 23 12" />
           </svg>
@@ -352,8 +352,8 @@ export default function GraphicalHero() {
 
         {/* 3. Handwritten cursive "try it" connector */}
         <div className="mt-8 sm:mt-10 select-none flex items-center justify-center gap-2">
-          <span className="graphical-cursive text-xl sm:text-2xl text-[#8A2E5E]">try clicking the pills</span>
-          <svg className="w-4 h-4 text-[#8A2E5E]/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <span className="graphical-cursive text-xl sm:text-2xl text-[#77224D]">try clicking the pills</span>
+          <svg className="w-4 h-4 text-[#77224D]/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M12 5v14M19 12l-7 7-7-7" />
           </svg>
         </div>

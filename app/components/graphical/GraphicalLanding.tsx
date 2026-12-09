@@ -1,16 +1,21 @@
 "use client";
 
 import React, { useState, useMemo, useCallback } from "react";
+import dynamic from "next/dynamic";
 import GraphicalNav from "./GraphicalNav";
 import GraphicalHero from "./GraphicalHero";
-import GraphicalPathShowcase from "./GraphicalPathShowcase";
-import GraphicalDreamSection from "./GraphicalDreamSection";
-import GraphicalAgentWorkspace from "./GraphicalAgentWorkspace";
-import GraphicalFeaturesGrid from "./GraphicalFeaturesGrid";
-import GraphicalDeliverables from "./GraphicalDeliverables";
-import GraphicalPricing from "./GraphicalPricing";
-import GraphicalFaq from "./GraphicalFaq";
-import GraphicalFooterMobbin from "./GraphicalFooterMobbin";
+import DeferredSection from "./DeferredSection";
+
+// Below-the-fold sections: code-split and mounted only when approaching the
+// viewport (DeferredSection), keeping their JS out of the initial load.
+const GraphicalPathShowcase = dynamic(() => import("./GraphicalPathShowcase"), { ssr: false });
+const GraphicalDreamSection = dynamic(() => import("./GraphicalDreamSection"), { ssr: false });
+const GraphicalAgentWorkspace = dynamic(() => import("./GraphicalAgentWorkspace"), { ssr: false });
+const GraphicalFeaturesGrid = dynamic(() => import("./GraphicalFeaturesGrid"), { ssr: false });
+const GraphicalDeliverables = dynamic(() => import("./GraphicalDeliverables"), { ssr: false });
+const GraphicalPricing = dynamic(() => import("./GraphicalPricing"), { ssr: false });
+const GraphicalFaq = dynamic(() => import("./GraphicalFaq"), { ssr: false });
+const GraphicalFooterMobbin = dynamic(() => import("./GraphicalFooterMobbin"), { ssr: false });
 import { StudioContext, type LoadedTake } from "@/app/components/sunset/studio-context";
 import { ToastProvider } from "@/app/components/sunset/Toast";
 import ReactionDrop from "@/app/components/sunset/social/ReactionDrop";
@@ -56,30 +61,46 @@ export default function GraphicalLanding() {
               <GraphicalHero />
 
               {/* Section 2: Path.cv 3 Social Screens (Instagram, X, LinkedIn Cards) */}
-              <GraphicalPathShowcase />
+              <DeferredSection minHeight={860}>
+                <GraphicalPathShowcase />
+              </DeferredSection>
 
               {/* Section 3: The Dream Section (HeyClicky roller-coaster arches with hearts/likes & Rahul Kumar founder manifesto) */}
-              <GraphicalDreamSection />
+              <DeferredSection minHeight={900}>
+                <GraphicalDreamSection />
+              </DeferredSection>
 
               {/* Section 4: Agent Workspace with Chat & Topic Radar Station UI */}
-              <GraphicalAgentWorkspace />
+              <DeferredSection minHeight={900} backgroundClassName="bg-[#180614]">
+                <GraphicalAgentWorkspace />
+              </DeferredSection>
 
               {/* Section 5: Design Language 2-Column Features Grid */}
-              <GraphicalFeaturesGrid />
+              <DeferredSection minHeight={640}>
+                <GraphicalFeaturesGrid />
+              </DeferredSection>
 
               {/* Section 6: Deliverables 3-Column Card Container */}
-              <GraphicalDeliverables />
+              <DeferredSection minHeight={640}>
+                <GraphicalDeliverables />
+              </DeferredSection>
 
               {/* Section 7: Rounded Dark Pricing Card */}
-              <GraphicalPricing />
+              <DeferredSection minHeight={560}>
+                <GraphicalPricing />
+              </DeferredSection>
 
               {/* Section 8: Hairline Accordion FAQ */}
-              <GraphicalFaq />
+              <DeferredSection minHeight={560}>
+                <GraphicalFaq />
+              </DeferredSection>
             </main>
 
             {/* Sticky Anchor: Static at bottom of viewport, revealed as main moves up */}
             <div className="sticky bottom-0 z-[1] w-full">
-              <GraphicalFooterMobbin />
+              <DeferredSection minHeight={420} backgroundClassName="bg-[#180614]">
+                <GraphicalFooterMobbin />
+              </DeferredSection>
             </div>
           </div>
         </div>

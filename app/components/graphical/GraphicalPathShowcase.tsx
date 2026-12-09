@@ -164,8 +164,8 @@ export default function GraphicalPathShowcase() {
                       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1.8 14.2l-3.6-3.6 1.4-1.4 2.2 2.2 6.2-6.2 1.4 1.4-7.6 7.6z" />
                     </svg>
                   </div>
-                  <div className="flex items-center gap-1 text-[10.5px] text-zinc-500 font-normal">
-                    <svg className="w-2.5 h-2.5 text-zinc-400" viewBox="0 0 24 24" fill="currentColor">
+                  <div className="flex items-center gap-1 text-[10.5px] text-zinc-600 font-normal">
+                    <svg className="w-2.5 h-2.5 text-zinc-600" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
                     </svg>
                     <span>Original audio · sociq.ai</span>
@@ -221,7 +221,7 @@ export default function GraphicalPathShowcase() {
                       “A good interface doesn’t need more buttons. It needs the right buttons in the right places.”
                     </p>
                     <div className="p-2 rounded-lg bg-white/[0.06] border border-white/10 text-[10px] flex items-center justify-between">
-                      <span className="text-zinc-400">❌ Adding more clutter: <span className="text-zinc-300">Hard to use</span></span>
+                      <span className="text-zinc-600">❌ Adding more clutter: <span className="text-zinc-300">Hard to use</span></span>
                       <span className="text-[#FFC24B] font-semibold">✨ Clean layout: Clear & helpful</span>
                     </div>
                   </>
@@ -258,11 +258,11 @@ export default function GraphicalPathShowcase() {
                     </p>
                     <div className="grid grid-cols-2 gap-2 text-[10px]">
                       <div className="p-2 rounded bg-white/[0.06] border border-white/10">
-                        <span className="text-zinc-400 block text-[9px]">FORMATS CREATED</span>
+                        <span className="text-zinc-600 block text-[9px]">FORMATS CREATED</span>
                         <span className="text-white font-bold text-xs">3 apps at once</span>
                       </div>
                       <div className="p-2 rounded bg-white/[0.06] border border-white/10">
-                        <span className="text-zinc-400 block text-[9px]">WRITING TIME</span>
+                        <span className="text-zinc-600 block text-[9px]">WRITING TIME</span>
                         <span className="text-[#10B981] font-bold text-xs">Under 5 mins</span>
                       </div>
                     </div>
@@ -271,7 +271,7 @@ export default function GraphicalPathShowcase() {
               </div>
 
               {/* Bottom slide info & pagination dots */}
-              <div className="relative z-10 flex items-center justify-between pt-2 border-t border-white/10 text-[10px] text-zinc-400">
+              <div className="relative z-10 flex items-center justify-between pt-2 border-t border-white/10 text-[10px] text-zinc-600">
                 <span className="flex items-center gap-1.5 font-mono text-[#10B981] text-[10px]">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
                   Written in your own voice
@@ -369,7 +369,7 @@ export default function GraphicalPathShowcase() {
                 Stop spending hours staring at a blank screen. Your best stories come from the fun things you figure out every single day!
               </p>
 
-              <div className="mt-1 flex items-center justify-between text-[10px] text-zinc-400">
+              <div className="mt-1 flex items-center justify-between text-[10px] text-zinc-600">
                 <span>View all 148 comments</span>
                 <span className="text-[9px] uppercase tracking-wider font-mono">2h ago</span>
               </div>
@@ -435,7 +435,7 @@ export default function GraphicalPathShowcase() {
               </div>
 
               {/* Coming Soon badge + Modern X Logo */}
-              <div className="flex items-center gap-2 text-zinc-500">
+              <div className="flex items-center gap-2 text-zinc-600">
                 <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-semibold uppercase tracking-wider bg-white/10 text-zinc-300 border border-white/15">
                   Coming Soon
                 </span>
@@ -453,7 +453,7 @@ export default function GraphicalPathShowcase() {
               <p className="mb-2">
                 Understanding why it worked took much longer.
               </p>
-              <p className="text-zinc-400 text-xs">
+              <p className="text-zinc-600 text-xs">
                 The best lessons don’t come from textbooks. They come from the small problems you solve every day.
               </p>
             </div>
@@ -467,24 +467,24 @@ export default function GraphicalPathShowcase() {
                     <span className="w-1.5 h-1.5 rounded-full bg-[#F4664D] animate-ping" />
                     Daily Work to Post
                   </span>
-                  <span className="font-mono text-zinc-400">SOCIQ Guide</span>
+                  <span className="font-mono text-zinc-600">SOCIQ Guide</span>
                 </div>
                 <div>
                   <p className="text-white font-bold text-[13px] tracking-tight">
                     How to Turn Everyday Work into Posts People Read
                   </p>
-                  <p className="text-zinc-400 text-[10px] mt-0.5">
+                  <p className="text-zinc-600 text-[10px] mt-0.5">
                     A simple guide to sharing real lessons and ideas without staring at a blank screen.
                   </p>
                 </div>
-                <div className="flex items-center gap-3 text-[9.5px] text-zinc-400 pt-1.5 border-t border-white/10 font-mono">
+                <div className="flex items-center gap-3 text-[9.5px] text-zinc-600 pt-1.5 border-t border-white/10 font-mono">
                   <span>Drafting: <strong className="text-white">2 mins</strong></span>
                   <span>Tone: <strong className="text-[#FFC24B]">Your own</strong></span>
                   <span>Platforms: <strong className="text-[#10B981]">3 apps</strong></span>
                 </div>
               </div>
               <div className="p-2.5 bg-[#08080a] border-t border-[#2f3336]/60">
-                <p className="text-[11px] text-zinc-400 font-mono">sociq.ai/guides/daily-work</p>
+                <p className="text-[11px] text-zinc-600 font-mono">sociq.ai/guides/daily-work</p>
                 <p className="text-xs font-semibold text-zinc-200">Turning Everyday Work into Good Posts</p>
               </div>
             </div>
@@ -623,18 +623,18 @@ export default function GraphicalPathShowcase() {
                 <div className="text-left">
                   <div className="flex items-center gap-1.5">
                     <span className="font-bold text-sm text-zinc-900">SOCIQ</span>
-                    <span className="text-xs text-zinc-400 font-semibold">• 1st</span>
+                    <span className="text-xs text-zinc-600 font-semibold">• 1st</span>
                   </div>
                   <p className="text-[11.5px] text-zinc-600 font-medium leading-tight">
                     A tool to help creators and professionals share what they learn
                   </p>
-                  <p className="text-[10.5px] text-zinc-400 mt-0.5 flex items-center gap-1">
+                  <p className="text-[10.5px] text-zinc-600 mt-0.5 flex items-center gap-1">
                     <span>38,420 followers</span>
                     <span>•</span>
                     <span>2h • Edited</span>
                     <span>•</span>
                     {/* Globe icon */}
-                    <svg className="w-2.5 h-2.5 text-zinc-400 inline" viewBox="0 0 24 24" fill="currentColor">
+                    <svg className="w-2.5 h-2.5 text-zinc-600 inline" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" />
                     </svg>
                   </p>
@@ -657,7 +657,7 @@ export default function GraphicalPathShowcase() {
                 >
                   <span>{linkedinFollowed ? "✓ Following" : "+ Follow"}</span>
                 </button>
-                <button type="button" className="text-zinc-500 hover:text-zinc-800 p-1" aria-label="Menu">
+                <button type="button" className="text-zinc-600 hover:text-zinc-800 p-1" aria-label="Menu">
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                     <circle cx="12" cy="12" r="1.5" />
                     <circle cx="5" cy="12" r="1.5" />
@@ -688,7 +688,7 @@ export default function GraphicalPathShowcase() {
                   <span>📄</span>
                   <span className="font-mono">Sharing_Real_Work_Stories.pdf</span>
                 </span>
-                <span className="text-zinc-400 font-mono shrink-0">8 pages</span>
+                <span className="text-zinc-600 font-mono shrink-0">8 pages</span>
               </div>
 
               {/* Active Document Page */}
@@ -713,7 +713,7 @@ export default function GraphicalPathShowcase() {
                       ? "“Tip 2: Talk about the real trade-offs”"
                       : "“Tip 3: Share what you learned”"}
                   </p>
-                  <p className="text-[9.5px] text-zinc-400 mt-0.5">
+                  <p className="text-[9.5px] text-zinc-600 mt-0.5">
                     {linkedinSlide === 0
                       ? "People connect with your thinking and choices, not just a list of tools."
                       : linkedinSlide === 1
@@ -721,7 +721,7 @@ export default function GraphicalPathShowcase() {
                       : "The best insights come from fixing mistakes and adapting as you build."}
                   </p>
                 </div>
-                <div className="flex items-center justify-between text-[9px] text-zinc-400 border-t border-white/10 pt-1">
+                <div className="flex items-center justify-between text-[9px] text-zinc-600 border-t border-white/10 pt-1">
                   <span className="text-zinc-300 font-mono">SOCIQ Guide</span>
                   <span className="text-[#10B981] font-mono">● Written in your own voice</span>
                 </div>
@@ -756,12 +756,12 @@ export default function GraphicalPathShowcase() {
                     ›
                   </button>
                 </div>
-                <span className="text-zinc-400 text-xs font-mono">⛶ Expand</span>
+                <span className="text-zinc-600 text-xs font-mono">⛶ Expand</span>
               </div>
             </div>
 
             {/* Reactions Bar with Authentic LinkedIn Reaction Glyphs */}
-            <div className="px-4 pt-2 flex items-center justify-between text-xs text-zinc-500">
+            <div className="px-4 pt-2 flex items-center justify-between text-xs text-zinc-600">
               <div className="flex items-center gap-1.5">
                 <span className="flex -space-x-1">
                   {/* Like 👍 */}
@@ -777,7 +777,7 @@ export default function GraphicalPathShowcase() {
                   {linkedinLiked ? "You and 842 others" : "Satya Nadella and 842 others"}
                 </span>
               </div>
-              <span className="text-[11px] text-zinc-400">112 comments • 46 reposts</span>
+              <span className="text-[11px] text-zinc-600">112 comments • 46 reposts</span>
             </div>
 
             {/* LinkedIn 4-Action Buttons Bar */}

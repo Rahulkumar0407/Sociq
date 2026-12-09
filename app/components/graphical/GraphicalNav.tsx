@@ -4,7 +4,6 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import SociqLogo from "@/app/components/ui/SociqLogo";
-import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 
 const NAV_LINKS = [
   { label: "Studio", href: "#workspace" },
@@ -17,10 +16,38 @@ export default function GraphicalNav() {
   const [authed, setAuthed] = useState<boolean | null>(null);
 
   useEffect(() => {
-    const supabase = getBrowserSupabaseClient();
-    supabase.auth.getSession().then(({ data }) => setAuthed(Boolean(data.session)));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setAuthed(Boolean(s)));
-    return () => sub.subscription.unsubscribe();
+    // Defer the Supabase client (large) off the initial landing bundle:
+    // dynamically import it during idle time — nav auth state is not
+    // render-critical (login/dashboard links route through auth anyway).
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+    const run = async () => {
+      const { getBrowserSupabaseClient } = await import("@/lib/supabase/client");
+      if (cancelled) return;
+      const supabase = getBrowserSupabaseClient();
+      const { data } = await supabase.auth.getSession();
+      if (cancelled) return;
+      setAuthed(Boolean(data.session));
+      const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setAuthed(Boolean(s)));
+      unsubscribe = () => sub.subscription.unsubscribe();
+    };
+    const w = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (typeof w.requestIdleCallback === "function") {
+      idleId = w.requestIdleCallback(() => { void run(); }, { timeout: 2000 });
+    } else {
+      timer = setTimeout(() => { void run(); }, 1200);
+    }
+    return () => {
+      cancelled = true;
+      if (idleId !== undefined) w.cancelIdleCallback?.(idleId);
+      if (timer !== undefined) clearTimeout(timer);
+      unsubscribe?.();
+    };
   }, []);
 
   useEffect(() => {

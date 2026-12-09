@@ -911,9 +911,9 @@ export default function GraphicalAgentWorkspace() {
                   <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/30">
                     Ready for Review
                   </span>
-                  <h4 className="text-sm font-semibold text-zinc-200">
+                  <h3 className="text-sm font-semibold text-zinc-200">
                     Sample Drafts: “Why fixing a bug in one line took an entire hour”
-                  </h4>
+                  </h3>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-zinc-400 font-mono">
                   <span>Drafting: <strong className="text-white">1 min</strong></span>
@@ -926,7 +926,7 @@ export default function GraphicalAgentWorkspace() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="p-3 rounded-xl bg-white/[0.04] border border-white/15 hover:border-white/25 transition-colors">
                   <div className="flex items-center justify-between mb-1.5 text-xs">
-                    <span className="font-bold text-[#0A66C2]">LinkedIn Post</span>
+                    <span className="font-bold text-[#5BA3EC]">LinkedIn Post</span>
                     <span className="text-[10px] font-mono text-emerald-400">Active today</span>
                   </div>
                   <p className="text-[11.5px] text-zinc-300 line-clamp-2 leading-relaxed">
@@ -946,7 +946,7 @@ export default function GraphicalAgentWorkspace() {
 
                 <div className="p-3 rounded-xl bg-white/[0.03] border border-white/8 opacity-80">
                   <div className="flex items-center justify-between mb-1.5 text-xs">
-                    <span className="font-bold text-[#E1306C]">Instagram Slide</span>
+                    <span className="font-bold text-[#FF9DBE]">Instagram Slide</span>
                     <span className="text-[10px] font-mono text-zinc-400">Coming soon</span>
                   </div>
                   <p className="text-[11.5px] text-zinc-400 line-clamp-2 leading-relaxed">

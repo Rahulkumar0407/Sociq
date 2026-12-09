@@ -391,7 +391,7 @@ export default function GraphicalDreamSection() {
               </div>
 
               {/* Title with yellow folder icon */}
-              <div className="flex items-center gap-1.5 text-xs text-[#6F6B56] font-medium tracking-tight">
+              <div className="flex items-center gap-1.5 text-xs text-[#5A5640] font-medium tracking-tight">
                 <span className="text-sm">📁</span>
                 <span>notes</span>
               </div>

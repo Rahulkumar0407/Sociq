@@ -43,7 +43,15 @@ export async function updateSession(
   const { pathname } = request.nextUrl;
   const isAuthRoute = pathname === "/login" || pathname.startsWith("/auth");
   const isApiRoute = pathname.startsWith("/api");
-  const isPublicLandingRoute = pathname === "/" || pathname === "/analytics" || pathname === "/world.geojson";
+  const isPublicLandingRoute =
+    pathname === "/" ||
+    pathname === "/analytics" ||
+    pathname === "/world.geojson" ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
+    pathname === "/llms.txt" ||
+    pathname === "/llms-full.txt" ||
+    pathname.startsWith("/.well-known/");
   const isPublicRoute = isPublicLandingRoute || isAuthRoute;
 
   // API routes enforce their own auth and must return JSON (e.g. 401), never a
