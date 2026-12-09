@@ -134,6 +134,84 @@ function inactivePlatformError(
 }
 
 /**
+ * Minimal inline sanitizer for occurrence dead-letter errors. The
+ * `sanitizeFailureReason` helper in failureClassifier.ts is not exported, so
+ * this mirrors its redactions (Bearer tokens, credential `key=value` pairs)
+ * and additionally strips control characters. Capped at 500 chars by tail
+ * truncation only, so the underlying error substring at the head is preserved.
+ */
+function sanitizeOccurrenceDeadLetterError(raw: string | null | undefined): string {
+  const cleaned = (raw ?? "")
+    .replace(/[\u0000-\u001F\u007F]+/g, " ")
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [REDACTED]")
+    .replace(/(token|secret|password|api_key)=[^&\s]+/gi, "$1=[REDACTED]")
+    .trim()
+    .slice(0, 500);
+  return cleaned || "Autonomous cycle preparation dead-lettered.";
+}
+
+/**
+ * Terminalize the slot occurrence bound to a dead-lettered `autonomous_cycle`
+ * preparation job. Single funnel for every terminal-failure path (retry
+ * exhaustion via `calculateNextRetry(...).isDeadLetter`, immediate-terminal
+ * `TerminalJobError`, and the dead-letter sweep for claim-RPC-recovered jobs).
+ *
+ * Guard: only an occurrence still `planned`/`preparing` with NO linked
+ * publication (`publicationId` null) is moved — to `missed` when its
+ * scheduled time has passed, else `failed` — with `errorMessage` derived from
+ * the job error. Cancelled/published/scheduled/awaiting_approval/skipped/
+ * failed/missed occurrences are never overwritten, no publication is ever
+ * invented, and the reserved `ideaId` is left untouched (the reschedule path
+ * reuses it). Non-final attempts never reach this helper.
+ *
+ * Race note: `updateSlotOccurrence` exposes no CAS/expectedStatus, so the
+ * read-check immediately above the write narrows — but does not eliminate —
+ * the window against a concurrent cancel/publication-link. The guard makes
+ * every re-run a no-op for occurrences that already left the active states.
+ *
+ * Best-effort: never throws. Callers' dead-letter accounting
+ * (`failAutomationJob`) has already landed (or the sweep is inherently
+ * retryable next tick), so a failure here is logged and swallowed rather
+ * than masking the job outcome or failing the batch.
+ */
+async function terminalizeOccurrenceOnDeadLetter(
+  store: StorageBackend,
+  workspaceId: string,
+  occurrenceId: string | null | undefined,
+  rawError: string | null | undefined,
+  now: Date,
+): Promise<void> {
+  try {
+    if (!occurrenceId) return;
+    if (
+      typeof store.getSlotOccurrenceById !== "function" ||
+      typeof store.updateSlotOccurrence !== "function"
+    ) {
+      return;
+    }
+    const occ = await store.getSlotOccurrenceById(workspaceId, occurrenceId);
+    if (!occ?._id) return;
+    // Workspace isolation: the store lookup is already workspace-scoped;
+    // refuse any row that claims a different workspace (defense-in-depth,
+    // mirroring syncPublishedOccurrence).
+    if (occ.workspaceId !== workspaceId) return;
+    if (occ.status !== "planned" && occ.status !== "preparing") return;
+    if (occ.publicationId) return;
+    const scheduledMs = occ.scheduledAt ? new Date(occ.scheduledAt).getTime() : Number.NaN;
+    const isMissed = Number.isFinite(scheduledMs) && scheduledMs <= now.getTime();
+    const status = isMissed ? "missed" : "failed";
+    const sanitized = sanitizeOccurrenceDeadLetterError(rawError);
+    const errorMessage = isMissed ? `[MISSED_DEADLINE] ${sanitized}`.slice(0, 500) : sanitized;
+    await store.updateSlotOccurrence(workspaceId, occurrenceId, { status, errorMessage });
+  } catch (err) {
+    console.warn(
+      `[dispatcher] occurrence terminalization failed for occurrence ${occurrenceId ?? "(none)"} in workspace ${workspaceId}:`,
+      (err as Error)?.message ?? err,
+    );
+  }
+}
+
+/**
  * Central automation dispatcher.
  * Atomically claims pending jobs from the queue, executes handlers with idempotency guards,
  * manages exponential retries & dead-lettering, and logs structured observability metrics.
@@ -288,6 +366,24 @@ export async function processAutomationBatch(
           continue;
         }
 
+        // Terminal failure (retry exhaustion OR TerminalJobError): terminalize
+        // the bound occurrence through the single funnel. This runs only after
+        // `failAutomationJob` dead-letter accounting landed (the fence-loss
+        // path above `continue`s first) and after the jobResults push, and
+        // the funnel never throws — so it can neither mask the dead-letter nor
+        // fail the batch. Non-final attempts take the `else` retry branch and
+        // never reach here.
+        if (job.jobType === "autonomous_cycle") {
+          const occId = job.payload?.occurrenceId;
+          await terminalizeOccurrenceOnDeadLetter(
+            store,
+            job.workspaceId,
+            typeof occId === "string" ? occId : undefined,
+            errorMsg,
+            now,
+          );
+        }
+
         if (job.jobType === "publish" && job.publicationId) {
           // Awaited: if this is the batch's last job, an unawaited send can be
           // dropped when the worker function returns. Service never throws.
@@ -414,6 +510,44 @@ export async function processAutomationBatch(
     }
   } catch {
     // Non-blocking fallback
+  }
+
+  // 4c. DEAD-LETTER OCCURRENCE SWEEP — the claim RPC also dead-letters stale
+  // exhausted `processing` jobs (migration 0034) with no dispatcher failure
+  // path involved, so those occurrences would otherwise stay `preparing`
+  // forever. When the batch is workspace-scoped, apply the same terminalization
+  // funnel to still-active occurrences bound to recent `dead_letter`
+  // autonomous_cycle jobs. Bounded (limit 50) and idempotent: the funnel's
+  // guard makes already-terminal occurrences no-ops, and jobs dead-lettered
+  // by step 3 above are simply re-checked. Best-effort — failures are logged
+  // and never fail the batch. Gated on an explicit workspaceId because
+  // `listAutomationJobs` is workspace-scoped (no cross-workspace list method).
+  try {
+    if (opts?.workspaceId && typeof store.listAutomationJobs === "function") {
+      const deadLetterJobs =
+        (await store.listAutomationJobs(opts.workspaceId, { status: "dead_letter", limit: 50 })) ?? [];
+      const seenOccurrences = new Set<string>();
+      for (const deadJob of deadLetterJobs) {
+        if (deadJob.jobType !== "autonomous_cycle") continue;
+        const sweepOccId = deadJob.payload?.occurrenceId;
+        if (typeof sweepOccId !== "string" || !sweepOccId || seenOccurrences.has(sweepOccId)) {
+          continue;
+        }
+        seenOccurrences.add(sweepOccId);
+        await terminalizeOccurrenceOnDeadLetter(
+          store,
+          opts.workspaceId,
+          sweepOccId,
+          deadJob.lastError ?? "",
+          now,
+        );
+      }
+    }
+  } catch (sweepErr) {
+    console.warn(
+      "[dispatcher] dead-letter occurrence sweep failed:",
+      (sweepErr as Error)?.message ?? sweepErr,
+    );
   }
 
   return {

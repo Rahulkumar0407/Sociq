@@ -499,8 +499,13 @@ export default function CalendarTab({
     (occ) => !upcoming.some((p) => p._id === `occ:${occ.occurrenceId}`),
   );
 
-  const completedOrCancelled = publications
-    .filter((p) => p.status !== "scheduled" && p.status !== "ready_to_publish")
+  const publishedHistory = publications
+    .filter(
+      (p) =>
+        p.status === "published" ||
+        p.status === "api_published" ||
+        p.status === "user_published",
+    )
     .sort(
       (a, b) =>
         new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime(),
@@ -508,6 +513,22 @@ export default function CalendarTab({
 
   // ─── Real, derived figures for the side rail ────────────────
   const nowMs = new Date().getTime();
+
+  const attentionOccurrences = trackedOnlyOccurrences.filter(
+    (occ) =>
+      occ.status === "failed" ||
+      occ.status === "missed" ||
+      (ACTIVE_OCCURRENCE_STATUSES.has(occ.status) &&
+        new Date(occ.scheduledAt).getTime() < nowMs),
+  );
+  const attentionPublications = publications.filter(
+    (p) => p.status === "failed" || p.status === "missed",
+  );
+  const attentionCount =
+    attentionOccurrences.length + attentionPublications.length;
+  const remainingTrackedOccurrences = trackedOnlyOccurrences.filter(
+    (occ) => !attentionOccurrences.includes(occ),
+  );
   const sevenDaysFromNow = nowMs + 7 * 86400000;
   const plannedThisWeek = upcoming.filter((p) => {
     if (!p.scheduledAt) return false;
@@ -1076,16 +1097,159 @@ export default function CalendarTab({
           )}
         </section>
 
+        {/* ─── 1a. Needs attention ─────────────────────────────── */}
+        {attentionCount > 0 && (
+          <section aria-label="Needs attention" className="flex flex-col gap-4">
+            <SectionHead
+              eyebrow="Needs attention"
+              title="Needs attention"
+              count={`${attentionCount} unresolved`}
+            />
+            {attentionOccurrences.length > 0 && (
+              <ol className="flex flex-col divide-y divide-[var(--dash-divider)] rounded-[var(--dash-radius-md)] border border-[var(--dash-divider)] bg-[var(--dash-surface-solid)]">
+                {attentionOccurrences.map((occ) => {
+                  const isOverdueActive =
+                    ACTIVE_OCCURRENCE_STATUSES.has(occ.status) &&
+                    new Date(occ.scheduledAt).getTime() < nowMs;
+                  const isLocked =
+                    occ.status === "publishing" ||
+                    occ.status === "needs_reconciliation" ||
+                    occ.status === "published" ||
+                    occ.status === "cancelled";
+                  const reason =
+                    occ.errorMessage ||
+                    occ.blockedReason ||
+                    (isOverdueActive
+                      ? "Scheduled time has passed and preparation has not completed."
+                      : "Preparation did not complete.");
+                  return (
+                    <li
+                      key={occ.id}
+                      className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="dash-chip dash-chip-plain text-[10px] font-semibold">
+                            {isOverdueActive
+                              ? "Overdue"
+                              : (OCCURRENCE_STATUS_LABEL[occ.status] ?? occ.status)}
+                          </span>
+                          <span className="dash-chip dash-chip-plain text-[10px]">
+                            {ORIGIN_LABEL[occ.origin] ?? occ.origin}
+                          </span>
+                          <span className="dash-figure text-[11px] text-[var(--dash-text-secondary)]">
+                            {new Date(occ.scheduledAt).toLocaleString()}
+                            {occ.timezone ? ` (${occ.timezone})` : ""}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-[14px] font-medium text-[var(--dash-text-primary)]">
+                          {occ.topicTitle || occ.title || "Reserved slot occurrence"}
+                        </p>
+                        <p className="mt-1 text-[12px] text-[var(--dash-danger)]">
+                          {reason}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {occ.topicUrl && (
+                          <a
+                            href={occ.topicUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="dash-btn dash-btn-quiet h-8 px-2.5 text-[11.5px]"
+                          >
+                            Source
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                        {!isLocked && occ.occurrenceId && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReschedulingOccurrence(occ);
+                                setOccScheduleTime(new Date(occ.scheduledAt).toISOString().slice(0, 16));
+                              }}
+                              className="dash-btn dash-btn-secondary h-8 px-3 text-[11.5px]"
+                            >
+                              Reschedule
+                            </button>
+                            <button
+                              type="button"
+                              disabled={cancelingId === occ.occurrenceId}
+                              onClick={() => void handleCancelOccurrence(occ.occurrenceId!)}
+                              className="dash-btn dash-btn-quiet h-8 px-2.5 text-[11.5px] text-[var(--dash-text-tertiary)] hover:text-[var(--dash-danger)]"
+                            >
+                              {cancelingId === occ.occurrenceId ? "Canceling…" : "Cancel"}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+            {attentionPublications.length > 0 && (
+              <div className="flex flex-col">
+                {attentionPublications.map((pub) => {
+                  const pConfig = getPlatformConfig(pub.platform);
+                  const scheduledDate = pub.scheduledAt ? new Date(pub.scheduledAt) : null;
+                  const hasScheduledDate =
+                    scheduledDate !== null && !Number.isNaN(scheduledDate.getTime());
+                  const dateLabel = hasScheduledDate
+                    ? scheduledDate.toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })
+                    : "";
+                  const { headline } = publicationText(pub);
+                  const title = headline || `${pConfig.displayName} Publication`;
+                  return (
+                    <div
+                      key={pub._id}
+                      className="dash-row group flex flex-col gap-3 border-b border-[var(--dash-divider)] py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        {hasScheduledDate && (
+                          <span className="dash-figure w-14 shrink-0 text-[11px] uppercase tracking-[0.08em] text-[var(--dash-text-tertiary)]">
+                            {dateLabel}
+                          </span>
+                        )}
+                        <PlatformChip platform={pub.platform} />
+                        <div className="min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => handleDisplayItemClick(pub)}
+                            className="min-w-0 truncate text-left text-[13px] text-[var(--dash-text-secondary)] transition-colors hover:text-[var(--dash-accent)]"
+                          >
+                            {title}
+                          </button>
+                          <p className="mt-1 text-[12px] text-[var(--dash-danger)]">
+                            {pub.errorMessage || "Publishing did not complete."}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-3 sm:justify-end">
+                        <StatusPill status={pub.status} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
         {/* ─── 1b. Reserved Occurrences & Preparing Ideas ──────── */}
-        {trackedOnlyOccurrences.length > 0 && (
-          <section aria-label="Reserved slot occurrences" className="flex flex-col gap-4">
+        {remainingTrackedOccurrences.length > 0 && (
+          <section aria-label="Tracked occurrences" className="flex flex-col gap-4">
             <SectionHead
               eyebrow="Occurrences"
-              title="Planned & preparing slots"
-              count={`${trackedOnlyOccurrences.length} tracked`}
+              title="Tracked occurrences"
+              count={`${remainingTrackedOccurrences.length} tracked`}
             />
             <ol className="flex flex-col divide-y divide-[var(--dash-divider)] rounded-[var(--dash-radius-md)] border border-[var(--dash-divider)] bg-[var(--dash-surface-solid)]">
-              {trackedOnlyOccurrences.map((occ) => {
+              {remainingTrackedOccurrences.map((occ) => {
                 const isLocked =
                   occ.status === "publishing" ||
                   occ.status === "needs_reconciliation" ||
@@ -1210,12 +1374,12 @@ export default function CalendarTab({
             <SectionHead
               eyebrow="History"
               title="What has already gone out"
-              count={`${completedOrCancelled.length} recorded`}
+              count={`${publishedHistory.length} recorded`}
             />
 
-            {completedOrCancelled.length > 0 ? (
+            {publishedHistory.length > 0 ? (
               <div className="flex flex-col">
-                {completedOrCancelled.slice(0, 10).map((pub) => {
+                {publishedHistory.slice(0, 10).map((pub) => {
                   const pConfig = getPlatformConfig(pub.platform);
                   const recordedAt = pub.userPublishedAt || pub.publishedAt || pub.updatedAt;
                   const recordedDate = recordedAt ? new Date(recordedAt) : null;

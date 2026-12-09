@@ -8,6 +8,26 @@
  *  - after prep job: exactly one scheduled publication linked to the
  *    occurrence, with a publish job enqueued (scheduler-eligible)
  *  - repeating the same schedule request conflicts instead of duplicating
+ *  - SECOND scenario (custom-time, slotId=null — the route's
+ *    `body.scheduledAt` branch, app/api/topics/[id]/schedule/route.ts:189-249,
+ *    which leaves resolvedSlotId=null): the same reserve + enqueue +
+ *    dispatcher prep path must produce exactly one scheduled publication
+ *    linked to the slot-less occurrence, exactly one publish job, and
+ *    occurrence.publicationId linkage. RED pre-fix: reserve_idea_for_occurrence
+ *    (0038) does its slot lookup unconditionally, so a NULL slot_id matches
+ *    nothing and raises before the existing-idea return; pipeline converts
+ *    that to "Idea reservation failed." and zero publications are created.
+ *    Scheduled 2027-03-22T18:29:00Z (mirrors the production 18:29 custom
+ *    schedule), sim clock 10 minutes earlier at 18:19.
+ *  - THIRD scenario (RPC-level guards, migration 0041): direct
+ *    `reserve_idea_for_occurrence` calls must reject an autonomous
+ *    NULL-slot occurrence, a user_selected NULL-slot occurrence with no
+ *    idea, and a NULL-slot occurrence carrying a cross-workspace idea
+ *    (all /null schedule slot/); must reject a slot-bound occurrence
+ *    whose slot was disabled (/missing or disabled/) or whose
+ *    schedule_revision is stale (/stale occurrence revision/) even
+ *    though an idea is already assigned; and must still return the
+ *    assigned idea for an untouched user_selected NULL-slot occurrence.
  */
 import { check, cleanupTenants, closePg, connectLinkedIn, connectPg, createTenant, purgeAuditTenants, saveLLMCredential, sql, store, summary } from "./lib/auditPg";
 import { clearSimNow, installSimClock, restoreRealClock, setSimNow } from "./lib/simClock";
@@ -39,6 +59,7 @@ async function main() {
   installSimClock();
   registerPublisher("api:linkedin", new CountingLinkedIn() as never);
   const t = await createTenant("direct-sched-probe");
+  const rpcTenants: Awaited<ReturnType<typeof createTenant>>[] = [];
   try {
     await store.savePersona(t.workspaceId, { workspaceId: t.workspaceId, name: "probe", bio: "Engineer", tone: "Direct", expertise: ["kubernetes"], writingStyle: "Clear", rules: [] } as never);
     await store.setWorkspaceAutomationPreferences(t.workspaceId, {
@@ -106,8 +127,217 @@ async function main() {
       const publishJobs = await sql<any>(`select count(*)::int n from public.automation_jobs where workspace_id=$1 and job_type='publish'`, [t.workspaceId]);
       assert.ok(publishJobs[0].n >= 1, "scheduler has a publish job for the scheduled publication");
     });
+
+    // ---- SECOND scenario: CUSTOM-TIME direct schedule (slotId null) ----
+    // Mirrors the route's `body.scheduledAt` branch exactly (route.ts:189-249
+    // + 237-249 + 290-308): resolvedSlotId stays null, localDate is derived
+    // from the instant in the resolved timezone, explicit scheduledAt is
+    // passed to reserveTopicForSchedule, then the same
+    // enqueueAutonomousCycleJob payload shape (origin user_selected,
+    // occurrenceId-bound) is dispatched through processAutomationBatch.
+    const customTopic = await store.saveTopic(t.workspaceId, {
+      workspaceId: t.workspaceId, title: "Custom-time direct schedule idea", titleHash: `th-direct-custom-${Date.now()}`, urlHash: `uh-direct-custom-${Date.now()}`,
+      source: "HackerNews", url: "https://example.org/direct-idea-custom", snippet: longText, status: "EVALUATED",
+      discoveredAt: new Date(), editorialScore: 80,
+      trendEvidence: { version: 1, qualified: true, confidence: "high", canonicalUrl: "https://example.org/direct-idea-custom", primarySource: "HackerNews", independentSourceCount: 1, corroboratingSources: ["HackerNews"], evidence: [], freshness: { status: "fresh" }, relevance: { qualified: true }, trendSignal: { detail: "t" }, gates: [], evidenceExpiresAt: "2027-03-25T00:00:00.000Z", assessedAt: "2027-03-22T00:00:00.000Z" },
+    } as never);
+
+    await setSimNow(new Date("2027-03-22T18:19:00Z")); // 10 min before the 18:29 custom slot (mirrors prod 18:29)
+    const customScheduledAt = new Date("2027-03-22T18:29:00Z");
+    const customReservation = await store.reserveTopicForSchedule({
+      workspaceId: t.workspaceId, topicId: customTopic._id!, slotId: null, localDate: "2027-03-22",
+      scheduledAt: customScheduledAt, timezone: "UTC",
+      authorizeGeneration: true, authorizeAutoPublish: true, replaceExisting: false, platform: "linkedin",
+      writingPreferencesOverride: null,
+    } as never);
+    console.log("  custom reservation:", JSON.stringify(customReservation));
+    assert.equal(customReservation.conflict, false, `custom reservation must not conflict, got ${JSON.stringify(customReservation)}`);
+    assert.ok(customReservation.occurrenceId, "custom reservation must return an occurrenceId");
+
+    const customJob = await enqueueAutonomousCycleJob(t.workspaceId, new Date(), {
+      force: true, customStore: store,
+      payload: { triggeredBy: "manual_topic_schedule", triggeredByUserId: t.userId, origin: "user_selected", occurrenceId: customReservation.occurrenceId, topicId: customTopic._id, scheduledAt: "2027-03-22T18:29:00.000Z", timezone: "UTC", authorizeGeneration: true, authorizeAutoPublish: true },
+    });
+    console.log("  custom prep job:", customJob._id);
+
+    const customOccBefore = await sql<any>(`select status,slot_id,idea_id,publication_id,origin,scheduled_at from public.scheduled_slot_occurrences where id=$1`, [customReservation.occurrenceId]);
+    const customPubsBefore = await sql<any>(`select count(*)::int n from public.publications where workspace_id=$1 and occurrence_id=$2`, [t.workspaceId, customReservation.occurrenceId]);
+    console.log(`  CUSTOM BEFORE prep: occurrence=${JSON.stringify(customOccBefore)} publications=${customPubsBefore[0].n}`);
+    await check("custom-time reservation creates a slot-less preparing occurrence linked to the topic, with zero publications", async () => {
+      assert.equal(customOccBefore.length, 1);
+      assert.equal(customOccBefore[0].slot_id, null, "custom-time occurrence must have slot_id IS NULL");
+      assert.equal(customOccBefore[0].idea_id, customTopic._id, "occurrence linked to the custom-time topic");
+      assert.equal(customOccBefore[0].origin, "user_selected");
+      assert.equal(customOccBefore[0].status, "preparing");
+      assert.equal(customOccBefore[0].publication_id, null);
+      assert.equal(customPubsBefore[0].n, 0);
+    });
+
+    const customBatch = await processAutomationBatch({ customStore: store, workspaceId: t.workspaceId, batchSize: 5, now: new Date(), dependencies: DEPS });
+    console.log("  custom batch:", JSON.stringify(customBatch).slice(0, 400));
+    const customJobRows = await sql<any>(`select status,attempts,left(last_error,200) err from public.automation_jobs where id=$1`, [customJob._id]);
+    console.log("  custom job after batch:", JSON.stringify(customJobRows));
+    const customPubsAfter = await sql<any>(`select id,status,occurrence_id,scheduled_at,delivery_mode from public.publications where workspace_id=$1 and occurrence_id=$2`, [t.workspaceId, customReservation.occurrenceId]);
+    console.log("  CUSTOM AFTER prep:", JSON.stringify(customPubsAfter));
+    const customOccAfter = await sql<any>(`select status,slot_id,idea_id,publication_id,scheduled_at,left(error_message,200) err from public.scheduled_slot_occurrences where id=$1`, [customReservation.occurrenceId]);
+    console.log("  custom occurrence after batch:", JSON.stringify(customOccAfter));
+
+    await check("custom-time prep job completes (no 'Idea reservation failed.')", async () => {
+      assert.equal(customJobRows.length, 1);
+      assert.equal(customJobRows[0].status, "completed", `prep job must complete, got status=${customJobRows[0].status} err=${customJobRows[0].err}`);
+      assert.ok(!String(customJobRows[0].err ?? "").includes("Idea reservation failed"), `prep must not fail with reservation error, got err=${customJobRows[0].err}`);
+    });
+
+    await check("after custom-time prep: exactly one scheduled publication linked to the slot-less occurrence", async () => {
+      assert.equal(customPubsAfter.length, 1, `expected exactly 1 publication for custom occurrence, got ${customPubsAfter.length}`);
+      assert.equal(customPubsAfter[0].occurrence_id, customReservation.occurrenceId);
+      assert.ok(["scheduled", "draft"].includes(customPubsAfter[0].status), `status=${customPubsAfter[0].status}`);
+    });
+
+    await check("custom-time publication has exactly one publish job and occurrence publicationId linkage", async () => {
+      assert.equal(customPubsAfter.length, 1, "precondition: exactly one custom publication");
+      const customPublishJobs = await sql<any>(`select count(*)::int n from public.automation_jobs where workspace_id=$1 and job_type='publish' and publication_id=$2`, [t.workspaceId, customPubsAfter[0].id]);
+      assert.equal(customPublishJobs[0].n, 1, `expected exactly 1 publish job for the custom publication, got ${customPublishJobs[0].n}`);
+      assert.equal(customOccAfter.length, 1);
+      assert.equal(customOccAfter[0].publication_id, customPubsAfter[0].id, `occurrence.publicationId must link to the publication, got ${customOccAfter[0].publication_id}`);
+    });
+
+    // ---- THIRD scenario: RPC-LEVEL REJECTION GUARDS (migration 0041) ----
+    // Direct `reserve_idea_for_occurrence($ws,$occ)` calls via the pg sql()
+    // helper. Slot validation runs BEFORE the existing-idea return for every
+    // slot-bound occurrence, and a NULL slot is admitted only for
+    // origin='user_selected' carrying an assigned same-workspace idea.
+    // Each case uses its own topic/occurrence (distinct scheduled_at /
+    // localDate, so reserveTopicForSchedule never conflicts); mutations are
+    // SQL UPDATEs on origin/idea_id/schedule_revision/slot enabled only.
+    const rpcTenant = await createTenant("direct-sched-rpc");
+    const rpcTenantB = await createTenant("direct-sched-rpc-b");
+    rpcTenants.push(rpcTenant, rpcTenantB);
+    await store.savePersona(rpcTenant.workspaceId, { workspaceId: rpcTenant.workspaceId, name: "rpc-probe", bio: "Engineer", tone: "Direct", expertise: ["kubernetes"], writingStyle: "Clear", rules: [] } as never);
+    await store.setWorkspaceAutomationPreferences(rpcTenant.workspaceId, {
+      mode: "manual", autoPublishEnabled: false, publishingConsent: false,
+      postingTimes: ["09:00", "11:00"], timezone: "UTC", postingFrequency: "daily",
+    });
+    await store.syncScheduleSlots(rpcTenant.workspaceId, { times: ["09:00", "11:00"], frequency: "daily", enabled: true });
+    const rpcSlots = await store.listScheduleSlots(rpcTenant.workspaceId);
+    const rpcSlot = rpcSlots.find((s: any) => s.localTime === "11:00") ?? rpcSlots[0];
+    assert.ok(rpcSlot?._id, "rpc scenario needs a schedule slot");
+
+    let rpcSeq = 0;
+    const makeRpcTopic = async (tenant: Awaited<ReturnType<typeof createTenant>>, label: string) => {
+      rpcSeq++;
+      return store.saveTopic(tenant.workspaceId, {
+        workspaceId: tenant.workspaceId, title: `RPC rejection ${label} idea`, titleHash: `th-rpc-${label}-${rpcSeq}-${Date.now()}`, urlHash: `uh-rpc-${label}-${rpcSeq}-${Date.now()}`,
+        source: "HackerNews", url: `https://example.org/rpc-${label}-${rpcSeq}`, snippet: longText, status: "EVALUATED",
+        discoveredAt: new Date(), editorialScore: 80,
+        trendEvidence: { version: 1, qualified: true, confidence: "high", canonicalUrl: `https://example.org/rpc-${label}-${rpcSeq}`, primarySource: "HackerNews", independentSourceCount: 1, corroboratingSources: ["HackerNews"], evidence: [], freshness: { status: "fresh" }, relevance: { qualified: true }, trendSignal: { detail: "t" }, gates: [], evidenceExpiresAt: "2027-03-25T00:00:00.000Z", assessedAt: "2027-03-22T00:00:00.000Z" },
+      } as never);
+    };
+    const reserveCustomRpc = async (topicId: string, scheduledAtIso: string) => {
+      const res = await store.reserveTopicForSchedule({
+        workspaceId: rpcTenant.workspaceId, topicId, slotId: null, localDate: scheduledAtIso.slice(0, 10),
+        scheduledAt: new Date(scheduledAtIso), timezone: "UTC",
+        authorizeGeneration: true, authorizeAutoPublish: true, replaceExisting: false, platform: "linkedin",
+        writingPreferencesOverride: null,
+      } as never);
+      assert.equal(res.conflict, false, `rpc custom reservation must not conflict, got ${JSON.stringify(res)}`);
+      assert.ok(res.occurrenceId, "rpc custom reservation must return an occurrenceId");
+      return res.occurrenceId!;
+    };
+    const reserveSlotRpc = async (topicId: string, localDate: string, scheduledAtIso: string) => {
+      const res = await store.reserveTopicForSchedule({
+        workspaceId: rpcTenant.workspaceId, topicId, slotId: rpcSlot._id, localDate,
+        scheduledAt: new Date(scheduledAtIso), timezone: "UTC",
+        authorizeGeneration: true, authorizeAutoPublish: true, replaceExisting: false, platform: "linkedin",
+      } as never);
+      assert.equal(res.conflict, false, `rpc slot-bound reservation must not conflict, got ${JSON.stringify(res)}`);
+      assert.ok(res.occurrenceId, "rpc slot-bound reservation must return an occurrenceId");
+      return res.occurrenceId!;
+    };
+    const callReserveIdea = (occurrenceId: string) =>
+      sql<any>(`select public.reserve_idea_for_occurrence($1,$2) as idea_id`, [rpcTenant.workspaceId, occurrenceId]);
+    const expectReserveIdeaThrow = async (occurrenceId: string, pattern: RegExp) => {
+      let thrown: Error | undefined;
+      try {
+        await callReserveIdea(occurrenceId);
+      } catch (e) {
+        thrown = e as Error;
+      }
+      assert.ok(thrown, `expected reserve_idea_for_occurrence to throw ${pattern}, but it returned`);
+      assert.match((thrown as Error).message, pattern, `expected error matching ${pattern}, got: ${(thrown as Error).message}`);
+      return (thrown as Error).message;
+    };
+
+    const r1Topic = await makeRpcTopic(rpcTenant, "r1");
+    const r1Occ = await reserveCustomRpc(r1Topic._id!, "2027-04-01T18:29:00Z");
+    const r2Topic = await makeRpcTopic(rpcTenant, "r2");
+    const r2Occ = await reserveCustomRpc(r2Topic._id!, "2027-04-02T18:29:00Z");
+    const r3Topic = await makeRpcTopic(rpcTenant, "r3");
+    const r3Occ = await reserveCustomRpc(r3Topic._id!, "2027-04-03T18:29:00Z");
+    const r6Topic = await makeRpcTopic(rpcTenant, "r6");
+    const r6Occ = await reserveCustomRpc(r6Topic._id!, "2027-04-04T18:29:00Z");
+    const r4Topic = await makeRpcTopic(rpcTenant, "r4");
+    const r4Occ = await reserveSlotRpc(r4Topic._id!, "2027-04-01", "2027-04-01T11:00:00Z");
+    const r5Topic = await makeRpcTopic(rpcTenant, "r5");
+    const r5Occ = await reserveSlotRpc(r5Topic._id!, "2027-04-02", "2027-04-02T11:00:00Z");
+    const foreignTopic = await makeRpcTopic(rpcTenantB, "foreign");
+    console.log(`  RPC scenario occurrences: r1=${r1Occ} r2=${r2Occ} r3=${r3Occ} r4=${r4Occ} r5=${r5Occ} r6=${r6Occ} foreignTopic=${foreignTopic._id}`);
+
+    await check("R1 autonomous NULL-slot with assigned idea is rejected by reserve_idea_for_occurrence", async () => {
+      await sql(`update public.scheduled_slot_occurrences set origin='autonomous' where id=$1 and workspace_id=$2`, [r1Occ, rpcTenant.workspaceId]);
+      const msg = await expectReserveIdeaThrow(r1Occ, /null schedule slot/);
+      console.log("  R1 RPC error:", msg);
+    });
+
+    await check("R2 user_selected NULL-slot with NULL idea_id is rejected by reserve_idea_for_occurrence", async () => {
+      await sql(`update public.scheduled_slot_occurrences set idea_id=NULL where id=$1 and workspace_id=$2`, [r2Occ, rpcTenant.workspaceId]);
+      const msg = await expectReserveIdeaThrow(r2Occ, /null schedule slot/);
+      console.log("  R2 RPC error:", msg);
+    });
+
+    await check("R3 cross-workspace idea_id on NULL-slot occurrence is rejected by reserve_idea_for_occurrence", async () => {
+      const foreignRows = await sql<any>(`select workspace_id from public.topics where id=$1`, [foreignTopic._id]);
+      assert.equal(foreignRows.length, 1, "precondition: foreign topic exists");
+      assert.notEqual(foreignRows[0].workspace_id, rpcTenant.workspaceId, "precondition: foreign topic belongs to tenant B");
+      // The composite FK occurrence_topic_workspace_match (0023) is
+      // DEFERRABLE INITIALLY DEFERRED, so an autocommit UPDATE is rejected
+      // by the FK at statement commit before the RPC ever runs. Exercise
+      // the RPC guard itself inside an explicit transaction (assignment
+      // visible in-tx, deferred FK check not yet due) and roll back, so
+      // the cross-workspace row never persists.
+      await sql(`begin`);
+      try {
+        await sql(`update public.scheduled_slot_occurrences set idea_id=$3 where id=$1 and workspace_id=$2`, [r3Occ, rpcTenant.workspaceId, foreignTopic._id]);
+        const msg = await expectReserveIdeaThrow(r3Occ, /null schedule slot/);
+        console.log("  R3 RPC error:", msg);
+      } finally {
+        await sql(`rollback`).catch(() => undefined);
+      }
+    });
+
+    await check("R4 disabled slot with existing idea is rejected by reserve_idea_for_occurrence (no existing-idea bypass)", async () => {
+      try {
+        await sql(`update public.publishing_schedule_slots set enabled=false where id=$1 and workspace_id=$2`, [rpcSlot._id, rpcTenant.workspaceId]);
+        const msg = await expectReserveIdeaThrow(r4Occ, /missing or disabled/);
+        console.log("  R4 RPC error:", msg);
+      } finally {
+        await sql(`update public.publishing_schedule_slots set enabled=true where id=$1 and workspace_id=$2`, [rpcSlot._id, rpcTenant.workspaceId]);
+      }
+    });
+
+    await check("R5 stale occurrence revision with existing idea is rejected by reserve_idea_for_occurrence", async () => {
+      await sql(`update public.scheduled_slot_occurrences set schedule_revision = schedule_revision + 99 where id=$1 and workspace_id=$2`, [r5Occ, rpcTenant.workspaceId]);
+      const msg = await expectReserveIdeaThrow(r5Occ, /stale occurrence revision/);
+      console.log("  R5 RPC error:", msg);
+    });
+
+    await check("R6 untouched user_selected NULL-slot occurrence returns its assigned idea (allowed)", async () => {
+      const rows = await callReserveIdea(r6Occ);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].idea_id, r6Topic._id, `expected assigned idea ${r6Topic._id}, got ${rows[0].idea_id}`);
+    });
   } finally {
-    await cleanupTenants([t]);
+    await cleanupTenants([t, ...rpcTenants]);
     await clearSimNow().catch(() => undefined);
     restoreRealClock();
   }

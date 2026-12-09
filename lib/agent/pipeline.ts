@@ -799,7 +799,8 @@ export async function runAutonomousCycle(
       if (!reservedIdeaId) {
         return { success: false, message: "Insufficient eligible ideas.", errorCode: "INSUFFICIENT_IDEAS" } as any;
       }
-    } catch {
+    } catch (err) {
+      console.error("[pipeline] Idea reservation failed for occurrence", occId, err instanceof Error ? err.message : err);
       return { success: false, message: "Idea reservation failed.", errorCode: "IDEA_RESERVATION_FAILED" } as any;
     }
   }
