@@ -8,7 +8,7 @@ import { ensureStore } from "@/lib/db/connect";
 import { resolveControlledCronWorkspaceScope } from "@/lib/security/cronScope";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 /**
  * Autonomous agent trigger. Security model is preserved: this endpoint is
