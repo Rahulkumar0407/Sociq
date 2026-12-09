@@ -95,6 +95,36 @@ async function logActivity(
   });
 }
 
+export async function acquireAutonomousTopicClaim(
+  store: StorageBackend,
+  workspaceId: string,
+  topicId: string,
+): Promise<string | null> {
+  if (!topicId) return null;
+  const claimToken = randomUUID();
+  try {
+    return (await store.claimTopicForAutonomousGeneration(workspaceId, topicId, claimToken, 300))
+      ? claimToken
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function releaseAutonomousTopicClaim(
+  store: StorageBackend,
+  workspaceId: string,
+  topicId: string,
+  claimToken?: string | null,
+): Promise<void> {
+  if (!claimToken || !topicId) return;
+  try {
+    await store.releaseTopicGenerationClaim(workspaceId, topicId, claimToken);
+  } catch {
+    // Best-effort: the claim also expires on its own.
+  }
+}
+
 /**
  * Reject a topic that failed validation. Keeps the autonomous path's
  * bookkeeping identical for both the cheap structural guard and the full
@@ -239,6 +269,7 @@ export async function publishTopic(
   } = {},
   occurrenceScheduledAt?: Date,
   occurrenceId?: string,
+  generationClaimToken?: string,
 ): Promise<string | undefined> {
   const store = customStore ?? (await ensureStore());
   if (occurrenceId) {
@@ -249,6 +280,17 @@ export async function publishTopic(
         ? ((existingPub.metadata as Record<string, unknown>).postId as string)
         : existingPub._id;
     }
+  }
+  if (generationClaimToken) {
+    let claimValid = false;
+    if (topic._id) {
+      try {
+        claimValid = await store.verifyTopicGenerationClaim(workspaceId, topic._id, generationClaimToken, 300);
+      } catch {
+        claimValid = false;
+      }
+    }
+    if (!claimValid) return undefined;
   }
   const research = await (dependencies.research ?? performDeepResearch)(
     topic,
@@ -548,6 +590,17 @@ export async function publishTopic(
     isUserSelectedOccurrence && !autoPublishAllowed && Boolean(post._id);
 
   if ((autoPublishAllowed || shouldPersistDraftForApproval) && post._id) {
+    if (generationClaimToken) {
+      let claimValid = false;
+      if (topic._id) {
+        try {
+          claimValid = await store.verifyTopicGenerationClaim(workspaceId, topic._id, generationClaimToken, 300);
+        } catch {
+          claimValid = false;
+        }
+      }
+      if (!claimValid) return undefined;
+    }
     const accounts = await store.listSocialAccounts(workspaceId);
     const linkedInAccount = accounts.find(
       (a) =>
@@ -937,66 +990,105 @@ export async function runAutonomousCycle(
         }
       }
 
-      const qScore = reservedTopic.editorialScore ?? 0;
-      const qBreakdown = reservedTopic.scoreBreakdown ?? {
-        technicalSignificance: 0,
-        novelty: 0,
-        practicalImpact: 0,
-        personaAlignment: 0,
-        sourceQuality: 0,
-      };
-      const pid = await publishTopic(
-        workspaceId,
-        reservedTopic,
-        qScore,
-        qBreakdown,
-        persona,
-        store,
-        await getWriterCredentials(),
-        options?.dependencies ?? {},
-        options?.scheduledAt,
-        options.occurrenceId,
-      );
-      if (pid) summary.publishedPostId = pid;
-      const pubsAfter = await store.listPublications(workspaceId);
-      // Prepared = a publication bound to this occurrence, or this occurrence
-      // linked to the publication that already occupies its slot (created by
-      // a concurrent discovery cycle — see bridge slot_already_occupied).
-      const occAfter = await store
-        .getSlotOccurrenceById(workspaceId, options.occurrenceId)
-        .catch(() => null);
-      const preparedPub =
-        pubsAfter.find((p) => p.occurrenceId === options.occurrenceId) ??
-        (occAfter?.publicationId
-          ? pubsAfter.find((p) => p._id === occAfter.publicationId)
-          : undefined);
-      if (!pid || !preparedPub) {
+      // Autonomous occurrences acquire the generation claim AFTER the
+      // evidence and duplicate-live-publication checks above and BEFORE
+      // publishTopic. user_selected occurrences take no claim (explicit
+      // user reuse is preserved). A contended claim fails retryable and
+      // deliberately does NOT release the occurrence idea reservation.
+      let reservedGenerationClaimToken: string | undefined;
+      if (occ?.origin !== "user_selected") {
+        const acquired = await acquireAutonomousTopicClaim(
+          store,
+          workspaceId,
+          reservedTopic._id ?? reservedIdeaId,
+        );
+        if (!acquired) {
+          return {
+            success: false,
+            cycleId,
+            durationMs: Date.now() - start,
+            discoveredCount: 0,
+            duplicatesCount: 0,
+            evaluatedCount: 1,
+            acceptedCount: 0,
+            status: "error",
+            errorCode: "TOPIC_GENERATION_CLAIMED",
+            message: "Topic generation is already claimed by another autonomous cycle; retry later.",
+          };
+        }
+        reservedGenerationClaimToken = acquired;
+      }
+
+      try {
+        const qScore = reservedTopic.editorialScore ?? 0;
+        const qBreakdown = reservedTopic.scoreBreakdown ?? {
+          technicalSignificance: 0,
+          novelty: 0,
+          practicalImpact: 0,
+          personaAlignment: 0,
+          sourceQuality: 0,
+        };
+        const pid = await publishTopic(
+          workspaceId,
+          reservedTopic,
+          qScore,
+          qBreakdown,
+          persona,
+          store,
+          await getWriterCredentials(),
+          options?.dependencies ?? {},
+          options?.scheduledAt,
+          options.occurrenceId,
+          reservedGenerationClaimToken,
+        );
+        if (pid) summary.publishedPostId = pid;
+        const pubsAfter = await store.listPublications(workspaceId);
+        // Prepared = a publication bound to this occurrence, or this occurrence
+        // linked to the publication that already occupies its slot (created by
+        // a concurrent discovery cycle — see bridge slot_already_occupied).
+        const occAfter = await store
+          .getSlotOccurrenceById(workspaceId, options.occurrenceId)
+          .catch(() => null);
+        const preparedPub =
+          pubsAfter.find((p) => p.occurrenceId === options.occurrenceId) ??
+          (occAfter?.publicationId
+            ? pubsAfter.find((p) => p._id === occAfter.publicationId)
+            : undefined);
+        if (!pid || !preparedPub) {
+          return {
+            success: false,
+            cycleId,
+            durationMs: Date.now() - start,
+            discoveredCount: 0,
+            duplicatesCount: 0,
+            evaluatedCount: 1,
+            acceptedCount: 0,
+            status: "error",
+            errorCode: "OCCURRENCE_PREPARATION_INCOMPLETE",
+            message: !pid
+              ? "Occurrence preparation incomplete: publishTopic returned no post id (validation reject); no publication was created for this occurrence."
+              : "Occurrence preparation incomplete: publishTopic returned a post id but no publication was created for this occurrence (autopilot bridge declined).",
+          };
+        }
         return {
-          success: false,
+          success: true,
           cycleId,
           durationMs: Date.now() - start,
           discoveredCount: 0,
           duplicatesCount: 0,
           evaluatedCount: 1,
-          acceptedCount: 0,
-          status: "error",
-          errorCode: "OCCURRENCE_PREPARATION_INCOMPLETE",
-          message: !pid
-            ? "Occurrence preparation incomplete: publishTopic returned no post id (validation reject); no publication was created for this occurrence."
-            : "Occurrence preparation incomplete: publishTopic returned a post id but no publication was created for this occurrence (autopilot bridge declined).",
+          acceptedCount: 1,
+          status: "completed",
+          publishedPostId: summary.publishedPostId,
         };
+      } finally {
+        await releaseAutonomousTopicClaim(
+          store,
+          workspaceId,
+          reservedTopic._id ?? reservedIdeaId,
+          reservedGenerationClaimToken,
+        );
       }
-      return {
-        success: true,
-        cycleId,
-        durationMs: Date.now() - start,
-        discoveredCount: 0,
-        duplicatesCount: 0,
-        evaluatedCount: 1,
-        acceptedCount: 1,
-        status: "completed",
-        publishedPostId: summary.publishedPostId,
-      };
     }
 
     // LAYER B BYOK GATE:
@@ -1319,18 +1411,36 @@ export async function runAutonomousCycle(
         // "Check for topics" stays fast and cheap.
         await store.updateTopic(workspaceId, topic._id!, { status: "EVALUATED" });
       } else {
-        const pid = await publishTopic(
-          workspaceId,
-          topic,
-          score.totalScore,
-          breakdown,
-          persona,
-          store,
-          await getWriterCredentials(),
-          options?.dependencies ?? {},
-          options?.scheduledAt,
-        );
-        if (pid) summary.publishedPostId = pid;
+        const claimToken = topic._id
+          ? await acquireAutonomousTopicClaim(store, workspaceId, topic._id)
+          : null;
+        if (!claimToken) {
+          await logActivity(workspaceId, {
+            event: "duplicate_detected",
+            topicTitle: topic.title,
+            topicUrl: topic.url,
+            reason: "generation_claim_contended: another autonomous cycle is already generating this topic",
+          }, store);
+          continue;
+        }
+        try {
+          const pid = await publishTopic(
+            workspaceId,
+            topic,
+            score.totalScore,
+            breakdown,
+            persona,
+            store,
+            await getWriterCredentials(),
+            options?.dependencies ?? {},
+            options?.scheduledAt,
+            undefined,
+            claimToken,
+          );
+          if (pid) summary.publishedPostId = pid;
+        } finally {
+          await releaseAutonomousTopicClaim(store, workspaceId, topic._id!, claimToken);
+        }
       }
     }
 
@@ -1352,26 +1462,44 @@ export async function runAutonomousCycle(
           });
           break;
         }
-        const qScore = q.editorialScore ?? 0;
-        const qBreakdown = q.scoreBreakdown ?? {
-          technicalSignificance: 0,
-          novelty: 0,
-          practicalImpact: 0,
-          personaAlignment: 0,
-          sourceQuality: 0,
-        };
-        const pid = await publishTopic(
-          workspaceId,
-          q,
-          qScore,
-          qBreakdown,
-          persona,
-          store,
-          await getWriterCredentials(),
-          options?.dependencies ?? {},
-          options?.scheduledAt,
-        );
-        if (pid) summary.publishedPostId = pid;
+        const claimToken = q._id
+          ? await acquireAutonomousTopicClaim(store, workspaceId, q._id)
+          : null;
+        if (!claimToken) {
+          await logActivity(workspaceId, {
+            event: "duplicate_detected",
+            topicTitle: q.title,
+            topicUrl: q.url,
+            reason: "generation_claim_contended: another autonomous cycle is already generating this topic",
+          }, store);
+          continue;
+        }
+        try {
+          const qScore = q.editorialScore ?? 0;
+          const qBreakdown = q.scoreBreakdown ?? {
+            technicalSignificance: 0,
+            novelty: 0,
+            practicalImpact: 0,
+            personaAlignment: 0,
+            sourceQuality: 0,
+          };
+          const pid = await publishTopic(
+            workspaceId,
+            q,
+            qScore,
+            qBreakdown,
+            persona,
+            store,
+            await getWriterCredentials(),
+            options?.dependencies ?? {},
+            options?.scheduledAt,
+            undefined,
+            claimToken,
+          );
+          if (pid) summary.publishedPostId = pid;
+        } finally {
+          await releaseAutonomousTopicClaim(store, workspaceId, q._id!, claimToken);
+        }
       }
     }
 
@@ -1448,9 +1576,17 @@ export async function runAutonomousCycle(
         .slice(0, 1);
       for (const rt of rejectedTopics) {
         try {
-          const pid = await publishTopic(workspaceId, rt, rt.editorialScore ?? 0, rt.scoreBreakdown ?? ({} as any), persona, store, await getWriterCredentials());
-          if (pid) summary.publishedPostId = pid;
-          await logActivity(workspaceId, { event: "rejected_idea_used", topicTitle: rt.title, metadata: { cycleId } }, store);
+          const claimToken = rt._id
+            ? await acquireAutonomousTopicClaim(store, workspaceId, rt._id)
+            : null;
+          if (!claimToken) continue;
+          try {
+            const pid = await publishTopic(workspaceId, rt, rt.editorialScore ?? 0, rt.scoreBreakdown ?? ({} as any), persona, store, await getWriterCredentials(), {}, undefined, undefined, claimToken);
+            if (pid) summary.publishedPostId = pid;
+            await logActivity(workspaceId, { event: "rejected_idea_used", topicTitle: rt.title, metadata: { cycleId } }, store);
+          } finally {
+            await releaseAutonomousTopicClaim(store, workspaceId, rt._id!, claimToken);
+          }
         } catch {
           // Best-effort fallback; do not fail the cycle.
         }

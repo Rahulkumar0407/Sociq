@@ -127,6 +127,10 @@ interface TopicRow {
   published_at: string | null;
   /** Migration 0017; absent until applied. */
   trend_evidence?: TrendAssessment | null;
+  /** Migration 0039; absent until applied. */
+  generation_claim_token?: string | null;
+  generation_claimed_at?: string | null;
+  generation_claim_expires_at?: string | null;
 }
 /**
  * Row shape for the shared trending cache.
@@ -519,6 +523,9 @@ function mapTopic(r: TopicRow): ITopic {
     acceptanceReason: r.acceptance_reason ?? undefined,
     publishedAt: toDate(r.published_at),
     trendEvidence: r.trend_evidence ?? undefined,
+    generationClaimToken: r.generation_claim_token ?? null,
+    generationClaimedAt: toDate(r.generation_claimed_at) ?? null,
+    generationClaimExpiresAt: toDate(r.generation_claim_expires_at) ?? null,
   };
 }
 function mapTrendingBatch(r: TrendingBatchRow): ITrendingBatch {
@@ -1116,6 +1123,21 @@ export class SupabaseBackend implements StorageBackend {
     if (includeTrendEvidence && topic.trendEvidence !== undefined) {
       row.trend_evidence = topic.trendEvidence;
     }
+    // Migration 0039 claim fields: written only when !== undefined (null
+    // clears). Omitting preserves any claim held by another writer.
+    if (topic.generationClaimToken !== undefined) {
+      row.generation_claim_token = topic.generationClaimToken;
+    }
+    if (topic.generationClaimedAt !== undefined) {
+      row.generation_claimed_at = topic.generationClaimedAt
+        ? new Date(topic.generationClaimedAt).toISOString()
+        : null;
+    }
+    if (topic.generationClaimExpiresAt !== undefined) {
+      row.generation_claim_expires_at = topic.generationClaimExpiresAt
+        ? new Date(topic.generationClaimExpiresAt).toISOString()
+        : null;
+    }
     return row;
   }
 
@@ -1216,6 +1238,16 @@ export class SupabaseBackend implements StorageBackend {
     ) {
       row.trend_evidence = update.trendEvidence;
     }
+    if (update.generationClaimToken !== undefined)
+      row.generation_claim_token = update.generationClaimToken;
+    if (update.generationClaimedAt !== undefined)
+      row.generation_claimed_at = update.generationClaimedAt
+        ? new Date(update.generationClaimedAt).toISOString()
+        : null;
+    if (update.generationClaimExpiresAt !== undefined)
+      row.generation_claim_expires_at = update.generationClaimExpiresAt
+        ? new Date(update.generationClaimExpiresAt).toISOString()
+        : null;
     if (Object.keys(row).length === 0) return;
 
     const { error } = await this.client
@@ -1224,6 +1256,41 @@ export class SupabaseBackend implements StorageBackend {
       .eq("id", id)
       .eq("workspace_id", scoped);
     if (error) fail("updateTopic", error);
+  }
+
+  async claimTopicForAutonomousGeneration(workspaceId: string, topicId: string, claimToken: string, leaseSeconds?: number): Promise<boolean> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { data, error } = await this.client.rpc("claim_topic_for_autonomous_generation", {
+      p_workspace_id: scoped,
+      p_topic_id: topicId,
+      p_claim_token: claimToken,
+      p_lease_seconds: leaseSeconds ?? 300,
+    });
+    if (error) fail("claimTopicForAutonomousGeneration", error);
+    return data === true;
+  }
+
+  async releaseTopicGenerationClaim(workspaceId: string, topicId: string, claimToken: string): Promise<boolean> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { data, error } = await this.client.rpc("release_topic_generation_claim", {
+      p_workspace_id: scoped,
+      p_topic_id: topicId,
+      p_claim_token: claimToken,
+    });
+    if (error) fail("releaseTopicGenerationClaim", error);
+    return data === true;
+  }
+
+  async verifyTopicGenerationClaim(workspaceId: string, topicId: string, claimToken: string, leaseSeconds?: number): Promise<boolean> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { data, error } = await this.client.rpc("verify_topic_generation_claim", {
+      p_workspace_id: scoped,
+      p_topic_id: topicId,
+      p_claim_token: claimToken,
+      p_lease_seconds: leaseSeconds ?? 300,
+    });
+    if (error) fail("verifyTopicGenerationClaim", error);
+    return data === true;
   }
 
   /* ------------------------------- posts -------------------------------- */

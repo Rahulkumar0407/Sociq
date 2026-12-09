@@ -218,3 +218,43 @@ Pre-existing unrelated failure (not introduced here, left per scope):
 `scripts/test-linkedin-integration.ts` Test D drift — it calls
 `createOAuthState(workspaceId, "linkedin", redirect…)` against the
 committed `(workspaceId, userId, platform, redirectTo…)` signature.
+(Resolved test-only in b09b34d; suite now passes A–O.)
+
+## Addendum 5 — Atomic autonomous topic generation claim (post-b09b34d)
+
+Remaining race: discovery-based generation and occurrence preparation for
+the same topic targeting different slots could both pass every
+pre-generation check (0038 only excludes topics with an already-committed
+LIVE publication) and each publish. Reproduced deterministically on
+disposable PostgreSQL with a generation barrier: 2 generate calls,
+2 live publications (09:00 discovery + 11:00 occurrence).
+
+Mechanism: short-lived token-fenced claim columns on `topics`
+(`generation_claim_token/claimed_at/expires_at`) via migration **0039**
+(after 0038, which is untouched; apply 0038 then 0039 before deploying
+app code — mapped topics carry explicit null claim fields, so pre-0039
+saves would reference missing columns). `claim_topic_for_autonomous_
+generation` locks the workspace-scoped topic row FOR UPDATE, rejects
+DISMISSED topics and topics with a LIVE publication (0038 join), and wins
+only with no unexpired different-token claim (lease clamped 30–900s,
+default 300). `verify_topic_generation_claim` renews on token match
+(expired-but-unstolen renews; stolen token fenced). `release_…` clears
+only on token match. All service-role-only. No transaction is held during
+AI calls — the claim is column state set by short RPCs.
+
+Pipeline: autonomous paths (discovery-accepted, QUEUED drain,
+rejected-fallback, occurrence reserved branch) acquire before
+`publishTopic` and release in `finally` on every exit (validation reject,
+provider failure, cancellation, success). `publishTopic` fences at entry
+and at the bridge commit point via verify — a stale owner whose claim was
+taken over cannot create a publication. Losers: discovery skips the topic
+this cycle; occurrence jobs fail `TOPIC_GENERATION_CLAIMED` (bounded
+retry; retry then hits the live-publication guard). `user_selected`/
+manual paths never claim, preserving authorized reuse. Crash recovery =
+lease expiry takeover. MemoryStore parity included.
+
+Regression `scripts/test-topic-generation-claim-pg.ts` (actual PG paths):
+barrier race → exactly 1 generate + 1 live publication; provider failure
+releases claim and retry succeeds once; expired claim recoverable, stale
+holder fenced, cross-workspace claim rejected; user_selected reuse of an
+already-published topic still generates.

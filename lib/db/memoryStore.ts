@@ -261,6 +261,8 @@ export class MemoryBackend implements StorageBackend {
       "leaseExpiresAt",
       "nextAttemptAt",
       "nextRetryAt",
+      "generationClaimedAt",
+      "generationClaimExpiresAt",
     ]) {
       const v = obj[key];
       if (typeof v === "string") obj[key] = new Date(v);
@@ -480,6 +482,97 @@ export class MemoryBackend implements StorageBackend {
       Object.assign(t, update);
       this.persist();
     }
+  }
+
+  private clampGenerationLeaseSeconds(leaseSeconds?: number): number {
+    const raw = leaseSeconds ?? 300;
+    return Number.isFinite(raw) ? Math.min(900, Math.max(30, raw)) : 300;
+  }
+
+  async claimTopicForAutonomousGeneration(workspaceId: string, topicId: string, claimToken: string, leaseSeconds?: number): Promise<boolean> {
+    const scoped = requireWorkspaceId(workspaceId);
+    if (!claimToken) return false;
+    const topic = this.topics.find(
+      (t) => t._id === topicId && t.workspaceId === scoped,
+    );
+    if (!topic) return false;
+    if (topic.status === "DISMISSED") return false;
+
+    const liveStatuses: PublicationStatus[] = [
+      "scheduled",
+      "queued",
+      "ready_to_publish",
+      "publishing",
+      "reconciling",
+      "api_published",
+      "published",
+      "approved",
+      "user_published",
+    ];
+    const ideaIdsForTopic = new Set(
+      this.contentIdeas
+        .filter((idea) => idea.workspaceId === scoped && idea.sourceTopicId === topicId && idea._id)
+        .map((idea) => idea._id!),
+    );
+    const contentIdsForTopic = new Set(
+      this.contents
+        .filter((c) => c.workspaceId === scoped && c.ideaId && c._id && ideaIdsForTopic.has(c.ideaId))
+        .map((c) => c._id!),
+    );
+    const hasLivePublication = this.publications.some(
+      (p) =>
+        p.workspaceId === scoped &&
+        p.contentId &&
+        contentIdsForTopic.has(p.contentId) &&
+        liveStatuses.includes(p.status),
+    );
+    if (hasLivePublication) return false;
+
+    const now = new Date();
+    if (
+      topic.generationClaimToken &&
+      topic.generationClaimExpiresAt &&
+      new Date(topic.generationClaimExpiresAt) > now &&
+      topic.generationClaimToken !== claimToken
+    ) {
+      return false;
+    }
+
+    topic.generationClaimToken = claimToken;
+    topic.generationClaimedAt = now;
+    topic.generationClaimExpiresAt = new Date(
+      now.getTime() + this.clampGenerationLeaseSeconds(leaseSeconds) * 1000,
+    );
+    this.persist();
+    return true;
+  }
+
+  async releaseTopicGenerationClaim(workspaceId: string, topicId: string, claimToken: string): Promise<boolean> {
+    if (!claimToken) return false;
+    const scoped = requireWorkspaceId(workspaceId);
+    const topic = this.topics.find(
+      (t) => t._id === topicId && t.workspaceId === scoped,
+    );
+    if (!topic || topic.generationClaimToken !== claimToken) return false;
+    topic.generationClaimToken = null;
+    topic.generationClaimedAt = null;
+    topic.generationClaimExpiresAt = null;
+    this.persist();
+    return true;
+  }
+
+  async verifyTopicGenerationClaim(workspaceId: string, topicId: string, claimToken: string, leaseSeconds?: number): Promise<boolean> {
+    if (!claimToken) return false;
+    const scoped = requireWorkspaceId(workspaceId);
+    const topic = this.topics.find(
+      (t) => t._id === topicId && t.workspaceId === scoped,
+    );
+    if (!topic || topic.generationClaimToken !== claimToken) return false;
+    topic.generationClaimExpiresAt = new Date(
+      Date.now() + this.clampGenerationLeaseSeconds(leaseSeconds) * 1000,
+    );
+    this.persist();
+    return true;
   }
 
   async getPosts(workspaceId: string, limit?: number): Promise<IPost[]> {

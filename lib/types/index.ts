@@ -265,6 +265,10 @@ export interface ITopic {
   publishedAt?: Date;
   /** Per-gate trend evidence recorded at selection time. */
   trendEvidence?: TrendAssessment;
+  /** Autonomous generation claim (migration 0039). Null clears the claim. */
+  generationClaimToken?: string | null;
+  generationClaimedAt?: Date | null;
+  generationClaimExpiresAt?: Date | null;
 }
 
 /* ==========================================================================

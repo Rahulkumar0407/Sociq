@@ -131,6 +131,9 @@ export interface StorageBackend {
     id: string,
     update: Omit<Partial<ITopic>, "workspaceId">,
   ): Promise<void>;
+  claimTopicForAutonomousGeneration(workspaceId: string, topicId: string, claimToken: string, leaseSeconds?: number): Promise<boolean>;
+  releaseTopicGenerationClaim(workspaceId: string, topicId: string, claimToken: string): Promise<boolean>;
+  verifyTopicGenerationClaim(workspaceId: string, topicId: string, claimToken: string, leaseSeconds?: number): Promise<boolean>;
 
   getPosts(workspaceId: string, limit?: number): Promise<IPost[]>;
   savePost(workspaceId: string, post: IPost): Promise<IPost>;
