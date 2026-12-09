@@ -225,7 +225,14 @@ async function run() {
     // Reload Calendar and verify replaced topic persisted
     await page.goto(`${BASE_URL}/dashboard?tab=calendar`, { waitUntil: "networkidle" });
     await page.reload({ waitUntil: "networkidle" });
-    await page.getByText("Browser QA Topic Beta: Slot Replacement").waitFor({ timeout: 10000 });
+    await page.getByText("Browser QA Topic Beta: Slot Replacement").first().waitFor({ timeout: 10000 });
+    // Next out (upcoming queue) must include the publication-less scheduled
+    // occurrence itself — not just the secondary occurrences list — with a
+    // non-zero planned count.
+    const upcomingSection = page.locator('section[aria-label="Upcoming publications"]');
+    await upcomingSection.getByText("Browser QA Topic Beta: Slot Replacement").first().waitFor({ timeout: 10000 });
+    const upcomingText = await upcomingSection.innerText();
+    assert.ok(/\b[1-9]\d*\s+planned\b/i.test(upcomingText), `Next out must show a non-zero planned count, got: ${upcomingText.slice(0, 200)}`);
     console.log("  PASS  4. Discover schedule, occupied-slot conflict, replacement, and Calendar persistence verified");
 
     // 5. Calendar Reschedule & Cancel workflow + reload persistence

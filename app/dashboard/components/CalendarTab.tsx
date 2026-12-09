@@ -187,12 +187,45 @@ interface CalendarApiItem {
   contentVariantId?: string;
   publicationId?: string;
   deliveryMode?: string;
+  authorizeAutoPublish?: boolean;
   externalPostId?: string;
   externalUrl?: string;
   errorMessage?: string;
   blockedReason?: string;
   blockingCodes?: string[];
   validationErrors?: string[];
+}
+
+/** Occurrence statuses that represent an active, upcoming scheduled post. */
+const ACTIVE_OCCURRENCE_STATUSES = new Set([
+  "planned",
+  "preparing",
+  "scheduled",
+  "awaiting_approval",
+]);
+
+/**
+ * Display-only pseudo-publication for a publication-less occurrence (direct
+ * idea schedules before generation creates the publication). Keyed `occ:<id>`
+ * so click handling can route to occurrence actions instead of the
+ * publication inspector. Once a publication is generated and linked, the
+ * calendar API item gains a publicationId, these pseudo-items disappear from
+ * `calendarOccurrences`, and the real publication takes their place.
+ */
+function occurrenceToPseudoPublication(occ: CalendarApiItem): IPublication {
+  return {
+    _id: `occ:${occ.occurrenceId}`,
+    workspaceId: "",
+    platform: occ.platform,
+    status: occ.status,
+    scheduledAt: occ.scheduledAt,
+    timezone: occ.timezone,
+    occurrenceId: occ.occurrenceId,
+    deliveryMode: occ.deliveryMode ?? (occ.authorizeAutoPublish ? "api" : undefined),
+    metadata: { title: occ.title, origin: occ.origin },
+    createdAt: occ.scheduledAt,
+    updatedAt: occ.scheduledAt,
+  } as unknown as IPublication;
 }
 
 const ORIGIN_LABEL: Record<string, string> = {
@@ -439,12 +472,32 @@ export default function CalendarTab({
   };
 
   // Split into upcoming and past/completed
-  const upcoming = publications
-    .filter((p) => p.status === "scheduled" || p.status === "ready_to_publish")
-    .sort(
-      (a, b) =>
-        new Date(a.scheduledAt || 0).getTime() - new Date(b.scheduledAt || 0).getTime(),
-    );
+  const upcoming = [
+    ...publications.filter((p) => p.status === "scheduled" || p.status === "ready_to_publish"),
+    // Active future publication-less occurrences (direct idea schedules whose
+    // preparation job has not generated the publication yet). Cancelled,
+    // failed, skipped and past occurrences never appear as upcoming posts;
+    // occurrences already linked to a publication are excluded (the real
+    // publication represents them, in `publications` above).
+    ...calendarOccurrences
+      .filter(
+        (occ) =>
+          occ.occurrenceId &&
+          ACTIVE_OCCURRENCE_STATUSES.has(occ.status) &&
+          new Date(occ.scheduledAt).getTime() >= Date.now() &&
+          !publications.some((p) => p.occurrenceId === occ.occurrenceId),
+      )
+      .map(occurrenceToPseudoPublication),
+  ].sort(
+    (a, b) =>
+      new Date(a.scheduledAt || 0).getTime() - new Date(b.scheduledAt || 0).getTime(),
+  );
+
+  // Occurrences already represented in Next out (active/future) must not be
+  // listed twice; the secondary tracked list keeps the rest (past/terminal).
+  const trackedOnlyOccurrences = calendarOccurrences.filter(
+    (occ) => !upcoming.some((p) => p._id === `occ:${occ.occurrenceId}`),
+  );
 
   const completedOrCancelled = publications
     .filter((p) => p.status !== "scheduled" && p.status !== "ready_to_publish")
@@ -519,25 +572,15 @@ export default function CalendarTab({
 
     // Publication-less occurrences (direct idea schedules awaiting
     // generation) appear in the grid/agenda immediately as planned items.
+    // Terminal occurrences (cancelled/failed/skipped/...) never render here.
     for (const occ of calendarOccurrences) {
+      if (!ACTIVE_OCCURRENCE_STATUSES.has(occ.status)) continue;
       const d = new Date(occ.scheduledAt);
       if (Number.isNaN(d.getTime())) continue;
       if (d.getFullYear() !== year || d.getMonth() !== monthIdx) continue;
       const key = `${year}-${String(monthIdx + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       const list = byDateKey.get(key) ?? [];
-      list.push({
-        _id: `occ:${occ.occurrenceId}`,
-        workspaceId: "",
-        platform: occ.platform,
-        status: occ.status,
-        scheduledAt: occ.scheduledAt,
-        timezone: occ.timezone,
-        occurrenceId: occ.occurrenceId,
-        deliveryMode: occ.deliveryMode ?? undefined,
-        metadata: { title: occ.title, origin: occ.origin },
-        createdAt: occ.scheduledAt,
-        updatedAt: occ.scheduledAt,
-      } as unknown as IPublication);
+      list.push(occurrenceToPseudoPublication(occ));
       byDateKey.set(key, list);
     }
 
@@ -823,8 +866,15 @@ export default function CalendarTab({
                 const { headline, excerpt } = publicationText(pub);
                 const title =
                   headline || `${pConfig.displayName} Publication`;
-                const deliveryLabel =
-                  pub.status === "api_published" || pub.status === "published"
+                const isOccPseudo = pub._id?.startsWith("occ:") ?? false;
+                const occItem = isOccPseudo
+                  ? calendarOccurrences.find((o) => `occ:${o.occurrenceId}` === pub._id)
+                  : undefined;
+                const deliveryLabel = isOccPseudo
+                  ? occItem?.authorizeAutoPublish
+                    ? "Scheduled for auto-publish"
+                    : "Scheduled — awaiting preparation"
+                  : pub.status === "api_published" || pub.status === "published"
                     ? "Published automatically"
                     : pub.deliveryMode === "api"
                       ? "Scheduled for auto-publish"
@@ -859,14 +909,20 @@ export default function CalendarTab({
                             Coming Soon
                           </span>
                         )}
-                        <StatusPill status={pub.status} />
+                        {isOccPseudo ? (
+                          <span className="dash-chip dash-chip-plain text-[10px] font-semibold">
+                            {OCCURRENCE_STATUS_LABEL[pub.status] ?? pub.status}
+                          </span>
+                        ) : (
+                          <StatusPill status={pub.status} />
+                        )}
                       </div>
 
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (pub._id) onInspectPublication(pub._id);
+                          handleDisplayItemClick(pub);
                         }}
                         className="mt-3 block max-w-full text-left"
                       >
@@ -903,7 +959,40 @@ export default function CalendarTab({
 
                     {/* Actions */}
                     <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                      {isPlatformActive(pub.platform) ? (
+                      {isOccPseudo && occItem ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDisplayItemClick(pub);
+                            }}
+                            className="dash-btn dash-btn-secondary h-10 px-3 text-[12px] sm:h-8"
+                            title="Reschedule occurrence"
+                          >
+                            Reschedule
+                          </button>
+                          <button
+                            type="button"
+                            disabled={cancelingId === occItem.occurrenceId}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (occItem.occurrenceId) void handleCancelOccurrence(occItem.occurrenceId);
+                            }}
+                            className="dash-btn dash-btn-quiet h-10 px-2 text-[12px] text-[var(--dash-text-tertiary)] hover:text-[var(--dash-danger)] disabled:opacity-50 sm:h-8"
+                            title="Cancel occurrence"
+                          >
+                            {cancelingId === occItem.occurrenceId ? (
+                              <>
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                <span>Canceling…</span>
+                              </>
+                            ) : (
+                              <span>Cancel</span>
+                            )}
+                          </button>
+                        </>
+                      ) : isPlatformActive(pub.platform) ? (
                         <>
                           <button
                             type="button"
@@ -964,11 +1053,11 @@ export default function CalendarTab({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (pub._id) onInspectPublication(pub._id);
+                          handleDisplayItemClick(pub);
                         }}
                         className="dash-icon-btn h-10 w-10 sm:h-8 sm:w-8"
-                        aria-label={`Open publication: ${title}`}
-                        title="Open publication"
+                        aria-label={isOccPseudo ? `Reschedule occurrence: ${title}` : `Open publication: ${title}`}
+                        title={isOccPseudo ? "Reschedule occurrence" : "Open publication"}
                       >
                         <ArrowUpRight className="h-4 w-4" />
                       </button>
@@ -988,15 +1077,15 @@ export default function CalendarTab({
         </section>
 
         {/* ─── 1b. Reserved Occurrences & Preparing Ideas ──────── */}
-        {calendarOccurrences.length > 0 && (
+        {trackedOnlyOccurrences.length > 0 && (
           <section aria-label="Reserved slot occurrences" className="flex flex-col gap-4">
             <SectionHead
               eyebrow="Occurrences"
               title="Planned & preparing slots"
-              count={`${calendarOccurrences.length} tracked`}
+              count={`${trackedOnlyOccurrences.length} tracked`}
             />
             <ol className="flex flex-col divide-y divide-[var(--dash-divider)] rounded-[var(--dash-radius-md)] border border-[var(--dash-divider)] bg-[var(--dash-surface-solid)]">
-              {calendarOccurrences.map((occ) => {
+              {trackedOnlyOccurrences.map((occ) => {
                 const isLocked =
                   occ.status === "publishing" ||
                   occ.status === "needs_reconciliation" ||
