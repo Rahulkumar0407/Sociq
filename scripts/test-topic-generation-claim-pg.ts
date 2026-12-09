@@ -273,6 +273,35 @@ async function main() {
       assert.equal(await store.releaseTopicGenerationClaim(t.workspaceId, topic4._id!, TOK), true, "release after fence checks");
     });
 
+    await check("Trigger FOR UPDATE lock blocks concurrent takeover until publication transaction commits", async () => {
+      const topic5 = await seedTopic("lockhold", 30);
+      const TOK5 = "claim-lockhold-token";
+      assert.equal(await store.claimTopicForAutonomousGeneration(t.workspaceId, topic5._id!, TOK5, 300), true, "acquire claim");
+      const idea5 = await store.createContentIdea(t.workspaceId, { workspaceId: t.workspaceId, title: topic5.title, sourceType: "autopilot", sourceTopicId: topic5._id } as never);
+      const content5 = await store.createContent(t.workspaceId, { workspaceId: t.workspaceId, ideaId: idea5._id!, title: topic5.title, canonicalText: longText, status: "ready", metadata: {} } as never);
+      const variant5 = await store.createContentVariant(t.workspaceId, { workspaceId: t.workspaceId, contentId: content5._id!, platform: "linkedin", format: "linkedin_post", title: topic5.title, text: longText, characterCount: longText.length, metadata: {} } as never);
+      await sql(`begin`);
+      try {
+        await sql(
+          `insert into public.publications (workspace_id, content_id, content_variant_id, platform, delivery_mode, status, scheduled_at, metadata)
+           values ($1,$2,$3,'linkedin','api','scheduled', now(), $4::jsonb)`,
+          [t.workspaceId, content5._id, variant5._id, JSON.stringify({ source: "autopilot", generationClaimToken: TOK5 })],
+        );
+        let settled = false;
+        const takeover = store
+          .claimTopicForAutonomousGeneration(t.workspaceId, topic5._id!, "claim-takeover-token", 300)
+          .then((v) => { settled = true; return v; });
+        await new Promise((r) => setTimeout(r, 1000));
+        assert.equal(settled, false, "takeover claim must block on the topic row lock until publication commits");
+        await sql(`commit`);
+        assert.equal(await takeover, false, "after commit, takeover claim must fail (live publication now exists)");
+      } catch (err) {
+        await sql(`rollback`).catch(() => undefined);
+        throw err;
+      }
+      assert.equal(await store.releaseTopicGenerationClaim(t.workspaceId, topic5._id!, TOK5), true, "owner release still works after commit");
+    });
+
     await check("Successful job completion clears stale error text", async () => {
       const job = await store.createAutomationJob({
         workspaceId: t.workspaceId, jobType: "notification", status: "queued", runAt: new Date(), maxAttempts: 5, payload: {},

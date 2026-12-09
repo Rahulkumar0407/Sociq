@@ -14,7 +14,10 @@
 --     trigger resolves the topic via publications.content_id ->
 --     contents.idea_id -> content_ideas.source_topic_id (all
 --     workspace-scoped to the publication's workspace) and requires
---     topics.generation_claim_token to EXACTLY match it;
+--     topics.generation_claim_token to EXACTLY match it (the lookup takes
+--     FOR UPDATE OF t, holding the topic row lock until this transaction
+--     commits, so a concurrent claim takeover cannot interleave between
+--     verification and commit);
 --   * mismatch (stolen, released, or never claimed) raises an exception
 --     and the INSERT aborts — the stale owner cannot commit;
 --   * publications without the token (manual/assisted/direct creations)
@@ -48,7 +51,8 @@ begin
   where c.id = new.content_id
     and t.workspace_id = new.workspace_id
     and ci.workspace_id = new.workspace_id
-    and c.workspace_id = new.workspace_id;
+    and c.workspace_id = new.workspace_id
+  for update of t;
 
   if v_topic_token is distinct from v_token then
     raise exception 'generation claim fenced: topic claim token mismatch for publication in workspace %', new.workspace_id;
