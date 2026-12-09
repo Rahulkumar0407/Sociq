@@ -31,6 +31,7 @@ import FadeIn from "./FadeIn";
 import DashboardPageIntro from "./DashboardPageIntro";
 import SocialAccountsModal from "./SocialAccountsModal";
 import StoryBankSection from "./StoryBankSection";
+import TimePicker from "./TimePicker";
 import VoiceProfileSection from "./VoiceProfileSection";
 import { CreatorMark, PlatformChip } from "./dash/primitives";
 import PlatformAvailabilityNote from "./PlatformAvailabilityNote";
@@ -2060,16 +2061,13 @@ export default function SettingsTab({
 
                     <label className="flex flex-col gap-1.5 text-[11.5px] text-[var(--dash-text-secondary)] sm:max-w-[240px]">
                       <span>Fetch ideas every day at</span>
-                      <input
-                        type="time"
+                      <TimePicker
                         value={dailyDiscoveryTime}
+                        ariaLabel="Daily idea discovery time"
                         disabled={isSwitchingMode || !dailyDiscoveryEnabled}
-                        onChange={(e) =>
-                          void handleAutomationPrefUpdate({
-                            dailyDiscoveryTime: e.target.value,
-                          })
+                        onCommit={(v) =>
+                          void handleAutomationPrefUpdate({ dailyDiscoveryTime: v })
                         }
-                        className="dash-field h-9 px-2.5 text-[12px] disabled:cursor-not-allowed disabled:opacity-50"
                       />
                     </label>
                   </div>
@@ -2171,17 +2169,18 @@ export default function SettingsTab({
                           <span className="text-[11.5px] text-[var(--dash-text-secondary)]">Posting times (max 5)</span>
                           {(automationStats?.postingTimes ?? [postingTime]).map((t, idx) => (
                             <div key={idx} className="flex items-center gap-2">
-                              <input
-                                type="time"
-                                value={t}
-                                disabled={isSwitchingMode}
-                                onChange={(e) => {
-                                  const next = [...(automationStats?.postingTimes ?? [postingTime])];
-                                  next[idx] = e.target.value;
-                                  void handleAutomationPrefUpdate({ postingTimes: next, postingTime: next[0] });
-                                }}
-                                className="dash-field h-9 px-2.5 text-[12px]"
-                              />
+                              <div className="w-[132px] shrink-0">
+                                <TimePicker
+                                  value={t}
+                                  ariaLabel={`Posting time ${idx + 1}`}
+                                  disabled={isSwitchingMode}
+                                  onCommit={(v) => {
+                                    const next = [...(automationStats?.postingTimes ?? [postingTime])];
+                                    next[idx] = v;
+                                    void handleAutomationPrefUpdate({ postingTimes: next, postingTime: next[0] });
+                                  }}
+                                />
+                              </div>
                               <button
                                 type="button"
                                 disabled={isSwitchingMode || (automationStats?.postingTimes ?? [postingTime]).length <= 1}

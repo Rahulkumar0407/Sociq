@@ -269,6 +269,96 @@ async function run() {
     assert.equal(credStatus.hasSecret, false);
     console.log("  PASS  6. Settings & BYOK credential PUT/GET/DELETE roundtrip in browser");
 
+    // 6b. Time picker: one open session edits hour+minute+AM/PM with NO
+    // intermediate saving requests; Done commits exactly once; Cancel and
+    // 12h<->24h edges (midnight/noon) behave; values persist after reload.
+    {
+      const statusPosts: string[] = [];
+      const onReq = (r: any) => {
+        if (r.url().includes("/api/automation/status") && r.method() === "POST") statusPosts.push(r.url());
+      };
+      await page.getByRole("tab", { name: "Automation", exact: true }).click();
+      // Posting-times block only renders when auto-publish is enabled; turn it
+      // on before counting writes (its own POST is setup, not under test).
+      const autoPublishSwitch = page.getByRole("switch", { name: "Drafts only" });
+      if (await autoPublishSwitch.isVisible().catch(() => false)) {
+        await autoPublishSwitch.click();
+        await page.waitForResponse((r) => r.url().includes("/api/automation/status") && r.request().method() === "POST", { timeout: 10000 });
+      }
+      page.on("request", onReq);
+      const dailyBtn = page.getByRole("button", { name: /Daily idea discovery time/ });
+      await dailyBtn.scrollIntoViewIfNeeded();
+      const setDailyTime = async (hour: string, minute: string, ampm: string, expectedPostCount: number) => {
+        await dailyBtn.click();
+        const dialog = page.getByRole("dialog", { name: /Choose time/ });
+        await dialog.getByLabel("Hour", { exact: true }).selectOption(hour);
+        await dialog.getByLabel("Minute", { exact: true }).selectOption(minute);
+        await dialog.getByLabel("AM or PM").selectOption(ampm);
+        assert.equal(statusPosts.length, expectedPostCount, `no intermediate writes while editing (got ${statusPosts.length})`);
+        await dialog.getByRole("button", { name: "Done" }).click();
+        await page.waitForResponse((r) => r.url().includes("/api/automation/status") && r.request().method() === "POST", { timeout: 10000 });
+        assert.equal(statusPosts.length, expectedPostCount + 1, "exactly one write on Done");
+      };
+      const storedDaily = async () => page.evaluate(async () => {
+        const res = await fetch("/api/automation/status");
+        const json = await res.json();
+        return json?.stats?.dailyDiscoveryTime ?? json?.automationStats?.dailyDiscoveryTime ?? null;
+      });
+
+      await setDailyTime("10", "15", "PM", 0);
+      await page.waitForFunction(
+        (el) => document.querySelector('[aria-label="Daily idea discovery time"]')?.textContent?.includes("10:15 PM"),
+        undefined,
+        { timeout: 10000 },
+      );
+      assert.equal(await storedDaily(), "22:15");
+
+      // Change 10:15 PM -> 08:45 AM in a single picker session
+      await setDailyTime("8", "45", "AM", 1);
+      await page.waitForFunction(
+        () => document.querySelector('[aria-label="Daily idea discovery time"]')?.textContent?.includes("08:45 AM"),
+        undefined,
+        { timeout: 10000 },
+      );
+      assert.equal(await storedDaily(), "08:45");
+
+      // Midnight (12 AM -> 00:00) and noon (12 PM -> 12:00)
+      await setDailyTime("12", "0", "AM", 2);
+      assert.equal(await storedDaily(), "00:00", "12 AM must store 00:00");
+      await setDailyTime("12", "0", "PM", 3);
+      assert.equal(await storedDaily(), "12:00", "12 PM must store 12:00");
+
+      // Cancel preserves the previous value and writes nothing
+      await dailyBtn.click();
+      const cancelDialog = page.getByRole("dialog", { name: /Choose time/ });
+      await cancelDialog.getByLabel("Hour", { exact: true }).selectOption("5");
+      await cancelDialog.getByRole("button", { name: "Cancel" }).click();
+      assert.equal(statusPosts.length, 4, "Cancel must not write");
+      assert.equal(await storedDaily(), "12:00", "Cancel preserves previous value");
+
+      // Posting-times picker (multiple times list) commits atomically too
+      const postingBtn = page.getByRole("button", { name: /Posting time 1/ });
+      await postingBtn.scrollIntoViewIfNeeded();
+      await postingBtn.click();
+      const postingDialog = page.getByRole("dialog", { name: /Choose time/ });
+      await postingDialog.getByLabel("Minute", { exact: true }).selectOption("30");
+      assert.equal(statusPosts.length, 4, "no intermediate writes from posting-time picker");
+      await postingDialog.getByRole("button", { name: "Done" }).click();
+      await page.waitForResponse((r) => r.url().includes("/api/automation/status") && r.request().method() === "POST", { timeout: 10000 });
+      assert.equal(statusPosts.length, 5, "posting-time Done writes exactly once");
+      page.removeListener("request", onReq);
+
+      // Persistence across reload (settings sub-tab resets to Profile on reload)
+      await page.reload({ waitUntil: "networkidle" });
+      await page.getByRole("tab", { name: "Automation", exact: true }).click();
+      await page.getByRole("button", { name: /Daily idea discovery time/ }).waitFor({ timeout: 10000 });
+      const dailyAfterReload = await page.getByRole("button", { name: /Daily idea discovery time/ }).textContent();
+      assert.ok(dailyAfterReload?.includes("12:00 PM"), `daily time persists after reload (got ${dailyAfterReload})`);
+      const postingAfterReload = await page.getByRole("button", { name: /Posting time 1/ }).textContent();
+      assert.ok(postingAfterReload?.includes(":30"), `posting time persists after reload (got ${postingAfterReload})`);
+      console.log("  PASS  6b. Time picker single-session edit, Done atomic commit, Cancel, midnight/noon, persistence");
+    }
+
     // 7. Authenticated /dashboard & /create across all 4 viewports + Dark mode
     for (const vp of VIEWPORTS) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
