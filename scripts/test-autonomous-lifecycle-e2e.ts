@@ -620,6 +620,20 @@ async function main() {
     assert.equal(missed.length, 0, `${missed.length} publication(s) ended 'missed' in a healthy run`);
   });
 
+  // ----- occurrence synchronization (production defect: api_published pub left occurrence `scheduled`) -----
+  await check("published publications sync their occurrence status to published", () => {
+    const bad: string[] = [];
+    for (const p of pubs.filter((x) => x.status === "api_published")) {
+      const occ =
+        occs.find((o) => o.id === p.occurrence_id) ??
+        occs.find((o) => o.publication_id === p.id);
+      if (occ && occ.status !== "published") {
+        bad.push(`pub ${p.id} -> occ ${occ.id} status=${occ.status}`);
+      }
+    }
+    assert.equal(bad.length, 0, bad.join("; "));
+  });
+
   // ----- calendar parity -----
   await check("calendar data == database state (store listings used by /api/calendar vs raw SQL)", async () => {
     for (const w of wsByKey.values()) {

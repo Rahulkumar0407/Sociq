@@ -137,3 +137,41 @@ stamp taken, simply re-run the same call after the shared batch builds
 (usually minutes) — do not touch other workspaces/endpoints. Do NOT use
 `/api/cron/trending` as a scoped refresh: it has no workspace parameter
 and cycles all due workspaces by default (`?workspaces=0` = batch-only).
+
+## Addendum 3 — Published occurrence status synchronization (post-903c6bb)
+
+Production: publication `46c73cf4…` reached `api_published` (external
+`urn:li:share:7536419112579801088`, attempt 1, job completed) while its
+occurrence `7e395a38…` stayed `scheduled` despite correct forward+reverse
+links. Root cause: the successful-publish path (and the reconciliation
+finalizer) updated the publication and activity but never wrote
+`scheduled_slot_occurrences.status`.
+
+Fix (`lib/automation/dispatcher.ts`): `syncPublishedOccurrence` resolves the
+occurrence from both link directions inside the caller's workspace scope and
+advances planned/preparing/scheduled/publishing/awaiting_approval/
+needs_reconciliation/needs_attention → `published` (binding
+`publication_id` if unset). Already-published is a no-op; cancelled/
+skipped/missed/failed occurrences are never resurrected; an occurrence bound
+to a different publication is never stolen. It runs after the durable
+`api_published` CAS (status + claim-token fenced) on fresh success, in
+`finalizeReconciledPublication`, and on every already-confirmed pass
+(top-of-handler before the missed-deadline guard, fresh reload, and
+pre-dispatch reload) — so legacy stranded occurrences heal on the next job
+pass with NO second provider call.
+
+Why E2E missed it: the lifecycle suite asserted publication statuses,
+occurrence existence/listing and link integrity, but never asserted
+`occurrence.status == "published"` for api_published publications. A global
+sync assertion was added; durable regression
+`scripts/test-publish-occurrence-sync-pg.ts` reproduces the exact incident
+through the actual `/api/cron/publish` route (phase 1 fresh publish →
+published; phase 2 reset occurrence to `scheduled` + fresh job → healed,
+still exactly one external call).
+
+Operator recovery for the affected production occurrence: deploy the fix,
+then either enqueue/invoke the publish job for publication `46c73cf4…` once
+(already-confirmed path heals it with no LinkedIn call) or run the guarded
+transactional SQL in the release report (locks both rows, asserts workspace,
+both links, `api_published`, exact external ID and attempt_count=1, and a
+syncable occurrence status; aborts without writing on any mismatch).

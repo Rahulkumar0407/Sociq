@@ -796,6 +796,62 @@ async function loadPreviewText(
  * resolves official platform publishers, and records structured activity metrics.
  */
 /**
+ * Keep a slot occurrence in lockstep with a terminally published publication.
+ *
+ * The publication row is the source of truth for provider proof; the
+ * occurrence is resolved from BOTH link directions
+ * (publication.occurrenceId first, then occurrence.publication_id) strictly
+ * inside the caller's workspace scope (every store method below is
+ * workspace-scoped). Idempotent by construction: already-`published`
+ * occurrences are a no-op, terminal/cancelled/skipped/missed occurrences are
+ * never resurrected, and an occurrence already bound to a DIFFERENT
+ * publication is never stolen. Safe to call on every already-confirmed pass,
+ * so a crashed/legacy publish that left the occurrence `scheduled` heals on
+ * the next job without any provider call.
+ */
+async function syncPublishedOccurrence(
+  store: StorageBackend,
+  workspaceId: string,
+  pub: IPublication,
+): Promise<void> {
+  const publicationId = pub._id;
+  if (!publicationId) return;
+  const syncable: readonly string[] = [
+    "planned",
+    "preparing",
+    "awaiting_approval",
+    "scheduled",
+    "publishing",
+    "needs_reconciliation",
+    "needs_attention",
+  ];
+  type Occurrence = NonNullable<Awaited<ReturnType<StorageBackend["getSlotOccurrenceById"]>>>;
+  const consider = async (occ: Occurrence | null | undefined): Promise<boolean> => {
+    if (!occ?._id) return false;
+    if (occ.workspaceId !== workspaceId) return false;
+    if (occ.publicationId && occ.publicationId !== publicationId) return false;
+    if (!syncable.includes(occ.status)) return true;
+    await store.updateSlotOccurrence(workspaceId, occ._id, {
+      publicationId,
+      status: "published",
+    });
+    return true;
+  };
+  if (pub.occurrenceId) {
+    const forward = await store
+      .getSlotOccurrenceById(workspaceId, pub.occurrenceId)
+      .catch(() => null);
+    if (forward && (await consider(forward))) return;
+    if (forward) return;
+  }
+  const occurrences = await store
+    .listSlotOccurrences(workspaceId, { limit: 500 })
+    .catch(() => [] as Occurrence[]);
+  const reverse = occurrences.find((o) => o.publicationId === publicationId);
+  await consider(reverse);
+}
+
+/**
  * Finalise a publication whose ambiguous attempt turned out to have succeeded.
  * Called only with positive provider proof — never as a guess.
  */
@@ -854,6 +910,7 @@ async function finalizeReconciledPublication(
   // never changes the outcome the job already recorded. Nothing is sent when
   // the update returned no record: then no publication exists to confirm.
   if (!finalized) return;
+  await syncPublishedOccurrence(store, job.workspaceId, finalized);
   try {
     await sendAutonomousPublicationEmail({
       publication: finalized,
@@ -880,6 +937,16 @@ async function handlePublishJob(
   // Bound once so the narrowing survives into the closures below.
   const publicationId = pub._id;
   if (!publicationId) return;
+
+  // Already-confirmed recovery: provider proof exists, so never re-send (and
+  // never let the missed-deadline guard below rewrite history). Heal the
+  // occurrence link/status idempotently, then stop. This is also what makes
+  // a legacy publish whose occurrence was left `scheduled` recoverable by
+  // simply enqueueing/invoking this job again.
+  if (isAlreadyConfirmed(pub)) {
+    await syncPublishedOccurrence(store, job.workspaceId, pub);
+    return;
+  }
 
   // Missed-deadline guard: never auto-publish content that is materially late.
   // A slot that expired beyond the tolerance is marked `missed` and the job
@@ -1112,7 +1179,10 @@ async function handlePublishJob(
   // 2b. A previous ambiguous attempt is reconciling — re-check confirmation
   // before sending again (crash-after-accept safety).
   const fresh = await store.getPublicationById(job.workspaceId, publicationId);
-  if (isAlreadyConfirmed(fresh)) return;
+  if (fresh && isAlreadyConfirmed(fresh)) {
+    await syncPublishedOccurrence(store, job.workspaceId, fresh);
+    return;
+  }
   if (fresh?.status === "cancelled") return;
 
   // 2c. Transition status to "publishing" with attempt accounting.
@@ -1590,6 +1660,7 @@ async function handlePublishJob(
     return;
   }
   if (isAlreadyConfirmed(currentPub)) {
+    await syncPublishedOccurrence(store, job.workspaceId, currentPub);
     return;
   }
 
@@ -1747,6 +1818,18 @@ async function handlePublishJob(
         operationId,
         publishLatencyMs: publishDurationMs,
       },
+    });
+
+    // Occurrence lockstep: the durable `api_published` CAS above (fenced by
+    // status + publishNow claim token) is the provider-proof write; only now
+    // may the occurrence advance to `published`. If this throws, the job
+    // retries and the already-confirmed path above re-syncs with no re-send.
+    await syncPublishedOccurrence(store, job.workspaceId, {
+      ...currentPub,
+      _id: publicationId,
+      status: "api_published",
+      externalPostId: result.externalPostId,
+      occurrenceId: currentPub.occurrenceId,
     });
 
     // Email 3 — SOCIQ published through the platform API. Awaited, but only
