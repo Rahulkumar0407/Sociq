@@ -335,8 +335,47 @@ export async function runPublicationPreparationSweep(
         });
         occurrenceId = r.occurrenceId;
         const topics = await store.getTopics(workspaceId, { limit: 500 });
+        // Autonomous topic exclusivity: exclude topics that already have a
+        // LIVE publication (publications.content_id -> contents.idea_id ->
+        // content_ideas.source_topic_id, workspace-scoped via these loaders)
+        // so no doomed job enqueues for a topic already published via the
+        // discovery (non-occurrence) cycle. Draft/failed/cancelled/missed
+        // publications do not block a legitimate retry.
+        const dupIdeas = await store.listContentIdeas(workspaceId);
+        const dupContents = await store.listContents(workspaceId);
+        const dupPubs = await store.listPublications(workspaceId);
+        const livePublicationStatuses = [
+          "scheduled",
+          "queued",
+          "ready_to_publish",
+          "publishing",
+          "reconciling",
+          "api_published",
+          "published",
+          "approved",
+          "user_published",
+        ];
+        const topicIdByIdeaId = new Map<string, string>();
+        for (const idea of dupIdeas) {
+          if (idea?._id && idea?.sourceTopicId) topicIdByIdeaId.set(idea._id, idea.sourceTopicId);
+        }
+        const topicIdByContentId = new Map<string, string>();
+        for (const content of dupContents) {
+          if (!content?._id || !content?.ideaId) continue;
+          const topicId = topicIdByIdeaId.get(content.ideaId);
+          if (topicId) topicIdByContentId.set(content._id, topicId);
+        }
+        const blockedTopicIds = new Set<string>();
+        for (const pub of dupPubs) {
+          if (!pub?.contentId || !livePublicationStatuses.includes(pub.status)) continue;
+          const topicId = topicIdByContentId.get(pub.contentId);
+          if (topicId) blockedTopicIds.add(topicId);
+        }
         const eligibleTopics = topics.filter((t: any) => {
           if (!["EVALUATED", "QUEUED", "ACCEPTED"].includes(t.status) || t.trendEvidence?.qualified !== true) {
+            return false;
+          }
+          if (t._id && blockedTopicIds.has(t._id)) {
             return false;
           }
           const expiryMs = parseFiniteIsoEvidenceExpiryMs(t.trendEvidence?.evidenceExpiresAt);

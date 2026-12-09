@@ -50,7 +50,7 @@ export async function generatePost(
 
   const systemInstruction = buildPersonaSystemPrompt(persona, resolvedPrefs);
   const prompt = buildWriterPrompt(
-    { title: topic.title, source: topic.source },
+    { title: topic.title, source: topic.source, url: topic.url },
     wrapUntrusted(researchBlob),
     persona,
     {

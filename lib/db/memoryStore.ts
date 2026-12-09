@@ -2398,6 +2398,47 @@ export class MemoryBackend implements StorageBackend {
         .map((o) => o.ideaId!),
     );
 
+    // Autonomous exclusivity (parity with migration 0038): a topic that
+    // already has a LIVE publication — via publications.content_id ->
+    // contents.idea_id -> content_ideas.source_topic_id, all
+    // workspace-scoped — must never be reserved again for an autonomous
+    // slot. The discovery (non-occurrence) cycle publishes without an
+    // occurrence link, so the occurrence-reserved check alone misses it.
+    // user_selected/manual origins are exempt; draft/failed/cancelled/
+    // missed publications do not block a legitimate retry.
+    const livePublicationStatuses = [
+      "scheduled",
+      "queued",
+      "ready_to_publish",
+      "publishing",
+      "reconciling",
+      "api_published",
+      "published",
+      "approved",
+      "user_published",
+    ];
+    const topicIdsWithLivePublication = new Set<string>();
+    if (occ?.origin === "autonomous") {
+      const ideaIdToTopicId = new Map<string, string>();
+      for (const idea of this.contentIdeas) {
+        if (idea.workspaceId === workspaceId && idea._id && idea.sourceTopicId) {
+          ideaIdToTopicId.set(idea._id, idea.sourceTopicId);
+        }
+      }
+      const contentIdToTopicId = new Map<string, string>();
+      for (const content of this.contents) {
+        if (content.workspaceId !== workspaceId || !content._id || !content.ideaId) continue;
+        const topicId = ideaIdToTopicId.get(content.ideaId);
+        if (topicId) contentIdToTopicId.set(content._id, topicId);
+      }
+      for (const pub of this.publications) {
+        if (pub.workspaceId !== workspaceId || !pub.contentId) continue;
+        if (!livePublicationStatuses.includes(pub.status)) continue;
+        const topicId = contentIdToTopicId.get(pub.contentId);
+        if (topicId) topicIdsWithLivePublication.add(topicId);
+      }
+    }
+
     const eligible = this.topics.filter((t) => {
       if (t.workspaceId !== workspaceId || !["EVALUATED", "QUEUED", "ACCEPTED"].includes(t.status)) {
         return false;
@@ -2407,6 +2448,7 @@ export class MemoryBackend implements StorageBackend {
         const expiryMs = parseFiniteIsoEvidenceExpiryMs(t.trendEvidence?.evidenceExpiresAt);
         if (expiryMs === null) return false;
         if (occ?.scheduledAt && expiryMs <= new Date(occ.scheduledAt).getTime()) return false;
+        if (t._id && topicIdsWithLivePublication.has(t._id)) return false;
       }
       return !this.reservedIdeas.has(t._id ?? "") && !activeReservedIds.has(t._id ?? "");
     });

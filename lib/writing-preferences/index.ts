@@ -160,7 +160,7 @@ export function buildWritingPreferencesPromptSection(
     : "- Highlight Important Text: DISABLED — use plain text only; do NOT use **bold**, *italic*, or Unicode stylized characters.";
 
   const hashtagLine = prefs.includeHashtags
-    ? "- Hashtags: ENABLED — end with 1–3 specific, relevant hashtags (e.g. #Engineering #LLMInfra); never use generic spam tags or >3 hashtags."
+    ? "- Hashtags: ENABLED — end with 2–4 specific, relevant hashtags on their OWN separate final line (blank line before them; e.g. #Engineering #LLMInfra), never attached to the final sentence, never generic spam tags, never more than 4."
     : "- Hashtags: DISABLED — include ZERO (0) hashtags anywhere in the post.";
 
   return [

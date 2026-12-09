@@ -355,6 +355,46 @@ async function main() {
     assert.ok(picked && picked !== valid._id, "user_selected exempt from expiry eligibility");
   });
 
+  /* ------------------------------------------------------------------ R11 */
+  // Migration 0038: a topic already published via the discovery
+  // (non-occurrence) cycle must never be reserved again autonomously;
+  // user_selected reuse remains allowed.
+  await check("R11 0038 exclusivity: topic with live publication skipped autonomously, allowed user_selected", async () => {
+    const t = await newWs("r11-excl", `excl${RUN}`, { creds: false, tz: "UTC", slots: ["09:00"] });
+    tenants.push(t);
+    const slot = (await store.listScheduleSlots(t.workspaceId))[0];
+    const liveEvidence: any = { version: 1, qualified: true, evidenceExpiresAt: "2027-03-21T00:00:00.000Z" };
+    const already = await store.saveTopic(t.workspaceId, {
+      workspaceId: t.workspaceId, title: "Already published topic", titleHash: `th-r11a-${RUN}`, urlHash: `uh-r11a-${RUN}`,
+      source: "HackerNews", url: `https://example.org/r11-a`, status: "ACCEPTED",
+      discoveredAt: new Date("2027-03-18T00:00:00Z"), editorialScore: 100, trendEvidence: liveEvidence,
+    } as never);
+    const fresh = await store.saveTopic(t.workspaceId, {
+      workspaceId: t.workspaceId, title: "Fresh qualified topic", titleHash: `th-r11b-${RUN}`, urlHash: `uh-r11b-${RUN}`,
+      source: "HackerNews", url: `https://example.org/r11-b`, status: "ACCEPTED",
+      discoveredAt: new Date("2027-03-19T00:00:00Z"), editorialScore: 10, trendEvidence: liveEvidence,
+    } as never);
+    // Live publication derived from `already` (discovery-cycle style: ideas->content->publication, no occurrence)
+    const idea = await store.createContentIdea(t.workspaceId, { workspaceId: t.workspaceId, title: already.title, sourceType: "autopilot", sourceTopicId: already._id } as never);
+    const content = await store.createContent(t.workspaceId, { workspaceId: t.workspaceId, ideaId: idea._id!, title: already.title, canonicalText: "already published body", status: "ready", metadata: {} } as never);
+    const variant = await store.createContentVariant(t.workspaceId, { workspaceId: t.workspaceId, contentId: content._id!, platform: "linkedin", format: "linkedin_post", title: already.title, text: "already published body", characterCount: 24, metadata: {} } as never);
+    await store.createPublication(t.workspaceId, {
+      workspaceId: t.workspaceId, contentId: content._id!, contentVariantId: variant._id!, platform: "linkedin",
+      deliveryMode: "api", status: "api_published" as never, scheduledAt: new Date("2027-03-19T09:00:00Z"),
+      timezone: "UTC", externalPostId: "urn:li:share:r11", metadata: { source: "autopilot" },
+    } as never);
+    const r = await store.reserveSlotOccurrence({
+      workspaceId: t.workspaceId, slotId: slot._id, localDate: "2027-03-20",
+      scheduledAt: new Date("2027-03-20T09:00:00Z"), expectedRevision: slot.revision, origin: "autonomous",
+    } as never);
+    assert.equal(await store.reserveIdeaForOccurrence(t.workspaceId, r.occurrenceId), fresh._id, "autonomous must skip already-published topic");
+    const r2 = await store.reserveSlotOccurrence({
+      workspaceId: t.workspaceId, slotId: slot._id, localDate: "2027-03-21",
+      scheduledAt: new Date("2027-03-21T09:00:00Z"), expectedRevision: slot.revision, origin: "user_selected",
+    } as never);
+    assert.equal(await store.reserveIdeaForOccurrence(t.workspaceId, r2.occurrenceId), already._id, "user_selected may legitimately reuse the topic");
+  });
+
   console.log(`  (raw http(s) requests blocked as mock provider outage: ${blockedRawRequests.length})`);
   await cleanupTenants(tenants);
   await clearSimNow();

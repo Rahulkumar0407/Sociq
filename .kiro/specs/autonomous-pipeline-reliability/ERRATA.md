@@ -175,3 +175,46 @@ then either enqueue/invoke the publish job for publication `46c73cf4…` once
 transactional SQL in the release report (locks both rows, asserts workspace,
 both links, `api_published`, exact external ID and attempt_count=1, and a
 syncable occurrence status; aborts without writing on any mismatch).
+
+## Addendum 4 — LinkedIn serialization + AI editorial quality (post-c514fb6)
+
+Part A root cause: `formatLinkedInLittleText` emitted the malformed
+one-pipe hashtag template `{hashtag|\#Tag}`. Official Little Text grammar
+requires two pipes — `{hashtag|\#|Tag}` (sign segment, then Text segment).
+LinkedIn did not recognize the malformed template, rendered it literally,
+and fell back to raw commentary (so correctly single-escaped `\(` also
+showed literal backslashes). Stored canonical content was always clean.
+Fix at the platform boundary only (`lib/publishing/linkedinLittleText.ts`):
+emit `{hashtag|\#|Tag}`; recognize correct + legacy malformed forms as
+protected tokens and normalize legacy input to the correct form exactly
+once (idempotent; preview round-trips canonical; URLs/mentions untouched;
+hashes over canonical text unchanged). Existing tests that encoded the
+malformed form were corrected.
+
+Part B (no lifecycle changes): writer/shared/Studio prompts now require a
+specific informative opening (clichés incl. “flips the script” banned),
+one central insight, short paragraphs, internally consistent numbers,
+no unsupported superlatives, visible source attribution (bare original
+URL or named source), and 2–4 hashtags on their own final line when
+enabled. Deterministic validation tightened accordingly
+(`lib/agent/text.ts` cliché hooks + hashtag placement in `detectAiSlop`,
+`lib/agent/validator.ts` >4 cap, `lib/content/qualityGate.ts`
+generic-opener additions, dense-paragraph, hashtag-placement (high),
+hashtag-count, missing-source-attribution via new `GateInput.sourceUrl`
+wired in `publishTopic`). Thresholds/evidence gates unchanged — only
+placement/consistency strengthened.
+
+Duplicate safeguard: a topic published via the discovery (non-occurrence)
+cycle could be reserved again autonomously (reservation only excluded
+occurrence-linked topics). **Migration 0038** (manual apply after
+0001–0037) extends autonomous reservation exclusivity to topics with a
+LIVE publication (workspace-scoped publications→contents→content_ideas→
+topics join); `user_selected`/manual exempt; draft/failed/cancelled/
+missed do not block. Memory reservation, pipeline reserved-branch
+(`DUPLICATE_TOPIC_ALREADY_PUBLISHED`, reservation released, topic
+untouched) and prep-sweep guard mirror it.
+
+Pre-existing unrelated failure (not introduced here, left per scope):
+`scripts/test-linkedin-integration.ts` Test D drift — it calls
+`createOAuthState(workspaceId, "linkedin", redirect…)` against the
+committed `(workspaceId, userId, platform, redirectTo…)` signature.

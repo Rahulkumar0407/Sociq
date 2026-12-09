@@ -57,6 +57,8 @@ export interface GateInput {
   personaRules?: string[];
   /** Recent published texts for angle-repetition detection (never a rejection). */
   recentTexts?: string[];
+  /** Canonical source URL — used for visible-attribution checks. */
+  sourceUrl?: string;
   /** Bounded evidence facts for claim-provenance checks. */
   evidenceFacts?: string[];
 }
@@ -532,6 +534,11 @@ const GENERIC_OPENERS: RegExp[] = [
   /^let me share/i,
   /^\d+ things you need to know/i,
   /^in today'?s (digital|modern|rapidly)/i,
+  /\bflips the script\b/i,
+  /\bgame[-\s]?changer\b/i,
+  /^in a world where\b/i,
+  /^here'?s what (?:nobody|no one|they won'?t) tells? you\b/i,
+  /^the future is (?:here|now)\b/i,
 ];
 
 function firstMeaningfulLine(text: string): string {
@@ -581,6 +588,19 @@ function passStructure(input: GateInput, issues: GateIssue[]): void {
       severity: "low",
       message: "Long post is a single block; break it into readable paragraphs.",
     });
+  }
+  if (input.platform === "linkedin") {
+    const dense = paragraphs.find(
+      (p) => p.length > 650 || p.split(/\s+/).filter(Boolean).length > 90,
+    );
+    if (dense) {
+      issues.push({
+        code: "dense-paragraph",
+        pass: "structure",
+        severity: "medium",
+        message: "A paragraph is a dense wall of text; split it into short paragraphs with intentional spacing.",
+      });
+    }
   }
   if (hookFormula?.id === "receipt-insight") {
     const head = text.slice(0, 300);
@@ -864,15 +884,54 @@ function passFormat(input: GateInput, issues: GateIssue[]): void {
     });
   }
   if (input.platform === "linkedin") {
-    // Usually 3–5 highly relevant hashtags on LinkedIn.
+    // Hashtags: 2–4 relevant tags on their OWN final line when present.
     const hashtags = input.text.match(/#[\p{L}\p{N}_]+/gu) ?? [];
-    if (hashtags.length > 5) {
+    if (hashtags.length > 4) {
       issues.push({
         code: "excessive-hashtags",
         pass: "format",
         severity: "medium",
-        message: `Draft has ${hashtags.length} hashtags; LinkedIn posts should prefer 3–5 highly relevant ones.`,
+        message: `Draft has ${hashtags.length} hashtags; LinkedIn posts should prefer 2–4 highly relevant ones.`,
       });
+    }
+    if (hashtags.length > 0) {
+      const lines = input.text.split("\n").map((l) => l.trim()).filter(Boolean);
+      const lastLine = lines[lines.length - 1] ?? "";
+      const hashtagOnlyLine = /^#[\p{L}\p{N}_]+(?:\s+#[\p{L}\p{N}_]+)*$/u.test(lastLine);
+      const earlierHashtags = (lines.slice(0, -1).join("\n").match(/#[\p{L}\p{N}_]+/gu) ?? []).length;
+      if (earlierHashtags > 0 || !hashtagOnlyLine) {
+        issues.push({
+          code: "hashtag-placement",
+          pass: "format",
+          severity: "high",
+          message: "Hashtags must sit on their own final line, separate from the closing sentence.",
+        });
+      } else if (hashtags.length === 1) {
+        issues.push({
+          code: "hashtag-count",
+          pass: "format",
+          severity: "medium",
+          message: "A single hashtag reads as an afterthought; use 2–4 relevant hashtags or none.",
+        });
+      }
+    }
+    // Visible attribution: when a canonical source URL is known, the post
+    // should carry the URL (or at least its hostname) so readers can verify.
+    if (input.sourceUrl) {
+      let hostname = "";
+      try {
+        hostname = new URL(input.sourceUrl).hostname;
+      } catch {
+        hostname = "";
+      }
+      if (hostname && !input.text.includes(input.sourceUrl) && !input.text.includes(hostname)) {
+        issues.push({
+          code: "missing-source-attribution",
+          pass: "format",
+          severity: "medium",
+          message: "Draft does not visibly attribute its source; include the original URL or name the source.",
+        });
+      }
     }
     // Emoji abuse: more than 3 emoji signals decorative filler.
     const emoji = input.text.match(/\p{Extended_Pictographic}/gu) ?? [];

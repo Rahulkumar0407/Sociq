@@ -19,6 +19,7 @@ import {
   buildLinkedInPreview,
   formatLinkedInLittleText,
 } from "../lib/publishing/linkedin";
+import { runQualityGate } from "../lib/content/qualityGate";
 import { sha256Text } from "../lib/generation/provenance";
 import { encryptSecret } from "../lib/security/encryption";
 import type { IPersona, ISocialAccount, ITopic } from "../lib/types";
@@ -227,8 +228,8 @@ async function runTests() {
     const formatted = formatLinkedInLittleText(input);
 
     assert.equal(formatted.canonicalText, input);
-    assert.ok(formatted.commentary.includes("{hashtag|\\#TypeScript}"));
-    assert.ok(formatted.commentary.includes("{hashtag|\\#Backend}."));
+    assert.ok(formatted.commentary.includes("{hashtag|\\#|TypeScript}"));
+    assert.ok(formatted.commentary.includes("{hashtag|\\#|Backend}."));
     assert.ok(formatted.commentary.includes("C\\#"));
     assert.ok(formatted.commentary.includes("\\(v2\\)"));
     assert.ok(formatted.commentary.includes("\\|"));
@@ -241,6 +242,73 @@ async function runTests() {
 
     // Preview restores human-readable text
     assert.equal(formatted.previewText, input);
+  });
+
+  // AmphionLive regression fixture (production share 7536444683158294528 defect
+  // class): stored content is clean; the OUTGOING commentary must carry the
+  // correct two-pipe hashtag template and single-escaped reserved chars.
+  await test("AmphionLive fixture: correct hashtag template, single-escaped parens/brackets, preview round-trip", () => {
+    const input =
+      "AmphionLive routes live audio (WebRTC) through a [beta] pipeline | {status} written in C#.\n\nFan-out stays bounded even when rooms grow.\n\n#AmphionLive #LiveAudio #WebRTC";
+    const formatted = formatLinkedInLittleText(input);
+    assert.equal(formatted.canonicalText, input, "stored canonical text must stay human-readable/unchanged");
+    assert.ok(formatted.commentary.includes("{hashtag|\\#|AmphionLive}"), `correct template missing: ${formatted.commentary}`);
+    assert.ok(formatted.commentary.includes("{hashtag|\\#|LiveAudio}"));
+    assert.ok(formatted.commentary.includes("{hashtag|\\#|WebRTC}"));
+    assert.ok(!formatted.commentary.includes("{hashtag|\\#AmphionLive}"), "legacy malformed one-pipe template must not be emitted");
+    assert.ok(formatted.commentary.includes("\\(WebRTC\\)"), "parentheses escaped exactly once");
+    assert.ok(!formatted.commentary.includes("\\\\("), "no double-escaped parens");
+    assert.ok(formatted.commentary.includes("\\[beta\\]"));
+    assert.ok(formatted.commentary.includes("\\|"));
+    assert.ok(formatted.commentary.includes("\\{status\\}"));
+    assert.ok(formatted.commentary.includes("C\\#"));
+    assert.equal(formatted.previewText, input, "preview must equal stored human-readable content");
+    assert.equal(formatLinkedInLittleText(formatted.commentary).commentary, formatted.commentary, "re-format must be idempotent");
+    // Legacy malformed template in stored input normalizes to the correct form.
+    const legacy = formatLinkedInLittleText("Old {hashtag|\\#Legacy} and (beta)");
+    assert.ok(legacy.commentary.includes("{hashtag|\\#|Legacy}"), `legacy template not normalized: ${legacy.commentary}`);
+    assert.equal(legacy.previewText, "Old #Legacy and (beta)");
+  });
+
+  await test("Editorial validation rejects cliché hook, dense paragraph, and inline hashtags; accepts grounded post", () => {
+    const filler = "This paragraph keeps stacking dense technical detail about queues, leases, retries and backpressure without a breath or a concrete takeaway for the reader. ".repeat(5);
+    const bad =
+      `AmphionLive flips the script on live audio and changes everything forever. ${filler}\n\nThe best, only, ultimate platform for everyone, guaranteed. #AmphionLive #LiveAudio`;
+    const badIssues = detectAiSlop(bad, {});
+    assert.ok(badIssues.some((i) => /generic hook|robotic/i.test(i)), `expected cliché-hook issue: ${badIssues}`);
+    assert.ok(badIssues.some((i) => /own final line/i.test(i)), `expected hashtag placement issue: ${badIssues}`);
+    const badVal = validatePost(
+      { content: bad, whySelected: "x".repeat(20), whyNow: "y".repeat(20), sources: ["https://example.org/amphionlive"] },
+      {},
+    );
+    assert.equal(badVal.isValid, false, `bad draft must fail validation (${badVal.error})`);
+
+    const good =
+      "AmphionLive reached 496 points on Hacker News for its WebRTC fan-out design.\n\n" +
+      "The useful idea is boring on purpose: bounded fan-out trees keep one slow subscriber from stalling the room. That matters when a live session grows past a handful of listeners, because one stalled consumer should never hold up audio for everyone else. Operators can test the boundary with a single slow client before inviting a real audience.\n\n" +
+      "In practice, cap the tree fan-out first and watch per-subscriber queues before reach matters. The 496 points are a signal of interest, not proof of production load, so treat the design as a hypothesis to measure rather than a result to copy blindly.\n\n" +
+      "Source: https://example.org/amphionlive\n\n" +
+      "#AmphionLive #LiveAudio #WebRTC";
+    const goodVal = validatePost(
+      { content: good, whySelected: "x".repeat(20), whyNow: "y".repeat(20), sources: ["https://example.org/amphionlive"] },
+      {},
+    );
+    assert.equal(goodVal.isValid, true, `good draft must pass (${goodVal.error})`);
+
+    const gateBad = runQualityGate({
+      text: bad, platform: "linkedin" as const, idea: "AmphionLive live audio",
+      evidenceFacts: ["496 HN points"], sourceUrl: "https://example.org/amphionlive",
+    });
+    const badCodes = gateBad.issues.map((i) => i.code);
+    assert.ok(badCodes.includes("generic-opener"), `expected generic-opener: ${badCodes}`);
+    assert.ok(badCodes.includes("dense-paragraph"), `expected dense-paragraph: ${badCodes}`);
+    assert.ok(badCodes.includes("hashtag-placement"), `expected hashtag-placement: ${badCodes}`);
+    const gateGood = runQualityGate({
+      text: good, platform: "linkedin" as const, idea: "AmphionLive live audio",
+      evidenceFacts: ["496 HN points"], sourceUrl: "https://example.org/amphionlive",
+    });
+    const goodCodes = gateGood.issues.map((i) => i.code);
+    assert.ok(!goodCodes.includes("generic-opener") && !goodCodes.includes("dense-paragraph") && !goodCodes.includes("hashtag-placement") && !goodCodes.includes("missing-source-attribution"), `good draft flagged: ${goodCodes} ${JSON.stringify(gateGood.issues.filter(i=>["generic-opener","dense-paragraph","hashtag-placement","missing-source-attribution"].includes(i.code)))}`);
   });
 
   await test("LinkedIn Little Text preserves URLs, mentions, and trailing punctuation", () => {
@@ -256,7 +324,7 @@ async function runTests() {
       formatted.commentary.includes("@[Alice](urn:li:person:abc_123)"),
       `Mention was corrupted: ${formatted.commentary}`,
     );
-    assert.ok(formatted.commentary.includes("{hashtag|\\#Engineering}"));
+    assert.ok(formatted.commentary.includes("{hashtag|\\#|Engineering}"));
     assert.equal(
       formatted.previewText,
       "Read https://example.com/docs/v2_(beta)?a=1&b=2#anchor. Ping @Alice #Engineering",
@@ -330,7 +398,7 @@ async function runTests() {
     assert.equal(okResult.success, true);
     assert.equal(
       (capturedBody as { commentary?: string } | null)?.commentary,
-      "Deterministic release notes \\(v1\\) {hashtag|\\#Engineering}",
+      "Deterministic release notes \\(v1\\) {hashtag|\\#|Engineering}",
     );
 
     // 2995 chars with #Tag expands past 3000 chars in Little Text

@@ -6,7 +6,7 @@ export const UNICODE_EMPHASIS_ACCESSIBILITY_NOTE =
 export interface FormatLinkedInLittleTextOptions {
   /** Opt-in only (default: false). Converts `**phrase**` spans to Unicode bold, never altering URLs or technical identifiers. */
   highlightImportantText?: boolean;
-  /** Default: true. Converts `#tag` into LinkedIn Little Text `{hashtag|\#tag}` annotations. */
+  /** Default: true. Converts `#tag` into LinkedIn Little Text `{hashtag|\#|tag}` annotations. */
   includeHashtags?: boolean;
 }
 
@@ -43,7 +43,7 @@ const RESERVED_LITTLE_TEXT_CHARS = new Set([
 ]);
 
 const PROTECTED_TOKEN_REGEX =
-  /(\{hashtag\|\\#[A-Za-z][A-Za-z0-9_]{0,49}\}|@\[[^\]]+\]\(urn:li:(?:person|organization):[A-Za-z0-9_-]+\)|https?:\/\/[^\s<>"'`]+|www\.[^\s<>"'`]+)/g;
+  /(\{hashtag\|\\#\|[A-Za-z][A-Za-z0-9_]{0,49}\}|\{hashtag\|\\#[A-Za-z][A-Za-z0-9_]{0,49}\|[A-Za-z][A-Za-z0-9_]{0,49}\}|\{hashtag\|\\#[A-Za-z][A-Za-z0-9_]{0,49}\}|@\[[^\]]+\]\(urn:li:(?:person|organization):[A-Za-z0-9_-]+\)|https?:\/\/[^\s<>"'`]+|www\.[^\s<>"'`]+)/g;
 
 const HASHTAG_TOKEN_REGEX =
   /(^|[\s\n\r(\[—–-])#([A-Za-z][A-Za-z0-9_]{0,49})(?=$|[\s\n\r.,!?;:)\]—–-])/g;
@@ -134,8 +134,17 @@ function escapeLittleTextSegment(segment: string): string {
 }
 
 function unescapeLittleTextForPreview(commentary: string): string {
-  // Render {hashtag|\#Tag} -> #Tag and @[Name](urn:li:...) -> @Name
+  // Render {hashtag|\#|Tag} -> #Tag and @[Name](urn:li:...) -> @Name
   let preview = commentary.replace(
+    /\{hashtag\|\\#\|([A-Za-z][A-Za-z0-9_]{0,49})\}/g,
+    "#$1",
+  );
+  // Fallback: legacy malformed {hashtag|\#Tag} and {hashtag|\#Tag|Tag} forms -> #Tag
+  preview = preview.replace(
+    /\{hashtag\|\\#[A-Za-z][A-Za-z0-9_]{0,49}\|([A-Za-z][A-Za-z0-9_]{0,49})\}/g,
+    "#$1",
+  );
+  preview = preview.replace(
     /\{hashtag\|\\#([A-Za-z][A-Za-z0-9_]{0,49})\}/g,
     "#$1",
   );
@@ -205,7 +214,7 @@ export function formatLinkedInLittleText(
       const before = emphasized.slice(chunkCursor, matchStart);
       result += escapeLittleTextSegment(before);
       result += escapeLittleTextSegment(prefix);
-      result += `{hashtag|\\#${tag}}`;
+      result += `{hashtag|\\#|${tag}}`;
       hashtags.push(tag);
       chunkCursor = matchStart + hMatch[0].length;
     }
@@ -220,9 +229,18 @@ export function formatLinkedInLittleText(
     commentary += processProseChunk(canonicalText.slice(lastIndex, tokenStart));
 
     if (rawToken.startsWith("{hashtag|\\#")) {
-      const tagMatch = rawToken.match(/^\{hashtag\|\\#([A-Za-z][A-Za-z0-9_]{0,49})\}$/);
-      if (tagMatch) hashtags.push(tagMatch[1]);
-      commentary += rawToken;
+      // Correct form {hashtag|\#|Tag}; legacy {hashtag|\#Tag} and
+      // {hashtag|\#Tag|Tag} normalize to the correct canonical template.
+      const tagMatch = rawToken.match(
+        /^\{hashtag\|\\#(?:\|([A-Za-z][A-Za-z0-9_]{0,49})|[A-Za-z][A-Za-z0-9_]{0,49}\|([A-Za-z][A-Za-z0-9_]{0,49})|([A-Za-z][A-Za-z0-9_]{0,49}))\}$/,
+      );
+      const tag = tagMatch?.[1] ?? tagMatch?.[2] ?? tagMatch?.[3];
+      if (tag) {
+        hashtags.push(tag);
+        commentary += `{hashtag|\\#|${tag}}`;
+      } else {
+        commentary += rawToken;
+      }
     } else if (rawToken.startsWith("@[")) {
       commentary += rawToken;
     } else {

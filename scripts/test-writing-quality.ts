@@ -235,8 +235,9 @@ async function runWritingQualityTests() {
     "System prompt specifies 0-3 relevant emojis",
   );
   assert.ok(
-    CONTENT_GENERATOR_SYSTEM_PROMPT.includes("3–5 relevant hashtags"),
-    "System prompt specifies 3-5 relevant hashtags",
+    CONTENT_GENERATOR_SYSTEM_PROMPT.includes("2–4 relevant hashtags") &&
+      CONTENT_GENERATOR_SYSTEM_PROMPT.includes("OWN separate final line"),
+    "System prompt specifies 2-4 relevant hashtags on their own final line",
   );
 
   const builtPrompt = buildContentGenerationPrompt({

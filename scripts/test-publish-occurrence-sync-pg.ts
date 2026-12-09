@@ -21,17 +21,20 @@ import { check, cleanupTenants, closePg, connectLinkedIn, connectPg, createTenan
 import { GET as cronPublishHandler } from "@/app/api/cron/publish/route";
 import { registerPublisher } from "@/lib/publishing/registry";
 import { buildGenerationProvenance, sha256Text } from "@/lib/generation/provenance";
+import { LinkedInPublisher } from "@/lib/publishing/linkedin";
 import assert from "node:assert/strict";
 
-class CountingPublisher {
-  calls = 0;
-  readonly platform = "linkedin" as const;
-  readonly deliveryMode = "api" as const;
-  async publish(input: any) {
-    this.calls++;
-    return { success: true, platform: "linkedin", publishedAt: new Date(), externalPostId: `urn:li:share:sync_${this.calls}`, externalUrl: "https://www.linkedin.com/x", operationId: input.idempotencyKey };
+// Real LinkedInPublisher with injected capture fetch: assertions below inspect
+// the ACTUAL final outgoing HTTP payload body (JSON commentary), not a double.
+const capturedPosts: Array<{ url: string; commentary: string }> = [];
+async function captureFetch(url: any, init?: any) {
+  const u = String(url);
+  if (init?.method === "POST") {
+    const body = JSON.parse(String(init.body ?? "{}"));
+    capturedPosts.push({ url: u, commentary: String(body.commentary ?? "") });
+    return new Response("", { status: 201, headers: { "x-restli-id": `urn:li:share:sync_${capturedPosts.length}` } });
   }
-  async verifyCredentials() { return { valid: true }; }
+  return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
 }
 
 async function invokeRoute(wsId: string) {
@@ -42,8 +45,7 @@ async function invokeRoute(wsId: string) {
 async function main() {
   await connectPg(); await purgeAuditTenants();
   process.env.CRON_SECRET = "probe-secret";
-  const publisher = new CountingPublisher();
-  registerPublisher("api:linkedin", publisher as never);
+  registerPublisher("api:linkedin", new LinkedInPublisher({ apiBaseUrl: "https://mock.linkedin.local", fetchFn: captureFetch as never }) as never);
   const t = await createTenant("occ-sync-probe");
   try {
     await store.setWorkspaceAutomationPreferences(t.workspaceId, {
@@ -67,7 +69,7 @@ async function main() {
       source: "HackerNews", url: "https://example.org/sync", status: "ACCEPTED", discoveredAt: new Date(), trendEvidence,
     } as never);
     const idea = await store.createContentIdea(t.workspaceId, { workspaceId: t.workspaceId, title: "Lease fencing", sourceType: "autopilot", sourceTopicId: topic._id } as never);
-    const bodyText = `Occurrence sync body ${Date.now()}`;
+    const bodyText = `Occurrence sync body (v1) ${Date.now()}\n\n#LeaseFencing #SyncTest`;
     const content = await store.createContent(t.workspaceId, {
       workspaceId: t.workspaceId, ideaId: idea._id!, title: "Lease fencing", canonicalText: bodyText, status: "ready", metadata: { trendEvidence },
     } as never);
@@ -102,7 +104,11 @@ async function main() {
     await check("Phase 1: actual cron/publish route publishes once AND occurrence becomes published", async () => {
       const res = await invokeRoute(t.workspaceId);
       assert.equal(res.status, 200, `route status ${res.status}`);
-      assert.equal(publisher.calls, 1, `exactly one external publish, got ${publisher.calls}`);
+      assert.equal(capturedPosts.length, 1, `exactly one external HTTP publish, got ${capturedPosts.length}`);
+      const commentary = capturedPosts[0].commentary;
+      assert.ok(commentary.includes("{hashtag|\\#|LeaseFencing}"), `correct hashtag template in outgoing payload: ${commentary}`);
+      assert.ok(commentary.includes("\\(v1\\)"), `parentheses single-escaped in outgoing payload: ${commentary}`);
+      assert.ok(!commentary.includes("{hashtag|\\#LeaseFencing}"), "legacy malformed template must not reach LinkedIn");
       const p = await sql<any>(`select status,external_post_id from public.publications where id=$1`, [pub._id]);
       assert.equal(p[0].status, "api_published");
       const o = await sql<any>(`select status,publication_id from public.scheduled_slot_occurrences where id=$1`, [occRes.occurrenceId]);
@@ -118,7 +124,7 @@ async function main() {
       } as never);
       const res = await invokeRoute(t.workspaceId);
       assert.equal(res.status, 200, `route status ${res.status}`);
-      assert.equal(publisher.calls, 1, `no second external publish allowed, got ${publisher.calls}`);
+      assert.equal(capturedPosts.length, 1, `no second external publish allowed, got ${capturedPosts.length}`);
       const o = await sql<any>(`select status from public.scheduled_slot_occurrences where id=$1`, [occRes.occurrenceId]);
       assert.equal(o[0].status, "published", `occurrence must be reconciled to published, got ${o[0].status}`);
     });

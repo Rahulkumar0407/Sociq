@@ -63,7 +63,7 @@ PLATFORM SPECIFICATIONS & CONTENT DEPTH:
     1. Strong opening line: concrete problem, unexpected observation, or clear thesis. Do not echo the title.
     2. Body: structured paragraphs scaled to the target depth (e.g. 5–8 substantive paragraphs for deep_dive; 3–5 for detailed) analyzing the mechanism, technical trade-offs, and real-world implications in natural cadence.
     3. Takeaway: practical recommendation or actionable insight for teams.
-    4. Ending: authentic reflection or debate prompt, followed by 3–5 relevant hashtags (e.g. #AI #Engineering #Infrastructure).
+    4. Ending: authentic reflection or debate prompt, followed by 2–4 relevant hashtags on their OWN separate final line (e.g. #AI #Engineering #Infrastructure), never attached to the final sentence.
   - Emojis: 0–3 relevant emojis for visual structure. No emoji spam.
   - Text-only formatting: Do NOT emit literal Markdown markers such as **bold** or *italic* asterisks in LinkedIn posts, as LinkedIn displays raw asterisks. Use clean spacing and line breaks instead.
 
@@ -225,7 +225,7 @@ export function buildContentGenerationPrompt(params: {
   const detailedBlock =
     isDetailed && platforms.includes("linkedin")
       ? `\nDETAILED DEPTH REQUIREMENTS (LinkedIn: strictly ${linkedinTargets.minChars ?? 1500}–${linkedinTargets.maxChars ?? 2200} characters):
-- Target ~1,800 characters across 4–5 well-developed paragraphs (hook, core mechanism or trade-off, concrete operational nuance, practical takeaway, and a sharp closing question + 3–4 hashtags).
+- Target ~1,800 characters across 4–5 well-developed paragraphs (hook, core mechanism or trade-off, concrete operational nuance, practical takeaway, and a sharp closing question + 2–4 hashtags on their own final line).
 - The preferred range is guidance, not a license to fabricate. If the available evidence cannot support that much detail, return the strongest grounded draft even if it is shorter, and state the length advisory rather than inventing facts.\n`
       : "";
 
@@ -240,7 +240,7 @@ export function buildContentGenerationPrompt(params: {
   3. Core Mechanism & Architecture: 2 comprehensive paragraphs breaking down the exact mechanism, workflow, or architectural pattern.
   4. Real-World Constraints & Trade-offs: 1–2 paragraphs detailing concrete trade-offs, operational friction, edge cases, and failure modes.
   5. Implementation Takeaways: 1–2 paragraphs giving actionable rules of thumb and guidance for engineering teams.
-  6. Closing Reflection: 1 sharp discussion prompt followed by 3–5 relevant hashtags.
+  6. Closing Reflection: 1 sharp discussion prompt followed by 2–4 relevant hashtags on their own separate final line.
 - Ground every paragraph in concrete mechanics, real engineering considerations, and substantive analysis without generic filler, pseudo-philosophical fluff, or repetitive phrasing.\n`
       : "";
 
@@ -261,7 +261,7 @@ STYLE DIRECTIVES:
 - Structural variance (advisory): vary sentence length and openings; do not force three-item lists; keep em/en dashes to roughly one per 150-200 words; do not stack qualifiers; no bold-label filler or generic positive conclusion.
 - Keep one central thesis with substantiated trade-offs and practical implications.
 - Exact platform character target: ${platformTargets}. Emit exactly one LinkedIn variant within this target; do not add variants for other platforms.
-- LinkedIn formatting: 0–3 relevant emojis for visual clarity, 3–5 relevant hashtags at the end. Do NOT emit markdown **bold** or *italic* asterisks in plain text.
+- LinkedIn formatting: 0–3 relevant emojis for visual clarity; when hashtags help, 2–4 relevant hashtags on their OWN separate final line (never attached to the final sentence). Keep numbers identical everywhere (opening figures must match the body/source exactly), avoid unsupported superlatives, and attribute the source visibly (bare original URL or named source) when appropriate. Do NOT emit markdown **bold** or *italic* asterisks in plain text.
 ${formatSharedWritingPolicyBlock()}
 ${writingPrefsBlock}${detailedBlock}${deepDiveBlock}${interestsBlock ? `\nWORKSPACE INTERESTS (preferences only; do not force a connection):\n${interestsBlock}\n` : ""}
 ${angleBlock ? `\n${angleBlock}\n` : ""}
@@ -324,7 +324,7 @@ HOW TO EXPAND CONSTRUCTIVELY (NO FLUFF):
 - Maintain the author's voice${params.voice ? ` (${params.voice})` : ""}, thesis, and existing flow.
 - DO NOT repeat points or rephrase the same idea in different words.
 - DO NOT add generic intros, manufactured personal stories, or unsupported statistics.
-- Use 0–3 relevant emojis for visual clarity and 3–5 relevant hashtags at the end.
+- Use 0–3 relevant emojis for visual clarity and, when hashtags help, 2–4 relevant hashtags on their own separate final line (never attached to the final sentence).
 - Do NOT emit markdown **bold** or *italic* asterisks in plain text.
 
 ${factsBlock}${storiesBlock}${params.voiceGuidance ? `VOICE GUIDANCE:\n${params.voiceGuidance}\n\n` : ""}ORIGINAL DRAFT (${params.currentLength} characters):

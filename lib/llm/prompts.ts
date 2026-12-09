@@ -119,7 +119,7 @@ export interface BuildWriterPromptOptions {
 }
 
 export function buildWriterPrompt(
-  topic: { title: string; source: string },
+  topic: { title: string; source: string; url?: string },
   untrustedContent: string,
   persona?: IPersona | null,
   options: BuildWriterPromptOptions = {},
@@ -139,9 +139,13 @@ export function buildWriterPrompt(
   return `You are ${p.name}. Write a publication-ready post about the accepted topic below, adhering strictly to ${p.name}'s voice, writing preferences, and anti-AI-slop rules.
 
 Voice & Structure rules:
-- Opening: state the concrete delta / what actually changed. Do not start with robotic intros ("In today's fast-paced world", "As we navigate", "At its core").
-- Mechanism / Body: explain how it works under the hood or why it matters. Group related ideas into natural 2-4 sentence paragraphs; avoid artificial 1-line "broetry" paragraphs.
-- Closing: end on the specific implication for the reader; do not use stock closers ("Bottom line:", "Takeaway:", "Let that sink in.", "Agree?", "What are your thoughts?").
+- Opening: state the concrete delta / what actually changed in one specific, informative sentence. Do not start with robotic intros ("In today's fast-paced world", "As we navigate", "At its core") or clichés ("flips the script", "game-changer", "changes everything", "here's what nobody tells you", "the future is here").
+- One central insight only: pick the single development that matters most and build the whole post around it; do not summarise the source article section by section.
+- Mechanism / Body: explain how it works under the hood and why it matters. Use short paragraphs of 2-4 sentences (rarely more than ~70 words); avoid dense walls of jargon and avoid artificial 1-line "broetry" paragraphs.
+- Numbers must be internally consistent: copy every figure exactly from the source context, and if the opening states a number the body must state the identical number — never a different/restated value. No superlatives or absolutes ("best", "fastest", "only", "revolutionary") unless the source literally supports them.
+- Attribution: visibly attribute the source in the prose or include the original source URL as a bare link on its own line when appropriate (never a markdown link).
+- Closing: end on the specific implication / practical takeaway for the reader; do not use stock closers ("Bottom line:", "Takeaway:", "Let that sink in.", "Agree?", "What are your thoughts?").
+- Hashtags (only when ENABLED below): exactly 2-4 relevant hashtags on their OWN separate final line, never attached to the final sentence. When DISABLED: zero hashtags anywhere.
 - Tone: ${p.tone || "analytical, direct, objective"}.
 - Style: ${p.writingStyle || "editorial"}.
 ${rules}
@@ -167,7 +171,7 @@ Output ONLY valid JSON in exactly this structure:
 
 Accepted topic:
 Title: ${wrapUntrusted(topic.title)}
-Source: ${wrapUntrusted(topic.source)}
+Source: ${wrapUntrusted(topic.source)}${topic.url ? `\nSource URL: ${wrapUntrusted(topic.url)}` : ""}
 ${untrustedContent}`;
 }
 

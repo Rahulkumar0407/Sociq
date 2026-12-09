@@ -356,6 +356,7 @@ export async function publishTopic(
     personaRules: persona?.rules,
     recentTexts,
     evidenceFacts,
+    sourceUrl: topic.url,
   };
   const gateResult = runQualityGate(gateInput);
   const gateCodes = gateResult.issues.map((issue) => issue.code);
@@ -877,6 +878,63 @@ export async function runAutonomousCycle(
           errorCode: "INSUFFICIENT_EVIDENCE",
           message: "Reserved topic has no qualified trend evidence; reservation released for next eligible candidate.",
         };
+      }
+
+      // Autonomous topic exclusivity (defense-in-depth behind migration
+      // 0038 / memory reservation): a topic published via the discovery
+      // (non-occurrence) cycle has no occurrence link, so it can still be
+      // reserved here. If it already has a LIVE publication — via
+      // publications.content_id -> contents.idea_id ->
+      // content_ideas.source_topic_id — refuse to generate a second one
+      // from the same topic / canonical URL. user_selected reuse stays
+      // allowed; draft/failed/cancelled/missed publications do not block.
+      if (occ?.origin !== "user_selected") {
+        const ideas = await store.listContentIdeas(workspaceId);
+        const contents = await store.listContents(workspaceId);
+        const pubs = await store.listPublications(workspaceId);
+        const ideaIdsForTopic = new Set(
+          ideas
+            .filter((idea) => idea.sourceTopicId === reservedIdeaId && idea._id)
+            .map((idea) => idea._id!),
+        );
+        const contentIdsForTopic = new Set(
+          contents
+            .filter((c) => c.ideaId && c._id && ideaIdsForTopic.has(c.ideaId))
+            .map((c) => c._id!),
+        );
+        const livePublicationStatuses = [
+          "scheduled",
+          "queued",
+          "ready_to_publish",
+          "publishing",
+          "reconciling",
+          "api_published",
+          "published",
+          "approved",
+          "user_published",
+        ];
+        const duplicatePub = pubs.find(
+          (p) => p.contentId && contentIdsForTopic.has(p.contentId) && livePublicationStatuses.includes(p.status),
+        );
+        if (duplicatePub) {
+          try {
+            await store.updateSlotOccurrence(workspaceId, options.occurrenceId, { ideaId: null });
+          } catch {
+            // Release failed: still surface failure (never fabricate success) so the job retries / dead-letters.
+          }
+          return {
+            success: false,
+            cycleId,
+            durationMs: Date.now() - start,
+            discoveredCount: 0,
+            duplicatesCount: 0,
+            evaluatedCount: 1,
+            acceptedCount: 0,
+            status: "error",
+            errorCode: "DUPLICATE_TOPIC_ALREADY_PUBLISHED",
+            message: "Reserved topic already has a live publication; reservation released.",
+          };
+        }
       }
 
       const qScore = reservedTopic.editorialScore ?? 0;

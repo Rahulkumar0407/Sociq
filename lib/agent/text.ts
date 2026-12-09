@@ -96,6 +96,11 @@ const ROBOTIC_INTRO_PATTERNS: readonly RegExp[] = [
 const GENERIC_HOOK_PATTERNS: readonly RegExp[] = [
   /^\s*(?:here'?s the thing|let'?s dive in|stop scrolling|unpopular opinion|hot take)[:.!?\s]/i,
   /\blet'?s dive (?:right )?in\b/i,
+  /\bflips the script\b/i,
+  /\bchanges? everything\b/i,
+  /\bhere'?s what (?:nobody|no one|they won'?t) tells? you\b/i,
+  /^\s*in a world where\b/i,
+  /\bthe future is (?:here|now)\b/i,
 ];
 
 const GENERIC_ENDING_PATTERNS: readonly RegExp[] = [
@@ -176,8 +181,17 @@ export function detectAiSlop(
   const hashtags = hashtagCount(body);
   if (options.includeHashtags === false && hashtags > 0) {
     issues.push(`Hashtags disabled but found ${hashtags}.`);
-  } else if (hashtags > 3) {
-    issues.push(`Too many hashtags (${hashtags} > 3).`);
+  } else if (hashtags > 4) {
+    issues.push(`Too many hashtags (${hashtags} > 4).`);
+  }
+  if (hashtags > 0) {
+    const nonEmptyLines = body.split("\n").map((l) => l.trim()).filter(Boolean);
+    const lastLine = nonEmptyLines[nonEmptyLines.length - 1] ?? "";
+    const hashtagOnlyLine = /^#[A-Za-z][A-Za-z0-9_]*(?:\s+#[A-Za-z][A-Za-z0-9_]*)*$/.test(lastLine);
+    const earlierHashtags = hashtagCount(nonEmptyLines.slice(0, -1).join("\n"));
+    if (earlierHashtags > 0 || !hashtagOnlyLine) {
+      issues.push("Hashtags must sit on their own final line, separate from the closing sentence.");
+    }
   }
 
   if (

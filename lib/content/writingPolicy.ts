@@ -13,7 +13,9 @@ export const SHARED_WRITING_POLICY_RULES: readonly string[] = [
   "Never frame hypotheticals or general examples as 'in production benchmarks' or 'empirical data shows' unless the supplied context actually cites those benchmarks.",
   "Clearly distinguish creator opinions and interpretations from established facts; never dress an opinion as settled data.",
   "Do not pad drafts with generic bridging paragraphs, repetitive summaries, or artificial takeaways.",
-  "End naturally; only include an engagement question or 1–3 relevant hashtags when they fit the creator's preferences and the post—never force a formulaic closing question or a hashtag stack.",
+  "Keep numbers identical everywhere they appear: a figure stated in the opening must match the body and the source exactly; never restate a different value, and never use superlatives (best, fastest, revolutionary) unless the source literally supports them.",
+  "Attribute visibly: name the source or include its original URL (bare, never markdown-linked) when the post relies on it, so readers can verify the claim.",
+  "End naturally; when hashtags are enabled by the creator's preferences, place 2–4 relevant hashtags on their OWN final line — never attached to the final sentence and never as a stack — and never force a formulaic closing question.",
   "Format LinkedIn posts in plain text without literal **bold** or *italic* Markdown asterisks.",
 ] as const;
 

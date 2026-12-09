@@ -56,8 +56,8 @@ export function validatePost(
   if (resolvedPrefs && !resolvedPrefs.includeHashtags && tags > 0) {
     return { isValid: false, error: `Hashtags disabled by writing preferences (${tags} > 0).` };
   }
-  if (tags > 3) {
-    return { isValid: false, error: `Too many hashtags (${tags} > 3).` };
+  if (tags > 4) {
+    return { isValid: false, error: `Too many hashtags (${tags} > 4).` };
   }
 
   const slopIssues = detectAiSlop(post.content, {
