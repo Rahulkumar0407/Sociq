@@ -131,8 +131,24 @@ export class EmailNotificationService {
     switch (event) {
       case "account_created":
         return userId ? `email_welcome_${userId}` : "";
-      case "post_scheduled":
-        return publicationId ? `email_scheduled_${publicationId}` : "";
+      case "post_scheduled": {
+        const occurrenceId = stringField(payload, "occurrenceId");
+        const scheduledAt = stringField(payload, "scheduledAt");
+        // Reschedules carry occurrenceId + a new instant: key per instant so a
+        // genuine move confirms once without colliding with the original
+        // schedule confirmation. Initial schedules keep the legacy key.
+        if (publicationId) {
+          return occurrenceId && scheduledAt
+            ? `email_scheduled_${publicationId}_${scheduledAt}`
+            : `email_scheduled_${publicationId}`;
+        }
+        if (occurrenceId) {
+          return scheduledAt
+            ? `email_scheduled_${occurrenceId}_${scheduledAt}`
+            : `email_scheduled_${occurrenceId}`;
+        }
+        return "";
+      }
       case "post_published_scheduled":
         return publicationId
           ? `email_published_scheduled_${publicationId}`

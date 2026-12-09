@@ -26,6 +26,7 @@ import {
   PlatformAvailabilityError,
   platformErrorBody,
 } from "@/lib/platformAvailability";
+import { emailService } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -315,6 +316,25 @@ export async function POST(
         timezone,
       },
     });
+
+    // Reschedule confirmation (awaited, best-effort; service never throws).
+    await emailService
+      .sendNotification(
+        "post_scheduled",
+        {
+          publicationId: linkedPub?._id,
+          occurrenceId,
+          workspaceId,
+          platform: linkedPub?.platform || "LinkedIn",
+          scheduledAt: instant.toISOString(),
+          timezone,
+          contentPreview: String((linkedPub?.metadata as any)?.customEditedText ?? ""),
+          deliveryMode: linkedPub?.deliveryMode,
+          manageUrl: `${process.env.NEXT_PUBLIC_APP_URL || "https://www.sociq.live"}/dashboard`,
+        },
+        { store },
+      )
+      .catch((err) => console.warn("[email] Calendar reschedule email error:", err));
 
     return Response.json({
       success: true,

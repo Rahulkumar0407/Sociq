@@ -25,6 +25,7 @@ import {
   platformErrorBody,
 } from "@/lib/platformAvailability";
 import type { SocialPlatform, WritingPreferences } from "@/lib/types";
+import { emailService } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -326,6 +327,26 @@ export async function POST(
         preparationJobId,
       },
     });
+
+    // Scheduling confirmation email (awaited; service never throws into the
+    // caller). This path previously sent no email at all — only
+    // POST /api/publications did. Keyed by occurrence+instant in the ledger.
+    await emailService
+      .sendNotification(
+        "post_scheduled",
+        {
+          occurrenceId: reservation.occurrenceId,
+          workspaceId,
+          platform,
+          scheduledAt: scheduledInstant.toISOString(),
+          timezone: resolvedTimezone,
+          contentPreview: topic.title,
+          deliveryMode: body.authorizeAutoPublish ? "api" : "assisted",
+          manageUrl: `${process.env.NEXT_PUBLIC_APP_URL || "https://www.sociq.live"}/dashboard`,
+        },
+        { store },
+      )
+      .catch((err) => console.warn("[email] Topic scheduled email error:", err));
 
     return Response.json(
       {

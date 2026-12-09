@@ -146,7 +146,10 @@ export interface AccountCreatedPayload {
 }
 
 export interface PostScheduledPayload {
-  publicationId: string;
+  publicationId?: string;
+  /** Slot occurrence id — present when scheduling precedes generation
+   *  (Discover/calendar flows), where no publication row exists yet. */
+  occurrenceId?: string;
   workspaceId?: string;
   platform: string;
   scheduledAt: string;

@@ -71,6 +71,21 @@ async function main() {
     check(`${event}: idempotency header`, call.body.headers?.["X-Idempotency-Key"] === key, JSON.stringify(call.body.headers));
   }
 
+  // Occurrence-keyed schedule (Discover/calendar flows have no publication yet)
+  {
+    const before = captured.length;
+    const occPayload: any = { occurrenceId: "occ-ev-1", workspaceId, platform: "LinkedIn", scheduledAt: "2027-03-24T09:00:00.000Z", contentPreview: "Idea title" };
+    const r1 = await svc.sendNotification("post_scheduled", occPayload, { store });
+    check("occurrence-keyed post_scheduled sends", r1.status === "sent" && captured.length === before + 1, JSON.stringify(r1));
+    check("occurrence key includes instant", captured[captured.length - 1].body.headers?.["X-Idempotency-Key"] === "email_scheduled_occ-ev-1_2027-03-24T09:00:00.000Z", JSON.stringify(captured[captured.length - 1].body.headers));
+    const r2 = await svc.sendNotification("post_scheduled", occPayload, { store });
+    check("occurrence duplicate suppressed", r2.status === "skipped_duplicate" && captured.length === before + 1);
+    // Reschedule of an existing publication: new instant -> new key -> sends again
+    const r3 = await svc.sendNotification("post_scheduled", { ...base, publicationId: "pub-ev-sched", occurrenceId: "occ-ev-9", scheduledAt: "2027-03-25T09:00:00.000Z", contentPreview: "moved" } as any, { store });
+    check("reschedule (new instant) sends once more", r3.status === "sent", JSON.stringify(r3));
+    check("reschedule key includes publication+instant", captured[captured.length - 1].body.headers?.["X-Idempotency-Key"] === "email_scheduled_pub-ev-sched_2027-03-25T09:00:00.000Z", JSON.stringify(captured[captured.length - 1].body.headers));
+  }
+
   // Duplicate suppression (durable ledger + in-process)
   const dupBefore = captured.length;
   const dup = await svc.sendNotification("account_created", events[0].payload, { store });

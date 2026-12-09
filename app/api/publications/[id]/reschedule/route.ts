@@ -24,6 +24,7 @@ import {
   PlatformAvailabilityError,
   platformErrorBody,
 } from "@/lib/platformAvailability";
+import { emailService } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -285,6 +286,28 @@ export async function POST(
       } catch (markErr) {
         console.error(`[reschedule] could not mark ${id} as missed:`, markErr);
       }
+    }
+
+    // Reschedule confirmation (awaited, best-effort). Only when the new time
+    // is actually armed; a parked `missed` schedule must not claim success.
+    if (armed) {
+      await emailService
+        .sendNotification(
+          "post_scheduled",
+          {
+            publicationId: id,
+            occurrenceId: updated.occurrenceId ?? undefined,
+            workspaceId,
+            platform: updated.platform || "LinkedIn",
+            scheduledAt: instant.toISOString(),
+            timezone,
+            contentPreview: String((updated.metadata as any)?.customEditedText ?? ""),
+            deliveryMode: updated.deliveryMode,
+            manageUrl: `${process.env.NEXT_PUBLIC_APP_URL || "https://www.sociq.live"}/dashboard`,
+          },
+          { store },
+        )
+        .catch((err) => console.warn("[email] Reschedule email error:", err));
     }
 
     return Response.json({ success: true, publication: updated, jobRetimed: armed });
