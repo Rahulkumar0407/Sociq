@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import fs from "fs";
 import path from "path";
+import { parseFiniteIsoEvidenceExpiryMs } from "@/lib/trending/evidence";
 import type {
   AutomationMode,
   ContentStatus,
@@ -2397,18 +2398,18 @@ export class MemoryBackend implements StorageBackend {
         .map((o) => o.ideaId!),
     );
 
-    const eligible = this.topics.filter(
-      (t) =>
-        t.workspaceId === workspaceId &&
-        ["EVALUATED", "QUEUED", "ACCEPTED"].includes(t.status) &&
-        (occ?.origin !== "autonomous" || t.trendEvidence?.qualified === true) &&
-        (occ?.origin !== "autonomous" ||
-          (t.trendEvidence?.evidenceExpiresAt != null &&
-            Number.isFinite(new Date(t.trendEvidence.evidenceExpiresAt).getTime()) &&
-            (!occ?.scheduledAt || new Date(t.trendEvidence.evidenceExpiresAt).getTime() > new Date(occ.scheduledAt).getTime()))) &&
-        !this.reservedIdeas.has(t._id ?? "") &&
-        !activeReservedIds.has(t._id ?? ""),
-    );
+    const eligible = this.topics.filter((t) => {
+      if (t.workspaceId !== workspaceId || !["EVALUATED", "QUEUED", "ACCEPTED"].includes(t.status)) {
+        return false;
+      }
+      if (occ?.origin === "autonomous") {
+        if (t.trendEvidence?.qualified !== true) return false;
+        const expiryMs = parseFiniteIsoEvidenceExpiryMs(t.trendEvidence?.evidenceExpiresAt);
+        if (expiryMs === null) return false;
+        if (occ?.scheduledAt && expiryMs <= new Date(occ.scheduledAt).getTime()) return false;
+      }
+      return !this.reservedIdeas.has(t._id ?? "") && !activeReservedIds.has(t._id ?? "");
+    });
     if (eligible.length === 0) return null;
     const idea = eligible.sort((a, b) => (b.editorialScore ?? 0) - (a.editorialScore ?? 0))[0];
     this.occurrenceIdeas.set(occurrenceId, idea._id ?? "");

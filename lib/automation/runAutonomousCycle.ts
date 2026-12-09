@@ -3,6 +3,7 @@ import { runAutonomousCycle } from "@/lib/agent/pipeline";
 import { computeNextPostingSlot } from "@/lib/agent/pipeline";
 import { enqueueReminderJob } from "@/lib/automation/queue";
 import { formatLocalDateInZone } from "@/lib/publication/scheduleSlots";
+import { parseFiniteIsoEvidenceExpiryMs } from "@/lib/trending/evidence";
 import type { CycleResult, IAgentState } from "@/lib/types";
 import {
   enforcePlatformAvailable,
@@ -334,12 +335,13 @@ export async function runPublicationPreparationSweep(
         });
         occurrenceId = r.occurrenceId;
         const topics = await store.getTopics(workspaceId, { limit: 500 });
-        const eligibleTopics = topics.filter((t: any) =>
-          ["EVALUATED", "QUEUED", "ACCEPTED"].includes(t.status) && t.trendEvidence?.qualified === true &&
-          t.trendEvidence?.evidenceExpiresAt != null &&
-          Number.isFinite(new Date(t.trendEvidence.evidenceExpiresAt).getTime()) &&
-          new Date(t.trendEvidence.evidenceExpiresAt).getTime() > slot.getTime(),
-        );
+        const eligibleTopics = topics.filter((t: any) => {
+          if (!["EVALUATED", "QUEUED", "ACCEPTED"].includes(t.status) || t.trendEvidence?.qualified !== true) {
+            return false;
+          }
+          const expiryMs = parseFiniteIsoEvidenceExpiryMs(t.trendEvidence?.evidenceExpiresAt);
+          return expiryMs !== null && expiryMs > slot.getTime();
+        });
         const reservedIds = new Set(
           (await store.listSlotOccurrences(workspaceId, { limit: 500 })).map((o: any) => o.ideaId).filter(Boolean),
         );

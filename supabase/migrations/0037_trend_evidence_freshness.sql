@@ -35,7 +35,7 @@ create or replace function public.sociq_autonomous_evidence_fresh(
 )
 returns boolean
 language plpgsql
-immutable
+stable
 as $$
 declare
   v_raw text;
@@ -44,8 +44,16 @@ begin
   if p_evidence is null or (p_evidence->>'qualified') is distinct from 'true' then
     return false;
   end if;
-  v_raw := p_evidence->>'evidenceExpiresAt';
-  if v_raw is null or btrim(v_raw) = '' then
+  if jsonb_typeof(p_evidence->'evidenceExpiresAt') <> 'string' then
+    return false;
+  end if;
+  v_raw := btrim(p_evidence->>'evidenceExpiresAt');
+  if v_raw is null or v_raw = '' then
+    return false;
+  end if;
+  -- Require explicit ISO-8601 date + time + timezone (Z or +-HH[:MM]);
+  -- rejects infinity/-infinity, relative strings (now/today/tomorrow), and naive timestamps.
+  if v_raw !~ '^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}(:?\d{2})?)$' then
     return false;
   end if;
   begin
@@ -53,7 +61,11 @@ begin
   exception when others then
     return false;
   end;
-  return v_expiry is not null and p_at is not null and v_expiry > p_at;
+  return v_expiry is not null
+    and p_at is not null
+    and isfinite(v_expiry)
+    and isfinite(p_at)
+    and v_expiry > p_at;
 end;
 $$;
 

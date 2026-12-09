@@ -316,11 +316,37 @@ async function main() {
       scheduledAt: new Date("2027-03-20T09:00:00Z"), expectedRevision: slot.revision, origin: "autonomous",
     } as never);
     assert.equal(await store.reserveIdeaForOccurrence(t.workspaceId, r.occurrenceId), valid._id, "autonomous must skip malformed/expired/missing and reserve valid");
-    const helper = await sql<any>(`select public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"garbage"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) bad,
+    const helper = await sql<any>(`select
+      public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"garbage"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) bad,
       public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"2027-13-45T99:99:99Z"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) oor,
       public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":123}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) wrongtype,
-      public.sociq_autonomous_evidence_fresh(null,'2027-03-20T09:00:00Z'::timestamptz) nul`);
-    assert.deepEqual([helper[0].bad, helper[0].oor, helper[0].wrongtype, helper[0].nul], [false, false, false, false], "helper fails closed, never raises");
+      public.sociq_autonomous_evidence_fresh(null,'2027-03-20T09:00:00Z'::timestamptz) nul,
+      public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"infinity"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) inf_pos,
+      public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"-infinity"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) inf_neg,
+      public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"now"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) rel_now,
+      public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"tomorrow"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) rel_tom,
+      public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"2027-03-21T00:00:00"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) naive_ts,
+      public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"2027-03-21"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) date_only,
+      public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"2027-03-21T00:00:00+05:30"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) valid_offset,
+      public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"2027-03-21T00:00:00Z"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) valid_utc`);
+    assert.deepEqual(
+      [
+        helper[0].bad, helper[0].oor, helper[0].wrongtype, helper[0].nul,
+        helper[0].inf_pos, helper[0].inf_neg, helper[0].rel_now, helper[0].rel_tom,
+        helper[0].naive_ts, helper[0].date_only, helper[0].valid_offset, helper[0].valid_utc,
+      ],
+      [false, false, false, false, false, false, false, false, false, false, true, true],
+      "helper accepts only finite timezone-explicit ISO-8601 timestamps",
+    );
+    const { parseFiniteIsoEvidenceExpiryMs } = await import("../lib/trending/evidence");
+    assert.equal(parseFiniteIsoEvidenceExpiryMs("infinity"), null);
+    assert.equal(parseFiniteIsoEvidenceExpiryMs("-infinity"), null);
+    assert.equal(parseFiniteIsoEvidenceExpiryMs("now"), null);
+    assert.equal(parseFiniteIsoEvidenceExpiryMs("tomorrow"), null);
+    assert.equal(parseFiniteIsoEvidenceExpiryMs("2027-03-21T00:00:00"), null);
+    assert.equal(parseFiniteIsoEvidenceExpiryMs("2027-03-21"), null);
+    assert.ok(parseFiniteIsoEvidenceExpiryMs("2027-03-21T00:00:00+05:30") !== null);
+    assert.ok(parseFiniteIsoEvidenceExpiryMs("2027-03-21T00:00:00Z") !== null);
     const r2 = await store.reserveSlotOccurrence({
       workspaceId: t.workspaceId, slotId: slot._id, localDate: "2027-03-21",
       scheduledAt: new Date("2027-03-21T09:00:00Z"), expectedRevision: slot.revision, origin: "user_selected",

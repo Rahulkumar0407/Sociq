@@ -609,6 +609,23 @@ export function isTrendAssessment(value: unknown): value is TrendAssessment {
   );
 }
 
+const EXPLICIT_TZ_ISO8601_RE =
+  /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}(:?\d{2})?)$/;
+
+/**
+ * Parses `evidenceExpiresAt` only when it is a finite, timezone-explicit
+ * ISO-8601 timestamp string. Rejects `infinity`, `-infinity`, relative date
+ * strings (`now`, `today`), timezone-naive strings, and malformed values —
+ * preserving parity with PostgreSQL `sociq_autonomous_evidence_fresh`.
+ */
+export function parseFiniteIsoEvidenceExpiryMs(raw: unknown): number | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed || !EXPLICIT_TZ_ISO8601_RE.test(trimmed)) return null;
+  const ms = Date.parse(trimmed);
+  return Number.isFinite(ms) ? ms : null;
+}
+
 /**
  * Publication-time freshness check. Evidence that cannot be proven fresh at
  * publish time is not fresh — the same rule as acceptance.
@@ -618,9 +635,8 @@ export function isTrendEvidenceExpired(
   now: Date = new Date(),
 ): boolean {
   if (!assessment) return true;
-  if (!assessment.evidenceExpiresAt) return true;
-  const expires = Date.parse(assessment.evidenceExpiresAt);
-  return !Number.isFinite(expires) || expires <= now.getTime();
+  const expires = parseFiniteIsoEvidenceExpiryMs(assessment.evidenceExpiresAt);
+  return expires === null || expires <= now.getTime();
 }
 
 /** Compact, secret-free summary for activity metadata and diagnostics. */
