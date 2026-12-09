@@ -135,7 +135,9 @@ export async function POST(
       },
     });
 
-    emailService
+    // Awaited (see publications route): unawaited sends can be dropped when
+    // the serverless function freezes after responding.
+    await emailService
       .sendNotification(
         "post_cancelled",
         {

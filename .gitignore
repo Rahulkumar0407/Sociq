@@ -46,6 +46,7 @@ AGENTS.md
 CLAUDE.md
 GEMINI.md
 .agents/
+.kiro/
 .opencode/
 .opencode-worktrees/
 .claude/
@@ -104,6 +105,7 @@ AGENTS.md
 CLAUDE.md
 GEMINI.md
 .agents/
+.kiro/
 .opencode/
 .opencode-worktrees/
 .claude/

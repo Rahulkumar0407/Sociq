@@ -289,7 +289,9 @@ export async function processAutomationBatch(
         }
 
         if (job.jobType === "publish" && job.publicationId) {
-          emailService
+          // Awaited: if this is the batch's last job, an unawaited send can be
+          // dropped when the worker function returns. Service never throws.
+          await emailService
             .sendNotification(
               "post_failed",
               {

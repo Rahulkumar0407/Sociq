@@ -528,7 +528,11 @@ export async function POST(req: NextRequest) {
           deliveryMode: pub.deliveryMode,
           manageUrl: `${process.env.NEXT_PUBLIC_APP_URL || "https://www.sociq.live"}/dashboard`,
         };
-        emailService
+        // Awaited (not fire-and-forget): on serverless the function may freeze
+        // as soon as the response is sent, dropping an in-flight email. The
+        // service never throws into the caller, and the catch keeps the
+        // scheduling outcome independent of email health either way.
+        await emailService
           .sendNotification("post_scheduled", scheduledEmailPayload, { store })
           .catch((err) => console.warn("[email] Post scheduled email error:", err));
       }
