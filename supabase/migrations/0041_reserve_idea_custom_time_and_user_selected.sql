@@ -30,6 +30,9 @@
 --
 -- Terminal-status occurrences ('cancelled', 'skipped', 'failed',
 -- 'published') still raise BEFORE the slot checks, exactly as in 0038.
+-- 'missed' is likewise terminal here: a missed occurrence becomes
+-- reservable again only after explicit reschedule, which resets it to
+-- 'planned' via the reschedule route (that route is unchanged).
 -- Slot-bound autonomous semantics (including freshness and
 -- live-publication exclusivity) are unchanged.
 --
@@ -70,7 +73,7 @@ begin
     raise exception 'occurrence not found for workspace';
   end if;
 
-  if v_status in ('cancelled', 'skipped', 'failed', 'published') then
+  if v_status in ('cancelled', 'skipped', 'failed', 'published', 'missed') then
     raise exception 'occurrence % is not reservable in status %', p_occurrence_id, v_status;
   end if;
 

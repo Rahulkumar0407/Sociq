@@ -17,6 +17,12 @@
  *        lands in the job's `last_error`).
  *  - An occurrence already 'cancelled' must NOT be overwritten by
  *    exhaustion terminalization (guard case).
+ *  - An occurrence with an ACTIVE replacement preparation job
+ *    (queued/processing `autonomous_cycle` bound via
+ *    `payload.occurrenceId`, enqueued after the original job
+ *    dead-lettered) must NOT be terminalized by the dead-letter
+ *    sweep (step 4c); once the replacement is gone the sweep
+ *    terminalizes it normally (Case 4).
  *  - Intermediate (non-final) attempts must NOT terminalize: while the job
  *    still has retries left the occurrence stays 'preparing' so a later
  *    retry can still prepare it.
@@ -30,8 +36,10 @@
  * `calculateNextRetry` dead-letters), or by pre-setting attempts near max
  * before the single processing pass. Terminalization itself is NEVER
  * faked with a direct occurrence UPDATE in this file — the only SQL
- * writes are (a) job attempts setup and (b) the cancelled-guard setup,
- * both before the dispatcher runs.
+ * writes are (a) job attempts setup, (b) the cancelled-guard setup, and
+ * (c) Case 4's dead-letter / active-replacement job-row setup (plus
+ * removing the replacement's active state between its two batches).
+ * Occurrence rows are only ever read here, never written directly.
  *
  * RED pre-fix expectation: jobs dead-letter correctly (existing dispatcher
  * behaviour), but occurrences stay 'preparing' with NULL error_message,
@@ -84,6 +92,7 @@ async function main() {
   await connectPg(); await purgeAuditTenants();
   installSimClock();
   const t = await createTenant("prep-exhaustion-probe");
+  const t4 = await createTenant("prep-exhaustion-active-replacement");
   try {
     await store.savePersona(t.workspaceId, { workspaceId: t.workspaceId, name: "probe", bio: "Engineer", tone: "Direct", expertise: ["kubernetes"], writingStyle: "Clear", rules: [] } as never);
     await store.setWorkspaceAutomationPreferences(t.workspaceId, {
@@ -119,8 +128,8 @@ async function main() {
       await sql(`update public.automation_jobs set attempts = greatest(coalesce(max_attempts,5) - 1, 0) where id=$1`, [jobId]);
     }
 
-    async function processBatch() {
-      const batch = await processAutomationBatch({ customStore: store, workspaceId: t.workspaceId, batchSize: 5, now: new Date(), dependencies: FAILING_DEPS });
+    async function processBatch(workspaceId: string = t.workspaceId) {
+      const batch = await processAutomationBatch({ customStore: store, workspaceId, batchSize: 5, now: new Date(), dependencies: FAILING_DEPS });
       console.log("  batch:", JSON.stringify(batch).slice(0, 400));
       return batch;
     }
@@ -222,8 +231,91 @@ async function main() {
       console.log("  case3 occurrence after exhaustion:", JSON.stringify(occ));
       assert.equal(occ.status, "cancelled", `cancelled occurrence must stay cancelled, got ${occ.status}`);
     });
+
+    // ---------- Case 4: active replacement guard (dead-letter sweep, step 4c) ----------
+    // Fresh tenant (t4) so the sweep's dead-letter list contains exactly
+    // this case's J1. J1 is a dead-lettered prep job (status/attempts/
+    // last_error set up via SQL on the job row only, following the
+    // job-attempts setup pattern above — the occurrence is never written
+    // directly). J2 is an ACTIVE replacement prep job bound to the same
+    // occurrence, with run_at safely in the future so the batch claim
+    // due-gate never executes it. Sweep 4c must skip the occurrence while
+    // J2 is active, and terminalize it once J2 is no longer active.
+    await store.savePersona(t4.workspaceId, { workspaceId: t4.workspaceId, name: "probe", bio: "Engineer", tone: "Direct", expertise: ["kubernetes"], writingStyle: "Clear", rules: [] } as never);
+    await store.setWorkspaceAutomationPreferences(t4.workspaceId, {
+      mode: "manual", autoPublishEnabled: false, publishingConsent: false,
+      postingTimes: ["09:00", "11:00"], timezone: "UTC", postingFrequency: "daily",
+    });
+    await store.syncScheduleSlots(t4.workspaceId, { times: ["09:00", "11:00"], frequency: "daily", enabled: true });
+    await connectLinkedIn(t4, "prepexh4probe");
+    await saveLLMCredential(t4, "groq", "gsk_prep_exhaustion_probe4");
+    const t4Slots = await store.listScheduleSlots(t4.workspaceId);
+    const t4Slot = t4Slots.find((s: any) => s.localTime === "11:00") ?? t4Slots[0];
+    assert.ok(t4Slot?._id, "case4 needs a schedule slot");
+
+    await setSimNow(new Date("2027-03-22T09:15:00Z")); // occurrence slot (2027-03-23) is in the future
+    const c4Topic = await makeTopic(t4.workspaceId, "active-replacement", "prep-exhaustion-active-replacement");
+    const c4Reservation = await store.reserveTopicForSchedule({
+      workspaceId: t4.workspaceId, topicId: c4Topic._id!, slotId: t4Slot._id, localDate: "2027-03-23",
+      scheduledAt: new Date("2027-03-23T11:00:00.000Z"), timezone: "UTC",
+      authorizeGeneration: true, authorizeAutoPublish: true, replaceExisting: false, platform: "linkedin",
+    } as never);
+    assert.equal(c4Reservation.conflict, false, `case4 reservation must not conflict: ${JSON.stringify(c4Reservation)}`);
+    assert.ok(c4Reservation.occurrenceId, "case4 reservation must return occurrenceId");
+    const c4OccId = c4Reservation.occurrenceId!;
+    const c4Payload = { triggeredBy: "manual_topic_schedule", triggeredByUserId: t4.userId, origin: "user_selected", occurrenceId: c4OccId, topicId: c4Topic._id, scheduledAt: "2027-03-23T11:00:00.000Z", timezone: "UTC", authorizeGeneration: true, authorizeAutoPublish: true };
+
+    // J1: the original prep job, dead-lettered at max attempts with BOOM.
+    const c4J1 = await enqueueAutonomousCycleJob(t4.workspaceId, new Date(), {
+      force: true, customStore: store, payload: c4Payload,
+    });
+    await sql(`update public.automation_jobs set status='dead_letter', attempts=max_attempts, last_error=$2 where id=$1`, [c4J1._id, BOOM]);
+
+    // J2: ACTIVE replacement (queued, same occurrenceId), run_at safely
+    // future so the claim due-gate never executes it during the batches.
+    const c4J2 = await enqueueAutonomousCycleJob(t4.workspaceId, new Date("2027-03-24T09:15:00.000Z"), {
+      force: true, customStore: store, payload: c4Payload,
+    });
+    console.log("  case4 occurrence/J1/J2:", c4OccId, c4J1._id, c4J2._id);
+
+    await check("case4 precondition: occurrence preparing with J1 dead-lettered (BOOM) and J2 active replacement queued", async () => {
+      const occ = await occRow(c4OccId);
+      assert.equal(occ.status, "preparing", `case4 occurrence must start preparing, got ${occ.status}`);
+      assert.equal(occ.publication_id, null);
+      assert.equal(occ.idea_id, c4Topic._id);
+      assert.equal(await pubCountForOccurrence(t4.workspaceId, c4OccId), 0);
+      const j1 = await jobRow(c4J1._id!);
+      assert.equal(j1.status, "dead_letter", `J1 must be dead-lettered in setup, got ${j1.status}`);
+      assert.equal(j1.attempts, j1.max_attempts, `J1 attempts ${j1.attempts} must equal max_attempts ${j1.max_attempts}`);
+      assert.ok(String(j1.err ?? "").includes(BOOM), `J1 last_error must carry BOOM, got ${j1.err}`);
+      const j2 = await jobRow(c4J2._id!);
+      assert.equal(j2.status, "queued", `J2 must be an active (queued) replacement, got ${j2.status}`);
+    });
+
+    await processBatch(t4.workspaceId); // workspace-scoped so sweep 4c runs; J2 not due, J1 not claimable
+    await check("case4 active replacement guard: sweep skips occurrence while J2 queued — still 'preparing', error_message null", async () => {
+      const occ = await occRow(c4OccId);
+      console.log("  case4 occurrence after batch with active J2:", JSON.stringify(occ));
+      assert.equal(occ.status, "preparing", `active replacement must protect occurrence from sweep terminalization, got ${occ.status}`);
+      assert.equal(occ.err, null, `error_message must stay null while replacement is active, got ${occ.err}`);
+      assert.equal(occ.publication_id, null);
+    });
+
+    // Remove J2's active state by marking it completed: disposable audit
+    // DB, so the row is kept for evidence but no longer counts as an
+    // active replacement — exactly the sweep's guard predicate.
+    await sql(`update public.automation_jobs set status='completed' where id=$1`, [c4J2._id]);
+    await processBatch(t4.workspaceId);
+    await check("case4 sweep terminalizes once replacement gone: occurrence 'failed' (future slot) with BOOM errorMessage", async () => {
+      const occ = await occRow(c4OccId);
+      console.log("  case4 occurrence after batch without active replacement:", JSON.stringify(occ));
+      assert.equal(occ.status, "failed", `scheduledAt (2027-03-23) > now (2027-03-22) must terminalize to failed, got ${occ.status}`);
+      assert.ok(String(occ.err ?? "").includes(BOOM), `occurrence errorMessage must be derived from J1 last_error (${BOOM}), got ${occ.err}`);
+      assert.equal(occ.publication_id, null);
+      assert.equal(await pubCountForOccurrence(t4.workspaceId, c4OccId), 0);
+    });
   } finally {
-    await cleanupTenants([t]);
+    await cleanupTenants([t, t4]);
     await clearSimNow().catch(() => undefined);
     restoreRealClock();
   }

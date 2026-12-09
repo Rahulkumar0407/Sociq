@@ -636,6 +636,25 @@ export interface StorageBackend {
     update: Partial<import("@/lib/types").IScheduledSlotOccurrence>,
   ): Promise<import("@/lib/types").IScheduledSlotOccurrence>;
 
+  /**
+   * Atomically terminalize an occurrence ONLY if it is still active: a single
+   * conditional update gated (in the same operation) on workspace_id match,
+   * status IN ('planned','preparing'), publication_id IS NULL, and — when
+   * `expectedScheduledAt` is provided — scheduled_at equality (protecting
+   * against a concurrent reschedule). Returns true iff a row was updated;
+   * false (zero rows) is not an error — the occurrence has already left the
+   * active states, is linked, or was rescheduled.
+   */
+  terminalizeSlotOccurrenceIfActive(
+    workspaceId: string,
+    occurrenceId: string,
+    update: {
+      status: "failed" | "missed";
+      errorMessage: string;
+      expectedScheduledAt?: Date;
+    },
+  ): Promise<boolean>;
+
   cancelAutomationJobsForOccurrence(
     workspaceId: string,
     occurrenceId: string,

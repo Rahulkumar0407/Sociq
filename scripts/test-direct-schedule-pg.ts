@@ -28,6 +28,9 @@
  *    schedule_revision is stale (/stale occurrence revision/) even
  *    though an idea is already assigned; and must still return the
  *    assigned idea for an untouched user_selected NULL-slot occurrence.
+ *    (R7/R8) the amended 0041 terminal-status guard also rejects a
+ *    'missed' occurrence before any slot/existing-idea handling, and
+ *    accepts it again once an explicit reschedule resets it to 'planned'.
  */
 import { check, cleanupTenants, closePg, connectLinkedIn, connectPg, createTenant, purgeAuditTenants, saveLLMCredential, sql, store, summary } from "./lib/auditPg";
 import { clearSimNow, installSimClock, restoreRealClock, setSimNow } from "./lib/simClock";
@@ -276,12 +279,14 @@ async function main() {
     const r3Occ = await reserveCustomRpc(r3Topic._id!, "2027-04-03T18:29:00Z");
     const r6Topic = await makeRpcTopic(rpcTenant, "r6");
     const r6Occ = await reserveCustomRpc(r6Topic._id!, "2027-04-04T18:29:00Z");
+    const r7Topic = await makeRpcTopic(rpcTenant, "r7");
+    const r7Occ = await reserveCustomRpc(r7Topic._id!, "2027-04-05T18:29:00Z");
     const r4Topic = await makeRpcTopic(rpcTenant, "r4");
     const r4Occ = await reserveSlotRpc(r4Topic._id!, "2027-04-01", "2027-04-01T11:00:00Z");
     const r5Topic = await makeRpcTopic(rpcTenant, "r5");
     const r5Occ = await reserveSlotRpc(r5Topic._id!, "2027-04-02", "2027-04-02T11:00:00Z");
     const foreignTopic = await makeRpcTopic(rpcTenantB, "foreign");
-    console.log(`  RPC scenario occurrences: r1=${r1Occ} r2=${r2Occ} r3=${r3Occ} r4=${r4Occ} r5=${r5Occ} r6=${r6Occ} foreignTopic=${foreignTopic._id}`);
+    console.log(`  RPC scenario occurrences: r1=${r1Occ} r2=${r2Occ} r3=${r3Occ} r4=${r4Occ} r5=${r5Occ} r6=${r6Occ} r7=${r7Occ} foreignTopic=${foreignTopic._id}`);
 
     await check("R1 autonomous NULL-slot with assigned idea is rejected by reserve_idea_for_occurrence", async () => {
       await sql(`update public.scheduled_slot_occurrences set origin='autonomous' where id=$1 and workspace_id=$2`, [r1Occ, rpcTenant.workspaceId]);
@@ -335,6 +340,31 @@ async function main() {
       const rows = await callReserveIdea(r6Occ);
       assert.equal(rows.length, 1);
       assert.equal(rows[0].idea_id, r6Topic._id, `expected assigned idea ${r6Topic._id}, got ${rows[0].idea_id}`);
+    });
+
+    // R7/R8 share one fresh occurrence: the amended 0041 terminal-status
+    // guard (`status IN ('cancelled','skipped','failed','published','missed')`)
+    // must reject it while 'missed' — BEFORE slot checks / existing-idea
+    // return — and accept it again after an explicit reschedule reset to
+    // 'planned' (the route's missed->planned reset; simulated here by SQL).
+    await check("R7 missed occurrence is terminal: reserve_idea_for_occurrence rejects it and leaves idea_id unchanged", async () => {
+      const before = await sql<any>(`select idea_id,status from public.scheduled_slot_occurrences where id=$1 and workspace_id=$2`, [r7Occ, rpcTenant.workspaceId]);
+      assert.equal(before.length, 1, "precondition: R7 occurrence exists");
+      assert.equal(before[0].idea_id, r7Topic._id, "precondition: R7 occurrence carries its assigned same-workspace idea");
+      await sql(`update public.scheduled_slot_occurrences set status='missed' where id=$1 and workspace_id=$2`, [r7Occ, rpcTenant.workspaceId]);
+      const msg = await expectReserveIdeaThrow(r7Occ, /not reservable in status missed/);
+      console.log("  R7 RPC error:", msg);
+      const after = await sql<any>(`select idea_id,status from public.scheduled_slot_occurrences where id=$1 and workspace_id=$2`, [r7Occ, rpcTenant.workspaceId]);
+      assert.equal(after.length, 1, "postcondition: R7 occurrence still exists");
+      assert.equal(after[0].idea_id, before[0].idea_id, "rejected reservation must not change idea_id");
+      assert.equal(after[0].status, "missed", "rejected reservation must not change status");
+    });
+
+    await check("R8 explicitly rescheduled occurrence (missed reset to planned) is reservable again and returns its assigned idea", async () => {
+      await sql(`update public.scheduled_slot_occurrences set status='planned' where id=$1 and workspace_id=$2`, [r7Occ, rpcTenant.workspaceId]);
+      const rows = await callReserveIdea(r7Occ);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].idea_id, r7Topic._id, `expected assigned idea ${r7Topic._id}, got ${rows[0].idea_id}`);
     });
   } finally {
     await cleanupTenants([t, ...rpcTenants]);

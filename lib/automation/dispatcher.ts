@@ -151,23 +151,69 @@ function sanitizeOccurrenceDeadLetterError(raw: string | null | undefined): stri
 }
 
 /**
+ * Whether an ACTIVE (`queued`/`processing`) `autonomous_cycle` preparation
+ * job is bound to this occurrence — i.e. a replacement preparation job an
+ * operator recovery enqueued after the original job dead-lettered. Such an
+ * occurrence must never be terminalized by a later sweep/funnel run of the
+ * OLD dead-lettered job. `excludeJobId` ignores the caller's own job (the
+ * job that just dead-lettered). Stores without `listAutomationJobs` cannot
+ * prove an active replacement exists, so they report false.
+ */
+async function hasActivePreparationJob(
+  store: StorageBackend,
+  workspaceId: string,
+  occurrenceId: string,
+  excludeJobId?: string,
+): Promise<boolean> {
+  if (typeof store.listAutomationJobs !== "function") return false;
+  const activeJobs =
+    (await store.listAutomationJobs(workspaceId, {
+      status: ["queued", "processing"],
+      limit: 200,
+    })) ?? [];
+  return activeJobs.some((job) => {
+    if (job.jobType !== "autonomous_cycle") return false;
+    // The query above already filters to queued/processing; re-checking here
+    // keeps the guard correct for stores that return a superset list.
+    if (job.status !== "queued" && job.status !== "processing") return false;
+    if (job.payload?.occurrenceId !== occurrenceId) return false;
+    const jobId = job._id ?? (job as unknown as { id?: string }).id;
+    return !excludeJobId || jobId !== excludeJobId;
+  });
+}
+
+/**
  * Terminalize the slot occurrence bound to a dead-lettered `autonomous_cycle`
  * preparation job. Single funnel for every terminal-failure path (retry
  * exhaustion via `calculateNextRetry(...).isDeadLetter`, immediate-terminal
  * `TerminalJobError`, and the dead-letter sweep for claim-RPC-recovered jobs).
  *
- * Guard: only an occurrence still `planned`/`preparing` with NO linked
- * publication (`publicationId` null) is moved — to `missed` when its
- * scheduled time has passed, else `failed` — with `errorMessage` derived from
- * the job error. Cancelled/published/scheduled/awaiting_approval/skipped/
- * failed/missed occurrences are never overwritten, no publication is ever
- * invented, and the reserved `ideaId` is left untouched (the reschedule path
- * reuses it). Non-final attempts never reach this helper.
+ * Atomic conditional guard: the move to `missed` (scheduled time passed) or
+ * `failed` is performed by `terminalizeSlotOccurrenceIfActive` — ONE atomic
+ * conditional update gated, in the same operation, on workspace match,
+ * status `planned`/`preparing`, NO linked publication, and `scheduled_at`
+ * equality with the value read here (`expectedScheduledAt`). That last
+ * predicate protects against a concurrent reschedule: if the occurrence was
+ * moved to a new time since the read, the update matches zero rows and the
+ * occurrence is left untouched. There is no read-guard-then-write window
+ * for status/workspace/publication. Cancelled/published/scheduled/
+ * awaiting_approval/skipped/failed/missed occurrences are therefore never
+ * overwritten, no publication is ever invented, and the reserved `ideaId`
+ * is left untouched (the reschedule path reuses it). Non-final attempts
+ * never reach this helper.
  *
- * Race note: `updateSlotOccurrence` exposes no CAS/expectedStatus, so the
- * read-check immediately above the write narrows — but does not eliminate —
- * the window against a concurrent cancel/publication-link. The guard makes
- * every re-run a no-op for occurrences that already left the active states.
+ * Active replacement guard: an occurrence with an active replacement
+ * preparation job (queued/processing `autonomous_cycle` bound to it, other
+ * than `excludeJobId` itself) is NEVER terminalized here — a recovery
+ * replacement enqueued after the old job dead-lettered must survive later
+ * sweeps/funnel runs of that old job. Callers may pass a precomputed set of
+ * active occurrence ids (`precomputedActiveOccurrenceIds`, computed once
+ * per sweep) instead of re-listing jobs per occurrence.
+ *
+ * The read below exists ONLY to decide failed-vs-missed (and to early-out
+ * on a missing row or workspace mismatch); the guard itself lives in the
+ * atomic conditional update, whose `false` result (already terminal /
+ * cancelled / linked / rescheduled) is a silent no-op.
  *
  * Best-effort: never throws. Callers' dead-letter accounting
  * (`failAutomationJob`) has already landed (or the sweep is inherently
@@ -180,12 +226,22 @@ async function terminalizeOccurrenceOnDeadLetter(
   occurrenceId: string | null | undefined,
   rawError: string | null | undefined,
   now: Date,
+  excludeJobId?: string,
+  precomputedActiveOccurrenceIds?: Set<string>,
 ): Promise<void> {
   try {
     if (!occurrenceId) return;
     if (
       typeof store.getSlotOccurrenceById !== "function" ||
-      typeof store.updateSlotOccurrence !== "function"
+      typeof store.terminalizeSlotOccurrenceIfActive !== "function"
+    ) {
+      return;
+    }
+    // Active replacement guard, before any read/update of the occurrence.
+    if (precomputedActiveOccurrenceIds) {
+      if (precomputedActiveOccurrenceIds.has(occurrenceId)) return;
+    } else if (
+      await hasActivePreparationJob(store, workspaceId, occurrenceId, excludeJobId)
     ) {
       return;
     }
@@ -193,16 +249,21 @@ async function terminalizeOccurrenceOnDeadLetter(
     if (!occ?._id) return;
     // Workspace isolation: the store lookup is already workspace-scoped;
     // refuse any row that claims a different workspace (defense-in-depth,
-    // mirroring syncPublishedOccurrence).
+    // mirroring syncPublishedOccurrence). The atomic update re-checks the
+    // workspace in its own predicates regardless.
     if (occ.workspaceId !== workspaceId) return;
-    if (occ.status !== "planned" && occ.status !== "preparing") return;
-    if (occ.publicationId) return;
     const scheduledMs = occ.scheduledAt ? new Date(occ.scheduledAt).getTime() : Number.NaN;
     const isMissed = Number.isFinite(scheduledMs) && scheduledMs <= now.getTime();
     const status = isMissed ? "missed" : "failed";
     const sanitized = sanitizeOccurrenceDeadLetterError(rawError);
     const errorMessage = isMissed ? `[MISSED_DEADLINE] ${sanitized}`.slice(0, 500) : sanitized;
-    await store.updateSlotOccurrence(workspaceId, occurrenceId, { status, errorMessage });
+    // false = already terminal/cancelled/linked/rescheduled since the read:
+    // a silent no-op; only thrown errors are warned about (outer catch).
+    await store.terminalizeSlotOccurrenceIfActive(workspaceId, occurrenceId, {
+      status,
+      errorMessage,
+      expectedScheduledAt: Number.isFinite(scheduledMs) ? new Date(scheduledMs) : undefined,
+    });
   } catch (err) {
     console.warn(
       `[dispatcher] occurrence terminalization failed for occurrence ${occurrenceId ?? "(none)"} in workspace ${workspaceId}:`,
@@ -381,6 +442,7 @@ export async function processAutomationBatch(
             typeof occId === "string" ? occId : undefined,
             errorMsg,
             now,
+            job._id,
           );
         }
 
@@ -518,14 +580,32 @@ export async function processAutomationBatch(
   // forever. When the batch is workspace-scoped, apply the same terminalization
   // funnel to still-active occurrences bound to recent `dead_letter`
   // autonomous_cycle jobs. Bounded (limit 50) and idempotent: the funnel's
-  // guard makes already-terminal occurrences no-ops, and jobs dead-lettered
-  // by step 3 above are simply re-checked. Best-effort — failures are logged
-  // and never fail the batch. Gated on an explicit workspaceId because
-  // `listAutomationJobs` is workspace-scoped (no cross-workspace list method).
+  // atomic guard makes already-terminal occurrences no-ops, and jobs dead-lettered
+  // by step 3 above are simply re-checked. An occurrence with an ACTIVE
+  // replacement preparation job (operator recovery after the old job
+  // dead-lettered) is never terminalized by this historical sweep — the set
+  // of active occurrence ids is precomputed ONCE below and passed to the
+  // funnel per job. Best-effort — failures are logged and never fail the
+  // batch. Gated on an explicit workspaceId because `listAutomationJobs` is
+  // workspace-scoped (no cross-workspace list method).
   try {
     if (opts?.workspaceId && typeof store.listAutomationJobs === "function") {
       const deadLetterJobs =
         (await store.listAutomationJobs(opts.workspaceId, { status: "dead_letter", limit: 50 })) ?? [];
+      const activeJobs =
+        (await store.listAutomationJobs(opts.workspaceId, {
+          status: ["queued", "processing"],
+          limit: 200,
+        })) ?? [];
+      const activeOccurrenceIds = new Set<string>();
+      for (const activeJob of activeJobs) {
+        if (activeJob.jobType !== "autonomous_cycle") continue;
+        if (activeJob.status !== "queued" && activeJob.status !== "processing") continue;
+        const activeOccId = activeJob.payload?.occurrenceId;
+        if (typeof activeOccId === "string" && activeOccId) {
+          activeOccurrenceIds.add(activeOccId);
+        }
+      }
       const seenOccurrences = new Set<string>();
       for (const deadJob of deadLetterJobs) {
         if (deadJob.jobType !== "autonomous_cycle") continue;
@@ -540,6 +620,8 @@ export async function processAutomationBatch(
           sweepOccId,
           deadJob.lastError ?? "",
           now,
+          deadJob._id,
+          activeOccurrenceIds,
         );
       }
     }

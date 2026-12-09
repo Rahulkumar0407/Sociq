@@ -2790,6 +2790,36 @@ export class MemoryBackend implements StorageBackend {
     return { ...found };
   }
 
+  async terminalizeSlotOccurrenceIfActive(
+    workspaceId: string,
+    occurrenceId: string,
+    update: {
+      status: "failed" | "missed";
+      errorMessage: string;
+      expectedScheduledAt?: Date;
+    },
+  ): Promise<boolean> {
+    const scoped = requireWorkspaceId(workspaceId);
+    // Synchronous check-and-set: no await between the guard checks and the
+    // assignment below, so there is no read-guard-then-write window (the
+    // single-threaded event loop cannot interleave another mutation here).
+    const found = this.slotOccurrencesV2.find(
+      (o) => o.workspaceId === scoped && o._id === occurrenceId,
+    );
+    if (!found) return false;
+    if (found.status !== "planned" && found.status !== "preparing") return false;
+    if (found.publicationId) return false;
+    if (update.expectedScheduledAt) {
+      const expectedMs = new Date(update.expectedScheduledAt).getTime();
+      const actualMs = found.scheduledAt ? new Date(found.scheduledAt).getTime() : Number.NaN;
+      if (!Number.isFinite(actualMs) || actualMs !== expectedMs) return false;
+    }
+    found.status = update.status;
+    found.errorMessage = update.errorMessage;
+    found.updatedAt = new Date();
+    return true;
+  }
+
   async cancelAutomationJobsForOccurrence(
     workspaceId: string,
     occurrenceId: string,
