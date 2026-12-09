@@ -142,7 +142,8 @@ async function runTests() {
     const testRedirectUri = "https://otherwise-voltage-rosa-performs.trycloudflare.com/api/social-accounts/callback";
 
     // 1. Authorization stage: generates auth URL and seals redirectUri into encrypted state
-    const authState = createOAuthState(workspaceId, "linkedin", "/dashboard?tab=settings", undefined, testRedirectUri);
+    // createOAuthState(workspaceId, userId, platform, redirectTo?, codeVerifier?, redirectUri?)
+    const authState = createOAuthState(workspaceId, "test-user-1", "linkedin", "/dashboard?tab=settings", undefined, testRedirectUri);
     const authUrl = getLinkedInAuthUrl(authState, testRedirectUri);
     const parsedAuth = new URL(authUrl);
     assert.strictEqual(parsedAuth.searchParams.get("redirect_uri"), testRedirectUri);
@@ -151,6 +152,7 @@ async function runTests() {
     const verified = verifyOAuthState(authState);
     assert(verified !== null, "Decoded state must not be null");
     assert.strictEqual(verified.workspaceId, workspaceId);
+    assert.strictEqual(verified.userId, "test-user-1");
     assert.strictEqual(verified.platform, "linkedin");
     assert.strictEqual(verified.redirectUri, testRedirectUri, "State must securely preserve the authorization redirectUri");
 
