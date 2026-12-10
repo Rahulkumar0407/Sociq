@@ -2559,16 +2559,36 @@ export class MemoryBackend implements StorageBackend {
         return false;
       }
       if (occ?.origin === "autonomous") {
-        if (t.trendEvidence?.qualified !== true) return false;
-        const expiryMs = parseFiniteIsoEvidenceExpiryMs(t.trendEvidence?.evidenceExpiresAt);
-        if (expiryMs === null) return false;
-        if (occ?.scheduledAt && expiryMs <= new Date(occ.scheduledAt).getTime()) return false;
         if (t._id && topicIdsWithLivePublication.has(t._id)) return false;
       }
       return !this.reservedIdeas.has(t._id ?? "") && !activeReservedIds.has(t._id ?? "");
     });
     if (eligible.length === 0) return null;
-    const idea = eligible.sort((a, b) => (b.editorialScore ?? 0) - (a.editorialScore ?? 0))[0];
+    const scheduledAtMs = occ?.scheduledAt ? new Date(occ.scheduledAt).getTime() : null;
+    const qualifiedFreshTier = (t: (typeof eligible)[number]): number => {
+      if (t.trendEvidence?.qualified !== true) return 1;
+      const expiryMs = parseFiniteIsoEvidenceExpiryMs(t.trendEvidence?.evidenceExpiresAt);
+      return expiryMs !== null && (scheduledAtMs === null || expiryMs > scheduledAtMs) ? 0 : 1;
+    };
+    const idea = eligible.sort((a, b) => {
+      const tierDiff = qualifiedFreshTier(a) - qualifiedFreshTier(b);
+      if (tierDiff !== 0) return tierDiff;
+      const aScore = a.editorialScore;
+      const bScore = b.editorialScore;
+      if (aScore == null && bScore == null) {
+        // Both null/undefined: fall through to discoveredAt.
+      } else if (aScore == null) {
+        return 1;
+      } else if (bScore == null) {
+        return -1;
+      } else if (aScore !== bScore) {
+        return bScore - aScore;
+      }
+      const aTime = a.discoveredAt ? +new Date(a.discoveredAt) : Number.POSITIVE_INFINITY;
+      const bTime = b.discoveredAt ? +new Date(b.discoveredAt) : Number.POSITIVE_INFINITY;
+      if (aTime === bTime) return 0;
+      return aTime - bTime;
+    })[0];
     this.occurrenceIdeas.set(occurrenceId, idea._id ?? "");
     this.reservedIdeas.add(idea._id ?? "");
     if (occ) {

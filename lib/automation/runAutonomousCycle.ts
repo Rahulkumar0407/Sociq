@@ -3,7 +3,6 @@ import { runAutonomousCycle } from "@/lib/agent/pipeline";
 import { computeNextPostingSlot } from "@/lib/agent/pipeline";
 import { enqueueReminderJob } from "@/lib/automation/queue";
 import { formatLocalDateInZone } from "@/lib/publication/scheduleSlots";
-import { parseFiniteIsoEvidenceExpiryMs } from "@/lib/trending/evidence";
 import type { CycleResult, IAgentState } from "@/lib/types";
 import {
   enforcePlatformAvailable,
@@ -217,6 +216,10 @@ export async function runPublicationPreparationSweep(
   let skipped = 0;
   let missed = 0;
   const PREP_BUFFER_MS = 30 * 60 * 1000;
+  // Mirrors the pipeline agent-state lock staleness window (STALE_LOCK_MS in
+  // lib/agent/pipeline.ts, not exported); PIPELINE lock freshness is
+  // `isProcessing && now - updatedAt < STALE_LOCK_MS`.
+  const PREP_STALE_LOCK_MS = 15 * 60 * 1000;
 
   for (const ws of workspaces) {
     if (!ws?._id) continue;
@@ -350,6 +353,23 @@ export async function runPublicationPreparationSweep(
           continue;
         }
 
+        // Defer this slot while a FRESH discovery cycle is processing this
+        // workspace (same isProcessing + updatedAt staleness window the
+        // pipeline lock uses). Enqueueing now would race that cycle: the
+        // prep job's pipeline call hits the lockFresh skip
+        // ("Cycle already in progress"), which the wrapper/dispatcher treat
+        // as a retryable failure and burn bounded job attempts on pure lock
+        // contention. Deferring BEFORE reserveSlotOccurrence creates no
+        // occurrence and no job, so nothing is stranded; the next tick
+        // proceeds normally once the cycle clears. This sweep never holds
+        // the lock itself (it only enqueues; pipeline sets/clears
+        // isProcessing), so a fresh lock here is always another cycle.
+        const lockState = await store.getAgentState(workspaceId);
+        if (lockState.isProcessing) {
+          const lastUpdateMs = lockState.updatedAt ? new Date(lockState.updatedAt).getTime() : 0;
+          if (now.getTime() - lastUpdateMs < PREP_STALE_LOCK_MS) { skipped++; continue; }
+        }
+
       // Reserve the slot occurrence atomically before enqueueing.
       let occurrenceId: string | undefined;
       try {
@@ -402,19 +422,14 @@ export async function runPublicationPreparationSweep(
           if (topicId) blockedTopicIds.add(topicId);
         }
         const eligibleTopics = topics.filter((t: any) => {
-          if (!["EVALUATED", "QUEUED", "ACCEPTED"].includes(t.status) || t.trendEvidence?.qualified !== true) {
+          if (!["EVALUATED", "QUEUED", "ACCEPTED"].includes(t.status)) {
             return false;
           }
           if (t._id && blockedTopicIds.has(t._id)) {
             return false;
           }
-          const expiryMs = parseFiniteIsoEvidenceExpiryMs(t.trendEvidence?.evidenceExpiresAt);
-          return expiryMs !== null && expiryMs > slot.getTime();
+          return true;
         });
-        const reservedIds = new Set(
-          (await store.listSlotOccurrences(workspaceId, { limit: 500 })).map((o: any) => o.ideaId).filter(Boolean),
-        );
-        if (!eligibleTopics.some((t: any) => t._id && !reservedIds.has(t._id))) { skipped++; continue; }
         // Active jobs only: completed/dead jobs must not permanently block legitimate recovery.
         const existingJob = (await store.listAutomationJobs(workspaceId, { status: ["queued", "processing"] })).some((j: any) => j.payload?.occurrenceId === occurrenceId);
         if (r.conflict && existingJob) { skipped++; continue; }

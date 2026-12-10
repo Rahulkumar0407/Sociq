@@ -99,9 +99,14 @@ function failure(
 }
 
 /**
- * Topic-originated content must carry a qualified, unexpired evidence
- * snapshot. User-directed Studio content is explicitly `not_required` rather
- * than being silently treated as trend-backed.
+ * Trend evidence is a diagnostic/preference signal only and never blocks
+ * eligibility by itself. This helper still computes the status (and
+ * confidence) exactly as before — topic-sourced content reports
+ * "missing"/"unqualified"/"stale"/"qualified" and user-directed Studio
+ * content reports "not_required" — but every return is required:false.
+ * The only trend-related block is the unsupported recency/trending-claim
+ * check in assessPublishEligibility, which fires when a draft asserts
+ * recency without qualified supporting evidence.
  */
 function trendRequirement(
   input: PublishEligibilityInput,
@@ -123,15 +128,15 @@ function trendRequirement(
   const raw =
     input.linkedTopic?.trendEvidence ?? contentLearning?.trendEvidence;
   if (!isTrendAssessment(raw)) {
-    return { required: true, status: "missing" };
+    return { required: false, status: "missing" };
   }
   if (!raw.qualified) {
-    return { required: true, status: "unqualified", confidence: raw.confidence };
+    return { required: false, status: "unqualified", confidence: raw.confidence };
   }
   if (isTrendEvidenceExpired(raw, input.now ?? new Date())) {
-    return { required: true, status: "stale", confidence: raw.confidence };
+    return { required: false, status: "stale", confidence: raw.confidence };
   }
-  return { required: true, status: "qualified", confidence: raw.confidence };
+  return { required: false, status: "qualified", confidence: raw.confidence };
 }
 
 export function assessPublishEligibility(
@@ -313,15 +318,6 @@ export function assessPublishEligibility(
         trend,
       );
     }
-    if (!provenance.researchSources || provenance.researchSources.length === 0) {
-      return failure(
-        "research_sources",
-        "UNVERIFIED_RESEARCH",
-        "No verifiable HTTP(S) source was recorded for this draft, so its claims cannot be traced.",
-        generation,
-        trend,
-      );
-    }
     if (input.idea) {
       const evidencePool = [
         input.idea.title || "",
@@ -357,35 +353,7 @@ export function assessPublishEligibility(
     );
   }
 
-  if (trend.required) {
-    if (trend.status === "missing") {
-      return failure(
-        "trend_evidence",
-        "TREND_EVIDENCE_MISSING",
-        "This content came from a topic, but no trend evidence was recorded. A topic cannot become an eligible post without its source evidence.",
-        generation,
-        trend,
-      );
-    }
-    if (trend.status === "unqualified") {
-      return failure(
-        "trend_evidence",
-        "TREND_NOT_QUALIFIED",
-        "The linked topic did not satisfy the trend acceptance gates, so it is not eligible for autonomous publication.",
-        generation,
-        trend,
-      );
-    }
-    if (trend.status === "stale") {
-      return failure(
-        "trend_evidence",
-        "TREND_EVIDENCE_STALE",
-        "The trend evidence passed its freshness window before this publication. Re-run discovery so the post is grounded in current evidence.",
-        generation,
-        trend,
-      );
-    }
-  }
+  if (trend.status !== "qualified" && /\b(trending|just released|newly released|recently announced|just launched|newly launched)\b/i.test(input.text)) return failure("trend_evidence", "UNSUPPORTED_TREND_CLAIM", "This draft makes a trending or recency claim without qualified supporting trend evidence. Remove the recency claim or ground it in a qualified source.", generation, trend);
 
   return { eligible: true, generation, trend };
 }

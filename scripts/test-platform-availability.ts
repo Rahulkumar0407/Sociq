@@ -726,21 +726,48 @@ async function dataPreservationTests(): Promise<void> {
 /* ------------------------------------------------------------------ */
 
 async function linkedInRegressionTests(): Promise<void> {
-  await check("assessPublishEligibility source still enforces provenance/validation/trend/duplicate", () => {
+  await check("assessPublishEligibility source: provenance/validation/duplicate enforced, trend evidence diagnostic-only with unsupported-trend-claim safeguard", () => {
     const text = source("lib/publication/eligibility.ts");
     for (const marker of [
       "readGenerationProvenance(",
       "isPermittedPublishingOrigin(",
       "isValidationStale(",
       "FINAL_VALIDATION_MISSING",
-      "TREND_EVIDENCE_MISSING",
-      "TREND_NOT_QUALIFIED",
-      "TREND_EVIDENCE_STALE",
       "DUPLICATE_PUBLICATION",
       "QUALITY_GATE_FAILED",
       "API_PUBLISHER_MISMATCH",
     ]) {
       assert.ok(text.includes(marker), `eligibility gate must still contain ${marker}`);
+    }
+    // NEW POLICY (trend evidence OPTIONAL for publishing): missing / unqualified /
+    // stale trend evidence remains a diagnostic (trend.status) and must NEVER be a
+    // failure return. The only trend_evidence failure is a recency/trending claim
+    // in the text without qualified evidence.
+    for (const code of ["TREND_EVIDENCE_MISSING", "TREND_NOT_QUALIFIED", "TREND_EVIDENCE_STALE"]) {
+      assert.ok(
+        !new RegExp(`failure\\(\\s*"trend_evidence"[^)]*"${code}"`).test(text),
+        `eligibility must NOT fail with ${code} (trend evidence is diagnostic-only)`,
+      );
+      assert.ok(
+        !text.includes(`"${code}"`),
+        `eligibility source must not contain the ${code} failure code at all`,
+      );
+    }
+    assert.ok(
+      !/failure\(\s*"research_sources"[^)]*"UNVERIFIED_RESEARCH"/.test(text) && !text.includes('"UNVERIFIED_RESEARCH"'),
+      "model-origin empty researchSources must no longer hard-fail (UNVERIFIED_RESEARCH removed)",
+    );
+    // Trend diagnostic computation is retained (statuses), and the safeguard exists.
+    for (const marker of [
+      "trendRequirement(",
+      'status: "missing"',
+      'status: "unqualified"',
+      'status: "stale"',
+      'status: "qualified"',
+      "UNSUPPORTED_TREND_CLAIM",
+      '"trend_evidence"',
+    ]) {
+      assert.ok(text.includes(marker), `eligibility gate must still contain trend diagnostic/safeguard marker ${marker}`);
     }
   });
 

@@ -32,12 +32,16 @@
  *    'missed' occurrence before any slot/existing-idea handling, and
  *    accepts it again once an explicit reschedule resets it to 'planned'.
  *  - FOURTH scenario (S4): evidence-less user_selected custom-time schedule
- *    (topic saved WITHOUT trendEvidence) must NOT become an api scheduled
- *    publication: post-fix the bridge persists exactly one assisted `draft`
- *    (occurrence `awaiting_approval`, zero publish jobs). RED pre-fix: the
- *    bridge exempts user_selected from trend checks for auto-publish, so it
- *    creates an api scheduled pub + publish job whose eligibility gate then
- *    fails TREND_EVIDENCE_MISSING at dispatch.
+ *    (topic saved WITHOUT trendEvidence) MUST become an api scheduled
+ *    publication with exactly one publish job (occurrence `scheduled`):
+ *    trend evidence is OPTIONAL for publishing (user_selected bridge with
+ *    authorizeAutoPublish no longer requires qualified trend evidence, and
+ *    the eligibility gate no longer fails TREND_EVIDENCE_MISSING).
+ *    Advancing to the slot and ticking publishes it exactly once
+ *    (pub `api_published`, occurrence `published`). RED pre-fix: the bridge
+ *    requires qualified/unexpired trend evidence for the api path, so it
+ *    persists an assisted `draft` (occurrence `awaiting_approval`, zero
+ *    publish jobs) that never publishes.
  *  - FIFTH scenario (S5): qualified-evidence custom-time prep that only
  *    starts >15min after the occurrence slot must create ZERO publications
  *    and ZERO publish jobs, marking the occurrence `missed` with
@@ -455,14 +459,37 @@ async function main() {
       const s4Occ = await sql<any>(`select status,publication_id,left(error_message,200) err from public.scheduled_slot_occurrences where id=$1`, [s4.reservation.occurrenceId]);
       const s4PublishJobs = await sql<any>(`select count(*)::int n from public.automation_jobs where workspace_id=$1 and job_type='publish'`, [s4Tenant.workspaceId]);
       console.log(`  S4 AFTER prep: pubs=${JSON.stringify(s4Pubs)} occ=${JSON.stringify(s4Occ)} publishJobs=${s4PublishJobs[0].n}`);
-      await check("S4 evidence-less user_selected: exactly 1 assisted draft pub, occurrence awaiting_approval, zero publish jobs", async () => {
+      const s4PubId: string | null = s4Pubs[0]?.id ?? null;
+      await check("S4 evidence-less user_selected: exactly 1 api scheduled pub, occurrence scheduled, exactly 1 publish job", async () => {
         assert.equal(s4Pubs.length, 1, `expected exactly 1 publication for the S4 occurrence, got ${s4Pubs.length}: ${JSON.stringify(s4Pubs)}`);
-        assert.equal(s4Pubs[0].delivery_mode, "assisted", `evidence-less user_selected pub must be deliveryMode=assisted (awaiting approval path), got delivery_mode=${s4Pubs[0].delivery_mode} status=${s4Pubs[0].status}`);
-        assert.equal(s4Pubs[0].status, "draft", `evidence-less user_selected pub must be status=draft, got status=${s4Pubs[0].status} delivery_mode=${s4Pubs[0].delivery_mode}`);
+        assert.equal(s4Pubs[0].delivery_mode, "api", `evidence-less user_selected pub must be deliveryMode=api (trend evidence optional), got delivery_mode=${s4Pubs[0].delivery_mode} status=${s4Pubs[0].status}`);
+        assert.equal(s4Pubs[0].status, "scheduled", `evidence-less user_selected pub must be status=scheduled, got status=${s4Pubs[0].status} delivery_mode=${s4Pubs[0].delivery_mode}`);
         assert.equal(s4Occ.length, 1);
-        assert.equal(s4Occ[0].status, "awaiting_approval", `occurrence must be awaiting_approval, got ${s4Occ[0].status} (err=${s4Occ[0].err})`);
-        assert.equal(s4Occ[0].publication_id, s4Pubs[0].id, "occurrence must link to the assisted draft publication");
-        assert.equal(Number(s4PublishJobs[0].n), 0, `expected ZERO publish jobs for the evidence-less pub, got ${s4PublishJobs[0].n}`);
+        assert.equal(s4Occ[0].status, "scheduled", `occurrence must be scheduled (not draft/awaiting_approval), got ${s4Occ[0].status} (err=${s4Occ[0].err})`);
+        assert.equal(s4Occ[0].publication_id, s4Pubs[0].id, "occurrence must link to the api scheduled publication");
+        assert.equal(Number(s4PublishJobs[0].n), 1, `expected exactly 1 publish job for the evidence-less pub, got ${s4PublishJobs[0].n}`);
+      });
+      // Extend S4: advance to the slot and tick — publisher exactly once.
+      await setSimNow(new Date("2027-03-22T18:29:00Z"));
+      const s4PublishBatch = await processAutomationBatch({ customStore: store, workspaceId: s4Tenant.workspaceId, batchSize: 5, now: new Date(), dependencies: DEPS });
+      console.log("  S4 publish batch (exactly T):", JSON.stringify(s4PublishBatch).slice(0, 400));
+      const s4PubsAfterTick = await sql<any>(`select id,status,occurrence_id,scheduled_at,delivery_mode,external_post_id,left(error_message,200) err from public.publications where workspace_id=$1 and occurrence_id=$2`, [s4Tenant.workspaceId, s4.reservation.occurrenceId]);
+      const s4OccAfterTick = await sql<any>(`select status,publication_id,left(error_message,200) err from public.scheduled_slot_occurrences where id=$1`, [s4.reservation.occurrenceId]);
+      const s4PublishJobsForPub = s4PubId
+        ? await sql<any>(`select count(*)::int n from public.automation_jobs where workspace_id=$1 and job_type='publish' and publication_id=$2`, [s4Tenant.workspaceId, s4PubId])
+        : [{ n: -1 }];
+      const s4Calls = s4PubId ? directLinkedInPublisher.callsFor(s4PubId) : 0;
+      console.log(`  S4 AFTER publish tick: pubs=${JSON.stringify(s4PubsAfterTick)} occ=${JSON.stringify(s4OccAfterTick)} publishJobsForPub=${s4PublishJobsForPub[0].n} publisherCallsForPub=${s4Calls}`);
+      await check("S4 evidence-less user_selected publishes at slot exactly once (api_published, occurrence published)", async () => {
+        assert.ok(s4PubId, "precondition: prep must create a publication id for the S4 occurrence");
+        assert.equal(s4PubsAfterTick.length, 1, `expected exactly 1 publication for the S4 occurrence, got ${s4PubsAfterTick.length}`);
+        assert.equal(s4Calls, 1, `CountingLinkedIn calls for this pub must == 1, got ${s4Calls}`);
+        assert.equal(s4PubsAfterTick[0].status, "api_published", `pub must be api_published at the slot, got ${s4PubsAfterTick[0].status} (err=${s4PubsAfterTick[0].err})`);
+        assert.ok(s4PubsAfterTick[0].external_post_id, "pub must have externalPostId set");
+        assert.equal(s4OccAfterTick.length, 1);
+        assert.equal(s4OccAfterTick[0].status, "published", `occurrence must be published, got ${s4OccAfterTick[0].status} (err=${s4OccAfterTick[0].err})`);
+        assert.equal(s4OccAfterTick[0].publication_id, s4PubId, "occurrence must link to the published publication");
+        assert.equal(Number(s4PublishJobsForPub[0].n), 1, `expected exactly 1 publish job total for this pub, got ${s4PublishJobsForPub[0].n}`);
       });
     }
 

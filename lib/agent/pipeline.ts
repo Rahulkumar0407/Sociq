@@ -12,7 +12,12 @@ import type { StorageBackend } from "@/lib/db/backend";
 import { ensureStore } from "@/lib/db/connect";
 import { discoverTopics, discoverTopicsWithReport } from "@/lib/agent/discovery";
 import { isDuplicateTopic, saveDiscoveredTopic } from "@/lib/agent/memory";
-import { generateTitleHash, generateUrlHash } from "@/lib/agent/deduplication";
+import {
+  calculateTitleSimilarity,
+  generateTitleHash,
+  generateUrlHash,
+  TITLE_SIMILARITY_THRESHOLD,
+} from "@/lib/agent/deduplication";
 import { evaluateTopic } from "@/lib/agent/judge";
 import { checkPublishingCadence } from "@/lib/agent/cadence";
 import { performDeepResearch } from "@/lib/agent/research";
@@ -25,7 +30,6 @@ import {
   describeFailedGates,
   groupCandidateItems,
   isTrendAssessment,
-  parseFiniteIsoEvidenceExpiryMs,
   summarizeTrendAssessment,
 } from "@/lib/trending/evidence";
 import { buildGenerationProvenance, sha256Text } from "@/lib/generation/provenance";
@@ -185,6 +189,182 @@ async function loadRecentVariantTexts(
     // Best-effort memory; ignore.
   }
   return out;
+}
+
+/**
+ * Evergreen synthesis fallback for autonomous occurrences with no reservable
+ * topic. Synthesizes a durable, evergreen EVALUATED topic from the persona's
+ * real stories and/or expertise/interest anchors so an autonomous slot can
+ * still be prepared. Synthesized topics carry NO trendEvidence (never
+ * fabricated) and use a synthetic `evergreen.sociq.local` URL with no
+ * digits/stats/dates in the title or snippet templates. Returns the first
+ * verified saved topic, or null when no candidate survives dedupe/save.
+ */
+async function synthesizeEvergreenTopic(
+  store: StorageBackend,
+  workspaceId: string,
+  persona: IPersona | null | undefined,
+  interestKeywords: string[] | null | undefined,
+): Promise<ITopic | null> {
+  const expertise = Array.isArray(persona?.expertise)
+    ? persona.expertise.filter(
+      (value): value is string => typeof value === "string" && value.trim().length > 0,
+    )
+    : [];
+  const interests = Array.isArray(interestKeywords)
+    ? interestKeywords.filter(
+      (value): value is string => typeof value === "string" && value.trim().length > 0,
+    )
+    : [];
+
+  let storyResults: Awaited<ReturnType<typeof retrieveRelevantStories>> = [];
+  try {
+    storyResults = expertise.length > 0 || interests.length > 0
+      ? await retrieveRelevantStories(
+        store,
+        workspaceId,
+        {
+          idea: interests.join(" "),
+          expertise: expertise.length > 0 ? expertise : undefined,
+        },
+        2,
+      )
+      : await retrieveRelevantStories(store, workspaceId, { idea: "", expertise: undefined }, 2);
+  } catch {
+    storyResults = [];
+  }
+
+  if (expertise.length === 0 && interests.length === 0 && storyResults.length === 0) {
+    return null;
+  }
+
+  const pairTitle = (expertiseValue: string, interestValue: string) =>
+    `${expertiseValue} for ${interestValue}: practical foundations`;
+  const pairSnippet = (expertiseValue: string, interestValue: string) =>
+    `Practical foundations of ${expertiseValue} in the context of ${interestValue}: core concepts, common pitfalls, and a worked approach based on established practice.`;
+  const expertiseTitle = (expertiseValue: string) => `${expertiseValue}: practical foundations`;
+  const expertiseSnippet = (expertiseValue: string) =>
+    `Practical foundations of ${expertiseValue}: core concepts, common pitfalls, and a worked approach based on established practice.`;
+  const interestTitle = (interestValue: string) => `${interestValue}: practical foundations`;
+  const interestSnippet = (interestValue: string) =>
+    `Practical foundations of ${interestValue}: core concepts, common pitfalls, and a worked approach based on established practice.`;
+
+  const fallbackTitle =
+    expertise.length > 0 && interests.length > 0
+      ? pairTitle(expertise[0], interests[0])
+      : expertise.length > 0
+        ? expertiseTitle(expertise[0])
+        : interests.length > 0
+          ? interestTitle(interests[0])
+          : null;
+  const fallbackSnippet =
+    expertise.length > 0 && interests.length > 0
+      ? pairSnippet(expertise[0], interests[0])
+      : expertise.length > 0
+        ? expertiseSnippet(expertise[0])
+        : interests.length > 0
+          ? interestSnippet(interests[0])
+          : "Practical foundations based on established practice and first-hand experience: core concepts, common pitfalls, and a worked approach based on established practice.";
+
+  type EvergreenCandidate = { title: string; snippet: string; storyBacked: boolean };
+  const candidates: EvergreenCandidate[] = [];
+
+  // (a) Story-backed first.
+  for (const { story } of storyResults.slice(0, 2)) {
+    const storyTitle =
+      typeof story?.title === "string" && story.title.trim().length > 0 ? story.title : null;
+    const title = storyTitle ?? fallbackTitle;
+    if (!title) continue;
+    const excerpt =
+      typeof story?.detail === "string" && story.detail.trim().length > 0
+        ? story.detail.slice(0, 400)
+        : null;
+    const snippet = excerpt
+      ? `Grounded in first-hand experience and established practice: ${excerpt}`
+      : fallbackSnippet;
+    candidates.push({ title, snippet, storyBacked: true });
+  }
+
+  // (b) Expertise x interest pairs (expertise outer loop, interest inner).
+  for (const expertiseValue of expertise) {
+    for (const interestValue of interests) {
+      candidates.push({
+        title: pairTitle(expertiseValue, interestValue),
+        snippet: pairSnippet(expertiseValue, interestValue),
+        storyBacked: false,
+      });
+    }
+  }
+
+  // (c) Expertise-only.
+  for (const expertiseValue of expertise) {
+    candidates.push({
+      title: expertiseTitle(expertiseValue),
+      snippet: expertiseSnippet(expertiseValue),
+      storyBacked: false,
+    });
+  }
+
+  // (d) Interest-only.
+  for (const interestValue of interests) {
+    candidates.push({
+      title: interestTitle(interestValue),
+      snippet: interestSnippet(interestValue),
+      storyBacked: false,
+    });
+  }
+
+  for (const candidate of candidates.slice(0, 12)) {
+    const { title, snippet, storyBacked } = candidate;
+    try {
+      const url = `https://evergreen.sociq.local/topics/${generateTitleHash(title).slice(0, 16)}`;
+      const urlHash = generateUrlHash(url);
+      const titleHash = generateTitleHash(title);
+
+      const existing = await store.getTopicByHash(workspaceId, urlHash, titleHash);
+      if (existing) continue;
+
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      const recent = await store.getTopicsSince(workspaceId, sevenDaysAgo);
+      if (
+        recent.some(
+          (topic) => calculateTitleSimilarity(title, topic.title) >= TITLE_SIMILARITY_THRESHOLD,
+        )
+      ) {
+        continue;
+      }
+
+      let saved: ITopic | null = null;
+      try {
+        const topicToSave: ITopic = {
+          workspaceId,
+          title,
+          url,
+          urlHash,
+          titleHash,
+          source: "Manual",
+          snippet,
+          status: "EVALUATED",
+          discoveredAt: new Date(),
+          editorialScore: storyBacked ? 40 : 30,
+        };
+        saved = await store.saveTopic(workspaceId, topicToSave);
+      } catch {
+        continue;
+      }
+      // A silent-reuse save (e.g. 23505) returns the pre-existing row, whose
+      // title will not match this candidate; treat that as a dedupe skip.
+      if (saved?._id && saved.title === title) {
+        return saved;
+      }
+    } catch {
+      // Per-candidate failure: skip to the next candidate.
+      continue;
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -575,26 +755,16 @@ export async function publishTopic(
     : null;
   const isUserSelectedOccurrence = occurrence?.origin === "user_selected";
 
-  // Trend evidence must be present and qualified for topic-sourced content to
-  // be auto-published. Missing evidence disables auto-publish (assisted only).
-  const autopilotTrendOk =
-    isTrendAssessment(topic?.trendEvidence) &&
-    topic?.trendEvidence?.qualified === true;
-
-  // user_selected api decision requires the same qualified, unexpired
-  // trend evidence (expiry strictly after the slot) as autonomous api;
-  // otherwise the occurrence falls through to the assisted draft path.
-  const userSelectedSlotMs = occurrenceScheduledAt ? occurrenceScheduledAt.getTime() : occurrence?.scheduledAt ? new Date(occurrence.scheduledAt).getTime() : Number.NaN;
-  const userSelectedTrendExpiryMs = parseFiniteIsoEvidenceExpiryMs(topic?.trendEvidence?.evidenceExpiresAt);
-  const userSelectedTrendApiOk = isTrendAssessment(topic?.trendEvidence) && topic?.trendEvidence?.qualified === true && Number.isFinite(userSelectedSlotMs) && userSelectedTrendExpiryMs !== null && userSelectedTrendExpiryMs > userSelectedSlotMs;
-
+  // Trend evidence is an optional preference/diagnostic, never a publishing
+  // or preparation blocker: qualified evidence is recorded in content
+  // metadata below when present, but its absence does not disable
+  // auto-publish for either autonomous or user_selected occurrences.
   const autoPublishAllowed = isUserSelectedOccurrence
-    ? occurrence.authorizeAutoPublish === true && generation.validated === true && userSelectedTrendApiOk
+    ? occurrence.authorizeAutoPublish === true && generation.validated === true
     : agentState.automationMode === "autonomous" &&
       agentState.autoPublishEnabled === true &&
       agentState.publishingConsent === true &&
-      generation.validated === true &&
-      autopilotTrendOk;
+      generation.validated === true;
 
   const shouldPersistDraftForApproval =
     isUserSelectedOccurrence && !autoPublishAllowed && Boolean(post._id);
@@ -817,12 +987,16 @@ export async function runAutonomousCycle(
   await store.init();
 
   let reservedIdeaId: string | null = null;
+  let reservationMissed = false;
   if (options?.occurrenceId) {
     const occId = options.occurrenceId;
     try {
       reservedIdeaId = await store.reserveIdeaForOccurrence(workspaceId, occId);
       if (!reservedIdeaId) {
-        return { success: false, message: "Insufficient eligible ideas.", errorCode: "INSUFFICIENT_IDEAS" } as any;
+        // Do not return yet: an autonomous occurrence may still be served by
+        // evergreen synthesis once persona/anchors are loaded inside the try
+        // below. Non-occurrence runs never enter this branch.
+        reservationMissed = true;
       }
     } catch (err) {
       console.error("[pipeline] Idea reservation failed for occurrence", occId, err instanceof Error ? err.message : err);
@@ -891,6 +1065,29 @@ export async function runAutonomousCycle(
   let sharedBatchError: string | undefined;
 
   try {
+    if (options?.occurrenceId && reservationMissed && !reservedIdeaId && !options?.discoveryOnly) {
+      const occ = await store.getSlotOccurrenceById(workspaceId, options.occurrenceId).catch(() => null);
+      if (occ?.origin === "autonomous") {
+        const synthesized = await synthesizeEvergreenTopic(
+          store,
+          workspaceId,
+          persona,
+          interestKeywords,
+        ).catch(() => null);
+        if (synthesized?._id) {
+          try {
+            await store.updateSlotOccurrence(workspaceId, options.occurrenceId, { ideaId: synthesized._id });
+            reservedIdeaId = synthesized._id;
+          } catch {
+            // Fall through to the insufficient-ideas return below.
+          }
+        }
+      }
+      if (!reservedIdeaId) {
+        return { success: false, message: "Insufficient eligible ideas.", errorCode: "INSUFFICIENT_IDEAS" } as any;
+      }
+    }
+
     if (options?.occurrenceId && reservedIdeaId && !options?.discoveryOnly) {
       const existingContents = await store.listContents(workspaceId);
       const existingPubs = await store.listPublications(workspaceId);
@@ -956,41 +1153,6 @@ export async function runAutonomousCycle(
           message: "[MISSED_DEADLINE] Publication slot expired before dispatch.",
         };
       }
-      const evidenceExpiresAt = parseFiniteIsoEvidenceExpiryMs(
-        reservedTopic?.trendEvidence?.evidenceExpiresAt,
-      );
-      // Fail closed (autonomous): missing/malformed/non-ISO/infinite expiry, or expiry not
-      // strictly after the slot, makes the reservation ineligible — mirrors
-      // migration 0037 helper.
-      const expiresBeforeSlot =
-        occ?.origin !== "user_selected" &&
-        (evidenceExpiresAt === null ||
-          (occ?.scheduledAt !== undefined &&
-            evidenceExpiresAt <= new Date(occ.scheduledAt).getTime()));
-      const hasQualifiedEvidence =
-        isTrendAssessment(reservedTopic?.trendEvidence) &&
-        reservedTopic.trendEvidence?.qualified === true &&
-        !expiresBeforeSlot;
-      if (occ?.origin !== "user_selected" && !hasQualifiedEvidence) {
-        try {
-          await store.updateSlotOccurrence(workspaceId, options.occurrenceId, { ideaId: null });
-        } catch {
-          // Release failed: still surface failure (never fabricate success) so the job retries / dead-letters.
-        }
-        return {
-          success: false,
-          cycleId,
-          durationMs: Date.now() - start,
-          discoveredCount: 0,
-          duplicatesCount: 0,
-          evaluatedCount: 1,
-          acceptedCount: 0,
-          status: "error",
-          errorCode: "INSUFFICIENT_EVIDENCE",
-          message: "Reserved topic has no qualified trend evidence; reservation released for next eligible candidate.",
-        };
-      }
-
       // A topic rejected by content validation must not be regenerated on
       // every retry of this occurrence: release the reservation and fail
       // (bounded job retry -> dead-letter; next occurrence reserves a
@@ -1074,7 +1236,7 @@ export async function runAutonomousCycle(
       }
 
       // Autonomous occurrences acquire the generation claim AFTER the
-      // evidence and duplicate-live-publication checks above and BEFORE
+      // duplicate-live-publication checks above and BEFORE
       // publishTopic. user_selected occurrences take no claim (explicit
       // user reuse is preserved). A contended claim fails retryable and
       // deliberately does NOT release the occurrence idea reservation.

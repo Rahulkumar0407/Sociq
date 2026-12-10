@@ -474,8 +474,9 @@ async function main() {
       assert.equal(updated?.status, "failed");
     });
 
-    await check("B5-6/11: Blocked content or expired trend evidence is rejected without calling LinkedIn", async () => {
+    await check("B5-6: Blocked content is rejected without calling LinkedIn", async () => {
       linkedInCalls = 0;
+      linkedInMode = "ok";
       const store = new MemoryBackend();
       await store.init();
       const wsId = await createSyntheticWorkspace(store, "Blocked WS", {
@@ -484,11 +485,25 @@ async function main() {
         publishingConsent: true,
       });
       const pubBlocked = await seedGroundedPublication(store, wsId, { blocked: true });
-      const pubExpired = await seedGroundedPublication(store, wsId, { expiredTrend: true });
       await processAutomationBatch({ customStore: store, workspaceId: wsId });
       assert.equal(linkedInCalls, 0);
       assert.equal((await store.getPublicationById(wsId, pubBlocked))?.status, "failed");
-      assert.equal((await store.getPublicationById(wsId, pubExpired))?.status, "failed");
+    });
+
+    await check("B5-11: Expired/unqualified trend evidence no longer blocks publishing (trend evidence optional)", async () => {
+      linkedInCalls = 0;
+      linkedInMode = "ok";
+      const store = new MemoryBackend();
+      await store.init();
+      const wsId = await createSyntheticWorkspace(store, "Expired Trend WS", {
+        automationMode: "autonomous",
+        autoPublishEnabled: true,
+        publishingConsent: true,
+      });
+      const pubExpired = await seedGroundedPublication(store, wsId, { expiredTrend: true });
+      await processAutomationBatch({ customStore: store, workspaceId: wsId });
+      assert.equal(linkedInCalls, 1, `expired-trend publication must call LinkedIn exactly once, got ${linkedInCalls} (pub=${JSON.stringify({ status: (await store.getPublicationById(wsId, pubExpired))?.status, err: (await store.getPublicationById(wsId, pubExpired))?.errorMessage })})`);
+      assert.equal((await store.getPublicationById(wsId, pubExpired))?.status, "api_published");
     });
 
     await check("B5-9: Concurrent workers do not double-publish", async () => {

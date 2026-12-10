@@ -280,23 +280,43 @@ async function main() {
   });
 
   /* ------------------------------------------------------------------ R9 */
-  // Prep-sweep churn guard: with zero qualified eligible topics, the sweep
-  // must not enqueue a doomed preparation job for the occurrence.
-  await check("R9 prep sweep creates no job when no qualified eligible topic exists", async () => {
+  // NEW POLICY (trend evidence OPTIONAL): with zero qualified topics but
+  // fallback inventory present (one EVALUATED unqualified topic), the prep
+  // sweep MUST still create the occurrence + preparation job — no stranded
+  // job-less occurrence. (Pre-fix the sweep skipped job creation when no
+  // qualified+fresh topic existed.)
+  await check("R9 prep sweep with zero qualified but fallback EVALUATED inventory creates occurrence + job (not skipped)", async () => {
     const T = new Date("2027-03-24T08:45:00Z"); // 09:00 UTC slot - 15m
     await setSimNow(T);
     const t = await newWs("r9-churn", `churn${RUN}`, { creds: true, tz: "UTC", slots: ["09:00"] });
     tenants.push(t);
+    await store.saveTopic(t.workspaceId, {
+      workspaceId: t.workspaceId, title: `Unqualified fallback ${RUN}`, titleHash: `th-r9-${RUN}`, urlHash: `uh-r9-${RUN}`,
+      source: "HackerNews", url: `https://example.org/r9-fallback-${RUN}`, status: "EVALUATED",
+      discoveredAt: new Date("2027-03-20T00:00:00Z"), editorialScore: 42,
+      trendEvidence: {
+        version: 1, qualified: false, confidence: "none", canonicalUrl: `https://example.org/r9-fallback-${RUN}`,
+        primarySource: "HackerNews", independentSourceCount: 1, corroboratingSources: ["HackerNews"], evidence: [],
+        freshness: { status: "stale" }, relevance: { qualified: false }, trendSignal: { detail: "t" }, gates: [],
+        evidenceExpiresAt: "2027-03-21T00:00:00.000Z", assessedAt: "2027-03-20T00:00:00.000Z",
+      },
+    } as never);
     const result = await runPublicationPreparationSweep(store, T, { workspaceId: t.workspaceId });
-    const jobs = await sql<{ n: string }>(`select count(*) n from public.automation_jobs where workspace_id=$1`, [t.workspaceId]);
-    assert.equal(Number(jobs[0].n), 0, `no automation jobs may be created (sweep=${JSON.stringify(result)}, jobs=${jobs[0].n})`);
+    const jobs = await sql<{ n: string }>(`select count(*) n from public.automation_jobs where workspace_id=$1 and job_type='autonomous_cycle' and payload->>'occurrenceId' is not null`, [t.workspaceId]);
+    const occs = await sql<{ n: string }>(`select count(*) n from public.scheduled_slot_occurrences where workspace_id=$1`, [t.workspaceId]);
+    assert.ok(Number(occs[0].n) >= 1, `occurrence must exist (sweep=${JSON.stringify(result)}, occs=${occs[0].n})`);
+    assert.equal(Number(jobs[0].n), 1, `exactly one occurrence-bound preparation job must be created for fallback inventory (sweep=${JSON.stringify(result)}, jobs=${jobs[0].n})`);
   });
 
   /* ------------------------------------------------------------------ R10 */
-  // Migration 0037: autonomous reservation requires qualified evidence that
-  // is still fresh at the slot; missing/malformed expiry fails closed
-  // without crashing; user_selected remains exempt.
-  await check("R10 0037 reservation: malformed/expired/missing expiry skipped fail-closed, valid reserved, user_selected exempt", async () => {
+  // Reservation preference (trend evidence OPTIONAL): qualified+fresh is
+  // preferred FIRST (over higher-score malformed/expired/missing-expiry
+  // candidates); when NO qualified+fresh candidate exists, ANY
+  // EVALUATED/QUEUED/ACCEPTED non-live-published unreserved topic is
+  // reservable (reservation returns one instead of skipping). The pure
+  // helper sociq_autonomous_evidence_fresh matrix is unchanged;
+  // user_selected remains exempt.
+  await check("R10 reservation prefers qualified-fresh over higher-score unqualified; fallback-only inventory still reservable; user_selected exempt", async () => {
     const t = await newWs("r10-expiry", `expiry${RUN}`, { creds: false, tz: "UTC", slots: ["09:00"] });
     tenants.push(t);
     const slot = (await store.listScheduleSlots(t.workspaceId))[0];
@@ -315,7 +335,7 @@ async function main() {
       workspaceId: t.workspaceId, slotId: slot._id, localDate: "2027-03-20",
       scheduledAt: new Date("2027-03-20T09:00:00Z"), expectedRevision: slot.revision, origin: "autonomous",
     } as never);
-    assert.equal(await store.reserveIdeaForOccurrence(t.workspaceId, r.occurrenceId), valid._id, "autonomous must skip malformed/expired/missing and reserve valid");
+    assert.equal(await store.reserveIdeaForOccurrence(t.workspaceId, r.occurrenceId), valid._id, "autonomous must prefer qualified+fresh valid over higher-score malformed/expired/missing candidates");
     const helper = await sql<any>(`select
       public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"garbage"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) bad,
       public.sociq_autonomous_evidence_fresh('{"qualified":true,"evidenceExpiresAt":"2027-13-45T99:99:99Z"}'::jsonb,'2027-03-20T09:00:00Z'::timestamptz) oor,
@@ -353,6 +373,34 @@ async function main() {
     } as never);
     const picked = await store.reserveIdeaForOccurrence(t.workspaceId, r2.occurrenceId);
     assert.ok(picked && picked !== valid._id, "user_selected exempt from expiry eligibility");
+
+    // Fallback-only inventory (fresh tenant): expired-qualified, missing-expiry,
+    // unqualified and no-evidence candidates only — autonomous reservation must
+    // return one of them (no longer skips / returns null).
+    const t2 = await newWs("r10-fallback", `fallback${RUN}`, { creds: false, tz: "UTC", slots: ["09:00"] });
+    tenants.push(t2);
+    const slot2 = (await store.listScheduleSlots(t2.workspaceId))[0];
+    const mk2 = (label: string, score: number, trendEvidence: any) =>
+      store.saveTopic(t2.workspaceId, {
+        workspaceId: t2.workspaceId, title: `Fallback Topic ${label}`, titleHash: `th-r10f-${label}`, urlHash: `uh-r10f-${label}`,
+        source: "HackerNews", url: `https://example.org/r10f-${label}`, status: "EVALUATED",
+        discoveredAt: new Date("2027-03-19T00:00:00Z"), editorialScore: score,
+        ...(trendEvidence ? { trendEvidence } : {}),
+      } as never);
+    const fbExpired = await mk2("expired", 90, { version: 1, qualified: true, evidenceExpiresAt: "2027-03-19T00:00:00.000Z", gates: [], evidence: [], assessedAt: "2027-03-18T00:00:00.000Z" });
+    const fbMissing = await mk2("missing", 80, { version: 1, qualified: true, gates: [], evidence: [], assessedAt: "2027-03-18T00:00:00.000Z" });
+    const fbUnqualified = await mk2("unqualified", 70, { version: 1, qualified: false, evidenceExpiresAt: "2027-03-25T00:00:00.000Z", gates: [], evidence: [], assessedAt: "2027-03-18T00:00:00.000Z" });
+    const fbNoEvidence = await mk2("noevidence", 60, undefined);
+    const r3 = await store.reserveSlotOccurrence({
+      workspaceId: t2.workspaceId, slotId: slot2._id, localDate: "2027-03-20",
+      scheduledAt: new Date("2027-03-20T09:00:00Z"), expectedRevision: slot2.revision, origin: "autonomous",
+    } as never);
+    const fbPicked = await store.reserveIdeaForOccurrence(t2.workspaceId, r3.occurrenceId);
+    assert.ok(fbPicked, "autonomous reservation with only unqualified/expired/missing-expiry candidates must return a topic (fallback), not null/skip");
+    assert.ok(
+      [fbExpired._id, fbMissing._id, fbUnqualified._id, fbNoEvidence._id].includes(fbPicked),
+      `fallback reservation must pick one of the seeded fallback topics, got ${fbPicked}`,
+    );
   });
 
   /* ------------------------------------------------------------------ R12 */

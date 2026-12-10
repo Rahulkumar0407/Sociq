@@ -664,6 +664,147 @@ async function runTests(): Promise<void> {
     assert.equal(duplicateResult.code, "DUPLICATE_PUBLICATION");
   });
 
+  // 14-20. NEW POLICY: trend evidence OPTIONAL for publishing.
+  // Missing/unqualified/stale trend evidence is diagnostic only (trend.status);
+  // the sole trend failure is an unsupported trending/recency claim without
+  // qualified evidence (UNSUPPORTED_TREND_CLAIM). Fabricated duration claims
+  // remain blocked. Model-origin empty researchSources no longer hard-fails.
+  {
+    const qualifiedFresh: any = {
+      version: 1, qualified: true, confidence: "high",
+      canonicalUrl: "https://example.org/lease-fencing", primarySource: "HackerNews",
+      independentSourceCount: 1, corroboratingSources: ["HackerNews"], evidence: [],
+      freshness: { status: "fresh" }, relevance: { qualified: true },
+      trendSignal: { detail: "t" }, gates: [],
+      evidenceExpiresAt: new Date(Date.now() + 24 * 3600_000).toISOString(),
+      assessedAt: new Date().toISOString(),
+    };
+    const expiredQualified: any = {
+      ...qualifiedFresh,
+      freshness: { status: "stale" },
+      evidenceExpiresAt: new Date(Date.now() - 3600_000).toISOString(),
+    };
+    const unqualified: any = {
+      ...qualifiedFresh, qualified: false, confidence: "none",
+      freshness: { status: "fresh" },
+    };
+    const topicOf = (trendEvidence?: any): ITopic => ({
+      _id: "topic-lease",
+      workspaceId: "ws_test",
+      title: "Kubernetes lease fencing",
+      url: "https://example.org/lease-fencing",
+      urlHash: "h-lease",
+      titleHash: "t-lease",
+      source: "HackerNews",
+      snippet: "Lease fencing with claim tokens prevents two workers from both owning the same job.",
+      discoveredAt: new Date(),
+      status: "ACCEPTED",
+      editorialScore: 90,
+      ...(trendEvidence ? { trendEvidence } : {}),
+    } as ITopic);
+    const eligibilityFor = (text: string, linkedTopic: ITopic, opts?: { researchSources?: string[] }) => {
+      const generation = buildGenerationProvenance({
+        origin: "model",
+        provider: "groq",
+        model: "mock-writer",
+        validated: true,
+        validatedAt: new Date().toISOString(),
+        validator: "final-validator",
+        textSha256: sha256Text(text),
+        researchSources: opts?.researchSources ?? ["https://example.org/lease-fencing"],
+      });
+      const content = {
+        workspaceId: "ws_test",
+        title: "Lease fencing post",
+        canonicalText: text,
+        status: "ready",
+        metadata: { generation },
+      } as IContent;
+      const variant = {
+        workspaceId: "ws_test",
+        contentId: "c1",
+        platform: "linkedin",
+        format: "linkedin_post",
+        text,
+        characterCount: text.length,
+        metadata: { generation },
+      } as IContentVariant;
+      const idea = {
+        _id: "idea-lease",
+        workspaceId: "ws_test",
+        title: linkedTopic.title,
+        description: "",
+        sourceType: "topic",
+        sourceTopicId: linkedTopic._id,
+      } as never;
+      return assessPublishEligibility({
+        publication: { platform: "linkedin", deliveryMode: "api", contentId: "c1", contentVariantId: "v1" },
+        content,
+        variant,
+        idea,
+        linkedTopic,
+        text,
+        platformMethodSupported: true,
+      });
+    };
+
+    await test("14. Trending claim WITH qualified fresh evidence remains eligible", () => {
+      const text = "This lease fencing technique is trending now in production inference serving.";
+      const result = eligibilityFor(text, topicOf(qualifiedFresh));
+      assert.equal(result.trend.status, "qualified");
+      assert.equal(result.eligible, true, `expected eligible, got ${result.code}: ${result.message}`);
+    });
+
+    await test("15. Fabricated duration claim still blocked (UNSUPPORTED_DURATION_CLAIM)", () => {
+      const text = "Lease fencing cuts failover recovery to five minutes during incidents.";
+      const result = eligibilityFor(text, topicOf(qualifiedFresh));
+      assert.equal(result.eligible, false);
+      assert.equal(result.code, "UNSUPPORTED_DURATION_CLAIM", `expected UNSUPPORTED_DURATION_CLAIM, got ${result.code}: ${result.message}`);
+    });
+
+    await test("16. Topic-sourced missing evidence is diagnostic only (eligible, trend.status=missing)", () => {
+      const text = "Lease fencing with claim tokens prevents two workers from both owning the same job.";
+      const result = eligibilityFor(text, topicOf(undefined));
+      assert.equal(result.trend.status, "missing");
+      assert.equal(result.eligible, true, `missing trend evidence must not fail eligibility, got ${result.code}: ${result.message}`);
+    });
+
+    await test("17. Topic-sourced unqualified evidence is diagnostic only (eligible, trend.status=unqualified)", () => {
+      const text = "Lease fencing with claim tokens prevents two workers from both owning the same job.";
+      const result = eligibilityFor(text, topicOf(unqualified));
+      assert.equal(result.trend.status, "unqualified");
+      assert.equal(result.eligible, true, `unqualified trend evidence must not fail eligibility, got ${result.code}: ${result.message}`);
+    });
+
+    await test("18. Topic-sourced expired qualified evidence is diagnostic only (eligible, trend.status=stale)", () => {
+      const text = "Lease fencing with claim tokens prevents two workers from both owning the same job.";
+      const result = eligibilityFor(text, topicOf(expiredQualified));
+      assert.equal(result.trend.status, "stale");
+      assert.equal(result.eligible, true, `expired trend evidence must not fail eligibility, got ${result.code}: ${result.message}`);
+    });
+
+    await test("19. Trending/recency claim without qualified evidence fails UNSUPPORTED_TREND_CLAIM (stage trend_evidence)", () => {
+      const cases: Array<{ text: string; evidence: any; label: string }> = [
+        { text: "This lease fencing technique is trending now in production inference serving.", evidence: undefined, label: "trending + missing" },
+        { text: "A major cloud provider just released a new lease fencing service for workers.", evidence: undefined, label: "just released + missing" },
+        { text: "This lease fencing technique is trending now in production inference serving.", evidence: unqualified, label: "trending + unqualified" },
+        { text: "This lease fencing technique is trending now in production inference serving.", evidence: expiredQualified, label: "trending + expired" },
+      ];
+      for (const c of cases) {
+        const result = eligibilityFor(c.text, topicOf(c.evidence));
+        assert.equal(result.eligible, false, `${c.label}: must be ineligible`);
+        assert.equal(result.stage, "trend_evidence", `${c.label}: stage must be trend_evidence, got ${result.stage}`);
+        assert.equal(result.code, "UNSUPPORTED_TREND_CLAIM", `${c.label}: expected UNSUPPORTED_TREND_CLAIM, got ${result.code}: ${result.message}`);
+      }
+    });
+
+    await test("20. Model-origin empty researchSources no longer hard-fails (UNVERIFIED_RESEARCH removed)", () => {
+      const text = "Lease fencing with claim tokens prevents two workers from both owning the same job.";
+      const result = eligibilityFor(text, topicOf(qualifiedFresh), { researchSources: [] });
+      assert.equal(result.eligible, true, `empty researchSources must not fail eligibility, got ${result.code}: ${result.message}`);
+    });
+  }
+
   console.log("==================================================================");
   console.log(`RESULT: ${passed} passed, 0 failed`);
   console.log("==================================================================");

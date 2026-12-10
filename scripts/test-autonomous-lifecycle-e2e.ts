@@ -663,10 +663,11 @@ async function main() {
    * ideas, 1 cancelled historical publication) was reserved again for a
    * fresh autonomous occurrence; its preparation job completed without
    * creating a publication and the occurrence stayed `planned` forever.
-   * Contract: autonomous reservation requires qualified trend evidence;
-   * ineligible reservations are released; a preparation job must never
-   * complete while leaving its occurrence unpublished without an explicit
-   * retry/terminal outcome; completed jobs must not block recovery.
+   * Contract (updated — trend evidence OPTIONAL): qualified+fresh topics
+   * are preferred, but a null-evidence ACCEPTED topic is still reservable
+   * and publishes when it is the only candidate; a preparation job must
+   * never complete while leaving its occurrence unpublished without an
+   * explicit retry/terminal outcome; completed jobs must not block recovery.
    */
   {
     const QUALIFIED: any = {
@@ -750,7 +751,7 @@ async function main() {
       assert.equal(publishCalls.filter((c) => c.ws === t.workspaceId).length, 1, "exactly one external publish call for workspace");
     });
 
-    await check("Hermes regression (negative): only ineligible topics => no silent completion, no publication, explicit retry/terminal job outcome", async () => {
+    await check("Hermes regression (null-evidence only): only null-evidence ACCEPTED topic now publishes exactly once (trend evidence optional)", async () => {
       const { t, oldTopic } = await hermesWorkspace("hermesneg", false);
       const slotMs = new Date("2027-03-21T09:00:00Z").getTime();
       await setSimNow(new Date(slotMs - 15 * 60000));
@@ -760,15 +761,20 @@ async function main() {
       await drainTicks(t.workspaceId, slotMs - 15 * 60000, 4);
       const occ = await sql<any>(`select id,status,idea_id,publication_id from public.scheduled_slot_occurrences where workspace_id=$1`, [t.workspaceId]);
       assert.equal(occ.length, 1, "exactly one occurrence");
-      assert.equal(occ[0].publication_id, null, "no publication may be created from ineligible topic");
-      assert.notEqual(occ[0].idea_id, oldTopic._id, "ineligible topic must not remain reserved");
-      const live = await sql<any>(`select count(*)::int n from public.publications where workspace_id=$1 and status<>'cancelled'`, [t.workspaceId]);
-      assert.equal(live[0].n, 0, "zero live publications");
+      assert.equal(occ[0].idea_id, oldTopic._id, "null-evidence ACCEPTED topic is now reservable (fallback) and must be the reserved idea");
+      assert.ok(occ[0].publication_id, "a publication must be created from the null-evidence topic (trend evidence optional)");
+      const live = await sql<any>(`select id,status,external_post_id from public.publications where workspace_id=$1 and status<>'cancelled'`, [t.workspaceId]);
+      assert.equal(live.length, 1, `exactly one live publication, got ${live.length}: ${JSON.stringify(live)}`);
+      assert.equal(live[0].id, occ[0].publication_id, "live publication must be the occurrence-linked publication");
       const jobs = await sql<any>(`select status from public.automation_jobs where workspace_id=$1 and payload->>'occurrenceId'=$2`, [t.workspaceId, occ[0].id]);
-      // Post-churn-guard contract: with no qualified topic the prep sweep may
-      // enqueue nothing at all; if a job was enqueued it must not complete.
-      assert.ok(jobs.every((j: any) => j.status !== "completed"), `no preparation job may complete silently (got ${JSON.stringify(jobs)})`);
-      assert.equal(publishCalls.filter((c) => c.ws === t.workspaceId).length, 0, "zero external publishes");
+      assert.ok(jobs.some((j: any) => j.status === "completed"), `preparation job must complete with a publication (got ${JSON.stringify(jobs)})`);
+      // Advance to the slot and tick: exactly one external publish.
+      await setSimNow(new Date(slotMs + 60000));
+      await cronPublish(new Date(slotMs + 60000));
+      const after = await sql<any>(`select status,external_post_id,attempt_count from public.publications where id=$1`, [occ[0].publication_id]);
+      assert.equal(after[0]?.status, "api_published", `null-evidence publication must publish at slot, got ${after[0]?.status}`);
+      assert.ok(after[0]?.external_post_id, "external post id persisted");
+      assert.equal(publishCalls.filter((c) => c.ws === t.workspaceId).length, 1, "exactly one external publish call for workspace");
     });
   }
 
