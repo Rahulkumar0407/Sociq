@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/sidebar";
 import type { EnginePhase, WorkspaceMode } from "@/lib/dashboard/service";
 import type { AutomationOperationalStatus } from "@/lib/types";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 export type TabType =
   | "overview"
@@ -86,7 +87,6 @@ export default function DashboardSidebar(props: DashboardSidebarProps) {
     needsAttentionCount = 0,
     scheduledCount = 0,
     collapsed,
-    enginePhase,
     engineMessage,
     isRunning,
     onRunEngine,
@@ -95,13 +95,15 @@ export default function DashboardSidebar(props: DashboardSidebarProps) {
     mode,
   } = props;
 
-  const asideRef = useRef<HTMLElement>(null);
+  const asideRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const isCollapsed = collapsed;
+  // The mobile drawer always shows full labels, even when the desktop
+  // sidebar is collapsed to icons.
+  const isMobileNav = useIsMobile();
+  const isCollapsed = collapsed && !isMobileNav;
 
   useEffect(() => {
     if (!mobileNavOpen) return;
-    const aside = asideRef.current;
     const trigger = document.activeElement as HTMLElement | null;
     closeButtonRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
@@ -122,12 +124,6 @@ export default function DashboardSidebar(props: DashboardSidebarProps) {
     onMobileNavClose();
   };
 
-  const phaseLabel: Record<EnginePhase, string> = {
-    idle: "Ready", queued: "Queued", running: "Working…", discovering: "Finding ideas…",
-    evaluating: "Scoring ideas…", researching: "Researching…", creating: "Writing…",
-    saving: "Saving…", complete: "Up to date", error: "Last check failed",
-  };
-
   const statusTitle = isRunning ? "Working…" : lastEngineError ? "Last check failed" : operationalStatus === "scheduler_unavailable" ? "Scheduler issue" : mode === "autonomous" && operationalStatus !== "disabled" ? "Autonomous" : "Manual";
   const statusLabel = isRunning ? (engineMessage || "Working…") : lastEngineError ? "Last check failed" : operationalStatus === "scheduler_unavailable" ? "Scheduler unavailable" : operationalStatus === "needs_attention" ? "Needs attention" : operationalStatus === "delayed" ? "Delayed" : operationalStatus === "disabled" ? "On standby" : operationalStatus === "running" ? "Running" : mode === "autonomous" ? "Watching for ideas" : "On standby";
 
@@ -140,15 +136,10 @@ export default function DashboardSidebar(props: DashboardSidebarProps) {
 
   return (
     <>
-      {mobileNavOpen && (
-        <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] transition-opacity lg:hidden" onClick={onMobileNavClose} aria-hidden="true" />
-      )}
-
       <Sidebar
-        ref={asideRef as any}
+        ref={asideRef}
         collapsible="icon"
         style={{ "--sidebar-width": "236px", "--sidebar-width-icon": "72px" } as React.CSSProperties}
-        className={mobileNavOpen ? "translate-x-0" : ""}
         aria-label="Workspace navigation"
       >
         <SidebarHeader>
@@ -156,7 +147,7 @@ export default function DashboardSidebar(props: DashboardSidebarProps) {
             <img src="/icon.svg" alt="" className="h-[25px] w-[25px]" />
             {!isCollapsed && <span className="text-[20px] font-extrabold leading-none tracking-[-0.045em]">SOCIQ</span>}
           </Link>
-          <button ref={closeButtonRef} type="button" onClick={onMobileNavClose} className="lg:hidden" aria-label="Close navigation menu">
+          <button ref={closeButtonRef} type="button" onClick={onMobileNavClose} className="md:hidden" aria-label="Close navigation menu">
             <X className="h-4 w-4" />
           </button>
         </SidebarHeader>

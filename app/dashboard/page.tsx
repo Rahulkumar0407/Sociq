@@ -501,7 +501,7 @@ function DashboardContent() {
       </a>
 
       <ProductTour userId={userId} />
-      <SidebarProvider open={!sidebarCollapsed} onOpenChange={(open) => setSidebarCollapsed(!open)} defaultOpen={!sidebarCollapsed} style={{ "--sidebar-width": "236px", "--sidebar-width-icon": "72px" } as React.CSSProperties}>
+      <SidebarProvider open={!sidebarCollapsed} onOpenChange={(open) => setSidebarCollapsed(!open)} defaultOpen={!sidebarCollapsed} openMobile={mobileNavOpen} onOpenMobileChange={setMobileNavOpen} style={{ "--sidebar-width": "236px", "--sidebar-width-icon": "72px" } as React.CSSProperties}>
       <DashboardSidebar
         activeTab={activeTab}
         onTabChange={navigateToTab}

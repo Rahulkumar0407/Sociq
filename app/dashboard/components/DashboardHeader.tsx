@@ -43,7 +43,7 @@ export default function DashboardHeader({
           <button
             type="button"
             onClick={onToggleCollapsed}
-            className="dash-icon-btn hidden lg:inline-flex"
+            className="dash-icon-btn hidden md:inline-flex"
             aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
             aria-pressed={collapsed}
             title={`${collapsed ? "Expand" : "Collapse"} navigation (⌘B)`}
@@ -55,7 +55,7 @@ export default function DashboardHeader({
             type="button"
             onClick={onOpenMobileNav}
             id="dash-mobile-menu-button"
-            className="dash-icon-btn lg:hidden"
+            className="dash-icon-btn md:hidden"
             aria-label="Open navigation menu"
             aria-expanded={mobileNavOpen}
             aria-controls="dash-navigation"
@@ -65,7 +65,7 @@ export default function DashboardHeader({
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 py-2 lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dash-accent)]/50 rounded-sm"
+            className="inline-flex items-center gap-1.5 py-2 md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dash-accent)]/50 rounded-sm"
             aria-label="SOCIQ home"
           >
             <img src="/icon.svg" alt="" className="h-[18px] w-[18px]" />
@@ -74,7 +74,7 @@ export default function DashboardHeader({
             </span>
           </Link>
 
-          <span className="hidden h-3 w-px bg-[var(--dash-divider)] lg:block" aria-hidden="true" />
+          <span className="hidden h-3 w-px bg-[var(--dash-divider)] md:block" aria-hidden="true" />
 
           <h1
             className="dash-crumb truncate text-[13.5px] font-semibold text-[var(--dash-text-primary)]"
