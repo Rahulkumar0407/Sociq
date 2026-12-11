@@ -10,6 +10,7 @@ import { ThemeProvider } from "./components/ThemeProvider";
 import GaTracker from "@/components/analytics/GaTracker";
 import { Suspense } from "react";
 import { landingMeta } from "@/content/landing";
+import { ogAlt, ogImagePath, ogSize } from "@/lib/og/meta";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,11 +23,27 @@ export const metadata: Metadata = {
     siteName: landingMeta.siteName,
     locale: landingMeta.locale,
     type: "website",
+    images: [
+      {
+        url: ogImagePath,
+        width: ogSize.width,
+        height: ogSize.height,
+        alt: ogAlt,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: landingMeta.title,
     description: landingMeta.description,
+    images: [
+      {
+        url: ogImagePath,
+        width: ogSize.width,
+        height: ogSize.height,
+        alt: ogAlt,
+      },
+    ],
   },
   icons: {
     icon: "/icon.svg",

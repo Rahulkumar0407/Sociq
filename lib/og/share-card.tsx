@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { ogSize } from "./meta";
 
 /**
  * SOCIQ share card (1200x630) — the Open Graph / Twitter image.
@@ -15,13 +16,6 @@ import { ImageResponse } from "next/og";
  * editorial emphasis phrase, Solar Flare accents (#FFC24B / #F4664D /
  * #8A2E5E on cream).
  */
-
-export const ogSize = { width: 1200, height: 630 } as const;
-
-export const ogContentType = "image/png";
-
-export const ogAlt =
-  "SOCIQ: a tool to find interesting ideas, write in your own voice, and share them. Live on LinkedIn, with X and Instagram coming soon.";
 
 const INK = "#2B0F20";
 const SOFT = "#6E3855";
