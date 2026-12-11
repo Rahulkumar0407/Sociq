@@ -4,6 +4,24 @@
 
 ---
 
+## Landing Page
+
+<p align="center">
+  <img src="docs/screenshots/landing-hero.jpg" alt="SOCIQ landing page hero" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/landing-dream.jpg" alt="The Dream manifesto section with reaction ribbons" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/landing-mobile-hero.jpg" alt="SOCIQ landing page on mobile" width="300">
+</p>
+
+Full-page capture: [`docs/screenshots/landing-fullpage.jpg`](docs/screenshots/landing-fullpage.jpg)
+
+---
+
 ## Project Introduction
 
 ### The Problem It Solves
@@ -16,7 +34,7 @@ Generic AI writing tools produce interchangeable, ungrounded posts that invent p
 ### How SOCIQ Differs from a Generic AI Content Generator
 - **Voice & Story Bank Grounding:** Drafts are conditioned on the creator's configured persona, approved writing samples, and stored Story Bank entries.
 - **Deterministic Factual Provenance:** A post-generation provenance analyzer verifies that numbers and first-person experience claims trace back to supplied ideas, research sources, or Story Bank records—moving unbacked claims to `needs-review` and locking publication rather than silently publishing hallucinations.
-- **User-Owned LLM Credentials:** Personalized writing runs exclusively on encrypted per-user Groq/Gemini keys (`AES-256-GCM`), isolating provider quotas and rate-limit cooldowns per credential.
+- **User-Owned LLM Credentials:** Personalized writing runs exclusively on per-user Groq/Gemini keys stored **only in the user's browser** (localStorage — never uploaded to or saved on SOCIQ servers). When a generation starts from the dashboard, the browser sends the key over HTTPS for that single request; the server uses it transiently and does not persist it. Rate-limit cooldowns remain scoped per credential.
 - **Explicit Consent & Durable Scheduling:** Automatic publishing is opt-in by default (`autoPublishEnabled: false`, `publishingConsent: false`), re-checked immediately before external transmission, and backed by PostgreSQL job locking (`FOR UPDATE SKIP LOCKED`) and ambiguous-timeout reconciliation.
 
 *Current Scope:* LinkedIn text writing and publishing MVP. Instagram and X remain intentionally disabled behind `PLATFORM_COMING_SOON` policy guards.
@@ -56,7 +74,7 @@ Generic AI writing tools produce interchangeable, ungrounded posts that invent p
 |---|---|---|
 | **Application & API** | Next.js 16 (App Router, Turbopack), React 19, TypeScript | Unified full-stack React UI and serverless API routes with strict server/client boundaries. |
 | **Database & Auth** | Supabase (Auth, PostgreSQL, Row Level Security) | Multi-tenant SQL storage with native RLS isolation, atomic `FOR UPDATE SKIP LOCKED` RPCs, and SSR auth. |
-| **LLM Providers (BYOK)** | User-supplied Groq (`openai/gpt-oss-120b`) + Google Gemini (`gemini-3.5-flash-lite`) | Workspace users connect their own Groq or Gemini keys in **Settings → AI Provider** (encrypted via `SOCIQ_ENCRYPTION_KEY`); no platform LLM keys are required to deploy. |
+| **LLM Providers (BYOK)** | User-supplied Groq (`openai/gpt-oss-120b`) + Google Gemini (`gemini-3.5-flash-lite`) | Workspace users connect their own Groq or Gemini keys in **Settings → AI Provider**; the keys are stored only in the user's browser (localStorage) and sent transiently per generation request — never saved on SOCIQ servers. No platform LLM keys are required to deploy. |
 | **Scheduled Triggers** | Cloudflare Workers (`* * * * *` & `30 18 * * *`) | Single scheduler driving both minute-level sweeps and daily trending refresh via `CRON_SECRET`; Vercel hosts only the Next.js app and API endpoints. |
 | **Publishing** | LinkedIn OAuth 2.0 + REST Posts API (`/rest/posts`) | Official member-authorized OAuth with `w_member_social` scope and encrypted token refresh. |
 
@@ -68,7 +86,7 @@ Generic AI writing tools produce interchangeable, ungrounded posts that invent p
 
 SOCIQ separates AI inference from platform deployment using a **Bring-Your-Own-Key (BYOK)** model and a two-layer discovery pipeline:
 
-- **Bring-Your-Own-Key (BYOK):** No platform `GROQ_API_KEY` or `GEMINI_API_KEY` is required. Each workspace user configures at least one Groq or Gemini API key in **Settings → AI Provider** (AES-256-GCM encrypted at rest with `SOCIQ_ENCRYPTION_KEY`). All AI-powered topic evaluation, voice profiling, and draft generation execute against the user's configured provider credentials.
+- **Bring-Your-Own-Key (BYOK):** No platform `GROQ_API_KEY` or `GEMINI_API_KEY` is required. Each workspace user configures at least one Groq or Gemini API key in **Settings → AI Provider**, where it is stored only in that browser's localStorage (never on SOCIQ servers) and attached transiently to generation requests started from the dashboard. All AI-powered topic evaluation, voice profiling, and draft generation execute against the user's configured provider credentials.
 - **Layer A — Shared Public Signal Aggregation (No LLM required):** Deterministic ingestion of public developer and industry signals (Hacker News, GitHub, arXiv, RSS) into the shared evidence cache.
 - **Layer B — Personalized Relevance & Synthesis (BYOK):** User-scoped topic scoring, angle selection, and grounded LinkedIn draft synthesis using the workspace's configured Groq or Gemini key.
 
@@ -122,7 +140,7 @@ sequenceDiagram
 ## Engineering Highlights
 
 - **Multi-Tenancy & Workspace Isolation:** Every domain record (`topics`, `posts`, `content_ideas`, `contents`, `content_variants`, `publications`, `social_accounts`, `automation_jobs`, `agent_state`) is scoped by `workspace_id`, enforced in both PostgreSQL RLS policies and `StorageBackend` query guards.
-- **User-Owned LLM Credentials & Scoped Cooldowns:** User API keys are encrypted with `SOCIQ_ENCRYPTION_KEY` (`AES-256-GCM`) and never mixed with platform discovery keys. Rate-limit cooldowns in `lib/llm/scopedGeneration.ts` are keyed by `sha256(provider + ":" + apiKey)` so one user's 429 never affects another.
+- **User-Owned LLM Credentials & Scoped Cooldowns:** User API keys live only in the user's browser (localStorage) and are sent to the server transiently, per request started from the dashboard — they are never stored server-side and never mixed with platform discovery keys. (Legacy server-stored credentials, if any still exist from before this change, are only read as a fallback and can be purged from Settings → AI Provider.) Rate-limit cooldowns in `lib/llm/scopedGeneration.ts` are keyed by `sha256(provider + ":" + apiKey)` so one user's 429 never affects another.
 - **Timezone-Aware Scheduling & Atomic Job Claiming:** `sweepDueMidnightWorkspaces` checks `dateKeyForTimezone` (DST-safe via `Intl.DateTimeFormat`) and claims an `autonomous_cycle` job via `claim_automation_jobs` (`FOR UPDATE SKIP LOCKED`) before any LLM work, bounding work to `maxWorkspaces = 3` per minute tick.
 - **Concurrency Control, Idempotency & Reconciliation:** `handlePublishJob` uses CAS `expectedStatus` transitions, `operationId` / `publishNowBodySha256` deduplication, and `AMBIGUOUS_PUBLISH` reconciliation (timeouts park in `status: "reconciling"` instead of blindly resending).
 - **Terminal Failure Handling & Rate-Limit Backoff:** Non-retryable errors (`401`, `403`, missing `w_member_social` scope) throw `TerminalJobError` to dead-letter immediately without futile retries; `429` responses propagate `Retry-After` into job scheduling.
