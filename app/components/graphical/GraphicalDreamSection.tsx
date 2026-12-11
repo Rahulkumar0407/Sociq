@@ -1,174 +1,309 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
 import { FOUNDER_IMAGE_SRC } from "./founderImage";
 
-// Spline keyframes for the Left Arch (Instagram Hearts)
-// Curves down from far-left to trough, then climbs steeply to an arch crest, then tucks behind the note
-const leftKeyframes = [
-  { t: 0.0, x: -620, y: 240 },
-  { t: 0.15, x: -550, y: 300 },
-  { t: 0.3, x: -480, y: 400 },
-  { t: 0.44, x: -430, y: 515 }, // Trough
-  { t: 0.54, x: -395, y: 505 },
-  { t: 0.68, x: -350, y: 395 },
-  { t: 0.8, x: -310, y: 270 },
-  { t: 0.92, x: -270, y: 170 }, // Crest
-  { t: 1.0, x: -210, y: 195 }, // Tucks behind note
+/*
+ * Dream section motion — rebuilt around CSS offset-path.
+ *
+ * Purpose (animate gate): Explanation + Delight on a rare/first-view
+ * marketing surface — hearts pour in from the left, likes/stars pour out
+ * to the right, i.e. raw reactions become a post that sounds like you.
+ *
+ * Implementation choices:
+ * - Tiles ride the hidden SVG paths via JS arc-length motion
+ *   (getPointAtLength): uniform speed in every browser (CSS offset-path
+ *   animation breaks mid-path in Safari/Firefox), no trough bunching.
+ * - Transform/opacity animate; tile colour is keyframed by offset-distance
+ *   so the spatial gradient stays fixed while tiles flow through it.
+ * - Entrance starts at scale(0.98), never 0.
+ * - Strong ease-out cubic-bezier(0.23, 1, 0.32, 1) for entrances.
+ * - Reduced motion: flow/bobs stop, tiles rest spread along the path.
+ * - Offscreen: animation-play-state paused via [data-dream-visible].
+ * - If offset-path is unsupported, tiles fall back to static spline-less
+ *   positions along the path ends (left/top inline styles, overridden
+ *   under @supports) so the section still reads correctly.
+ */
+
+// Control points (stage coords are derived: stage is 1280x640, x' = x + 640).
+const leftPoints = [
+  { x: -630, y: 235 },
+  { x: -565, y: 315 },
+  { x: -505, y: 410 },
+  { x: -455, y: 495 },
+  { x: -400, y: 540 },
+  { x: -345, y: 530 },
+  { x: -305, y: 455 },
+  { x: -278, y: 350 },
+  { x: -258, y: 240 },
+  { x: -232, y: 172 },
+  { x: -198, y: 196 },
 ];
 
-// Spline keyframes for the Right Arch (LinkedIn Likes & X Stars)
-// Emerges from behind top-right of note, crests, then cascades down to bottom-right
-const rightKeyframes = [
-  { t: 0.0, x: 210, y: 195 }, // Emerges from behind note
-  { t: 0.12, x: 270, y: 170 }, // Crest
-  { t: 0.28, x: 350, y: 200 },
-  { t: 0.44, x: 430, y: 260 },
-  { t: 0.6, x: 500, y: 350 },
-  { t: 0.76, x: 550, y: 450 },
-  { t: 0.88, x: 580, y: 535 },
-  { t: 1.0, x: 605, y: 605 }, // Bottom right
+const rightPoints = [
+  { x: 195, y: 200 },
+  { x: 255, y: 160 },
+  { x: 340, y: 165 },
+  { x: 425, y: 205 },
+  { x: 495, y: 275 },
+  { x: 545, y: 365 },
+  { x: 575, y: 460 },
+  { x: 595, y: 550 },
+  { x: 610, y: 625 },
 ];
 
-function interpolateSpline(kfs: typeof leftKeyframes, t: number) {
-  const clampedT = Math.max(0, Math.min(1, t));
-  let i = 0;
-  while (i < kfs.length - 1 && kfs[i + 1].t < clampedT) i++;
-  if (i >= kfs.length - 1) return kfs[kfs.length - 1];
-  const k1 = kfs[i];
-  const k2 = kfs[i + 1];
-  const localT = (clampedT - k1.t) / (k2.t - k1.t);
-  const s = localT * localT * (3 - 2 * localT);
-  return {
-    x: k1.x + (k2.x - k1.x) * s,
-    y: k1.y + (k2.y - k1.y) * s,
-  };
+/** Catmull-Rom -> cubic bezier path string in stage coordinates. */
+function smoothStagePath(points: { x: number; y: number }[]) {
+  const pts = points.map((p) => ({ x: p.x + 640, y: p.y }));
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const c1x = p1.x + (p2.x - p0.x) / 6;
+    const c1y = p1.y + (p2.y - p0.y) / 6;
+    const c2x = p2.x - (p3.x - p1.x) / 6;
+    const c2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2.x} ${p2.y}`;
+  }
+  return d;
 }
 
-const COUNT = 44;
+const LEFT_PATH = smoothStagePath(leftPoints);
+const RIGHT_PATH = smoothStagePath(rightPoints);
+
+// ~35-39px spacing along the curved paths with 42px tiles: a continuous
+// overlapping chain with no daylight gaps.
+const LEFT_COUNT = 27;
+const RIGHT_COUNT = 21;
+// Constant flow speed ~55px/s (path lengths ≈ 950px / 820px).
+const LEFT_DURATION = 17;
+const RIGHT_DURATION = 15;
+
+function leftColor(frac: number, i: number) {
+  const wave = Math.sin((i / 7) * Math.PI * 2) * 4;
+  const hue = Math.round(262 + frac * 78);
+  const lightness = Math.round(66 - frac * 14 + wave);
+  return `hsl(${hue}, 88%, ${lightness}%)`;
+}
+
+function rightColor(frac: number, i: number) {
+  const wave = Math.sin((i / 7) * Math.PI * 2 + 1) * 3.5;
+  const hue = Math.round(148 - frac * 108);
+  const lightness = Math.round(47 + frac * 7 + wave);
+  return `hsl(${hue}, ${Math.round(84 + frac * 10)}%, ${lightness}%)`;
+}
+
+/** Spatial gradient: colour is a function of path position u (0..1), so the
+ * gradient stays fixed in space while tiles flow through it. */
+function leftSpatialColor(u: number) {
+  return `hsl(${Math.round(262 + u * 78)}, ${Math.round(88 + u * 7)}%, ${Math.round(68 - u * 13)}%)`;
+}
+function rightSpatialColor(u: number) {
+  return `hsl(${Math.round(148 - u * 108)}, ${Math.round(84 + u * 11)}%, ${Math.round(47 + u * 7)}%)`;
+}
+
+function HeartIcon() {
+  return (
+    <svg className="h-5 w-5 fill-white drop-shadow-[0_1.5px_2px_rgba(0,0,0,0.25)]" viewBox="0 0 24 24">
+      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+    </svg>
+  );
+}
+
+function ThumbIcon() {
+  return (
+    <svg className="h-5 w-5 fill-white drop-shadow-[0_1.5px_2px_rgba(0,0,0,0.25)]" viewBox="0 0 24 24">
+      <path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z" />
+    </svg>
+  );
+}
+
+function StarIcon() {
+  return (
+    <svg className="h-5 w-5 fill-white drop-shadow-[0_1.5px_2px_rgba(0,0,0,0.25)]" viewBox="0 0 24 24">
+      <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+    </svg>
+  );
+}
 
 export default function GraphicalDreamSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const leftContainerRef = useRef<HTMLDivElement>(null);
-  const rightContainerRef = useRef<HTMLDivElement>(null);
-  const prefersReducedMotion = useReducedMotion();
+  const parallaxRef = useRef<HTMLDivElement>(null);
+  const parallaxRafRef = useRef<number | null>(null);
+  const leftPathRef = useRef<SVGPathElement>(null);
+  const rightPathRef = useRef<SVGPathElement>(null);
+  const leftTilesRef = useRef<HTMLDivElement>(null);
+  const rightTilesRef = useRef<HTMLDivElement>(null);
+  const flowProgressRef = useRef({ left: 0, right: 0 });
   const [isVisible, setIsVisible] = useState(false);
+  const [hasEntered, setHasEntered] = useState(false);
 
-  // Pause offscreen animations via IntersectionObserver
+  // Enable entrance styling only after mount (content stays visible if JS fails),
+  // and pause the CSS flow while the section is offscreen.
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
+    el.dataset.dreamAnim = "true";
     const observer = new IntersectionObserver(
-      ([entry]) => setIsVisible(entry.isIntersecting),
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+        if (entry.isIntersecting) setHasEntered(true);
+      },
       { rootMargin: "100px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  // High-performance 60fps direct-DOM animation loop
-  // Pauses when offscreen, on small mobile (<640px), or when reduced motion is preferred
+  // Ribbon flow: JS arc-length motion along the hidden SVG paths.
+  // (CSS offset-path animation breaks mid-path in Safari/Firefox, so tiles
+  // are positioned per-frame with transform + background-color only —
+  // uniform speed via getPointAtLength, no bunching, works everywhere.)
   useEffect(() => {
-    if (!isVisible || prefersReducedMotion) return;
-    if (typeof window !== "undefined" && window.innerWidth < 640) return;
+    const leftPath = leftPathRef.current;
+    const rightPath = rightPathRef.current;
+    const leftNodes = leftTilesRef.current?.children;
+    const rightNodes = rightTilesRef.current?.children;
+    if (!leftPath || !rightPath || !leftNodes || !rightNodes) return;
 
-    let animationFrameId: number;
-    let startTime: number | null = null;
-    const speed = 0.045; // Smooth, hypnotic marching speed
+    const leftLen = leftPath.getTotalLength();
+    const rightLen = rightPath.getTotalLength();
 
-    const leftNodes = leftContainerRef.current?.children;
-    const rightNodes = rightContainerRef.current?.children;
+    // Quantized write caches: background-color forces paint, so only write
+    // it when the colour step (1/200 of the path) actually changes, and
+    // opacity only when it moves by >= 0.02. Transform stays per-frame.
+    const lastColorStep = { left: new Int16Array(LEFT_COUNT).fill(-1), right: new Int16Array(RIGHT_COUNT).fill(-1) };
+    const lastOpacity = { left: new Float32Array(LEFT_COUNT).fill(-1), right: new Float32Array(RIGHT_COUNT).fill(-1) };
 
-    if (!leftNodes || !rightNodes) return;
-
-    const animate = (timestamp: number) => {
-      if (!startTime) startTime = timestamp;
-      const elapsed = (timestamp - startTime) / 1000;
-      const progress = (elapsed * speed) % 1;
-
-      // 1. Update Left Arch (Instagram Hearts)
-      for (let i = 0; i < COUNT; i++) {
-        const node = leftNodes[i] as HTMLElement;
+    const placeArc = (
+      path: SVGPathElement,
+      len: number,
+      nodes: HTMLCollection,
+      count: number,
+      progress: number,
+      colorFor: (u: number) => string,
+      cache: { steps: Int16Array; opacities: Float32Array },
+    ) => {
+      for (let i = 0; i < count; i++) {
+        const node = nodes[i] as HTMLElement | undefined;
         if (!node) continue;
-
-        const u = (i / COUNT + progress) % 1;
-        const pt = interpolateSpline(leftKeyframes, u);
-        const ptNext = interpolateSpline(leftKeyframes, Math.min(1, u + 0.015));
-        const dx = ptNext.x - pt.x;
-        const dy = ptNext.y - pt.y;
-        const rot = (Math.atan2(dy, dx) * 180) / Math.PI;
-
-        // Color transition along curve: Lavender/Periwinkle -> Magenta -> Hot Rose/Pink
-        const hue = Math.round(260 + u * 80);
-        const saturation = Math.round(85 + u * 10);
-        const lightness = Math.round(68 - u * 16);
-
-        // Tactile stamp-down scale effect as new cards enter the ribbon
-        const scale = u < 0.08 ? 0.82 + (u / 0.08) * 0.18 : 1;
-        // Fade in at head, fade out behind note at tail
-        const opacity = u < 0.08 ? u / 0.08 : u > 0.92 ? (1 - u) / 0.08 : 1;
-
-        const zIndex = Math.round(u * COUNT) + 1;
-
-        node.style.left = `calc(50% + ${pt.x.toFixed(1)}px)`;
-        node.style.top = `${pt.y.toFixed(1)}px`;
-        node.style.transform = `translate(-50%, -50%) rotate(${rot.toFixed(1)}deg) scale(${scale.toFixed(2)})`;
-        node.style.opacity = opacity.toFixed(2);
-        node.style.zIndex = `${zIndex}`;
-
-        const innerCard = node.firstElementChild as HTMLElement;
-        if (innerCard) {
-          innerCard.style.backgroundColor = `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+        const u = (i / count + progress) % 1;
+        const pt = path.getPointAtLength(u * len);
+        node.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0)`;
+        const step = Math.round(u * 200);
+        if (step !== cache.steps[i]) {
+          cache.steps[i] = step;
+          node.style.backgroundColor = colorFor(step / 200);
+        }
+        const fade = u < 0.08 ? u / 0.08 : u > 0.92 ? (1 - u) / 0.08 : 1;
+        if (Math.abs(fade - cache.opacities[i]) >= 0.02) {
+          cache.opacities[i] = fade;
+          node.style.opacity = fade.toFixed(3);
         }
       }
-
-      // 2. Update Right Arch (LinkedIn Likes & X Stars)
-      for (let i = 0; i < COUNT; i++) {
-        const node = rightNodes[i] as HTMLElement;
-        if (!node) continue;
-
-        const u = (i / COUNT + progress) % 1;
-        const pt = interpolateSpline(rightKeyframes, u);
-        const ptNext = interpolateSpline(rightKeyframes, Math.min(1, u + 0.015));
-        const dx = ptNext.x - pt.x;
-        const dy = ptNext.y - pt.y;
-        const rot = (Math.atan2(dy, dx) * 180) / Math.PI;
-
-        // Color transition along curve: Emerald Green -> Lime -> Sunlit Yellow -> Golden Amber
-        const hue = Math.round(145 - u * 105);
-        const saturation = Math.round(80 + u * 15);
-        const lightness = Math.round(48 + u * 8);
-
-        // Tactile stamp scale effect emerging from behind the note
-        const scale = u < 0.08 ? 0.82 + (u / 0.08) * 0.18 : 1;
-        // Fade in from behind note, fade out at bottom-right tail
-        const opacity = u < 0.08 ? u / 0.08 : u > 0.92 ? (1 - u) / 0.08 : 1;
-
-        const zIndex = Math.round(u * COUNT) + 1;
-
-        node.style.left = `calc(50% + ${pt.x.toFixed(1)}px)`;
-        node.style.top = `${pt.y.toFixed(1)}px`;
-        node.style.transform = `translate(-50%, -50%) rotate(${rot.toFixed(1)}deg) scale(${scale.toFixed(2)})`;
-        node.style.opacity = opacity.toFixed(2);
-        node.style.zIndex = `${zIndex}`;
-
-        const innerCard = node.firstElementChild as HTMLElement;
-        if (innerCard) {
-          innerCard.style.backgroundColor = `hsl(${hue}, ${saturation}%, ${lightness}%)`;
-        }
-      }
-
-      animationFrameId = requestAnimationFrame(animate);
     };
 
-    animationFrameId = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [isVisible, prefersReducedMotion]);
+    const placeAll = () => {
+      placeArc(leftPath, leftLen, leftNodes, LEFT_COUNT, flowProgressRef.current.left, leftSpatialColor, {
+        steps: lastColorStep.left,
+        opacities: lastOpacity.left,
+      });
+      placeArc(rightPath, rightLen, rightNodes, RIGHT_COUNT, flowProgressRef.current.right, rightSpatialColor, {
+        steps: lastColorStep.right,
+        opacities: lastOpacity.right,
+      });
+    };
+
+    // Correct static spread immediately (also the reduced-motion end state).
+    placeAll();
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!isVisible || reduced || window.innerWidth < 640) return;
+
+    let rafId = 0;
+    let last: number | null = null;
+    const tick = (ts: number) => {
+      if (last === null) last = ts;
+      const dt = Math.min(0.05, (ts - last) / 1000);
+      last = ts;
+      flowProgressRef.current.left = (flowProgressRef.current.left + dt / LEFT_DURATION) % 1;
+      flowProgressRef.current.right = (flowProgressRef.current.right + dt / RIGHT_DURATION) % 1;
+      placeAll();
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isVisible]);
+
+  // Subtle pointer parallax on the ribbons (marketing surface, fine pointers
+  // only), rAF-throttled so style writes happen at most once per frame.
+  const handlePointerMove = (event: React.MouseEvent) => {
+    if (parallaxRafRef.current !== null) return;
+    const { clientX, clientY } = event;
+    parallaxRafRef.current = requestAnimationFrame(() => {
+      parallaxRafRef.current = null;
+      const wrap = parallaxRef.current;
+      if (!wrap || !sectionRef.current) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+      const rect = sectionRef.current.getBoundingClientRect();
+      const nx = ((clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((clientY - rect.top) / rect.height - 0.5) * 2;
+      wrap.style.transform = `translate3d(${(nx * 7).toFixed(1)}px, ${(ny * 5).toFixed(1)}px, 0)`;
+    });
+  };
+
+  const renderTiles = (
+    points: { x: number; y: number }[],
+    count: number,
+    colorFor: (frac: number, i: number) => string,
+    kind: "heart" | "like",
+  ) =>
+    Array.from({ length: count }).map((_, i) => {
+      const frac = i / (count - 1);
+      const size = 42;
+      const half = size / 2;
+      // Subtle per-tile brightness wave so the stream's motion stays readable
+      // without oversized "hero" tiles.
+      const brightness = 1 + 0.07 * Math.sin((i / 7) * Math.PI * 2);
+      // Initial (pre-JS / SSR) position near the path; the flow effect
+      // repositions every tile along the real SVG path on mount.
+      const pt = points[Math.min(points.length - 1, Math.round(frac * (points.length - 1)))];
+      return (
+        <div
+          key={`${kind}-${i}`}
+          aria-hidden="true"
+          className="dream-tile flex items-center justify-center rounded-[10px] border border-white/50"
+          style={
+            {
+              left: 0,
+              top: 0,
+              width: `${size}px`,
+              height: `${size}px`,
+              marginLeft: `${-half}px`,
+              marginTop: `${-half}px`,
+              zIndex: i + 1,
+              transform: `translate3d(${pt.x + 640}px, ${pt.y}px, 0)`,
+              boxShadow:
+                "0 7px 16px -2px rgba(0,0,0,0.20), 0 2px 4px rgba(0,0,0,0.10)",
+              backgroundColor: colorFor(frac, i),
+              filter: `brightness(${brightness.toFixed(3)})`,
+            } as React.CSSProperties
+          }
+        >
+          {kind === "heart" ? <HeartIcon /> : i % 2 === 0 ? <ThumbIcon /> : <StarIcon />}
+        </div>
+      );
+    });
 
   return (
     <section
       ref={sectionRef}
+      data-dream-entered={hasEntered}
+      data-dream-visible={isVisible}
+      onMouseMove={handlePointerMove}
       className="relative w-full pt-12 sm:pt-16 pb-16 sm:pb-24 px-4 sm:px-8 overflow-hidden select-none bg-white"
     >
       {/* 1. Pill Badge: "THE DREAM" */}
@@ -178,208 +313,123 @@ export default function GraphicalDreamSection() {
         </div>
       </div>
 
-      {/* 2. Main Visual Canvas */}
-      <div className="relative max-w-[1360px] mx-auto min-h-0 sm:min-h-[720px] flex items-center justify-center">
-        {/* =================================================================== */}
-        {/* 3D SERPENTINE RIBBONS: CONTINUOUSLY STACKING HEARTS & LIKES         */}
-        {/* =================================================================== */}
-        <div className="hidden sm:flex absolute inset-0 items-center justify-center pointer-events-none overflow-visible z-10">
-          <div className="relative w-full h-[640px] max-w-[1280px]">
-            {/* Left Arch Container: Animated Instagram Hearts */}
-            <div ref={leftContainerRef} className="absolute inset-0">
-              {Array.from({ length: COUNT }).map((_, i) => {
-                const u = i / (COUNT - 1);
-                const pt = interpolateSpline(leftKeyframes, u);
-                const ptNext = interpolateSpline(leftKeyframes, Math.min(1, u + 0.015));
-                const rot = Number(((Math.atan2(ptNext.y - pt.y, ptNext.x - pt.x) * 180) / Math.PI).toFixed(1));
-                const xRounded = Number(pt.x.toFixed(1));
-                const yRounded = Number(pt.y.toFixed(1));
-                const leftCss = xRounded < 0 ? `calc(50% - ${Math.abs(xRounded)}px)` : `calc(50% + ${xRounded}px)`;
-                const hue = Math.round(260 + u * 80);
-                const saturation = Math.round(85 + u * 10);
-                const lightness = Math.round(68 - u * 16);
-
+      {/* Mobile reaction ticker (<640px the arcs are hidden; the flow still reads) */}
+      <div className="sm:hidden relative z-10 mb-8 overflow-hidden" aria-hidden="true">
+        <div className="dream-marquee-track flex w-max items-center gap-2.5 pr-2.5">
+          {[0, 1].map((copy) => (
+            <div key={copy} className="flex items-center gap-2.5">
+              {Array.from({ length: 12 }).map((_, i) => {
+                const heart = i % 2 === 0;
                 return (
-                  <div
-                    key={`left-heart-${i}`}
-                    className="absolute flex items-center justify-center pointer-events-none will-change-transform"
+                  <span
+                    key={i}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-white/50 shadow-[0_6px_14px_-2px_rgba(0,0,0,0.22)] ${i % 7 === 3 ? "scale-125 ring-2 ring-white/80" : ""}`}
                     style={{
-                      left: leftCss,
-                      top: `${yRounded}px`,
-                      zIndex: i + 1,
-                      transform: `translate(-50%, -50%) rotate(${rot}deg)`,
+                      backgroundColor: heart ? leftColor(i / 11, i) : rightColor(i / 11, i),
                     }}
                   >
-                    {/* 3D Folded Card with Instagram Heart Icon */}
-                    <div
-                      className="w-11 h-11 sm:w-12 sm:h-12 rounded-[10px] flex items-center justify-center border border-white/50 backdrop-blur-xs transition-colors"
-                      style={{
-                        boxShadow: `0 8px 18px -2px rgba(0,0,0,0.22), 0 2px 4px rgba(0,0,0,0.12)`,
-                        backgroundColor: `hsl(${hue}, ${saturation}%, ${lightness}%)`,
-                      }}
-                    >
-                      <svg
-                        className="w-5 h-5 sm:w-6 sm:h-6 fill-white drop-shadow-[0_1.5px_2px_rgba(0,0,0,0.25)]"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                      </svg>
-                    </div>
-                  </div>
+                    {heart ? <HeartIcon /> : <ThumbIcon />}
+                  </span>
                 );
               })}
             </div>
+          ))}
+        </div>
+      </div>
 
-            {/* Right Arch Container: Animated LinkedIn Likes & X Stars */}
-            <div ref={rightContainerRef} className="absolute inset-0">
-              {Array.from({ length: COUNT }).map((_, i) => {
-                const u = i / (COUNT - 1);
-                const pt = interpolateSpline(rightKeyframes, u);
-                const ptNext = interpolateSpline(rightKeyframes, Math.min(1, u + 0.015));
-                const rot = Number(((Math.atan2(ptNext.y - pt.y, ptNext.x - pt.x) * 180) / Math.PI).toFixed(1));
-                const xRounded = Number(pt.x.toFixed(1));
-                const yRounded = Number(pt.y.toFixed(1));
-                const leftCss = xRounded < 0 ? `calc(50% - ${Math.abs(xRounded)}px)` : `calc(50% + ${xRounded}px)`;
-                const hue = Math.round(145 - u * 105);
-                const saturation = Math.round(80 + u * 15);
-                const lightness = Math.round(48 + u * 8);
-
-                return (
-                  <div
-                    key={`right-like-${i}`}
-                    className="absolute flex items-center justify-center pointer-events-none will-change-transform"
-                    style={{
-                      left: leftCss,
-                      top: `${yRounded}px`,
-                      zIndex: i + 1,
-                      transform: `translate(-50%, -50%) rotate(${rot}deg)`,
-                    }}
-                  >
-                    {/* 3D Folded Card with Thumbs-up / Star */}
-                    <div
-                      className="w-11 h-11 sm:w-12 sm:h-12 rounded-[10px] flex items-center justify-center border border-white/50 backdrop-blur-xs transition-colors"
-                      style={{
-                        boxShadow: `0 8px 18px -2px rgba(0,0,0,0.22), 0 2px 4px rgba(0,0,0,0.12)`,
-                        backgroundColor: `hsl(${hue}, ${saturation}%, ${lightness}%)`,
-                      }}
-                    >
-                      {i % 2 === 0 ? (
-                        <svg
-                          className="w-5 h-5 sm:w-6 sm:h-6 fill-white drop-shadow-[0_1.5px_2px_rgba(0,0,0,0.25)]"
-                          viewBox="0 0 24 24"
-                        >
-                          <path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z" />
-                        </svg>
-                      ) : (
-                        <svg
-                          className="w-5 h-5 sm:w-6 sm:h-6 fill-white drop-shadow-[0_1.5px_2px_rgba(0,0,0,0.25)]"
-                          viewBox="0 0 24 24"
-                        >
-                          <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
-                        </svg>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+      {/* 2. Main Visual Canvas */}
+      <div className="relative max-w-[1360px] mx-auto min-h-0 sm:min-h-[720px] flex items-center justify-center">
+        {/* =================================================================== */}
+        {/* SERPENTINE RIBBONS: JS ARC-LENGTH FLOW ALONG SVG PATHS (hearts in, likes out) */}
+        {/* =================================================================== */}
+        <div
+          className="dream-stage hidden sm:block absolute inset-0 z-10 pointer-events-none overflow-visible"
+          aria-hidden="true"
+        >
+          <div className="absolute left-1/2 top-1/2 h-[640px] w-[1280px] -translate-x-1/2 -translate-y-1/2">
+            <div
+              ref={parallaxRef}
+              className="absolute inset-0 transition-transform duration-300 ease-out"
+            >
+              {/* Hidden measuring paths (arc-length motion source of truth). */}
+              <svg
+                className="absolute inset-0 h-[640px] w-[1280px] overflow-visible"
+                viewBox="0 0 1280 640"
+                aria-hidden="true"
+              >
+                <path ref={leftPathRef} d={LEFT_PATH} fill="none" stroke="none" />
+                <path ref={rightPathRef} d={RIGHT_PATH} fill="none" stroke="none" />
+              </svg>
+              <div ref={leftTilesRef} className="absolute inset-0">
+                {renderTiles(leftPoints, LEFT_COUNT, leftColor, "heart")}
+              </div>
+              <div ref={rightTilesRef} className="absolute inset-0">
+                {renderTiles(rightPoints, RIGHT_COUNT, rightColor, "like")}
+              </div>
             </div>
           </div>
         </div>
 
         {/* =================================================================== */}
-        {/* RETRO CULTURE STICKERS (AOL, Among Us, Macintosh, Cat)              */}
+        {/* RETRO CULTURE STICKERS (AOL, Among Us, Macintosh, Cat) — CSS bob    */}
         {/* =================================================================== */}
 
-        {/* Sticker 1: White Cat Peeking Over Top-Left of Notes Window */}
-        <motion.div
-          animate={prefersReducedMotion ? undefined : { y: [0, -4, 0], rotate: [-6, -4, -6] }}
-          transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
-          className="hidden sm:block absolute z-40 cursor-pointer pointer-events-auto"
-          style={{
-            left: "calc(50% - 225px)",
-            top: "60px",
-          }}
+        <div
+          className="hidden sm:block absolute z-40"
+          style={{ left: "calc(50% - 252px)", top: "36px" }}
+          aria-hidden="true"
         >
-          <div className="w-16 h-16 sm:w-18 sm:h-18 p-1 rounded-xl bg-white shadow-[0_12px_28px_rgba(0,0,0,0.18)] border border-black/10 transform hover:scale-115 transition-transform duration-200">
+          <div className="dream-sticker-inner h-16 w-16 rounded-xl border border-black/10 bg-white p-1 shadow-[0_12px_28px_rgba(0,0,0,0.18)] sm:h-18 sm:w-18">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/dream/cat_crop.png"
-              alt="Meme Cat"
-              className="w-full h-full object-cover rounded-lg"
-            />
+            <img src="/dream/cat_crop.png" alt="" className="h-full w-full rounded-lg object-cover" />
           </div>
-        </motion.div>
+        </div>
 
-        {/* Sticker 2: Retro Pixel Among Us Character in Left Hollow */}
-        <motion.div
-          animate={prefersReducedMotion ? undefined : { y: [0, 6, 0], rotate: [2, -2, 2] }}
-          transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-          className="hidden sm:block absolute z-40 cursor-pointer pointer-events-auto"
-          style={{
-            left: "calc(50% - 310px)",
-            top: "480px",
-          }}
+        <div
+          className="hidden sm:block absolute z-40"
+          style={{ left: "calc(50% - 430px)", top: "460px" }}
+          aria-hidden="true"
         >
-          <div className="w-14 h-18 transform hover:scale-120 transition-transform duration-200 drop-shadow-[0_12px_24px_rgba(0,0,0,0.25)]">
+          <div className="dream-sticker-inner h-18 w-14 drop-shadow-[0_12px_24px_rgba(0,0,0,0.25)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/dream/amongus_alpha.png"
-              alt="Crewmate"
-              className="w-full h-full object-contain"
-            />
+            <img src="/dream/amongus_alpha.png" alt="" className="h-full w-full object-contain" />
           </div>
-        </motion.div>
+        </div>
 
-        {/* Sticker 3: Retro "You've Got Reach!" / Mail Dialog on Right Crest */}
-        <motion.div
-          animate={prefersReducedMotion ? undefined : { y: [0, -6, 0], rotate: [2, 5, 2] }}
-          transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut", delay: 0.8 }}
-          className="hidden sm:block absolute z-40 cursor-pointer pointer-events-auto"
-          style={{
-            left: "calc(50% + 240px)",
-            top: "95px",
-          }}
+        <div
+          className="hidden sm:block absolute z-40"
+          style={{ left: "calc(50% + 240px)", top: "95px" }}
+          aria-hidden="true"
         >
-          <div className="bg-[#0A1A78] text-white px-3.5 py-2.5 rounded-lg border-2 border-white shadow-[0_18px_40px_rgba(10,26,120,0.35)] flex items-center gap-2.5 transform hover:scale-115 transition-transform duration-200">
-            {/* AOL Mailbox Icon */}
-            <div className="w-6 h-6 rounded bg-yellow-400 text-black flex items-center justify-center text-xs font-bold shadow-xs">
+          <div className="dream-sticker-inner flex items-center gap-2.5 rounded-lg border-2 border-white bg-[#0A1A78] px-3.5 py-2.5 text-white shadow-[0_18px_40px_rgba(10,26,120,0.35)]">
+            <div className="flex h-6 w-6 items-center justify-center rounded bg-yellow-400 text-xs font-bold text-black shadow-xs">
               📬
             </div>
             <div className="text-left font-sans">
-              <p className="font-bold text-[11.5px] leading-tight text-white tracking-tight">
+              <p className="text-[11.5px] font-bold leading-tight tracking-tight text-white">
                 Ready to share!
               </p>
-              <p className="text-[9px] text-zinc-300 font-mono">LinkedIn Ready</p>
+              <p className="font-mono text-[9px] text-zinc-300">LinkedIn Ready</p>
             </div>
-            {/* Vintage Pixel Arrow Pointer */}
-            <span className="text-white text-xs drop-shadow-xs ml-1">↖</span>
+            <span className="ml-1 text-xs text-white drop-shadow-xs">↖</span>
           </div>
-        </motion.div>
+        </div>
 
-        {/* Sticker 4: Vintage Macintosh 1984 Computer in Right Hollow */}
-        <motion.div
-          animate={prefersReducedMotion ? undefined : { y: [0, 7, 0], rotate: [-2, -5, -2] }}
-          transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut", delay: 1.2 }}
-          className="hidden sm:block absolute z-40 cursor-pointer pointer-events-auto"
-          style={{
-            left: "calc(50% + 340px)",
-            top: "510px",
-          }}
+        <div
+          className="hidden sm:block absolute z-40"
+          style={{ left: "calc(50% + 340px)", top: "510px" }}
+          aria-hidden="true"
         >
-          <div className="w-20 h-22 transform hover:scale-115 transition-transform duration-200 drop-shadow-[0_16px_30px_rgba(0,0,0,0.22)]">
+          <div className="dream-sticker-inner h-22 w-20 drop-shadow-[0_16px_30px_rgba(0,0,0,0.22)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/dream/mac_alpha.png"
-              alt="Vintage Macintosh"
-              className="w-full h-full object-contain"
-            />
+            <img src="/dream/mac_alpha.png" alt="" className="h-full w-full object-contain" />
           </div>
-        </motion.div>
+        </div>
 
         {/* =================================================================== */}
         {/* CENTERPIECE: EXACT MACOS RETRO NOTES WINDOW (z-30 IN FRONT)         */}
         {/* =================================================================== */}
-        <div className="relative z-30 w-full max-w-[450px] mx-auto px-3 sm:px-0">
+        <div className="dream-note relative z-30 w-full max-w-[450px] mx-auto px-3 sm:px-0">
           <div className="relative rounded-2xl overflow-hidden bg-white border border-black/15 shadow-[0_30px_90px_-10px_rgba(0,0,0,0.22),0_12px_30px_-5px_rgba(0,0,0,0.1)] text-left transition-transform duration-300 hover:scale-[1.01]">
             {/* Retro macOS Notes Header Bar */}
             <div className="px-4 py-3 bg-[#EAE4BD] border-b border-[#D6CF9C] flex items-center justify-between">
@@ -411,7 +461,7 @@ export default function GraphicalDreamSection() {
 
               <p className="font-normal">
                 We built SOCIQ to take what you actually worked on, learned, or built today, and help you{" "}
-                <mark className="bg-[#FFF176] text-black px-1.5 py-0.5 rounded-[2px] font-medium leading-none not-italic">
+                <mark className="dream-highlight text-black px-1.5 py-0.5 rounded-[2px] font-medium leading-none not-italic">
                   turn it into clear posts that sound genuinely like you.
                 </mark>
               </p>
@@ -449,7 +499,6 @@ export default function GraphicalDreamSection() {
                     viewBox="0 0 140 48"
                     className="w-28 sm:w-32 h-auto select-none inline-block transform -rotate-2"
                   >
-                    {/* Hand-written cursive "sociq" */}
                     <text
                       x="8"
                       y="26"
@@ -462,8 +511,9 @@ export default function GraphicalDreamSection() {
                     >
                       sociq
                     </text>
-                    {/* Thick marker swoosh flourish underline */}
                     <path
+                      className="dream-sig"
+                      pathLength={100}
                       d="M 6 34 Q 45 32, 85 35 T 132 33"
                       stroke="#18181B"
                       strokeWidth="3.2"
