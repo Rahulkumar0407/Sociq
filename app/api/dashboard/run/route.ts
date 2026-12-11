@@ -10,7 +10,7 @@ import { ensureStore } from "@/lib/db/connect";
 import { enqueueAutonomousCycleJob } from "@/lib/automation/queue";
 import { processAutomationBatch } from "@/lib/automation/dispatcher";
 import { AIProviderRequiredError } from "@/lib/llm/errors";
-import { requireUsableUserLLMCredentials } from "@/lib/security/userLlmCredentials";
+import { resolveRequestUserLLMCredentials } from "@/lib/security/transientUserLlmCredentials";
 import { canManagePublications } from "@/lib/publication/permissions";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     if (!canManagePublications(membership?.role)) return forbiddenResponse();
 
     // BYOK gate: require usable user AI credentials before enqueuing any job.
-    await requireUsableUserLLMCredentials(user._id!, workspaceId);
+    await resolveRequestUserLLMCredentials(req, user._id!, workspaceId);
 
     const store = await ensureStore();
     await store.init();

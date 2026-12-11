@@ -18,7 +18,7 @@ import {
 } from "@/lib/publication/timezone";
 import { enqueueAutonomousCycleJob } from "@/lib/automation/queue";
 import { AIProviderRequiredError } from "@/lib/llm/errors";
-import { requireUsableUserLLMCredentials } from "@/lib/security/userLlmCredentials";
+import { resolveRequestUserLLMCredentials } from "@/lib/security/transientUserLlmCredentials";
 import {
   enforcePlatformAvailable,
   PlatformAvailabilityError,
@@ -211,7 +211,7 @@ export async function POST(
     }
 
     if (body.authorizeGeneration) {
-      await requireUsableUserLLMCredentials(user._id!, workspaceId);
+      await resolveRequestUserLLMCredentials(req, user._id!, workspaceId);
     }
 
     const topic = await store.getTopicById(workspaceId, topicId);

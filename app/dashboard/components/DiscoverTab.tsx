@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { fetchWithLocalLlmKeys } from "@/lib/client/localLlmKeys";
 import FadeIn from "./FadeIn";
 import EmptyState from "./EmptyState";
 import DashboardPageIntro from "./DashboardPageIntro";
@@ -153,7 +154,7 @@ export default function DiscoverTab({
         payload.scheduledAt = customDateTime;
       }
 
-      const res = await fetch(`/api/topics/${schedulingTopic._id}/schedule`, {
+      const res = await fetchWithLocalLlmKeys(`/api/topics/${schedulingTopic._id}/schedule`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

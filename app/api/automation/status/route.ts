@@ -17,7 +17,7 @@ import {
   computeNextScheduledOccurrences,
 } from "@/lib/publication/scheduleSlots";
 import { AIProviderRequiredError } from "@/lib/llm/errors";
-import { requireUsableUserLLMCredentials } from "@/lib/security/userLlmCredentials";
+import { resolveRequestUserLLMCredentials } from "@/lib/security/transientUserLlmCredentials";
 import type { AutomationMode, PostingFrequency, WritingPreferences } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -145,7 +145,7 @@ export async function POST(req: NextRequest) {
     // BYOK gate: enabling AI-powered auto-discovery or autonomous auto-drafts
     // requires usable user AI credentials; non-AI scheduling/consent remains intact.
     if (body.mode === "autonomous" || body.dailyDiscoveryEnabled === true) {
-      await requireUsableUserLLMCredentials(user._id!, workspaceId);
+      await resolveRequestUserLLMCredentials(req, user._id!, workspaceId);
     }
 
     const store = await ensureStore();
