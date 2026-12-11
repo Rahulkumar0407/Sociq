@@ -56,7 +56,7 @@ export default function GraphicalLanding() {
             {/* Main flow with rounded bottom edge that lifts up as you scroll */}
             <main
               id="main-content"
-              className="relative z-[2] -mb-8 sm:-mb-12 overflow-clip rounded-b-[32px] sm:rounded-b-[48px] bg-white shadow-[0_30px_90px_rgba(0,0,0,0.25)]"
+              className="relative z-[2] -mb-8 sm:-mb-12 overflow-clip rounded-b-[32px] sm:rounded-b-[48px] bg-white shadow-[0_24px_56px_rgba(0,0,0,0.22)]"
             >
               {/* Section 1: Hero with Pill Logo & Interactive Token Sentence */}
               <GraphicalHero />
