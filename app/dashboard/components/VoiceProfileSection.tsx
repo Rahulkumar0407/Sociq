@@ -7,6 +7,7 @@ import type {
   IPersonaVoiceProfile,
   VoiceProfileFeatures,
 } from "@/lib/types";
+import { fetchWithLocalLlmKeys } from "@/lib/client/localLlmKeys";
 import { isAiProviderRequiredError } from "./AiProviderBanner";
 
 type VoiceExampleForm = {
@@ -154,7 +155,7 @@ export default function VoiceProfileSection({
     setErrorRequiresAiProvider(false);
     setNotice(null);
     try {
-      const response = await fetch("/api/persona/voice-profile", { method: "POST" });
+      const response = await fetchWithLocalLlmKeys("/api/persona/voice-profile", { method: "POST" });
       await responseData(response);
       setNotice("Voice profile generated from approved examples.");
       await reload();
