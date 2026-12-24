@@ -151,6 +151,59 @@ export default function GraphicalAgentWorkspace() {
     const start = performance.now();
     let animId: number;
 
+    // Change-guards: the loop runs at rAF rate, but React state is only
+    // written when a value actually changes (rounded to 1px for positions).
+    // Without this, every frame re-renders the whole workspace subtree and
+    // scroll janks while this section is on screen.
+    let lastConnKey = "";
+    let lastDrag: 1 | 2 | 3 | null = null;
+    let lastSpark: 1 | 2 | 3 | null = null;
+    let lastTipX = Number.NaN;
+    let lastTipY = Number.NaN;
+    let lastCurX = Number.NaN;
+    let lastCurY = Number.NaN;
+    let lastCurO = Number.NaN;
+
+    const applyConnections = (c: { c1: boolean; c2: boolean; c3: boolean }) => {
+      const key = `${c.c1 ? 1 : 0}${c.c2 ? 1 : 0}${c.c3 ? 1 : 0}`;
+      if (key !== lastConnKey) {
+        lastConnKey = key;
+        setConnections(c);
+      }
+    };
+    const applyDrag = (v: 1 | 2 | 3 | null) => {
+      if (v !== lastDrag) {
+        lastDrag = v;
+        setDraggingWire(v);
+      }
+    };
+    const applySpark = (v: 1 | 2 | 3 | null) => {
+      if (v !== lastSpark) {
+        lastSpark = v;
+        setSparkingTo(v);
+      }
+    };
+    const applyTip = (x: number, y: number) => {
+      const rx = Math.round(x);
+      const ry = Math.round(y);
+      if (rx !== lastTipX || ry !== lastTipY) {
+        lastTipX = rx;
+        lastTipY = ry;
+        setWireTip({ x: rx, y: ry });
+      }
+    };
+    const applyCursor = (x: number, y: number, opacity: number) => {
+      const rx = Math.round(x);
+      const ry = Math.round(y);
+      const ro = Math.round(opacity * 100) / 100;
+      if (rx !== lastCurX || ry !== lastCurY || ro !== lastCurO) {
+        lastCurX = rx;
+        lastCurY = ry;
+        lastCurO = ro;
+        setCursor({ x: rx, y: ry, opacity: ro });
+      }
+    };
+
     const tickLoop = (now: number) => {
       const delta = (now - start) % 8500;
 
@@ -158,10 +211,10 @@ export default function GraphicalAgentWorkspace() {
 
       // PHASE 0 (0 - 300ms): Reset state, cursor moves to Port 1
       if (delta < 300) {
-        setConnections({ c1: false, c2: false, c3: false });
-        setDraggingWire(null);
-        setSparkingTo(null);
-        setCursor({ x: s1.x, y: s1.y, opacity: delta / 300 });
+        applyConnections({ c1: false, c2: false, c3: false });
+        applyDrag(null);
+        applySpark(null);
+        applyCursor(s1.x, s1.y, delta / 300);
       }
       // PHASE 1 (300 - 1600ms): Drag Wire 1 from s1 to t1
       else if (delta < 1600) {
@@ -172,26 +225,22 @@ export default function GraphicalAgentWorkspace() {
         const curX = s1.x + (targetHoverX - s1.x) * eased;
         const curY = s1.y + (t1.y - s1.y) * eased;
 
-        setDraggingWire(1);
-        setWireTip({ x: curX, y: curY });
-        setCursor({ x: curX, y: curY, opacity: 1 });
+        applyDrag(1);
+        applyTip(curX, curY);
+        applyCursor(curX, curY, 1);
 
         // Spark in final 35% of trajectory
-        if (t > 0.65) {
-          setSparkingTo(1);
-        } else {
-          setSparkingTo(null);
-        }
+        applySpark(t > 0.65 ? 1 : null);
       }
       // PHASE 1 SNAP (1600 - 2000ms): Wire 1 locked! Cursor moves to Port 2
       else if (delta < 2000) {
-        setConnections((c) => ({ ...c, c1: true }));
-        setDraggingWire(null);
-        setSparkingTo(null);
+        applyConnections({ c1: true, c2: false, c3: false });
+        applyDrag(null);
+        applySpark(null);
         const t = (delta - 1600) / 400;
         const curX = t1.x + (s2.x - t1.x) * t;
         const curY = t1.y + (s2.y - t1.y) * t;
-        setCursor({ x: curX, y: curY, opacity: 1 });
+        applyCursor(curX, curY, 1);
       }
       // PHASE 2 (2000 - 3300ms): Drag Wire 2 from s2 to t2
       else if (delta < 3300) {
@@ -201,25 +250,21 @@ export default function GraphicalAgentWorkspace() {
         const curX = s2.x + (targetHoverX - s2.x) * eased;
         const curY = s2.y + (t2.y - s2.y) * eased;
 
-        setDraggingWire(2);
-        setWireTip({ x: curX, y: curY });
-        setCursor({ x: curX, y: curY, opacity: 1 });
+        applyDrag(2);
+        applyTip(curX, curY);
+        applyCursor(curX, curY, 1);
 
-        if (t > 0.65) {
-          setSparkingTo(2);
-        } else {
-          setSparkingTo(null);
-        }
+        applySpark(t > 0.65 ? 2 : null);
       }
       // PHASE 2 SNAP (3300 - 3700ms): Wire 2 locked! Cursor moves to Port 3
       else if (delta < 3700) {
-        setConnections((c) => ({ ...c, c2: true }));
-        setDraggingWire(null);
-        setSparkingTo(null);
+        applyConnections({ c1: true, c2: true, c3: false });
+        applyDrag(null);
+        applySpark(null);
         const t = (delta - 3300) / 400;
         const curX = t2.x + (s3.x - t2.x) * t;
         const curY = t2.y + (s3.y - t2.y) * t;
-        setCursor({ x: curX, y: curY, opacity: 1 });
+        applyCursor(curX, curY, 1);
       }
       // PHASE 3 (3700 - 5000ms): Drag Wire 3 from s3 to t3
       else if (delta < 5000) {
@@ -229,34 +274,26 @@ export default function GraphicalAgentWorkspace() {
         const curX = s3.x + (targetHoverX - s3.x) * eased;
         const curY = s3.y + (t3.y - s3.y) * eased;
 
-        setDraggingWire(3);
-        setWireTip({ x: curX, y: curY });
-        setCursor({ x: curX, y: curY, opacity: 1 });
+        applyDrag(3);
+        applyTip(curX, curY);
+        applyCursor(curX, curY, 1);
 
-        if (t > 0.65) {
-          setSparkingTo(3);
-        } else {
-          setSparkingTo(null);
-        }
+        applySpark(t > 0.65 ? 3 : null);
       }
       // PHASE 3 SNAP & ALL CONNECTED (5000 - 7600ms)
       else if (delta < 7600) {
-        setConnections({ c1: true, c2: true, c3: true });
-        setDraggingWire(null);
-        setSparkingTo(null);
+        applyConnections({ c1: true, c2: true, c3: true });
+        applyDrag(null);
+        applySpark(null);
         const t = Math.min((delta - 5000) / 500, 1);
-        setCursor((prev) => ({
-          x: t3.x + 35 * t,
-          y: t3.y + 35 * t,
-          opacity: 1 - t,
-        }));
+        applyCursor(t3.x + 35 * t, t3.y + 35 * t, 1 - t);
       }
       // PHASE 4 (7600 - 8500ms): Hold & Reset
       else {
-        setConnections({ c1: true, c2: true, c3: true });
-        setDraggingWire(null);
-        setSparkingTo(null);
-        setCursor({ x: s1.x, y: s1.y, opacity: 0 });
+        applyConnections({ c1: true, c2: true, c3: true });
+        applyDrag(null);
+        applySpark(null);
+        applyCursor(s1.x, s1.y, 0);
       }
 
       animId = requestAnimationFrame(tickLoop);

@@ -1,9 +1,55 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { Menu, X, Sun, Moon } from "lucide-react";
+import { useTheme } from "next-themes";
 import SociqLogo from "@/app/components/ui/SociqLogo";
+
+const emptySubscribe = () => () => {};
+
+/** shadcn-style theme toggle (next-themes), pill-styled to match the nav. */
+function NavThemeToggle() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+  const isDark = resolvedTheme === "dark";
+  const className =
+    "pointer-events-auto relative hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-full border border-black/25 bg-white/85 backdrop-blur-md shadow-xs transition-transform hover:scale-[1.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]";
+  // Pre-mount placeholder with a static label: resolvedTheme differs between
+  // server and first client render, so a theme-derived label here would
+  // hydration-mismatch. Same pattern as the dashboard ThemeToggle.
+  if (!mounted) {
+    return (
+      <button type="button" disabled aria-label="Toggle theme" className={className}>
+        <span className="absolute h-[18px] w-[18px] rounded-full bg-black/10" aria-hidden="true" />
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      title={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      className={className}
+    >
+      <Sun
+        className={`absolute h-[18px] w-[18px] text-[#171717] transition-all duration-300 ${
+          isDark ? "rotate-0 scale-100 opacity-100" : "rotate-90 scale-50 opacity-0"
+        }`}
+      />
+      <Moon
+        className={`absolute h-[18px] w-[18px] text-[#171717] transition-all duration-300 ${
+          isDark ? "-rotate-90 scale-50 opacity-0" : "rotate-0 scale-100 opacity-100"
+        }`}
+      />
+    </button>
+  );
+}
 
 const NAV_LINKS = [
   { label: "Studio", href: "#workspace" },
@@ -60,11 +106,11 @@ export default function GraphicalNav() {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 pointer-events-none px-4 sm:px-8 py-3 sm:py-4">
-      <div className="max-w-[1280px] mx-auto flex items-center justify-between gap-2">
+      <div className="max-w-[1280px] mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         {/* Left: Brand Logo */}
         <Link
           href="#top"
-          className="pointer-events-auto inline-flex items-center gap-2 min-h-[44px] group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B] rounded-full px-2.5 py-1.5 bg-white/80 backdrop-blur-md border border-black/8 shadow-xs transition-transform hover:scale-[1.02]"
+          className="pointer-events-auto inline-flex items-center gap-2 min-h-[44px] group justify-self-start focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B] rounded-full px-2.5 py-1.5 bg-white/80 backdrop-blur-md border border-black/25 shadow-xs transition-transform hover:scale-[1.02]"
           aria-label="SOCIQ Home"
         >
           <SociqLogo variant="mark" size="sm" />
@@ -75,22 +121,23 @@ export default function GraphicalNav() {
 
         {/* Center: Desktop Anchor Links */}
         <nav
-          className="pointer-events-auto hidden md:flex items-center gap-1 rounded-full border border-black/8 bg-white/85 px-2 py-1 backdrop-blur-md shadow-xs"
+          className="pointer-events-auto hidden md:flex items-center gap-1 justify-self-center rounded-full border border-black/25 bg-white/85 px-2 py-1 backdrop-blur-md shadow-xs"
           aria-label="Section navigation"
         >
           {NAV_LINKS.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="inline-flex items-center min-h-[36px] px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#525252] hover:text-[#171717] hover:bg-black/[0.04] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]"
+              className="inline-flex items-center min-h-[36px] px-3.5 py-1.5 rounded-full text-[13px] font-semibold text-[#171717] hover:bg-black/[0.04] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]"
             >
               {item.label}
             </a>
           ))}
         </nav>
 
-        {/* Right: Primary CTA + Mobile Menu Toggle */}
-        <div className="pointer-events-auto flex items-center gap-2">
+        {/* Right: Theme toggle + Primary CTA + Mobile Menu Toggle */}
+        <div className="pointer-events-auto flex items-center gap-2 justify-self-end">
+          <NavThemeToggle />
           {authed ? (
             <Link
               href="/dashboard"
@@ -102,7 +149,7 @@ export default function GraphicalNav() {
             <>
               <Link
                 href="/login"
-                className="hidden sm:inline-flex items-center justify-center min-h-[44px] text-[13px] font-semibold text-[#171717] px-4 py-2 rounded-full border border-black/12 hover:border-black/30 bg-white/90 hover:bg-white shadow-xs backdrop-blur-md transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]"
+                className="hidden sm:inline-flex items-center justify-center min-h-[44px] text-[13px] font-semibold text-[#171717] px-4 py-2 rounded-full border border-black/35 hover:border-black/50 bg-white/90 hover:bg-white shadow-xs backdrop-blur-md transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B]"
               >
                 Login
               </Link>

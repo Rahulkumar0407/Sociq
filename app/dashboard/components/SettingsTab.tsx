@@ -6,8 +6,12 @@ import {
   AlertTriangle,
   Check,
   ChevronDown,
+  Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   Loader2,
+  Lock,
   LogOut,
   Plus,
   Radio,
@@ -15,6 +19,19 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import {
+  fetchWithLocalLlmKeys,
+  loadLocalLlmKeys,
+  maskLocalLlmKey,
+  removeLocalLlmKey,
+  saveLocalLlmKey,
+  updateLocalLlmKeyVerification,
+  type LocalLlmKeyRecord,
+} from "@/lib/client/localLlmKeys";
+import {
+  testLLMProviderConnection,
+  validateUserLLMApiKey,
+} from "@/lib/security/llmCredentialProviders";
 import type { WorkspaceMode } from "@/lib/dashboard/service";
 import type { StatusView } from "@/app/types";
 import type {
@@ -378,8 +395,10 @@ export default function SettingsTab({
   const [isAccountsModalOpen, setIsAccountsModalOpen] = useState(false);
   const [disconnectingId, setDisconnectingId] = useState<string | null>(null);
 
-  // Provider keys stay in the password inputs only until the save request
-  // completes; they are never retained in React state or browser storage.
+  // Provider keys are stored ONLY in this browser's localStorage (see
+  // lib/client/localLlmKeys.ts) — never uploaded to or saved on SOCIQ
+  // servers. They are sent transiently, per-request, only when the user
+  // starts a generation/test from this browser.
   const groqApiKeyInputRef = useRef<HTMLInputElement>(null);
   const geminiApiKeyInputRef = useRef<HTMLInputElement>(null);
   const [llmCredentialStatus, setLLMCredentialStatus] = useState<
@@ -405,6 +424,17 @@ export default function SettingsTab({
   const [isLoadingLLMCredentials, setIsLoadingLLMCredentials] = useState(true);
   const [llmCredentialAction, setLLMCredentialAction] = useState<string | null>(null);
   const [llmCredentialFeedback, setLLMCredentialFeedback] = useState<string | null>(null);
+  const [storedLocalKeys, setStoredLocalKeys] = useState<LocalLlmKeyRecord>({
+    groq: null,
+    gemini: null,
+  });
+  const [revealedLocalKeys, setRevealedLocalKeys] = useState<Record<LLMProvider, boolean>>({
+    groq: false,
+    gemini: false,
+  });
+  // Providers that still have a legacy server-stored copy (pre local-only
+  // storage). Surfaced so the user can purge the server copy.
+  const [serverLegacyProviders, setServerLegacyProviders] = useState<LLMProvider[]>([]);
 
   // Status & Feedback States
   const [isLoading, setIsLoading] = useState(true);
@@ -421,21 +451,58 @@ export default function SettingsTab({
   const searchParams = useSearchParams();
 
   const reloadLLMCredentialStatus = async () => {
+    // Primary source of truth: keys stored locally in this browser.
+    const record = loadLocalLlmKeys();
+    setStoredLocalKeys(record);
+    const toStatus = (
+      entry: LocalLlmKeyRecord[LLMProvider],
+    ): LLMProviderCredentialStatus => ({
+      configured: Boolean(entry),
+      valid: entry ? entry.status !== "invalid" : false,
+      errorCode: entry
+        ? entry.status === "invalid"
+          ? "INVALID_API_KEY"
+          : entry.status === "rate_limited"
+            ? "RATE_LIMITED"
+            : null
+        : null,
+      lastVerifiedAt: entry?.lastVerifiedAt ?? null,
+      maskedHint: entry ? maskLocalLlmKey(entry.apiKey) : null,
+      maskedApiKey: entry ? maskLocalLlmKey(entry.apiKey) : null,
+    });
+    setLLMCredentialStatus({
+      groq: toStatus(record.groq),
+      gemini: toStatus(record.gemini),
+    });
+    setIsLoadingLLMCredentials(false);
+
+    // Best-effort legacy check: is a copy still stored on SOCIQ servers
+    // (from before local-only storage)? If so, surface a purge action.
     try {
       const response = await fetch("/api/settings/llm-credentials", {
         cache: "no-store",
       });
+      if (!response.ok) return;
       const result = await response.json();
-      if (!response.ok || !result.success || !result.credentials) {
-        throw new Error("Unable to load saved provider keys.");
-      }
-
-      setLLMCredentialStatus(result.credentials);
-      setLLMCredentialFeedback(null);
+      const legacy: LLMProvider[] = [];
+      if (result?.credentials?.groq?.configured) legacy.push("groq");
+      if (result?.credentials?.gemini?.configured) legacy.push("gemini");
+      setServerLegacyProviders(legacy);
     } catch {
-      setLLMCredentialFeedback("Could not load saved provider keys.");
-    } finally {
-      setIsLoadingLLMCredentials(false);
+      // Offline / unauthenticated — the local state above already applied.
+    }
+  };
+
+  /** Best-effort deletion of any legacy server-stored copy of a key. */
+  const purgeServerCredentialCopy = async (provider: LLMProvider) => {
+    try {
+      await fetch("/api/settings/llm-credentials", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider }),
+      });
+    } catch {
+      // Local-only storage is already in effect; purge is opportunistic.
     }
   };
 
@@ -443,28 +510,26 @@ export default function SettingsTab({
     if (llmCredentialAction) return;
     const input =
       provider === "groq" ? groqApiKeyInputRef.current : geminiApiKeyInputRef.current;
-    const apiKey = input?.value.trim();
+    const apiKey = validateUserLLMApiKey(input?.value ?? "");
     if (!apiKey) {
-      setLLMCredentialFeedback("Enter an API key to save.");
+      setLLMCredentialFeedback("Enter a valid API key (at least 8 characters).");
       return;
     }
 
     try {
       setLLMCredentialAction(`${provider}:save`);
       setLLMCredentialFeedback(null);
-      const response = await fetch("/api/settings/llm-credentials", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, apiKey }),
-      });
-      const result = await response.json();
-      if (!response.ok || !result.success) {
-        throw new Error(result.error || "Unable to save this key.");
-      }
+      // Stored locally in this browser only — never sent to SOCIQ servers
+      // for storage. Any legacy server-stored copy is purged best-effort.
+      saveLocalLlmKey(provider, apiKey);
+      void purgeServerCredentialCopy(provider);
+      setServerLegacyProviders((prev) => prev.filter((p) => p !== provider));
 
       await reloadLLMCredentialStatus();
       onCredentialsChanged?.();
-      setLLMCredentialFeedback(`${provider === "groq" ? "Groq" : "Gemini"} key saved.`);
+      setLLMCredentialFeedback(
+        `${provider === "groq" ? "Groq" : "Gemini"} key saved in this browser only — not on SOCIQ servers.`,
+      );
     } catch (error) {
       setLLMCredentialFeedback((error as Error).message);
     } finally {
@@ -475,23 +540,62 @@ export default function SettingsTab({
 
   const handleTestLLMCredential = async (provider: LLMProvider) => {
     if (llmCredentialAction) return;
+    const entry = loadLocalLlmKeys()[provider];
+    if (!entry) {
+      setLLMCredentialFeedback("Save a key in this browser before testing.");
+      return;
+    }
     try {
       setLLMCredentialAction(`${provider}:test`);
       setLLMCredentialFeedback(null);
-      const response = await fetch("/api/settings/llm-credentials", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, validate: true }),
-      });
-      const result = await response.json();
+
+      // The connection test runs directly from this browser to the provider
+      // with the locally stored key — SOCIQ servers never see or save it.
+      let observedStatus: number | null = null;
+      const statusCapturingFetch: typeof fetch = async (input, init) => {
+        const res = await fetch(input, init);
+        observedStatus = res.status;
+        return res;
+      };
+      const result = await testLLMProviderConnection(
+        provider,
+        entry.apiKey,
+        statusCapturingFetch,
+      );
+      const verifiedAt = new Date().toISOString();
+
+      if (result.success) {
+        updateLocalLlmKeyVerification(provider, {
+          status: "valid",
+          lastVerifiedAt: verifiedAt,
+        });
+        setLLMCredentialFeedback(
+          `${provider === "groq" ? "Groq" : "Gemini"} connection verified from this browser.`,
+        );
+      } else if (observedStatus === 429) {
+        updateLocalLlmKeyVerification(provider, {
+          status: "rate_limited",
+          lastVerifiedAt: verifiedAt,
+        });
+        setLLMCredentialFeedback(
+          "Provider rate limit reached. Your locally stored key is saved; try again shortly.",
+        );
+      } else if (observedStatus === 401 || observedStatus === 403) {
+        updateLocalLlmKeyVerification(provider, {
+          status: "invalid",
+          lastVerifiedAt: verifiedAt,
+        });
+        setLLMCredentialFeedback(
+          result.error || "The provider rejected this key. Check it with your provider.",
+        );
+      } else {
+        setLLMCredentialFeedback(
+          result.error || "Connection test failed. Check your connection and try again.",
+        );
+      }
+
       await reloadLLMCredentialStatus();
       onCredentialsChanged?.();
-      if (!response.ok || !result.success) {
-        throw new Error(result.error || "Connection test failed.");
-      }
-      setLLMCredentialFeedback(
-        `${provider === "groq" ? "Groq" : "Gemini"} connection verified.`,
-      );
     } catch (error) {
       setLLMCredentialFeedback((error as Error).message);
     } finally {
@@ -504,24 +608,33 @@ export default function SettingsTab({
     try {
       setLLMCredentialAction(`${provider}:delete`);
       setLLMCredentialFeedback(null);
-      const response = await fetch("/api/settings/llm-credentials", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider }),
-      });
-      const result = await response.json();
-      if (!response.ok || !result.success) {
-        throw new Error(result.error || "Unable to remove this key.");
-      }
+      // Removed from this browser's local storage (and any legacy server
+      // copy is purged best-effort so it exists nowhere).
+      removeLocalLlmKey(provider);
+      void purgeServerCredentialCopy(provider);
+      setServerLegacyProviders((prev) => prev.filter((p) => p !== provider));
       await reloadLLMCredentialStatus();
       onCredentialsChanged?.();
       setLLMCredentialFeedback(
-        `${provider === "groq" ? "Groq" : "Gemini"} key removed.`,
+        `${provider === "groq" ? "Groq" : "Gemini"} key removed from this browser.`,
       );
     } catch (error) {
       setLLMCredentialFeedback((error as Error).message);
     } finally {
       setLLMCredentialAction(null);
+    }
+  };
+
+  const handleCopyLocalKey = async (provider: LLMProvider) => {
+    const entry = loadLocalLlmKeys()[provider];
+    if (!entry) return;
+    try {
+      await navigator.clipboard.writeText(entry.apiKey);
+      setLLMCredentialFeedback(
+        `${provider === "groq" ? "Groq" : "Gemini"} key copied to clipboard.`,
+      );
+    } catch {
+      setLLMCredentialFeedback("Copy failed — reveal the key and copy it manually.");
     }
   };
 
@@ -616,7 +729,7 @@ export default function SettingsTab({
     setAutomationSaveError(null);
     try {
       setIsSwitchingMode(true);
-      const res = await fetch("/api/automation/status", {
+      const res = await fetchWithLocalLlmKeys("/api/automation/status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: newMode }),
@@ -667,7 +780,7 @@ export default function SettingsTab({
     setAutomationSaveError(null);
     try {
       setIsSwitchingMode(true);
-      const res = await fetch("/api/automation/status", {
+      const res = await fetchWithLocalLlmKeys("/api/automation/status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
@@ -1733,7 +1846,7 @@ export default function SettingsTab({
                 id="settings-writing-credentials-heading"
                 eyebrow="AI Provider"
                 title="Provider credentials"
-                description="Connect at least one AI provider to enable topic discovery and content generation. Requests use your provider account's quota and billing limits."
+                description="Connect at least one AI provider to enable topic discovery and content generation. Keys are stored only in this browser — never on SOCIQ servers. Requests use your provider account's quota and billing limits."
               />
 
               <div className="dash-panel divide-y divide-[var(--dash-divider)] overflow-hidden">
@@ -1881,6 +1994,141 @@ export default function SettingsTab({
                   );
                 })}
               </div>
+
+              {/* Stored-locally keys: exactly what this browser holds, and where. */}
+              <div
+                className="dash-panel flex flex-col gap-3 p-4"
+                aria-label="API keys stored in this browser"
+              >
+                <div className="flex items-start gap-2.5">
+                  <Lock
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--dash-text-secondary)]"
+                    aria-hidden="true"
+                  />
+                  <div className="flex flex-col gap-1">
+                    <p className="text-[13px] font-semibold text-[var(--dash-text-primary)]">
+                      Stored only in this browser
+                    </p>
+                    <p className="text-[12px] leading-relaxed text-[var(--dash-text-secondary)]">
+                      These keys live exclusively in this device&rsquo;s local storage. SOCIQ
+                      servers never receive them for storage and don&rsquo;t keep a copy —
+                      they&rsquo;re sent over an encrypted connection only when you start a
+                      generation or connection test from here, and used for that request
+                      alone. Clearing this browser&rsquo;s site data deletes them. Note:
+                      fully scheduled background runs happen on the server without your
+                      browser open, so they can&rsquo;t use a browser-only key.
+                    </p>
+                  </div>
+                </div>
+
+                <ul className="flex flex-col divide-y divide-[var(--dash-divider)] border-y border-[var(--dash-divider)]">
+                  {(
+                    [
+                      { provider: "groq" as const, label: "Groq" },
+                      { provider: "gemini" as const, label: "Gemini" },
+                    ]
+                  ).map(({ provider, label }) => {
+                    const entry = storedLocalKeys[provider];
+                    const revealed = revealedLocalKeys[provider];
+                    return (
+                      <li
+                        key={provider}
+                        className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5"
+                      >
+                        <span className="w-14 shrink-0 text-[12px] font-medium text-[var(--dash-text-primary)]">
+                          {label}
+                        </span>
+                        {entry ? (
+                          <>
+                            <code className="min-w-0 flex-1 truncate font-[var(--font-geist-mono),monospace] text-[11.5px] text-[var(--dash-text-secondary)]">
+                              {revealed ? entry.apiKey : maskLocalLlmKey(entry.apiKey)}
+                            </code>
+                            <span className="dash-chip dash-chip-plain shrink-0">
+                              <span
+                                className="dash-status-dot"
+                                style={{
+                                  backgroundColor:
+                                    entry.status === "invalid"
+                                      ? "var(--dash-danger)"
+                                      : entry.status === "rate_limited"
+                                        ? "var(--dash-warning)"
+                                        : "var(--dash-success)",
+                                }}
+                                aria-hidden="true"
+                              />
+                              This browser only
+                            </span>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRevealedLocalKeys((prev) => ({
+                                    ...prev,
+                                    [provider]: !prev[provider],
+                                  }))
+                                }
+                                aria-pressed={revealed}
+                                className="dash-btn dash-btn-quiet h-8 px-2 text-[11.5px]"
+                              >
+                                {revealed ? (
+                                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                                ) : (
+                                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                )}
+                                <span>{revealed ? "Hide" : "Show"}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleCopyLocalKey(provider)}
+                                className="dash-btn dash-btn-quiet h-8 px-2 text-[11.5px]"
+                              >
+                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Copy</span>
+                              </button>
+                            </div>
+                          </>
+                        ) : (
+                          <span className="text-[12px] text-[var(--dash-text-tertiary)]">
+                            No {label} key stored in this browser.
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              {serverLegacyProviders.length > 0 && (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--dash-radius-md)] border border-[var(--dash-warning)]/35 bg-[var(--dash-warning)]/[0.08] px-3.5 py-3 text-[12px] text-[var(--dash-danger)]"
+                >
+                  <span className="min-w-0 flex-1 text-[var(--dash-text-primary)]">
+                    A server-stored copy of your{" "}
+                    {serverLegacyProviders.map((p) => (p === "groq" ? "Groq" : "Gemini")).join(" / ")}{" "}
+                    key still exists on SOCIQ servers (from before local-only storage). Keys now
+                    live only in this browser — remove the server copy to finish the migration.
+                  </span>
+                  <button
+                    type="button"
+                    disabled={Boolean(llmCredentialAction)}
+                    onClick={() => {
+                      void (async () => {
+                        for (const provider of serverLegacyProviders) {
+                          await purgeServerCredentialCopy(provider);
+                        }
+                        setServerLegacyProviders([]);
+                        setLLMCredentialFeedback(
+                          "Server-stored key copy removed. Your key now exists only in this browser.",
+                        );
+                      })();
+                    }}
+                    className="dash-btn dash-btn-secondary h-9 shrink-0 px-3.5 text-[12px] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Remove server copy
+                  </button>
+                </div>
+              )}
 
               {llmCredentialFeedback && (
                 <p

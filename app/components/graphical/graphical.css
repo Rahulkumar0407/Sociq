@@ -14,6 +14,8 @@
   --graphical-heading-leading: 32px;
   --graphical-body-size: 16px;
   --graphical-body-leading: 28px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 .graphical-page {
@@ -186,6 +188,206 @@
   text-align: center;
   padding: clamp(48px, 8vw, 80px) clamp(24px, 5vw, 64px);
 }
+
+/* ==========================================================================
+   Dream section motion (animate skill):
+   - Constant ribbon flow = JS arc-length motion along SVG paths (linear speed);
+     colour is a function of path position so the gradient stays fixed in space
+   - Entrances = strong ease-out via the --ease-out token
+   - Entrance styles only apply once [data-dream-anim] is set after mount,
+     so content stays visible if JS never runs.
+   ========================================================================== */
+
+/* Ribbon tiles are positioned by the JS arc-length flow in
+   GraphicalDreamSection.tsx (transform + background-color only). */
+.dream-tile {
+  position: absolute;
+}
+/* Promote layers only while the section is on screen. */
+[data-dream-visible="true"] .dream-tile {
+  will-change: transform;
+}
+
+/* Section entrance: note + ribbons rise once, marker sweeps, signature draws. */
+.dream-note {
+  transition:
+    opacity 700ms var(--ease-out),
+    transform 700ms var(--ease-out);
+}
+.dream-stage {
+  transition:
+    opacity 700ms var(--ease-out) 120ms,
+    transform 700ms var(--ease-out) 120ms;
+}
+[data-dream-anim] .dream-note {
+  opacity: 0;
+  transform: translateY(24px) scale(0.98);
+}
+[data-dream-anim] .dream-stage {
+  opacity: 0;
+  transform: translateY(16px);
+}
+[data-dream-anim][data-dream-entered="true"] .dream-note {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+[data-dream-anim][data-dream-entered="true"] .dream-stage {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Marker highlight sweep (transform-only, via ::before behind the text). */
+.dream-highlight {
+  position: relative;
+  z-index: 0;
+}
+.dream-highlight::before {
+  content: "";
+  position: absolute;
+  inset: 2px 0;
+  background-color: #fff176;
+  border-radius: 2px;
+  z-index: -1;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 900ms var(--ease-out) 350ms;
+}
+[data-dream-anim][data-dream-entered="true"] .dream-highlight::before {
+  transform: scaleX(1);
+}
+
+/* Signature underline draw (pathLength normalized to 100). */
+.dream-sig {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+}
+[data-dream-anim] .dream-sig {
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 900ms var(--ease-in-out) 700ms;
+}
+[data-dream-anim][data-dream-entered="true"] .dream-sig {
+  stroke-dashoffset: 0;
+}
+
+.dream-sticker-inner {
+  transition: transform 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dream-sticker-inner:hover {
+    transform: scale(1.12);
+  }
+}
+
+/* Dream section: mobile reaction ticker (the arcs are hidden below sm). */
+@keyframes dream-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.dream-marquee-track {
+  animation: dream-marquee 18s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dream-tile,
+  .dream-marquee-track {
+    animation: none;
+  }
+  [data-dream-anim] .dream-note,
+  [data-dream-anim] .dream-stage {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .dream-highlight::before {
+    transform: scaleX(1);
+    transition: none;
+  }
+  [data-dream-anim] .dream-sig {
+    stroke-dashoffset: 0;
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Landing dark theme (shadcn/next-themes `.dark` class on <html>).
+   The graphical components hard-code light ink/paper utilities; this scoped
+   remap converts that neutral system to the obsidian dark palette already
+   used by the pricing card + footer (#140B12). Saturated component colours
+   (terminals, platform mocks, chips) are intentionally untouched.
+   Unlayered CSS outranks Tailwind's layered utilities.
+   ========================================================================== */
+.dark .graphical-page {
+  background-color: #140b12;
+  color: #f6f1e9;
+  color-scheme: dark;
+}
+.dark .graphical-page .bg-white,
+.dark .graphical-page .bg-\[\#FFFFFF\],
+.dark .graphical-page .bg-\[\#FAF9F5\] {
+  background-color: #20161e;
+}
+.dark .graphical-page .bg-white\/70 { background-color: rgba(32, 22, 30, 0.72); }
+.dark .graphical-page .bg-white\/80 { background-color: rgba(32, 22, 30, 0.82); }
+.dark .graphical-page .bg-white\/85 { background-color: rgba(32, 22, 30, 0.88); }
+.dark .graphical-page .bg-white\/90 { background-color: rgba(32, 22, 30, 0.92); }
+.dark .graphical-page .bg-white\/95 { background-color: rgba(32, 22, 30, 0.96); }
+.dark .graphical-page .bg-\[\#F7F6F3\] { background-color: #241a21; }
+.dark .graphical-page .bg-zinc-50 { background-color: #241a21; }
+.dark .graphical-page .bg-zinc-100,
+.dark .graphical-page .bg-zinc-100\/90 { background-color: #2a1d26; }
+.dark .graphical-page .text-\[\#171717\],
+.dark .graphical-page .text-black { color: #f6f1e9; }
+.dark .graphical-page .text-\[\#292929\],
+.dark .graphical-page .text-zinc-800,
+.dark .graphical-page .text-zinc-900 { color: #ede6da; }
+.dark .graphical-page .text-\[\#737373\],
+.dark .graphical-page .text-\[\#525252\],
+.dark .graphical-page .text-zinc-500,
+.dark .graphical-page .text-zinc-600,
+.dark .graphical-page .text-zinc-700 { color: #b9afa4; }
+.dark .graphical-page [class*="border-black/"] {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.dark .graphical-page .border-black { border-color: rgba(255, 255, 255, 0.22); }
+.dark .graphical-page .border-zinc-100 { border-color: rgba(255, 255, 255, 0.14); }
+.dark .graphical-page [class*="divide-black/"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.dark .graphical-page .hover\:bg-black\/\[0\.04\]:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+.dark .graphical-page .hover\:bg-white:hover { background-color: #2a1d26; }
+.dark .graphical-heading { color: #f6f1e9; }
+.dark .graphical-subheading { color: #b9afa4; }
+.dark .graphical-cursive { color: #f0a8c8; }
+.dark .graphical-hero-logo { border-color: #f6f1e9; }
+/* Hero SOCIQ pill uses an inline 8px border — lighten it in dark mode. */
+.dark .graphical-page button[style*="8px solid"] { border-color: #f6f1e9 !important; }
+.dark .graphical-hero-logo[data-filled="true"] {
+  background-color: #f6f1e9;
+  color: #140b12;
+}
+.dark .graphical-stage-surface {
+  background-color: #20161e;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.dark .graphical-deliverables-grid {
+  background-color: #20161e;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.dark .graphical-token {
+  background-color: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f6f1e9;
+}
+.dark .graphical-token:hover {
+  background-color: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+/* Dream note on dark paper: signature inverts, highlighted phrase stays dark-on-marker. */
+.dark .dream-note svg text { fill: #f6f1e9; }
+.dark .dream-note .dream-sig { stroke: #f6f1e9; }
+.dark .graphical-page .dream-highlight { color: #140b12; }
 
 /* Footer Card Ribbon Fan */
 .graphical-ribbon-fan {

@@ -19,6 +19,11 @@ import {
   isConfirmedPublicationStatus,
   isScheduledPublication,
 } from "@/lib/dashboard/post-state";
+import {
+  loadLocalLlmKeys,
+  hasUsableLocalLlmKey,
+  LOCAL_LLM_KEYS_EVENT,
+} from "@/lib/client/localLlmKeys";
 
 // Components
 import DashboardSidebar, { type TabType } from "./components/DashboardSidebar";
@@ -193,6 +198,23 @@ function DashboardContent() {
 
   // ─── Data Fetching ────────────────────────────────────────
   const refreshAiReadiness = useCallback(async () => {
+    // Local-first: keys live in this browser only. If any are stored here,
+    // readiness is derived locally; the server-state call is only a legacy
+    // fallback for workspaces that still hold a server-stored copy.
+    const record = loadLocalLlmKeys();
+    if (record.groq || record.gemini) {
+      setAiReadiness({
+        hasUsableProvider: hasUsableLocalLlmKey(record),
+        hasInvalidOrUnreadableProvider: Boolean(
+          record.groq?.status === "invalid" || record.gemini?.status === "invalid",
+        ),
+        isRateLimited: Boolean(
+          record.groq?.status === "rate_limited" || record.gemini?.status === "rate_limited",
+        ),
+      });
+      setIsLoadingAiReadiness(false);
+      return;
+    }
     try {
       const res = await fetch("/api/settings/llm-credentials", { cache: "no-store" });
       if (!res.ok) return;
@@ -252,6 +274,13 @@ function DashboardContent() {
     } finally {
       setIsLoading(false);
     }
+  }, [refreshAiReadiness]);
+
+  // Keep AI readiness in sync when browser-local keys change (Settings save/remove).
+  useEffect(() => {
+    const onLocalKeysChanged = () => void refreshAiReadiness();
+    window.addEventListener(LOCAL_LLM_KEYS_EVENT, onLocalKeysChanged);
+    return () => window.removeEventListener(LOCAL_LLM_KEYS_EVENT, onLocalKeysChanged);
   }, [refreshAiReadiness]);
 
   // ─── Visibility-Aware Polling & Multi-Tab Synchronization ──────

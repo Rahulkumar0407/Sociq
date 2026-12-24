@@ -9,7 +9,7 @@ import { connectToDatabase } from "@/lib/db/connect";
 import { canManagePublications } from "@/lib/publication/permissions";
 import { generateContentFromIdea } from "@/lib/content/generator";
 import { AIProviderRequiredError, LLMUnavailableError } from "@/lib/llm/client";
-import { requireUsableUserLLMCredentials } from "@/lib/security/userLlmCredentials";
+import { resolveRequestUserLLMCredentials } from "@/lib/security/transientUserLlmCredentials";
 import { getSafeErrorMessage } from "@/lib/utils/errors";
 import {
   PlatformAvailabilityError,
@@ -69,12 +69,20 @@ export async function POST(req: Request) {
     }
 
     try {
-      await requireUsableUserLLMCredentials(user._id!, workspace._id!);
+      // Browser-local keys (when sent) are used transiently for this request
+      // only and are never stored server-side; otherwise falls back to any
+      // legacy server-stored credentials.
+      const userCredentials = await resolveRequestUserLLMCredentials(
+        req,
+        user._id!,
+        workspace._id!,
+      );
       const result = await generateContentFromIdea({
         workspaceId: workspace._id!,
         request: body,
         backend,
         userId: user._id,
+        userCredentials,
       });
 
       return Response.json({

@@ -6,6 +6,7 @@
  * All functions are browser-safe and call the existing API routes.
  */
 
+import { fetchWithLocalLlmKeys } from "@/lib/client/localLlmKeys";
 import type { FeedPost, StatusView, TopicView, ActivityItem } from "@/app/types";
 import { filterPostsByState } from "@/lib/dashboard/post-state";
 import {
@@ -389,7 +390,7 @@ export async function runAutonomousEngine(
   try {
     onProgress?.("queued", "Starting…");
 
-    const res = await fetch(`/api/dashboard/run${mode === "discovery" ? "?mode=discovery" : ""}`, { method: "POST" });
+    const res = await fetchWithLocalLlmKeys(`/api/dashboard/run${mode === "discovery" ? "?mode=discovery" : ""}`, { method: "POST" });
     const data = await res.json();
 
     if (!res.ok && res.status !== 202) {
@@ -504,7 +505,7 @@ export async function generateContent(
   }
 
   try {
-    const res = await fetch("/api/content/generate", {
+    const res = await fetchWithLocalLlmKeys("/api/content/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

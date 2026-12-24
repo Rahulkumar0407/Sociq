@@ -13,7 +13,7 @@ import {
 import { ensureStore } from "@/lib/db/connect";
 import { VoiceProfileSchemaUnavailableError } from "@/lib/db/backend";
 import { AIProviderRequiredError } from "@/lib/llm/errors";
-import { requireUsableUserLLMCredentials } from "@/lib/security/userLlmCredentials";
+import { resolveRequestUserLLMCredentials } from "@/lib/security/transientUserLlmCredentials";
 
 export const dynamic = "force-dynamic";
 
@@ -48,13 +48,13 @@ export async function GET() {
   }
 }
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
     const { user, workspace, membership } = await getAuthenticatedContext();
     if (!canManageVoiceProfile(membership.role)) {
       return forbiddenResponse("Editor access is required to generate a voice profile.");
     }
-    await requireUsableUserLLMCredentials(user._id!, workspace._id!);
+    await resolveRequestUserLLMCredentials(request, user._id!, workspace._id!);
     const store = await ensureStore();
     await store.init();
     if (!(await store.getPersona(workspace._id!))) {
