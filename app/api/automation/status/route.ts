@@ -200,6 +200,23 @@ export async function POST(req: NextRequest) {
         })
       : await store.listScheduleSlots(workspaceId);
 
+    // Phase 2.4: atomic mutation + invalidation (single transaction).
+    if (scheduleChanged) {
+      try {
+        await store.updateAgentStateScheduling(workspaceId, {
+          postingTimes: updatedState.postingTimes,
+          postingTime: updatedState.postingTime,
+          postingFrequency: updatedState.postingFrequency,
+          timezone: updatedState.timezone,
+          automationMode: updatedState.automationMode,
+          autoPublishEnabled: updatedState.autoPublishEnabled,
+          publishingConsent: updatedState.publishingConsent,
+        });
+      } catch {
+        // Best-effort; RPC treats NULL as due, so reconciliation still runs.
+      }
+    }
+
     let rescheduledPublications = 0;
     if (scheduleChanged) {
       const now = new Date();

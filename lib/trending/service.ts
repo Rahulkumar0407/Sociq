@@ -762,20 +762,69 @@ export async function runDailyMidnightDiscovery(options: {
           continue;
         }
         workspacesTriggered++;
-        const cycleOut = (await options.runWorkspaceCycle(ws._id)) as
-          | { success?: boolean; status?: string; error?: string; batchState?: string; cycleSummary?: { batchState?: string } }
-          | undefined;
-        if (cycleOut && (cycleOut.status === "error" || cycleOut.success === false)) {
-          workspacesFailed++;
+        // Phase 4: enqueue + claim before execution (dedup with midnight sweep).
+        try {
+          await options.store.createAutomationJob({
+            workspaceId: ws._id,
+            jobType: "autonomous_cycle",
+            status: "queued",
+            runAt: now,
+            maxAttempts: 3,
+            payload: { triggeredBy: "daily_trending" },
+          });
+        } catch {
+          // Dedup: active job exists. Proceed to claim attempt.
+        }
+        const claimed = await options.store.claimAutomationJobs(
+          `trending_${batchDate}`,
+          1,
+          ws._id,
+          ["autonomous_cycle"],
+          now,
+        );
+        if (claimed.length === 0) {
+          workspacesSkippedAlreadyRan++;
           continue;
         }
-        const batchState = cycleOut?.batchState ?? cycleOut?.cycleSummary?.batchState;
-        if (batchState === "unavailable" || batchState === "stale" || batchState === "building") {
-          workspacesFailed++;
+        const job = claimed[0];
+        // Phase 4.2: release if this is a preparation job (occurrence-bound).
+        const isPrepJob = typeof (job.payload as any)?.occurrenceId === "string";
+        if (isPrepJob) {
+          await options.store.failAutomationJob(
+            job._id!,
+            "Released: occurrence-bound preparation job is owned by the dispatcher.",
+            now,
+            false,
+            `trending_${batchDate}`,
+            job.claimToken!,
+            now,
+          ).catch(() => {});
+          workspacesSkippedAlreadyRan++;
           continue;
         }
-        await options.store.updateAgentState(ws._id, { lastDiscoveryAt: now });
-        workspacesSucceeded++;
+        try {
+          const cycleOut = (await options.runWorkspaceCycle(ws._id)) as
+            | { success?: boolean; status?: string; error?: string; batchState?: string; cycleSummary?: { batchState?: string } }
+            | undefined;
+          if (cycleOut && (cycleOut.status === "error" || cycleOut.status === "failed" || cycleOut.status === "skipped" || cycleOut.success === false)) {
+            workspacesFailed++;
+            await options.store.failAutomationJob(job._id!, cycleOut.error || "failed", undefined, false, `trending_${batchDate}`, job.claimToken!, now);
+            continue;
+          }
+          const batchState = cycleOut?.batchState ?? cycleOut?.cycleSummary?.batchState;
+          if (batchState === "unavailable" || batchState === "stale" || batchState === "building") {
+            workspacesFailed++;
+            await options.store.failAutomationJob(job._id!, "batch not ready", undefined, false, `trending_${batchDate}`, job.claimToken!, now);
+            continue;
+          }
+          await options.store.updateAgentState(ws._id, { lastDiscoveryAt: now });
+          await options.store.completeAutomationJob(job._id!, `trending_${batchDate}`, job.claimToken!, now);
+          workspacesSucceeded++;
+        } catch (err) {
+          workspacesFailed++;
+          await options.store.failAutomationJob(job._id!, (err as Error)?.message || "failed", undefined, false, `trending_${batchDate}`, job.claimToken!, now).catch(() => {});
+        }
+        continue;
       } catch {
         workspacesFailed++;
       }

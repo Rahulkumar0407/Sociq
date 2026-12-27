@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { useVisibilityPolling } from "@/app/hooks/useVisibilityPolling";
 import {
   Bell,
   Check,
@@ -74,11 +75,7 @@ export default function NotificationBell() {
     }
   };
 
-  useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30_000);
-    return () => clearInterval(interval);
-  }, []);
+  useVisibilityPolling(fetchNotifications, 30_000, true);
 
   // Click outside to close
   useEffect(() => {

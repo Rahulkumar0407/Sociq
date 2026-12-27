@@ -493,6 +493,10 @@ export interface IAgentState {
   lastPublicationAt?: Date;
   schedulerVerified?: boolean;
   nextAutomationRunAt?: Date;
+  nextPreparationAt?: Date;
+  preparationRevision?: number;
+  nextPreparationRevision?: number;
+  nextPreparationComputedAt?: Date;
   topicsDiscovered: number;
   topicsRejected: number;
   topicsQueued: number;

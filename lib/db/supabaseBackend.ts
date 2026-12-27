@@ -217,6 +217,10 @@ interface AgentStateRow {
   last_discovery_at: string | null;
   last_publication_at: string | null;
   next_automation_run_at?: string | null;
+  next_preparation_at?: string | null;
+  preparation_revision?: number | null;
+  next_preparation_revision?: number | null;
+  next_preparation_computed_at?: string | null;
   topics_discovered: number;
   topics_rejected: number;
   topics_queued: number;
@@ -619,6 +623,10 @@ function mapAgentState(r: AgentStateRow): IAgentState {
     lastDiscoveryAt: toDate(r.last_discovery_at),
     lastPublicationAt: toDate(r.last_publication_at),
     nextAutomationRunAt: toDate(r.next_automation_run_at),
+    nextPreparationAt: toDate(r.next_preparation_at),
+    preparationRevision: r.preparation_revision ?? 0,
+    nextPreparationRevision: r.next_preparation_revision ?? undefined,
+    nextPreparationComputedAt: toDate(r.next_preparation_computed_at),
     topicsDiscovered: r.topics_discovered,
     topicsRejected: r.topics_rejected,
     topicsQueued: r.topics_queued,
@@ -1499,9 +1507,33 @@ export class SupabaseBackend implements StorageBackend {
     update: Partial<IAgentState>,
   ): Promise<IAgentState> {
     const scoped = requireWorkspaceId(workspaceId);
-    await this.getAgentState(scoped); // ensure the row exists
+    const existing = await this.getAgentState(scoped); // ensure the row exists
 
     const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
+
+    // Phase 2.2: transactional invalidation. If a scheduling-relevant field
+    // changes (and this is not an explicit nextPreparationAt write from the
+    // sweep), invalidate next_preparation_at and bump the revision so stale
+    // future timestamps can never suppress due work.
+    const schedulingRelevant =
+      update.automationMode !== undefined ||
+      update.autoPublishEnabled !== undefined ||
+      update.publishingConsent !== undefined ||
+      update.aiProviderBlocked !== undefined ||
+      update.aiProviderBlockReason !== undefined ||
+      update.aiProviderBlockUntil !== undefined ||
+      update.timezone !== undefined ||
+      update.postingTime !== undefined ||
+      update.postingTimes !== undefined ||
+      update.postingFrequency !== undefined ||
+      update.allowRejectedIdeas !== undefined;
+    const isSweepWrite = "nextPreparationAt" in update;
+
+    if (schedulingRelevant && !isSweepWrite) {
+      // Invalidation handled by sociq_invalidate_preparation RPC after update.
+      // (Revision increment + next_preparation_at = NULL, atomic.)
+    }
+
     if (update.agentName !== undefined) row.agent_name = update.agentName;
     if (update.isProcessing !== undefined) row.is_processing = update.isProcessing;
     if (update.lastRunAt !== undefined)
@@ -1527,6 +1559,14 @@ export class SupabaseBackend implements StorageBackend {
       row.next_automation_run_at = update.nextAutomationRunAt
         ? new Date(update.nextAutomationRunAt).toISOString()
         : null;
+    if ("nextPreparationAt" in update)
+      row.next_preparation_at = update.nextPreparationAt
+        ? new Date(update.nextPreparationAt).toISOString()
+        : null;
+    if ("preparationRevision" in update)
+      row.preparation_revision = update.preparationRevision ?? 0;
+    if ("nextPreparationRevision" in update)
+      row.next_preparation_revision = update.nextPreparationRevision ?? null;
     if ("aiProviderBlocked" in update)
       row.ai_provider_blocked = update.aiProviderBlocked ?? false;
     if ("aiProviderBlockReason" in update)
@@ -1543,7 +1583,87 @@ export class SupabaseBackend implements StorageBackend {
       .select()
       .single();
     if (error || !data) fail("updateAgentState", error);
+
+    // Phase 2.3: atomic invalidation for scheduling-relevant mutations.
+    if (schedulingRelevant && !isSweepWrite) {
+      try {
+        await this.invalidatePreparation(scoped);
+      } catch {
+        // Best-effort; RPC reconciliation will recover.
+      }
+    }
+
     return mapAgentState(data as AgentStateRow);
+  }
+
+  async updateAgentStateScheduling(
+    workspaceId: string,
+    update: Partial<IAgentState>,
+  ): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    await this.client.rpc("sociq_update_agent_state_scheduling", {
+      p_workspace_id: scoped,
+      p_automation_mode: update.automationMode ?? null,
+      p_auto_publish_enabled: update.autoPublishEnabled ?? null,
+      p_publishing_consent: update.publishingConsent ?? null,
+      p_ai_provider_blocked: update.aiProviderBlocked ?? null,
+      p_ai_provider_block_reason: update.aiProviderBlockReason ?? null,
+      p_ai_provider_block_until: update.aiProviderBlockUntil ? new Date(update.aiProviderBlockUntil).toISOString() : null,
+      p_timezone: update.timezone ?? null,
+      p_posting_time: update.postingTime ?? null,
+      p_posting_frequency: update.postingFrequency ?? null,
+    });
+  }
+
+  async getQueueDiagnostics(): Promise<Record<string, unknown>> {
+    const { data, error } = await this.client.rpc("sociq_queue_diagnostics");
+    if (error) {
+      console.warn("[getQueueDiagnostics] rpc failed:", error.message);
+      return {};
+    }
+    return (data as Record<string, unknown>) || {};
+  }
+
+  async persistPreparationCAS(
+    workspaceId: string,
+    value: Date | null,
+    expectedRevision: number,
+  ): Promise<boolean> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { data, error } = await this.client.rpc("sociq_persist_preparation", {
+      p_workspace_id: scoped,
+      p_value: value ? value.toISOString() : null,
+      p_expected_revision: expectedRevision,
+    });
+    if (error) {
+      console.warn("[persistPreparationCAS] rpc failed:", error.message);
+      return false;
+    }
+    return data === true;
+  }
+
+  async invalidatePreparation(workspaceId: string): Promise<number> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const { data, error } = await this.client.rpc("sociq_invalidate_preparation", {
+      p_workspace_id: scoped,
+    });
+    if (error) {
+      console.warn("[invalidatePreparation] rpc failed:", error.message);
+      return 0;
+    }
+    return typeof data === "number" ? data : 0;
+  }
+
+  async listDuePreparationWorkspaces(now: Date, limit: number): Promise<string[]> {
+    const { data, error } = await this.client.rpc("sociq_due_preparation_workspaces", {
+      p_now: now.toISOString(),
+      p_limit: limit,
+    });
+    if (error) {
+      console.warn("[listDuePreparationWorkspaces] rpc failed:", error.message);
+      return [];
+    }
+    return (data || []).map((r: any) => r.workspace_id);
   }
 
   /* --------------------------------------------------------------------------

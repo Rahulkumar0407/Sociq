@@ -7,9 +7,18 @@ import {
   unauthorizedResponse,
 } from "@/lib/auth/context";
 
+import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  const rl = checkRateLimit(`notifications:${getClientIp(req)}`, 60, 60_000);
+  if (!rl.allowed) {
+    return Response.json(
+      { success: false, error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } },
+    );
+  }
   try {
     const { workspace } = await getAuthenticatedContext();
     const store = await ensureStore();

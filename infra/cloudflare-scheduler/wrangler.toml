@@ -42,3 +42,18 @@ NOTIFICATIONS_URL = "https://www.sociq.live/api/cron/notifications"
 DISCOVERY_SWEEP_URL = "https://www.sociq.live/api/agent/run?mode=midnight"
 TRENDING_URL = "https://www.sociq.live/api/cron/trending"
 PREPARE_URL = "https://www.sociq.live/api/cron/prepare"
+
+# Phase 1 due-work RPC (Supabase). The anon key and scheduler secret are NOT
+# stored here; they are secrets configured via:
+#   npx wrangler secret put SUPABASE_ANON_KEY
+#   npx wrangler secret put SCHEDULER_RPC_SECRET
+# Only the non-secret project URL is committed.
+SUPABASE_URL = "https://annagisgkohnqdziuaeb.supabase.co"
+
+# Phase 5: workload controls (optional, default = enabled).
+# Set to "true" to disable a workload without code changes.
+# DISABLE_TRENDING = "true"
+# DISABLE_DISCOVERY = "true"
+# DISABLE_PREPARATION = "true"
+# DISABLE_PUBLISHING = "true"
+# DISABLE_NOTIFICATIONS = "true"

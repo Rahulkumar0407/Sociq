@@ -3,9 +3,14 @@ import assert from "node:assert/strict";
 import worker from "../src/index.js";
 
 const SECRET = "unit-test-cron-secret-must-never-be-logged";
+const SUPABASE_URL = "https://supabase.invalid.test";
+const RPC_URL = `${SUPABASE_URL}/rest/v1/rpc/sociq_due_work`;
 
 function env(extra = {}) {
   return {
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY: "anon-key",
+    SCHEDULER_RPC_SECRET: "test-rpc-secret",
     SCHEDULER_URL: "https://app.invalid.test/api/cron/publish",
     REMINDER_URL: "https://app.invalid.test/api/publications/reminders/process",
     CRON_SECRET: SECRET,
@@ -15,6 +20,10 @@ function env(extra = {}) {
   };
 }
 
+function rpcResponse(flags) {
+  return { ok: true, status: 200, body: flags };
+}
+
 async function runTick(responses, e, cron = "* * * * *") {
   const calls = [];
   const logs = [];
@@ -22,10 +31,10 @@ async function runTick(responses, e, cron = "* * * * *") {
   const realFetch = globalThis.fetch;
   const realLog = console.log;
   globalThis.fetch = async (url, init) => {
-    calls.push({ url: String(url), secret: init && init.headers && init.headers["x-cron-secret"] });
+    calls.push({ url: String(url) });
     const next = responses[Math.min(index++, responses.length - 1)];
     if (next instanceof Error) throw next;
-    return { ok: next.ok, status: next.status };
+    return { ok: next.ok, status: next.status, json: async () => next.body };
   };
   console.log = (...args) => logs.push(args.join(" "));
   try {
@@ -37,16 +46,22 @@ async function runTick(responses, e, cron = "* * * * *") {
   return { calls, logs, text: logs.join("\n"), payload: JSON.parse(logs[logs.length - 1] ?? "{}") };
 }
 
-const OK = { ok: true, status: 200 };
-const FAILED = { ok: false, status: 500 };
+const OK = { ok: true, status: 200, body: {} };
 
-test("Prep isolation: primary failure still calls PREPARE_URL", async () => {
+test("Prep isolation: preparation and discovery run even when publish fails", async () => {
   const e = env();
-  const r = await runTick([FAILED, OK, OK], e);
+  // RPC flags: publish, preparation, discovery all due. publish fails, others succeed.
+  const r = await runTick([
+    rpcResponse({ publishDue: true, notificationsDue: false, preparationDue: true, discoveryDue: true }),
+    { ok: false, status: 500, body: {} }, // publish
+    OK, // prepare
+    OK, // discovery
+  ], e);
   const urls = r.calls.map((c) => c.url);
-  assert.ok(urls.includes(e.PREPARE_URL), "PREPARE_URL must be called even when primary fails");
-  assert.ok(urls.includes(e.DISCOVERY_SWEEP_URL), "discovery sweep must be called even when primary fails");
-  assert.equal(r.payload.prepareStatus, 200);
+  assert.ok(urls.includes(e.PREPARE_URL), "PREPARE_URL must be called even when publish fails");
+  assert.ok(urls.includes(e.DISCOVERY_SWEEP_URL), "discovery sweep must be called even when publish fails");
+  assert.equal(r.payload.statuses.prepare, 200);
+  assert.equal(r.payload.statuses.discovery, 200);
 });
 
 test("Prep isolation: QA mode does not call PREPARE_URL", async () => {

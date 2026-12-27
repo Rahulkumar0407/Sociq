@@ -208,9 +208,16 @@ export async function runPublicationPreparationSweep(
   opts?: { workspaceId?: string; credentialCheck?: (userId: string, workspaceId: string) => Promise<void> },
 ): Promise<{ prepared: number; skipped: number; missed: number }> {
   await store.init();
-  const workspaces = opts?.workspaceId
-    ? [await store.getWorkspaceById(opts.workspaceId)].filter(Boolean)
-    : await store.listWorkspaces();
+  let workspaces: any[];
+  if (opts?.workspaceId) {
+    const ws = await store.getWorkspaceById(opts.workspaceId);
+    workspaces = ws ? [ws] : [];
+  } else {
+    // Phase 2.2: DB-side bounded selection of due/dirty workspaces.
+    const dueIds = await store.listDuePreparationWorkspaces(now, 50);
+    const fetched = await Promise.all(dueIds.map((id: string) => store.getWorkspaceById(id)));
+    workspaces = fetched.filter(Boolean);
+  }
 
   let prepared = 0;
   let skipped = 0;
@@ -226,7 +233,39 @@ export async function runPublicationPreparationSweep(
     const workspaceId = ws._id;
     try {
       const agentState = await store.getAgentState(workspaceId);
-      if (agentState.automationMode !== "autonomous") { skipped++; continue; }
+
+      // Phase 2/4 reconciliation: recompute next_preparation_at when the
+      // timestamp is missing/uncomputed, revision-dirty, older than the 2h
+      // stale window, or an uncomputed >25h safety-threshold value. This must
+      // match the SQL due predicate in sociq_due_work (0045).
+      const nowMs = now.getTime();
+      const prepRevision = agentState.preparationRevision ?? 0;
+      const nextPrepRevision = agentState.nextPreparationRevision;
+      const revisionMismatch =
+        nextPrepRevision === undefined || nextPrepRevision === null || nextPrepRevision !== prepRevision;
+      const nextPrepMs = agentState.nextPreparationAt
+        ? new Date(agentState.nextPreparationAt).getTime()
+        : null;
+      const computed = agentState.nextPreparationComputedAt;
+      const stale =
+        revisionMismatch ||
+        (nextPrepMs === null && !computed) ||
+        (nextPrepMs !== null && nextPrepMs < nowMs - 2 * 60 * 60 * 1000) ||
+        (nextPrepMs !== null && nextPrepMs > nowMs + 25 * 60 * 60 * 1000 && !computed);
+      if (stale) {
+        const { refreshNextPreparationAt } = await import("./preparationSchedule");
+        await refreshNextPreparationAt(workspaceId, now, store);
+      }
+      // Re-read after reconciliation.
+      const freshState = await store.getAgentState(workspaceId);
+
+      // Skip if next preparation is in the future (not due yet).
+      if (freshState.nextPreparationAt && new Date(freshState.nextPreparationAt).getTime() > nowMs + 60 * 1000) {
+        skipped++;
+        continue;
+      }
+
+      if (freshState.automationMode !== "autonomous") { skipped++; continue; }
       if (agentState.autoPublishEnabled !== true || agentState.publishingConsent !== true) {
         skipped++;
         continue;
@@ -457,6 +496,14 @@ export async function runPublicationPreparationSweep(
         skipped++;
       }
       } // end for slots
+
+      // Phase 2: persist recomputed next_preparation_at (best-effort reconciliation).
+      try {
+        const { refreshNextPreparationAt } = await import("./preparationSchedule");
+        await refreshNextPreparationAt(workspaceId, now, store);
+      } catch {
+        // Best-effort.
+      }
     } catch {
       skipped++;
     }

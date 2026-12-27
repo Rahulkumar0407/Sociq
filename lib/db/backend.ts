@@ -149,6 +149,26 @@ export interface StorageBackend {
     update: Partial<IAgentState>,
   ): Promise<IAgentState>;
 
+  updateAgentStateScheduling(
+    workspaceId: string,
+    update: Partial<IAgentState>,
+  ): Promise<void>;
+
+  getQueueDiagnostics(): Promise<Record<string, unknown>>;
+
+  persistPreparationCAS(
+    workspaceId: string,
+    value: Date | null,
+    expectedRevision: number,
+  ): Promise<boolean>;
+
+  invalidatePreparation(workspaceId: string): Promise<number>;
+
+  listDuePreparationWorkspaces(
+    now: Date,
+    limit: number,
+  ): Promise<string[]>;
+
   listScheduleSlots(workspaceId: string): Promise<import("@/lib/types").IScheduleSlot[]>;
   ensureScheduleSlots(workspaceId: string, times: string[]): Promise<import("@/lib/types").IScheduleSlot[]>;
   syncScheduleSlots(

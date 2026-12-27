@@ -251,6 +251,8 @@ export class MemoryBackend implements StorageBackend {
       "lastDiscoveryAt",
       "lastPublicationAt",
       "nextAutomationRunAt",
+      "nextPreparationAt",
+      "nextPreparationComputedAt",
       "runAt",
       "lockedAt",
       "startedAt",
@@ -777,6 +779,77 @@ export class MemoryBackend implements StorageBackend {
     this.agentStates.set(scopedWorkspaceId, next);
     this.persist();
     return { ...next };
+  }
+
+  async persistPreparationCAS(
+    workspaceId: string,
+    value: Date | null,
+    expectedRevision: number,
+  ): Promise<boolean> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const current = this.agentStates.get(scoped);
+    if (!current || (current.preparationRevision ?? 0) !== expectedRevision) {
+      return false;
+    }
+    const next = { ...current, nextPreparationAt: value ?? undefined, nextPreparationRevision: expectedRevision, nextPreparationComputedAt: new Date(), updatedAt: new Date() };
+    this.agentStates.set(scoped, next);
+    this.persist();
+    return true;
+  }
+
+  async invalidatePreparation(workspaceId: string): Promise<number> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const current = await this.getAgentState(scoped);
+    const newRev = (current.preparationRevision ?? 0) + 1;
+    await this.updateAgentState(scoped, {
+      nextPreparationAt: null,
+      preparationRevision: newRev,
+      nextPreparationRevision: null,
+      nextPreparationComputedAt: undefined,
+    } as any);
+    return newRev;
+  }
+
+  async updateAgentStateScheduling(workspaceId: string, update: Partial<IAgentState>): Promise<void> {
+    const scoped = requireWorkspaceId(workspaceId);
+    const current = await this.getAgentState(scoped);
+    const newRev = (current.preparationRevision ?? 0) + 1;
+    await this.updateAgentState(scoped, {
+      ...update,
+      nextPreparationAt: null,
+      preparationRevision: newRev,
+      nextPreparationRevision: null,
+      nextPreparationComputedAt: undefined,
+    } as any);
+  }
+
+  async getQueueDiagnostics(): Promise<Record<string, unknown>> {
+    const now = new Date();
+    const counts: Record<string, number> = { queued: 0, processing: 0, completed: 0, failed: 0, deadLetter: 0, dueQueued: 0, expiredLeases: 0, retryBacklog: 0 };
+    let oldestDueAgeMs = 0;
+    for (const [wsId, state] of this.agentStates) {
+      // memory store doesn't have jobs; return empty diagnostics
+    }
+    return { ...counts, oldestDueAgeMs };
+  }
+
+  async listDuePreparationWorkspaces(now: Date, limit: number): Promise<string[]> {
+    const due: string[] = [];
+    for (const [wsId, state] of this.agentStates) {
+      if (state.automationMode !== "autonomous") continue;
+      if (state.autoPublishEnabled !== true || state.publishingConsent !== true) continue;
+      if (state.aiProviderBlocked === true && state.aiProviderBlockUntil && new Date(state.aiProviderBlockUntil).getTime() > now.getTime()) continue;
+      const npp = state.nextPreparationAt;
+      const hasNpp = npp !== undefined && npp !== null;
+      const nppMs = hasNpp ? new Date(npp).getTime() : null;
+      const computed = state.nextPreparationComputedAt;
+      const revisionMismatch = (state.nextPreparationRevision ?? -1) !== (state.preparationRevision ?? 0);
+      const isDirty = revisionMismatch
+        || (hasNpp && (nppMs! <= now.getTime() || (nppMs! > now.getTime() + 25 * 60 * 60 * 1000 && !computed)))
+        || (!hasNpp && !computed);
+      if (isDirty) due.push(wsId);
+    }
+    return due.slice(0, Math.max(1, Math.min(limit, 500)));
   }
 
   /* --------------------------------------------------------------------------
