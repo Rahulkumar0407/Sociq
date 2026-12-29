@@ -20,8 +20,11 @@ workers_dev = false
 # no DST). The Worker routes each cron to its own endpoint via controller.cron.
 # The trending endpoint recomputes the IST batch date at invocation, so a
 # delayed delivery is still filed under the correct IST day.
+# Phase 8.2 (2026-12-29): only the per-minute publish/notify sweep is active.
+# Daily trending cron (30 18 * * *) is restored in Phase 8.3 once
+# DISABLE_TRENDING=false and monitoring is complete. Do not re-add here early.
 [triggers]
-crons = ["* * * * *", "30 18 * * *"]
+crons = ["* * * * *"]
 
 # Non-secret configuration only.
 #
@@ -51,9 +54,10 @@ PREPARE_URL = "https://www.sociq.live/api/cron/prepare"
 SUPABASE_URL = "https://annagisgkohnqdziuaeb.supabase.co"
 
 # Phase 5: workload controls (optional, default = enabled).
-# Set to "true" to disable a workload without code changes.
-# DISABLE_TRENDING = "true"
-# DISABLE_DISCOVERY = "true"
-# DISABLE_PREPARATION = "true"
+# Phase 8.2 (2026-12-29): preparation, discovery and trending stay disabled
+# during the initial publishing/notifications monitoring window.
+DISABLE_TRENDING = "true"
+DISABLE_DISCOVERY = "true"
+DISABLE_PREPARATION = "true"
 # DISABLE_PUBLISHING = "true"
 # DISABLE_NOTIFICATIONS = "true"
