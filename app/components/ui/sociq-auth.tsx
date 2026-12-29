@@ -117,7 +117,7 @@ export function SociqAuth() {
   };
 
   return (
-    <main className="min-h-screen bg-white text-[#171717] antialiased select-none">
+    <main className="min-h-screen bg-white text-[#171717] dark:text-[#F5F5F5] antialiased select-none dark:bg-[#090909] dark:text-[#F5F5F5]">
       <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {/* ========================================================================= */}
         {/* LEFT COLUMN: Pixel-by-pixel path.cv/login match                           */}
@@ -128,11 +128,11 @@ export function SociqAuth() {
             <div className="flex flex-col items-center gap-6">
               <Link
                 href="/"
-                className="inline-flex items-center gap-2.5 text-[#171717] hover:opacity-85 transition-opacity"
+                className="inline-flex items-center gap-2.5 text-[#171717] dark:text-[#F5F5F5] hover:opacity-85 transition-opacity"
                 aria-label="Sociq Home"
               >
                 <SociqLogo variant="mark" size="sm" theme="auto" />
-                <span className="font-bold text-xl tracking-[-0.035em] text-[#171717]">
+                <span className="font-bold text-xl tracking-[-0.035em] text-[#171717] dark:text-[#F5F5F5]">
                   Sociq
                 </span>
               </Link>
@@ -150,12 +150,12 @@ export function SociqAuth() {
               >
                 Sign in to your account
               </h1>
-              <p className="mt-2 text-center text-sm text-[rgba(38,35,35,0.7)] font-normal">
+              <p className="mt-2 text-center text-sm text-[rgba(38,35,35,0.7)] dark:text-white/70 font-normal">
                 Or{" "}
                 <button
                   type="button"
                   onClick={() => handleGoogleAuth(true)}
-                  className="font-medium text-[rgb(38,35,35)] underline underline-offset-4 decoration-[rgba(38,35,35,0.4)] hover:decoration-[rgb(38,35,35)] transition-colors cursor-pointer"
+                  className="font-medium text-[rgb(38,35,35)] dark:text-white underline underline-offset-4 decoration-[rgba(38,35,35,0.4)] dark:decoration-white/40 hover:decoration-[rgb(38,35,35)] dark:hover:decoration-white transition-colors cursor-pointer"
                 >
                   create a new account
                 </button>
@@ -190,7 +190,7 @@ export function SociqAuth() {
                 type="button"
                 onClick={() => handleGoogleAuth(false)}
                 disabled={loading || checkingAuth}
-                className="inline-flex items-center justify-center font-medium rounded-full transition-colors active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none relative border border-black/10 text-black/70 hover:bg-black/5 px-4 py-2 text-base h-10 w-full gap-3 cursor-pointer"
+                className="inline-flex items-center justify-center font-medium rounded-full transition-colors active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none relative border border-black/10 dark:border-white/10 text-black/70 dark:text-white/70 hover:bg-black/5 dark:hover:bg-white/5 px-4 py-2 text-base h-10 w-full gap-3 cursor-pointer"
               >
                 {loading ? (
                   <div className="flex items-center gap-2 text-xs">
@@ -228,7 +228,7 @@ export function SociqAuth() {
                   type="button"
                   onClick={handleDevLogin}
                   disabled={loading || checkingAuth}
-                  className="inline-flex items-center justify-center font-medium rounded-full transition-colors active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none relative border border-black/10 text-black/70 hover:bg-black/5 px-4 py-2 text-base h-10 w-full cursor-pointer"
+                  className="inline-flex items-center justify-center font-medium rounded-full transition-colors active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none relative border border-black/10 dark:border-white/10 text-black/70 dark:text-white/70 hover:bg-black/5 dark:hover:bg-white/5 px-4 py-2 text-base h-10 w-full cursor-pointer"
                 >
                   <span>Continue with Email (Dev)</span>
                 </button>
@@ -236,13 +236,13 @@ export function SociqAuth() {
             </div>
 
             {/* Legal Notice */}
-            <p className="text-center text-xs text-[rgba(38,35,35,0.6)] leading-relaxed">
+            <p className="text-center text-xs text-[rgba(38,35,35,0.6)] dark:text-white/60 leading-relaxed">
               By continuing, you acknowledge that you understand and agree to the{" "}
-              <Link href="/terms" className="underline underline-offset-2 hover:text-black">
+              <Link href="/terms" className="underline underline-offset-2 hover:text-black dark:hover:text-white">
                 Terms & Conditions
               </Link>{" "}
               and{" "}
-              <Link href="/privacy" className="underline underline-offset-2 hover:text-black">
+              <Link href="/privacy" className="underline underline-offset-2 hover:text-black dark:hover:text-white">
                 Privacy Policy
               </Link>
               .

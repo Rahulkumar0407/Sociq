@@ -183,54 +183,55 @@
 
 /* ─── Dark Mode Overrides ───────────────────────────────────────────────── */
 .dark {
-  --sociq-color-background: #0B0D12;
-  --sociq-color-foreground: #F5F7FA;
-  
-  --sociq-color-surface: rgba(255, 255, 255, 0.055);
-  --sociq-color-surface-raised: #121620;
-  --sociq-color-surface-muted: #121620;
-  --sociq-color-surface-deep: #08090D;
-  
-  --sociq-color-border: rgba(255, 255, 255, 0.12);
-  --sociq-color-border-subtle: rgba(255, 255, 255, 0.06);
-  --sociq-color-border-hover: rgba(255, 255, 255, 0.22);
-  
-  --sociq-color-text-primary: #F0F2F5;
-  --sociq-color-text-secondary: #8A91A4;
-  --sociq-color-text-muted: #555D72;
-  --sociq-color-text-tertiary: #555D72;
-  
+  --sociq-color-background: #090909;
+  --sociq-color-foreground: #F5F5F5;
+
+  --sociq-color-surface: #141414;
+  --sociq-color-surface-raised: #1C1C1C;
+  --sociq-color-surface-muted: #141414;
+  --sociq-color-surface-deep: #090909;
+  --sociq-color-surface-hover: #242424;
+
+  --sociq-color-border: #2A2A2A;
+  --sociq-color-border-subtle: #242424;
+  --sociq-color-border-hover: #3A3A3A;
+
+  --sociq-color-text-primary: #F5F5F5;
+  --sociq-color-text-secondary: #B0B0B8;
+  --sociq-color-text-muted: #909099;
+  --sociq-color-text-tertiary: #909099;
+
   --sociq-color-accent: #6B6BFF;
   --sociq-color-accent-hover: #5B5BF7;
   --sociq-color-accent-foreground: #FFFFFF;
   --sociq-color-accent-soft: rgba(107, 107, 255, 0.14);
   --sociq-color-accent-glow: rgba(107, 107, 255, 0.25);
-  
-  --sociq-sidebar-bg: #0C0E14;
-  --sociq-dash-bg: #08090D;
-  
-  --sociq-glass-bg: rgba(18, 22, 32, 0.55);
-  --sociq-glass-bg-subtle: rgba(18, 22, 32, 0.35);
-  --sociq-glass-border: rgba(255, 255, 255, 0.09);
-  --sociq-glass-border-subtle: rgba(255, 255, 255, 0.05);
+
+  --sociq-sidebar-bg: #0D0D0D;
+  --sociq-dash-bg: #090909;
+
+  --sociq-glass-bg: rgba(20, 20, 20, 0.72);
+  --sociq-glass-bg-subtle: rgba(20, 20, 20, 0.45);
+  --sociq-glass-border: #2A2A2A;
+  --sociq-glass-border-subtle: #242424;
   --sociq-glass-blur: 20px;
-  --sociq-glass-specular: rgba(255, 255, 255, 0.18);
-  --sociq-glass-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.6), 0 2px 6px 0 rgba(0, 0, 0, 0.35);
-  --sociq-glass-inner-highlight: inset 0 1px 1px 0 rgba(255, 255, 255, 0.12);
-  --sociq-shadow-soft: 0 14px 40px -10px rgba(0, 0, 0, 0.5);
+  --sociq-glass-specular: rgba(255, 255, 255, 0.12);
+  --sociq-glass-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.7), 0 2px 6px 0 rgba(0, 0, 0, 0.45);
+  --sociq-glass-inner-highlight: inset 0 1px 1px 0 rgba(255, 255, 255, 0.10);
+  --sociq-shadow-soft: 0 14px 40px -10px rgba(0, 0, 0, 0.6);
   --sociq-shadow-glow: 0 20px 50px -10px rgba(107, 107, 255, 0.20);
-  
-  --sociq-platform-x: #F0F2F5;
+
+  --sociq-platform-x: #F5F5F5;
   --sociq-platform-x-soft: rgba(255, 255, 255, 0.08);
   --sociq-platform-x-border: rgba(255, 255, 255, 0.14);
-  
-  --sociq-platform-threads: #F0F2F5;
+
+  --sociq-platform-threads: #F5F5F5;
   --sociq-platform-threads-soft: rgba(255, 255, 255, 0.08);
   --sociq-platform-threads-border: rgba(255, 255, 255, 0.14);
 
-  /* ─── Landing Text Tokens (dark: warm cream/tan, amber accent) ───────── */
-  --land-ink: #FFF6DE;
-  --land-soft: #F4DDBB;
+  /* Landing text tokens — dark: light text on black, amber accent preserved */
+  --land-ink: #F5F5F5;
+  --land-soft: #A3A3A3;
   --land-accent: #FFC24B;
   --land-ember: #F4664D;
   --land-ok: #34D399;

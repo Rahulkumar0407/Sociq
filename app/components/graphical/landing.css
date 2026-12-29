@@ -1,0 +1,103 @@
+/* ==========================================================================
+   Landing-only stylesheet (route `/`).
+   --------------------------------------------------------------------------
+   Previously the landing page loaded `app/globals.css`, which pulled in the
+   full dashboard/component library plus `app/sunset.css` (~381 KB raw,
+   render-blocking). This stylesheet scopes Tailwind's source detection to
+   the files actually rendered on the landing page, so the critical CSS is
+   only what `/` needs. Non-landing routes import `app/globals.css` directly
+   in their page/layout files.
+   ========================================================================== */
+
+@import "tailwindcss" source(none);
+@import "../../../design/tokens.css";
+
+/* Explicit Tailwind sources: the landing page's server components + client
+   islands, root layout, and shared logo/theme/reaction pieces. */
+@source "./GraphicalLanding.tsx";
+@source "./GraphicalNav.tsx";
+@source "./GraphicalNavIslands.tsx";
+@source "./GraphicalHero.tsx";
+@source "./GraphicalHeroIslands.tsx";
+@source "./GraphicalPathShowcase.tsx";
+@source "./GraphicalPathShowcaseIslands.tsx";
+@source "./GraphicalDreamSection.tsx";
+@source "./DreamRibbonAnimator.tsx";
+@source "./GraphicalAgentWorkspace.tsx";
+@source "./AgentWorkspaceLoader.tsx";
+@source "./GraphicalAgentWorkspaceDesktop.tsx";
+@source "./GraphicalFeaturesGrid.tsx";
+@source "./GraphicalDeliverables.tsx";
+@source "./GraphicalPricing.tsx";
+@source "./GraphicalFaq.tsx";
+@source "./GraphicalFooterMobbin.tsx";
+@source "./GraphicalFooterIslands.tsx";
+@source "./GraphicalIcons.tsx";
+@source "./DeferredReactionDrop.tsx";
+@source "../ui/SociqLogo.tsx";
+@source "../ui/ThemeToggle.tsx";
+@source "../sunset/social/ReactionDrop.tsx";
+@source "../../layout.tsx";
+@source "../../page.tsx";
+
+@custom-variant dark (&:is(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+}
+
+@layer base {
+  :root {
+    --background: #FFF6DE;
+    --foreground: #2B0F20;
+    --accent: #FFC24B;
+
+    /* Values the shared ThemeToggle reads from globals' root defaults. */
+    --dash-surface-muted: #F0F0EF;
+    --dash-text-primary: #2B0F20;
+    --dash-text-secondary: #6E3855;
+    --dash-text-tertiary: #966981;
+    --dash-accent: #A63D08;
+    --dash-accent-strong: #DD5704;
+    --dash-warning: #8A5406;
+  }
+
+  .dark {
+    --background: #090909;
+    --foreground: #F5F5F5;
+    --accent: #6B6BFF;
+
+    --dash-surface-muted: #141414;
+    --dash-text-primary: #F5F5F5;
+    --dash-text-secondary: #B0B0B8;
+    --dash-text-tertiary: #909099;
+    --dash-accent: #F97316;
+    --dash-accent-strong: #FF963F;
+    --dash-warning: #F59E0B;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    font-synthesis: none;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--sociq-font-body, var(--font-geist-sans, "Geist", sans-serif));
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: #ffffff;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}

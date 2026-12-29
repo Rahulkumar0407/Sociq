@@ -249,7 +249,7 @@ export default function GraphicalFooterRibbon() {
 
         {/* Footer Bottom Line — exact Graphical UI reference footer */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6 text-sm text-[#737373]">
-          <Link href="/analytics" className="hover:underline font-semibold">
+          <Link href="/analytics" prefetch={false} className="hover:underline font-semibold">
             Analytics
           </Link>
           <p>

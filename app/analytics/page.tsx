@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/globals.css";
 import React, { useEffect, useMemo, useState, Suspense, lazy } from "react";
 import { Button } from "@/components/ui/button";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
@@ -74,7 +75,7 @@ export default function AnalyticsPage() {
   const totalViews = data?.totals.pageViews ?? 0;
 
   return (
-    <div className="graphical-page min-h-screen relative bg-[#FFFDF7] text-[#2B0F20] selection:bg-[#FFC24B] selection:text-[#2B0F20]">
+    <div className="graphical-page min-h-screen relative bg-[#FFFDF7] text-[#2B0F20] selection:bg-[#FFC24B] selection:text-[#2B0F20] dark:bg-[#090909] dark:text-[#F5F5F5] dark:selection:text-[#090909]">
       <GraphicalNav />
       <main id="main-content" className="relative z-[2] bg-[#FFFDF7]">
         <section className="pt-24 pb-10 px-4 sm:px-8">

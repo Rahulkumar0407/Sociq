@@ -1,7 +1,4 @@
-"use client";
-
-import React, { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import React from "react";
 
 interface FaqItem {
   question: string;
@@ -46,13 +43,24 @@ const FAQ_ITEMS: FaqItem[] = [
   },
 ];
 
+function ChevronDown({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
 export default function GraphicalFaq() {
-  const [openIdx, setOpenIdx] = useState<number | null>(0);
-
-  const toggleItem = (idx: number) => {
-    setOpenIdx((prev) => (prev === idx ? null : idx));
-  };
-
   return (
     <section id="faq" className="relative px-4 sm:px-8 py-16 sm:py-28 overflow-hidden">
       <div className="max-w-[800px] mx-auto text-left">
@@ -61,41 +69,33 @@ export default function GraphicalFaq() {
           FAQ
         </h2>
 
-        {/* Accordion List — exact Graphical UI reference layout */}
+        {/* Accordion List — native exclusive <details> (no client JS) */}
         <div className="border-t border-black/10 divide-y divide-black/10">
           {FAQ_ITEMS.map((item, idx) => {
-            const isOpen = openIdx === idx;
             const panelId = `faq-panel-${idx}`;
             return (
-              <div key={idx} className="py-4 sm:py-6">
-                <button
-                  type="button"
-                  onClick={() => toggleItem(idx)}
-                  aria-expanded={isOpen}
-                  aria-controls={panelId}
-                  className="w-full min-h-[44px] py-2 flex items-center justify-between gap-4 text-left group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B] rounded-lg"
-                >
+              <details
+                key={idx}
+                name="faq"
+                open={idx === 0}
+                className="faq-item group py-4 sm:py-6"
+              >
+                <summary className="w-full min-h-[44px] py-2 flex items-center justify-between gap-4 text-left cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC24B] rounded-lg">
                   <h3 className="text-lg sm:text-xl font-normal text-[#171717] group-hover:text-black">
                     {item.question}
                   </h3>
-                  <span
-                    className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[#737373] transition-transform duration-200 ${
-                      isOpen ? "rotate-180" : "rotate-0"
-                    }`}
-                  >
+                  <span className="faq-chevron w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[#737373] transition-transform duration-200">
                     <ChevronDown className="w-4 h-4" />
                   </span>
-                </button>
+                </summary>
 
-                {isOpen && (
-                  <div
-                    id={panelId}
-                    className="mt-3 pr-4 sm:pr-8 text-[15px] sm:text-base leading-relaxed text-[#737373] animate-in fade-in duration-200"
-                  >
-                    <p>{item.answer}</p>
-                  </div>
-                )}
-              </div>
+                <div
+                  id={panelId}
+                  className="faq-answer mt-3 pr-4 sm:pr-8 text-[15px] sm:text-base leading-relaxed text-[#737373]"
+                >
+                  <p>{item.answer}</p>
+                </div>
+              </details>
             );
           })}
         </div>

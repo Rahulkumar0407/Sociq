@@ -1,60 +1,22 @@
-"use client";
-
-import React, { useState, useRef, useCallback, useEffect } from "react";
 import SociqLogo from "@/app/components/ui/SociqLogo";
+import {
+  InstagramLikeButton,
+  InstagramLikeCount,
+  InstagramMediaSlide,
+  InstagramSaveButton,
+  LinkedInFollowButton,
+  LinkedInLikeButton,
+  LinkedInLikeCount,
+  LinkedInPdfViewer,
+  MobilePlatformTabs,
+  PathStageEnhancer,
+  XMetricsButtons,
+} from "./GraphicalPathShowcaseIslands";
+import "./path-showcase.css";
 
 export default function GraphicalPathShowcase() {
-  const [activeCard, setActiveCard] = useState<"insta" | "x" | "linkedin">("linkedin");
-  const [hoveredCard, setHoveredCard] = useState<string | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
-    check();
-    window.addEventListener("resize", check);
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(mq.matches);
-    const onMq = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
-    mq.addEventListener("change", onMq);
-    return () => {
-      window.removeEventListener("resize", check);
-      mq.removeEventListener("change", onMq);
-    };
-  }, []);
-
-  // Interactive states for real feeling
-  const [instaLiked, setInstaLiked] = useState(false);
-  const [instaSaved, setInstaSaved] = useState(false);
-  const [instaSlide, setInstaSlide] = useState(0);
-
-  const [xLiked, setXLiked] = useState(false);
-  const [xRetweeted, setXRetweeted] = useState(false);
-  const [xBookmarked, setXBookmarked] = useState(false);
-
-  const [linkedinLiked, setLinkedinLiked] = useState(false);
-  const [linkedinFollowed, setLinkedinFollowed] = useState(false);
-  const [linkedinSlide, setLinkedinSlide] = useState(0);
-
-  // 3D Parallax Tilt Tracking
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion || isMobile || !containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ x: -(y * 8), y: x * 10 });
-  }, [prefersReducedMotion, isMobile]);
-
-  const handleMouseLeave = useCallback(() => {
-    setTilt({ x: 0, y: 0 });
-    setHoveredCard(null);
-  }, []);
-
   return (
-    <section className="relative w-full pt-6 pb-24 sm:pb-36 px-4 sm:px-8 overflow-hidden select-none">
+    <section className="path-showcase relative w-full pt-6 pb-24 sm:pb-36 px-4 sm:px-8 overflow-hidden select-none">
       {/* Background Ambient Glow — Static Sunset Colors */}
       <div
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[850px] sm:w-[1100px] h-[550px] rounded-full bg-gradient-to-tr from-[#824880]/15 via-[#EB6101]/18 to-[#F8B500]/18 blur-3xl pointer-events-none"
@@ -62,90 +24,22 @@ export default function GraphicalPathShowcase() {
       />
 
       {/* Mobile Platform Switcher Tabs (< 768px) */}
-      <div className="flex md:hidden flex-wrap items-center justify-center gap-2 mb-6 relative z-30">
-        <button
-          type="button"
-          onClick={() => setActiveCard("linkedin")}
-          className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold transition-all ${
-            activeCard === "linkedin"
-              ? "bg-[#0A66C2] text-white shadow-md shadow-[#0A66C2]/30"
-              : "bg-black/5 text-zinc-700 hover:bg-black/10"
-          }`}
-        >
-          LinkedIn · Active
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveCard("x")}
-          className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold transition-all ${
-            activeCard === "x"
-              ? "bg-black text-white shadow-md shadow-black/30"
-              : "bg-black/5 text-zinc-700 hover:bg-black/10"
-          }`}
-        >
-          X · Soon
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveCard("insta")}
-          className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold transition-all ${
-            activeCard === "insta"
-              ? "bg-[#E1306C] text-white shadow-md shadow-[#E1306C]/30"
-              : "bg-black/5 text-zinc-700 hover:bg-black/10"
-          }`}
-        >
-          Instagram · Soon
-        </button>
-      </div>
+      <MobilePlatformTabs />
 
       {/* Main 3D Stage Container — 3 authentic fanned social cards */}
       <div
-        ref={containerRef}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        className="max-w-[1280px] mx-auto min-h-[580px] sm:min-h-[640px] md:min-h-[740px] lg:min-h-[820px] relative flex items-center justify-center cursor-default"
-        style={{ perspective: "1400px" }}
+        id="path-showcase-stage"
+        data-active="linkedin"
+        className="path-stage max-w-[1280px] mx-auto min-h-[580px] sm:min-h-[640px] md:min-h-[740px] lg:min-h-[820px] relative flex items-center justify-center cursor-default"
       >
-        <div
-          className="relative w-full h-full flex items-center justify-center transition-transform duration-300 ease-out"
-          style={{
-            transformStyle: "preserve-3d",
-            transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-          }}
-        >
+        <div className="path-stage-tilt relative w-full h-full flex items-center justify-center transition-transform duration-300 ease-out">
           {/* ========================================================= */}
           {/* CARD 1: INSTAGRAM SCREEN (Left Card, Authentic Platform)  */}
           {/* ========================================================= */}
           <div
-            onMouseEnter={() => setHoveredCard("insta")}
-            onClick={() => setActiveCard("insta")}
-            className={`absolute rounded-2xl bg-white text-[#171717] border border-black/10 overflow-hidden transition-all duration-500 ease-out cursor-pointer shadow-xl ${
-              activeCard === "insta" ? "z-30 md:z-10" : "z-10"
-            }`}
-            style={{
-              width: isMobile ? "min(340px, calc(100vw - 32px))" : "360px",
-              height: "545px",
-              boxShadow:
-                hoveredCard === "insta"
-                  ? "0 40px 100px -10px rgba(225, 48, 108, 0.28), 0 20px 40px -10px rgba(0,0,0,0.18)"
-                  : "0 24px 60px -8px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.06)",
-              transformOrigin: isMobile ? "50% 50%" : "106% 51%",
-              transform: isMobile
-                ? activeCard === "insta"
-                  ? "translateX(0px) translateY(0px) scale(1)"
-                  : "translateX(0px) translateY(16px) scale(0.92)"
-                : hoveredCard === "insta"
-                  ? "translateX(-230px) translateY(10px) translateZ(220px) rotate(0deg) scale(1.04)"
-                  : "translateX(-230px) translateY(45px) translateZ(10px) rotate(-12deg)",
-              opacity: isMobile
-                ? activeCard === "insta"
-                  ? 1
-                  : 0
-                : hoveredCard && hoveredCard !== "insta"
-                  ? 0.85
-                  : 1,
-              pointerEvents: isMobile && activeCard !== "insta" ? "none" : "auto",
-            }}
+            data-card="insta"
+            data-insta-slide="0"
+            className="path-card path-card--insta absolute rounded-2xl bg-white text-[#171717] border border-black/10 overflow-hidden transition-all duration-500 ease-out cursor-pointer shadow-xl"
           >
             {/* Instagram Header */}
             <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-zinc-100 bg-white">
@@ -189,123 +83,13 @@ export default function GraphicalPathShowcase() {
             </div>
 
             {/* Instagram Visual Media Slide (High-Density Founder Deck Carousel) */}
-            <div
-              onClick={(e) => {
-                e.stopPropagation();
-                setInstaSlide((prev) => (prev + 1) % 3);
-              }}
-              className="relative h-[255px] bg-[#0c0d14] text-white p-5 flex flex-col justify-between overflow-hidden cursor-pointer select-none group"
-            >
-              {/* Vibrant ambient backdrop */}
-              <div className="absolute top-0 right-0 w-44 h-44 rounded-full bg-[#FFC24B]/18 blur-3xl pointer-events-none" />
-              <div className="absolute bottom-0 left-0 w-44 h-44 rounded-full bg-[#F4664D]/20 blur-3xl pointer-events-none" />
-
-              {/* Top status bar inside post media */}
-              <div className="relative z-10 flex items-center justify-between">
-                <span className="px-2.5 py-0.5 rounded-full text-[9px] font-bold tracking-wider uppercase bg-white/10 text-[#FFC24B] border border-[#FFC24B]/30 backdrop-blur-xs">
-                  {instaSlide === 0 ? "Design Tip" : instaSlide === 1 ? "Learning Tip" : "Writing Tip"}
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[9.5px] font-mono text-zinc-300 bg-black/40 border border-white/10">
-                  {instaSlide + 1}/3
-                </span>
-              </div>
-
-              {/* Slide Content Dynamic Switcher */}
-              <div className="relative z-10 my-auto text-left transition-all duration-300">
-                {instaSlide === 0 && (
-                  <>
-                    <p className="text-[10px] uppercase tracking-widest text-[#F4664D] font-bold mb-1.5 flex items-center gap-1">
-                      <span>Simple Interfaces</span>
-                    </p>
-                    <p className="text-[14px] leading-snug font-semibold text-white/95 tracking-tight font-serif italic mb-3">
-                      “A good interface doesn’t need more buttons. It needs the right buttons in the right places.”
-                    </p>
-                    <div className="p-2 rounded-lg bg-white/[0.06] border border-white/10 text-[10px] flex items-center justify-between">
-                      <span className="text-zinc-600">❌ Adding more clutter: <span className="text-zinc-300">Hard to use</span></span>
-                      <span className="text-[#FFC24B] font-semibold">✨ Clean layout: Clear & helpful</span>
-                    </div>
-                  </>
-                )}
-
-                {instaSlide === 1 && (
-                  <>
-                    <p className="text-[10px] uppercase tracking-widest text-[#38BDF8] font-bold mb-1.5">
-                      Learning by Explaining
-                    </p>
-                    <p className="text-[13.5px] leading-snug font-semibold text-white/95 tracking-tight mb-2">
-                      “The easiest way to remember something you learned is to explain it in your own words to someone else.”
-                    </p>
-                    <div className="p-2 rounded-lg bg-white/[0.06] border border-white/10 text-[10px] text-zinc-300 space-y-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
-                        <span>State the main idea in one simple sentence</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#FFC24B]" />
-                        <span>Skip jargon so anyone can understand</span>
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {instaSlide === 2 && (
-                  <>
-                    <p className="text-[10px] uppercase tracking-widest text-[#10B981] font-bold mb-1.5">
-                      Daily Work Notes
-                    </p>
-                    <p className="text-[13.5px] leading-snug font-semibold text-white/95 tracking-tight mb-2">
-                      “Your best posts are already in the problems you solved today. Just share what happened and what worked.”
-                    </p>
-                    <div className="grid grid-cols-2 gap-2 text-[10px]">
-                      <div className="p-2 rounded bg-white/[0.06] border border-white/10">
-                        <span className="text-zinc-600 block text-[9px]">FORMATS CREATED</span>
-                        <span className="text-white font-bold text-xs">3 apps at once</span>
-                      </div>
-                      <div className="p-2 rounded bg-white/[0.06] border border-white/10">
-                        <span className="text-zinc-600 block text-[9px]">WRITING TIME</span>
-                        <span className="text-[#10B981] font-bold text-xs">Under 5 mins</span>
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {/* Bottom slide info & pagination dots */}
-              <div className="relative z-10 flex items-center justify-between pt-2 border-t border-white/10 text-[10px] text-zinc-600">
-                <span className="flex items-center gap-1.5 font-mono text-[#10B981] text-[10px]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-                  Written in your own voice
-                </span>
-                <div className="flex items-center gap-1">
-                  <span className={`w-1.5 h-1.5 rounded-full transition-all ${instaSlide === 0 ? "w-3 bg-white" : "bg-white/40"}`} />
-                  <span className={`w-1.5 h-1.5 rounded-full transition-all ${instaSlide === 1 ? "w-3 bg-white" : "bg-white/40"}`} />
-                  <span className={`w-1.5 h-1.5 rounded-full transition-all ${instaSlide === 2 ? "w-3 bg-white" : "bg-white/40"}`} />
-                </div>
-              </div>
-            </div>
+            <InstagramMediaSlide />
 
             {/* Instagram Action Bar with Authentic Icons */}
             <div className="px-3.5 pt-2.5 flex items-center justify-between text-zinc-800">
               <div className="flex items-center gap-4">
                 {/* Like Button */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setInstaLiked((prev) => !prev);
-                  }}
-                  className="transition-transform active:scale-125"
-                  aria-label="Like post"
-                >
-                  <svg
-                    className={`w-[22px] h-[22px] transition-colors ${
-                      instaLiked ? "fill-[#FF3040] text-[#FF3040]" : "fill-none stroke-zinc-900 stroke-[1.8]"
-                    }`}
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                  </svg>
-                </button>
+                <InstagramLikeButton />
 
                 {/* Instagram Comment Bubble */}
                 <button type="button" className="text-zinc-900 hover:text-zinc-600" aria-label="Comment">
@@ -325,30 +109,13 @@ export default function GraphicalPathShowcase() {
 
               {/* Instagram Centered Carousel Indicator Dots */}
               <div className="flex items-center gap-1">
-                <span className={`w-1.5 h-1.5 rounded-full ${instaSlide === 0 ? "bg-[#0095F6]" : "bg-zinc-300"}`} />
-                <span className={`w-1.5 h-1.5 rounded-full ${instaSlide === 1 ? "bg-[#0095F6]" : "bg-zinc-300"}`} />
-                <span className={`w-1.5 h-1.5 rounded-full ${instaSlide === 2 ? "bg-[#0095F6]" : "bg-zinc-300"}`} />
+                <span className="insta-carousel-dot insta-carousel-dot--0 w-1.5 h-1.5 rounded-full bg-zinc-300" />
+                <span className="insta-carousel-dot insta-carousel-dot--1 w-1.5 h-1.5 rounded-full bg-zinc-300" />
+                <span className="insta-carousel-dot insta-carousel-dot--2 w-1.5 h-1.5 rounded-full bg-zinc-300" />
               </div>
 
               {/* Instagram Bookmark Ribbon */}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setInstaSaved((prev) => !prev);
-                }}
-                className="transition-transform active:scale-110"
-                aria-label="Save"
-              >
-                <svg
-                  className={`w-[21px] h-[21px] transition-colors ${
-                    instaSaved ? "fill-zinc-900 text-zinc-900" : "fill-none stroke-zinc-900 stroke-[1.8]"
-                  }`}
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" strokeLinejoin="round" />
-                </svg>
-              </button>
+              <InstagramSaveButton />
             </div>
 
             {/* Instagram Likes, Avatars & Caption */}
@@ -360,7 +127,7 @@ export default function GraphicalPathShowcase() {
                   <div className="w-4 h-4 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-500 border border-white text-[8px] font-bold text-white flex items-center justify-center">A</div>
                 </div>
                 <p className="text-[11.5px] text-zinc-900">
-                  Liked by <strong className="font-semibold">sama</strong> and <strong className="font-semibold">{instaLiked ? "4,893 others" : "4,892 others"}</strong>
+                  Liked by <strong className="font-semibold">sama</strong> and <strong className="font-semibold"><InstagramLikeCount /></strong>
                 </p>
               </div>
 
@@ -380,35 +147,8 @@ export default function GraphicalPathShowcase() {
           {/* CARD 2: X / TWITTER SCREEN (Middle Card, Authentic Dark)  */}
           {/* ========================================================= */}
           <div
-            onMouseEnter={() => setHoveredCard("x")}
-            onClick={() => setActiveCard("x")}
-            className={`absolute rounded-2xl bg-[#000000] text-white border border-[#2f3336]/80 overflow-hidden transition-all duration-500 ease-out cursor-pointer shadow-2xl ${
-              activeCard === "x" ? "z-30 md:z-20" : "z-20"
-            }`}
-            style={{
-              width: isMobile ? "min(340px, calc(100vw - 32px))" : "405px",
-              height: "580px",
-              boxShadow:
-                hoveredCard === "x"
-                  ? "0 40px 110px -10px rgba(255, 194, 75, 0.25), 0 20px 40px -10px rgba(0,0,0,0.5)"
-                  : "0 36px 100px -8px rgba(0, 0, 0, 0.45), 0 6px 16px rgba(0, 0, 0, 0.25)",
-              transformOrigin: isMobile ? "50% 50%" : "57% 68%",
-              transform: isMobile
-                ? activeCard === "x"
-                  ? "translateX(0px) translateY(0px) scale(1)"
-                  : "translateX(0px) translateY(16px) scale(0.92)"
-                : hoveredCard === "x"
-                  ? "translateX(-30px) translateY(-25px) translateZ(240px) rotate(0deg) scale(1.04)"
-                  : "translateX(-30px) translateY(-10px) translateZ(60px) rotate(-6deg)",
-              opacity: isMobile
-                ? activeCard === "x"
-                  ? 1
-                  : 0
-                : hoveredCard && hoveredCard !== "x"
-                  ? 0.85
-                  : 1,
-              pointerEvents: isMobile && activeCard !== "x" ? "none" : "auto",
-            }}
+            data-card="x"
+            className="path-card path-card--x absolute rounded-2xl bg-[#000000] text-white border border-[#2f3336]/80 overflow-hidden transition-all duration-500 ease-out cursor-pointer shadow-2xl"
           >
             {/* Ambient Background Glow */}
             <div className="absolute top-0 right-0 w-48 h-48 rounded-full bg-[#FFC24B]/10 blur-3xl pointer-events-none" />
@@ -506,67 +246,8 @@ export default function GraphicalPathShowcase() {
                 <span>86</span>
               </div>
 
-              {/* Reposts */}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setXRetweeted((prev) => !prev);
-                }}
-                className={`flex items-center gap-1.5 transition-colors ${
-                  xRetweeted ? "text-[#00BA7C]" : "hover:text-[#00BA7C]"
-                }`}
-              >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d="M17 2l4 4-4 4" />
-                  <path d="M3 11V9a4 4 0 0 1 4-4h14" />
-                  <path d="M7 22l-4-4 4-4" />
-                  <path d="M21 13v2a4 4 0 0 1-4 4H3" />
-                </svg>
-                <span>{xRetweeted ? "343" : "342"}</span>
-              </button>
-
-              {/* Likes */}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setXLiked((prev) => !prev);
-                }}
-                className={`flex items-center gap-1.5 transition-colors ${
-                  xLiked ? "text-[#F91880]" : "hover:text-[#F91880]"
-                }`}
-              >
-                <svg
-                  className={`w-4 h-4 transition-transform active:scale-125 ${
-                    xLiked ? "fill-[#F91880]" : "fill-none stroke-currentColor stroke-[1.8]"
-                  }`}
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                </svg>
-                <span>{xLiked ? "2,895" : "2,894"}</span>
-              </button>
-
-              {/* Bookmark */}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setXBookmarked((prev) => !prev);
-                }}
-                className={`flex items-center gap-1.5 transition-colors ${
-                  xBookmarked ? "text-[#1d9bf0]" : "hover:text-[#1d9bf0]"
-                }`}
-              >
-                <svg
-                  className={`w-4 h-4 ${xBookmarked ? "fill-[#1d9bf0]" : "fill-none stroke-currentColor stroke-[1.8]"}`}
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-                </svg>
-                <span>{xBookmarked ? "895" : "894"}</span>
-              </button>
+              {/* Reposts, Likes, Bookmark */}
+              <XMetricsButtons />
 
               {/* Share */}
               <div className="flex items-center hover:text-[#1d9bf0] transition-colors">
@@ -583,35 +264,8 @@ export default function GraphicalPathShowcase() {
           {/* CARD 3: LINKEDIN DOCUMENT (Front Card, Authentic White)   */}
           {/* ========================================================= */}
           <div
-            onMouseEnter={() => setHoveredCard("linkedin")}
-            onClick={() => setActiveCard("linkedin")}
-            className={`absolute rounded-2xl bg-white text-[#171717] border border-black/10 overflow-hidden transition-all duration-500 ease-out cursor-pointer shadow-2xl ${
-              activeCard === "linkedin" ? "z-30" : "z-25"
-            }`}
-            style={{
-              width: isMobile ? "min(340px, calc(100vw - 32px))" : "440px",
-              height: isMobile ? "580px" : "625px",
-              boxShadow:
-                hoveredCard === "linkedin"
-                  ? "0 48px 120px -10px rgba(0, 0, 0, 0.22), 0 20px 40px -10px rgba(0,0,0,0.12)"
-                  : "0 40px 110px -8px rgba(0, 0, 0, 0.18), 0 8px 24px rgba(0, 0, 0, 0.08)",
-              transformOrigin: isMobile ? "50% 50%" : "7% 85%",
-              transform: isMobile
-                ? activeCard === "linkedin"
-                  ? "translateX(0px) translateY(0px) scale(1)"
-                  : "translateX(0px) translateY(16px) scale(0.92)"
-                : hoveredCard === "linkedin"
-                  ? "translateX(170px) translateY(-35px) translateZ(260px) rotate(0deg) scale(1.04)"
-                  : "translateX(170px) translateY(-15px) translateZ(120px) rotate(6deg)",
-              opacity: isMobile
-                ? activeCard === "linkedin"
-                  ? 1
-                  : 0
-                : hoveredCard && hoveredCard !== "linkedin"
-                  ? 0.85
-                  : 1,
-              pointerEvents: isMobile && activeCard !== "linkedin" ? "none" : "auto",
-            }}
+            data-card="linkedin"
+            className="path-card path-card--linkedin absolute rounded-2xl bg-white text-[#171717] border border-black/10 overflow-hidden transition-all duration-500 ease-out cursor-pointer shadow-2xl"
           >
             {/* LinkedIn Header */}
             <div className="p-4 pb-2.5 flex items-start justify-between border-b border-zinc-100 bg-white">
@@ -643,20 +297,7 @@ export default function GraphicalPathShowcase() {
 
               {/* LinkedIn Follow & More Options */}
               <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setLinkedinFollowed((prev) => !prev);
-                  }}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors flex items-center gap-1 ${
-                    linkedinFollowed
-                      ? "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
-                      : "text-[#0A66C2] border border-[#0A66C2] hover:bg-[#0A66C2]/10"
-                  }`}
-                >
-                  <span>{linkedinFollowed ? "✓ Following" : "+ Follow"}</span>
-                </button>
+                <LinkedInFollowButton />
                 <button type="button" className="text-zinc-600 hover:text-zinc-800 p-1" aria-label="Menu">
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                     <circle cx="12" cy="12" r="1.5" />
@@ -681,84 +322,7 @@ export default function GraphicalPathShowcase() {
             </div>
 
             {/* LinkedIn Embedded Slide Document Preview (Interactive PDF Viewer) */}
-            <div className="mx-4 my-1 rounded-xl bg-zinc-50 border border-black/10 overflow-hidden text-left shadow-xs">
-              {/* Document Header bar */}
-              <div className="px-3 py-1.5 bg-zinc-100/90 border-b border-black/5 flex items-center justify-between text-[10px] text-zinc-600">
-                <span className="flex items-center gap-1 font-medium truncate">
-                  <span>📄</span>
-                  <span className="font-mono">Sharing_Real_Work_Stories.pdf</span>
-                </span>
-                <span className="text-zinc-600 font-mono shrink-0">8 pages</span>
-              </div>
-
-              {/* Active Document Page */}
-              <div
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLinkedinSlide((prev) => (prev + 1) % 3);
-                }}
-                className="h-28 bg-gradient-to-br from-[#120912] via-[#2B0F20] to-[#1F0717] p-3.5 flex flex-col justify-between text-white relative cursor-pointer select-none"
-              >
-                <div className="flex items-center justify-between text-[9px] text-white/70">
-                  <span className="font-mono uppercase tracking-wider text-[#FFC24B] font-bold">
-                    {linkedinSlide === 0 ? "Tip #1" : linkedinSlide === 1 ? "Tip #2" : "Tip #3"}
-                  </span>
-                  <span className="font-mono">Page {linkedinSlide + 1} of 8</span>
-                </div>
-                <div>
-                  <p className="font-serif italic text-[13px] text-white/95 leading-snug">
-                    {linkedinSlide === 0
-                      ? "“Tip 1: Show how you solve problems”"
-                      : linkedinSlide === 1
-                      ? "“Tip 2: Talk about the real trade-offs”"
-                      : "“Tip 3: Share what you learned”"}
-                  </p>
-                  <p className="text-[9.5px] text-zinc-600 mt-0.5">
-                    {linkedinSlide === 0
-                      ? "People connect with your thinking and choices, not just a list of tools."
-                      : linkedinSlide === 1
-                      ? "Every project has constraints. Explaining your decisions makes your post valuable."
-                      : "The best insights come from fixing mistakes and adapting as you build."}
-                  </p>
-                </div>
-                <div className="flex items-center justify-between text-[9px] text-zinc-600 border-t border-white/10 pt-1">
-                  <span className="text-zinc-300 font-mono">SOCIQ Guide</span>
-                  <span className="text-[#10B981] font-mono">● Written in your own voice</span>
-                </div>
-              </div>
-
-              {/* Document Controller / Navigation Bar */}
-              <div className="p-2.5 bg-white flex items-center justify-between text-xs border-t border-black/5">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setLinkedinSlide((prev) => (prev > 0 ? prev - 1 : 2));
-                    }}
-                    className="w-6 h-6 rounded-md hover:bg-zinc-100 flex items-center justify-center text-zinc-700 font-bold"
-                    aria-label="Previous page"
-                  >
-                    ‹
-                  </button>
-                  <span className="text-[11px] font-mono text-zinc-600">
-                    Page {linkedinSlide + 1} of 8
-                  </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setLinkedinSlide((prev) => (prev + 1) % 3);
-                    }}
-                    className="w-6 h-6 rounded-md hover:bg-zinc-100 flex items-center justify-center text-zinc-700 font-bold"
-                    aria-label="Next page"
-                  >
-                    ›
-                  </button>
-                </div>
-                <span className="text-zinc-600 text-xs font-mono">⛶ Expand</span>
-              </div>
-            </div>
+            <LinkedInPdfViewer />
 
             {/* Reactions Bar with Authentic LinkedIn Reaction Glyphs */}
             <div className="px-4 pt-2 flex items-center justify-between text-xs text-zinc-600">
@@ -774,7 +338,7 @@ export default function GraphicalPathShowcase() {
                   <span className="w-4 h-4 rounded-full bg-[#6DAE43] text-white text-[8px] flex items-center justify-center shadow-xs">👏</span>
                 </span>
                 <span className="text-[11px] font-medium text-zinc-700">
-                  {linkedinLiked ? "You and 842 others" : "Satya Nadella and 842 others"}
+                  <LinkedInLikeCount />
                 </span>
               </div>
               <span className="text-[11px] text-zinc-600">112 comments • 46 reposts</span>
@@ -782,19 +346,7 @@ export default function GraphicalPathShowcase() {
 
             {/* LinkedIn 4-Action Buttons Bar */}
             <div className="px-4 py-2 mt-1.5 border-t border-zinc-100 flex items-center justify-between text-xs text-zinc-600 font-medium">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLinkedinLiked((prev) => !prev);
-                }}
-                className={`flex items-center gap-1.5 py-1 px-2 rounded-md hover:bg-zinc-100 transition-colors ${
-                  linkedinLiked ? "text-[#0A66C2] font-semibold" : ""
-                }`}
-              >
-                <span className="text-sm">{linkedinLiked ? "👍" : "👍"}</span>
-                <span>{linkedinLiked ? "Liked" : "Like"}</span>
-              </button>
+              <LinkedInLikeButton />
 
               <button type="button" className="flex items-center gap-1.5 py-1 px-2 rounded-md hover:bg-zinc-100 transition-colors">
                 <span className="text-sm">💬</span>
@@ -814,6 +366,7 @@ export default function GraphicalPathShowcase() {
           </div>
         </div>
       </div>
+      <PathStageEnhancer />
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import "@/app/globals.css";
 import { SociqAuth } from "@/app/components/ui/sociq-auth";
 
 export const metadata = {

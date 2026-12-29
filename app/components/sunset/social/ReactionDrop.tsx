@@ -1,7 +1,19 @@
 "use client";
 
-import { Heart, Repeat2, Send, ThumbsUp, type LucideIcon } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  Heart,
+  Repeat2,
+  Send,
+  ThumbsUp,
+} from "@/app/components/graphical/GraphicalIcons";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+  type SVGProps,
+} from "react";
 
 /**
  * ReactionDrop — the bounded post-load shower.
@@ -59,7 +71,9 @@ interface DropPiece {
   opacity: number;
 }
 
-const GLYPHS: Record<DropGlyph, LucideIcon> = {
+type GlyphComponent = ComponentType<SVGProps<SVGSVGElement>>;
+
+const GLYPHS: Record<DropGlyph, GlyphComponent> = {
   heart: Heart,
   like: ThumbsUp,
   repost: Repeat2,

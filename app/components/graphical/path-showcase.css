@@ -1,0 +1,134 @@
+/* GraphicalPathShowcase — static card layout, hover fan, and mobile card switching.
+   Card DOM and content are server-rendered; client islands only handle local interactions. */
+
+.path-stage {
+  perspective: 1400px;
+}
+
+.path-stage-tilt {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--path-tilt-x, 0deg)) rotateY(var(--path-tilt-y, 0deg));
+  transition: transform 0.3s ease-out;
+}
+
+.path-card {
+  position: absolute;
+  transition: all 0.5s ease-out;
+}
+
+/* Mobile (<768px): only the active card is visible, in a single stacked slot. */
+@media (max-width: 767px) {
+  .path-card {
+    width: min(340px, calc(100vw - 32px));
+    transform-origin: 50% 50%;
+    transform: translateX(0px) translateY(16px) scale(0.92);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .path-card--insta {
+    height: 545px;
+    z-index: 10;
+    box-shadow: 0 24px 60px -8px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.06);
+  }
+
+  .path-card--x {
+    height: 580px;
+    z-index: 20;
+    box-shadow: 0 36px 100px -8px rgba(0, 0, 0, 0.45), 0 6px 16px rgba(0, 0, 0, 0.25);
+  }
+
+  .path-card--linkedin {
+    height: 580px;
+    z-index: 25;
+    box-shadow: 0 40px 110px -8px rgba(0, 0, 0, 0.18), 0 8px 24px rgba(0, 0, 0, 0.08);
+  }
+
+  .path-stage[data-active="insta"] .path-card--insta,
+  .path-stage[data-active="x"] .path-card--x,
+  .path-stage[data-active="linkedin"] .path-card--linkedin {
+    transform: translateX(0px) translateY(0px) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 30;
+  }
+}
+
+/* Desktop (>=768px): fanned 3D card stack with hover lift + sibling dim. */
+@media (min-width: 768px) {
+  .path-card {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .path-card--insta {
+    width: 360px;
+    height: 545px;
+    transform-origin: 106% 51%;
+    z-index: 10;
+    box-shadow: 0 24px 60px -8px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.06);
+    transform: translateX(-230px) translateY(45px) translateZ(10px) rotate(-12deg);
+  }
+
+  .path-card--x {
+    width: 405px;
+    height: 580px;
+    transform-origin: 57% 68%;
+    z-index: 20;
+    box-shadow: 0 36px 100px -8px rgba(0, 0, 0, 0.45), 0 6px 16px rgba(0, 0, 0, 0.25);
+    transform: translateX(-30px) translateY(-10px) translateZ(60px) rotate(-6deg);
+  }
+
+  .path-card--linkedin {
+    width: 440px;
+    height: 625px;
+    transform-origin: 7% 85%;
+    z-index: 25;
+    box-shadow: 0 40px 110px -8px rgba(0, 0, 0, 0.18), 0 8px 24px rgba(0, 0, 0, 0.08);
+    transform: translateX(170px) translateY(-15px) translateZ(120px) rotate(6deg);
+  }
+
+  .path-stage[data-active="linkedin"] .path-card--linkedin {
+    z-index: 30;
+  }
+
+  .path-stage:has(.path-card--insta:hover) .path-card--x,
+  .path-stage:has(.path-card--insta:hover) .path-card--linkedin,
+  .path-stage:has(.path-card--x:hover) .path-card--insta,
+  .path-stage:has(.path-card--x:hover) .path-card--linkedin,
+  .path-stage:has(.path-card--linkedin:hover) .path-card--insta,
+  .path-stage:has(.path-card--linkedin:hover) .path-card--x {
+    opacity: 0.85;
+  }
+
+  .path-stage:has(.path-card--insta:hover) .path-card--insta {
+    transform: translateX(-230px) translateY(10px) translateZ(220px) rotate(0deg) scale(1.04);
+    box-shadow: 0 40px 100px -10px rgba(225, 48, 108, 0.28), 0 20px 40px -10px rgba(0, 0, 0, 0.18);
+    z-index: 30;
+  }
+
+  .path-stage:has(.path-card--x:hover) .path-card--x {
+    transform: translateX(-30px) translateY(-25px) translateZ(240px) rotate(0deg) scale(1.04);
+    box-shadow: 0 40px 110px -10px rgba(255, 194, 75, 0.25), 0 20px 40px -10px rgba(0, 0, 0, 0.5);
+    z-index: 30;
+  }
+
+  .path-stage:has(.path-card--linkedin:hover) .path-card--linkedin {
+    transform: translateX(170px) translateY(-35px) translateZ(260px) rotate(0deg) scale(1.04);
+    box-shadow: 0 48px 120px -10px rgba(0, 0, 0, 0.22), 0 20px 40px -10px rgba(0, 0, 0, 0.12);
+    z-index: 30;
+  }
+}
+
+/* Instagram action-bar carousel dots follow the media island's active slide. */
+.path-card--insta[data-insta-slide="0"] .insta-carousel-dot--0,
+.path-card--insta[data-insta-slide="1"] .insta-carousel-dot--1,
+.path-card--insta[data-insta-slide="2"] .insta-carousel-dot--2 {
+  background-color: #0095F6;
+}
+
+.path-showcase button:focus-visible,
+.path-showcase [role="button"]:focus-visible {
+  outline: 2px solid #5B5BF7;
+  outline-offset: 2px;
+}

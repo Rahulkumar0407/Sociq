@@ -1,9 +1,7 @@
-"use client";
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import SunsetBands from "@/app/components/ui/SunsetBands";
+import { ArrowRight } from "./GraphicalIcons";
 
 export default function GraphicalPricing() {
   return (
@@ -17,17 +15,18 @@ export default function GraphicalPricing() {
               "linear-gradient(180deg, #FFF1CF 0%, #F8B500 32%, #EB6101 64%, #824880 100%)",
           }}
         >
-          {/* 1. Static Ethereal Sunset Bands Canvas Engine (paused, no wave animation) */}
-          <SunsetBands
-            paused={true}
-            speed={0}
-            style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              aspectRatio: "auto",
-            }}
+          {/* 1. Static Ethereal Sunset Bands — pre-rendered asset of the paused
+              band renderer (replaces the 300KB client canvas engine; the
+              original drew normalized bands, so stretch to card dimensions) */}
+          <img
+            src="/sunset-bands.webp"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            width={1720}
+            height={916}
+            className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none"
           />
 
           {/* 2. Paper Grain Noise Texture */}
@@ -73,6 +72,7 @@ export default function GraphicalPricing() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
                 href="/login"
+                prefetch={false}
                 className="inline-flex items-center justify-center gap-2 min-h-[48px] w-full sm:w-auto px-8 py-4 rounded-full bg-[#180614] text-[#FFF1CF] font-semibold text-base sm:text-lg hover:bg-[#2B0E27] hover:text-white hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-[0_16px_40px_rgba(24,6,20,0.4)] cursor-pointer"
               >
                 <span>Start Using SOCIQ</span>

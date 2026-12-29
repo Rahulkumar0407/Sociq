@@ -11,7 +11,6 @@ import GaTracker from "@/components/analytics/GaTracker";
 import { Suspense } from "react";
 import { landingMeta } from "@/content/landing";
 import { ogAlt, ogImagePath, ogSize } from "@/lib/og/meta";
-import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.sociq.live"),
@@ -59,12 +58,14 @@ const geist = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
   display: "swap",
+  preload: false,
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
   display: "swap",
+  preload: false,
 });
 
 const instrumentSerif = Instrument_Serif({
@@ -73,6 +74,7 @@ const instrumentSerif = Instrument_Serif({
   weight: "400",
   style: ["normal", "italic"],
   display: "swap",
+  preload: false,
 });
 
 /* Sunset Bands landing faces (scoped to the landing page via
@@ -87,6 +89,7 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
   display: "swap",
+  preload: false,
 });
 
 export default function RootLayout({
@@ -103,8 +106,8 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-200">
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
-          enableSystem
+          defaultTheme="light"
+          enableSystem={false}
           disableTransitionOnChange
         >
           {children}
