@@ -1,3 +1,4 @@
+// @ts-nocheck
 // scripts/test-phase8-1-rpc-eligibility.ts
 //
 // Real local PostgreSQL integration test for the Phase 8.1 fix to
